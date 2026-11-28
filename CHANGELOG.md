@@ -11,6 +11,8 @@ What is not released yet is under [Unreleased]. The versions before 0.24.0 keep 
 
 ## [Unreleased]
 
+## [1.0.0-rc.3] - 2026-11-28
+
 ### Added
 
 - `npx ioiti-ui guide`: the package's guide for the agents that write an application, written into its `AGENTS.md`
@@ -1791,7 +1793,8 @@ tokens and the same shell, in both themes (`docs/fidelity.md`).
 - **`ioiti-ui/vite`**: `ioiti()`, the pre-paint script in the pages, no font as a `data:` URI, one React.
 - **The gallery** (`npm run gallery`) and **the starter template** (`templates/app`).
 
-[Unreleased]: https://github.com/IOITI/ioiti-ui/compare/v1.0.0-rc.2...main
+[Unreleased]: https://github.com/IOITI/ioiti-ui/compare/v1.0.0-rc.3...main
+[1.0.0-rc.3]: https://github.com/IOITI/ioiti-ui/releases/tag/v1.0.0-rc.3
 [1.0.0-rc.2]: https://github.com/IOITI/ioiti-ui/releases/tag/v1.0.0-rc.2
 [1.0.0-rc.1]: https://github.com/IOITI/ioiti-ui/releases/tag/v1.0.0-rc.1
 [0.32.0]: https://github.com/IOITI/ioiti-ui/releases/tag/v0.32.0
