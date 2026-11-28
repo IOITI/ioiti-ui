@@ -112,26 +112,37 @@ export interface TableRecipe {
   cellNumeric: string
 }
 
-const TABLE_ROOMY = {
-  body: 'divide-y divide-border/40',
-  headRow: '',
-  row: '',
-  headerCell: 'py-2 pr-4 font-medium last:pr-0',
-  headerCellNumeric: 'text-right',
-  headerCellPlain: '',
-  cell: 'py-2.5 pr-4 last:pr-0',
-  cellNumeric: 'text-right tabular-nums',
-}
-
 /**
  * A plain table (Table), part by part, in each density: `regular`, records in a panel; `compact`, the same in small
  * text; `dense`, figures side by side in narrow cells. Written here, not in the component, because the doctor
  * (src/doctor) reads them too: it tells a table an application wrote by hand in these very classes, and which density
- * draws it.
+ * draws it. Each density written out whole, no object spread into another: a bundle that draws no table drops them.
  */
 export const TABLE_DENSITY: Record<'regular' | 'compact' | 'dense', TableRecipe> = {
-  regular: { table: 'w-full text-left text-sm', head: 'text-muted-foreground text-xs', ...TABLE_ROOMY },
-  compact: { table: 'w-full text-left text-xs', head: 'text-muted-foreground', ...TABLE_ROOMY },
+  regular: {
+    table: 'w-full text-left text-sm',
+    head: 'text-muted-foreground text-xs',
+    body: 'divide-y divide-border/40',
+    headRow: '',
+    row: '',
+    headerCell: 'py-2 pr-4 font-medium last:pr-0',
+    headerCellNumeric: 'text-right',
+    headerCellPlain: '',
+    cell: 'py-2.5 pr-4 last:pr-0',
+    cellNumeric: 'text-right tabular-nums',
+  },
+  compact: {
+    table: 'w-full text-left text-xs',
+    head: 'text-muted-foreground',
+    body: 'divide-y divide-border/40',
+    headRow: '',
+    row: '',
+    headerCell: 'py-2 pr-4 font-medium last:pr-0',
+    headerCellNumeric: 'text-right',
+    headerCellPlain: '',
+    cell: 'py-2.5 pr-4 last:pr-0',
+    cellNumeric: 'text-right tabular-nums',
+  },
   dense: {
     table: 'w-full whitespace-nowrap text-sm',
     head: '',
