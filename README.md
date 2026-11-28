@@ -287,6 +287,23 @@ npx ioiti-ui guide --check    # fails where that block is missing or another ver
   it: a class named there is no class of the application.
 - The starter template has both: `AGENTS.md` with the block, and `npm run check` holding it.
 
+What was written before the guide was read is found by another command, which changes nothing:
+
+```bash
+npx ioiti-ui doctor                     # what the application wrote by hand that the package has, under src/
+npx ioiti-ui doctor --update-baseline   # ioiti-doctor.json: what is there today is held, nothing more let in
+npx ioiti-ui doctor --check             # fails on drift the baseline does not hold: for CI
+```
+
+- **Drift** is the package's for sure: a `<table>` in the classes of a `Table` (it names the density that draws
+  it), a grid of tiles in a `KpiGrid`'s, a `title` where a `Hint` says it. **Advice** may be: a `<dl>`, buttons pressed
+  one at a time, a colour in a class without its other theme's beside it. Each with its file and its line, and the
+  guide's file to read.
+- **The baseline** only shrinks: `--update-baseline` brings it down to what is left and takes nothing in, and
+  `--check` fails as well where it holds more than there is. What is by hand on purpose says so on the line above:
+  `// ioiti-ui: by hand, <why>`.
+- It reads the code with the application's own TypeScript, its tests left out.
+
 ## Content-Security-Policy
 
 The package loads nothing from another origin and needs no inline script. A strict policy suits an

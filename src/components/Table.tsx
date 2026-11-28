@@ -1,6 +1,7 @@
 import { createContext, useContext, useRef } from 'react'
 import type { ComponentProps, ReactNode } from 'react'
 
+import { TABLE_DENSITY, TABLE_FRAME } from '../lib/recipes.js'
 import { useScrollRegion } from '../lib/scroll-region.js'
 import { cn } from '../lib/utils.js'
 import { useMessages } from './locale-context.js'
@@ -22,8 +23,6 @@ export interface TableProps extends ComponentProps<'table'> {
   wrapperClassName?: string
 }
 
-const TABLE = { regular: 'w-full text-left text-sm', compact: 'w-full text-left text-xs', dense: 'w-full whitespace-nowrap text-sm' }
-
 /**
  * A plain table of records or figures, as the pages write them: it scrolls sideways inside its own
  * frame when the screen is narrower than it (give it a `min-w-[40rem]` then). The frame holds all it
@@ -37,9 +36,9 @@ export function Table({ density = 'regular', wrapperClassName, className, childr
   const unnamed = useMessages().table.region
   const region = useScrollRegion(frame, { label: props['aria-label'] ?? unnamed, labelledBy: props['aria-labelledby'] })
   return (
-    <div ref={frame} {...region} className={cn('relative min-w-0 overflow-x-auto', wrapperClassName)}>
+    <div ref={frame} {...region} className={cn(TABLE_FRAME, wrapperClassName)}>
       <table
-        className={cn(TABLE[density], className)}
+        className={cn(TABLE_DENSITY[density].table, className)}
         {...props}
       >
         <DensityContext.Provider value={density}>{children}</DensityContext.Provider>
@@ -54,7 +53,7 @@ export type TableHeadProps = ComponentProps<'thead'>
 export function TableHead({ className, children, ...props }: TableHeadProps) {
   const density = useContext(DensityContext)
   return (
-    <thead className={cn(density !== 'dense' && 'text-muted-foreground', density === 'regular' && 'text-xs', className)} {...props}>
+    <thead className={cn(TABLE_DENSITY[density].head, className)} {...props}>
       <PartContext.Provider value="head">{children}</PartContext.Provider>
     </thead>
   )
@@ -66,7 +65,7 @@ export type TableBodyProps = ComponentProps<'tbody'>
 export function TableBody({ className, children, ...props }: TableBodyProps) {
   const density = useContext(DensityContext)
   return (
-    <tbody className={cn(density !== 'dense' ? 'divide-y divide-border/40' : 'tabular-nums', className)} {...props}>
+    <tbody className={cn(TABLE_DENSITY[density].body, className)} {...props}>
       <PartContext.Provider value="body">{children}</PartContext.Provider>
     </tbody>
   )
@@ -78,8 +77,8 @@ export type TableRowProps = ComponentProps<'tr'>
 export function TableRow({ className, ...props }: TableRowProps) {
   const density = useContext(DensityContext)
   const part = useContext(PartContext)
-  const dense = density === 'dense' && (part === 'head' ? 'text-xs text-muted-foreground' : 'border-t border-border/40')
-  return <tr className={cn(dense, className)} {...props} />
+  const recipe = TABLE_DENSITY[density]
+  return <tr className={cn(part === 'head' ? recipe.headRow : recipe.row, className)} {...props} />
 }
 
 interface CellProps {
@@ -93,16 +92,12 @@ export type TableHeaderCellProps = CellProps & ComponentProps<'th'>
 
 /** A column's heading in the head; a row's own heading (its first cell) in the body. */
 export function TableHeaderCell({ numeric = false, className, scope, ...props }: TableHeaderCellProps) {
-  const density = useContext(DensityContext)
+  const recipe = TABLE_DENSITY[useContext(DensityContext)]
   const part = useContext(PartContext)
   return (
     <th
       scope={scope ?? (part === 'head' ? 'col' : 'row')}
-      className={cn(
-        density !== 'dense' ? 'py-2 pr-4 font-medium last:pr-0' : 'p-2 font-medium',
-        numeric ? 'text-right' : density === 'dense' && 'text-left',
-        className,
-      )}
+      className={cn(recipe.headerCell, numeric ? recipe.headerCellNumeric : recipe.headerCellPlain, className)}
       {...props}
     />
   )
@@ -112,14 +107,10 @@ export function TableHeaderCell({ numeric = false, className, scope, ...props }:
 export type TableCellProps = CellProps & ComponentProps<'td'>
 
 export function TableCell({ numeric = false, className, ...props }: TableCellProps) {
-  const density = useContext(DensityContext)
+  const recipe = TABLE_DENSITY[useContext(DensityContext)]
   return (
     <td
-      className={cn(
-        density !== 'dense' ? 'py-2.5 pr-4 last:pr-0' : 'p-2',
-        numeric && (density !== 'dense' ? 'text-right tabular-nums' : 'text-right'),
-        className,
-      )}
+      className={cn(recipe.cell, numeric && recipe.cellNumeric, className)}
       {...props}
     />
   )

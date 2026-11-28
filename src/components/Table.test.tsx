@@ -89,3 +89,81 @@ describe('a table that fits its frame', () => {
     expect(document.body).toHaveFocus()
   })
 })
+
+// The classes each part takes, density by density, as an application's hand-written tables wrote them: the doctor
+// tells such a table by them and rewrites it as a Table that draws the same (src/doctor). They live in recipes.ts;
+// what they are is held here, written out.
+describe('the classes of a density', () => {
+  const drawn = (density?: 'regular' | 'compact' | 'dense') => {
+    const { container, unmount } = render(
+      <Table density={density} aria-label="Figures">
+        <TableHead>
+          <TableRow>
+            <TableHeaderCell>Day</TableHeaderCell>
+            <TableHeaderCell numeric>Trades</TableHeaderCell>
+          </TableRow>
+        </TableHead>
+        <TableBody>
+          <TableRow>
+            <TableHeaderCell>Monday</TableHeaderCell>
+            <TableCell>Open</TableCell>
+            <TableCell numeric>12</TableCell>
+          </TableRow>
+        </TableBody>
+      </Table>,
+    )
+    const classOf = (selector: string) => container.querySelector(selector)?.getAttribute('class') ?? ''
+    const found = {
+      frame: classOf('div'),
+      table: classOf('table'),
+      head: classOf('thead'),
+      headRow: classOf('thead tr'),
+      headerCell: classOf('thead th:first-child'),
+      headerCellNumeric: classOf('thead th:last-child'),
+      body: classOf('tbody'),
+      row: classOf('tbody tr'),
+      rowHeader: classOf('tbody th'),
+      cell: classOf('tbody td:nth-child(2)'),
+      cellNumeric: classOf('tbody td:last-child'),
+    }
+    unmount()
+    return found
+  }
+
+  it('regular, the default: body-size text under a small head, rows apart by a line', () => {
+    expect(drawn()).toEqual({
+      frame: 'relative min-w-0 overflow-x-auto',
+      table: 'w-full text-left text-sm',
+      head: 'text-muted-foreground text-xs',
+      headRow: '',
+      headerCell: 'py-2 pr-4 font-medium last:pr-0',
+      headerCellNumeric: 'py-2 pr-4 font-medium last:pr-0 text-right',
+      body: 'divide-y divide-border/40',
+      row: '',
+      rowHeader: 'py-2 pr-4 font-medium last:pr-0',
+      cell: 'py-2.5 pr-4 last:pr-0',
+      cellNumeric: 'py-2.5 pr-4 last:pr-0 text-right tabular-nums',
+    })
+    expect(drawn('regular')).toEqual(drawn())
+  })
+
+  it('compact: the same in small text', () => {
+    expect(drawn('compact')).toEqual({ ...drawn(), table: 'w-full text-left text-xs', head: 'text-muted-foreground' })
+  })
+
+  it('dense: narrow cells, a line above each row, figures of one width', () => {
+    expect(drawn('dense')).toEqual({
+      frame: 'relative min-w-0 overflow-x-auto',
+      table: 'w-full whitespace-nowrap text-sm',
+      head: '',
+      headRow: 'text-xs text-muted-foreground',
+      headerCell: 'p-2 font-medium text-left',
+      headerCellNumeric: 'p-2 font-medium text-right',
+      body: 'tabular-nums',
+      row: 'border-t border-border/40',
+      rowHeader: 'p-2 font-medium text-left',
+      cell: 'p-2',
+      cellNumeric: 'p-2 text-right',
+    })
+  })
+})

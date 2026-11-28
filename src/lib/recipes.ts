@@ -94,3 +94,69 @@ export const TONE_MARK: Record<Tone, string> = {
   warning: 'bg-warning',
   info: 'bg-info',
 }
+
+/** What each part of a plain table takes in a density. */
+export interface TableRecipe {
+  table: string
+  head: string
+  body: string
+  /** A row of the head, and a row of the body. */
+  headRow: string
+  row: string
+  /** A header cell; what it adds over figures, and over words. */
+  headerCell: string
+  headerCellNumeric: string
+  headerCellPlain: string
+  /** A cell, and what it adds for a figure. */
+  cell: string
+  cellNumeric: string
+}
+
+const TABLE_ROOMY = {
+  body: 'divide-y divide-border/40',
+  headRow: '',
+  row: '',
+  headerCell: 'py-2 pr-4 font-medium last:pr-0',
+  headerCellNumeric: 'text-right',
+  headerCellPlain: '',
+  cell: 'py-2.5 pr-4 last:pr-0',
+  cellNumeric: 'text-right tabular-nums',
+}
+
+/**
+ * A plain table (Table), part by part, in each density: `regular`, records in a panel; `compact`, the same in small
+ * text; `dense`, figures side by side in narrow cells. Written here, not in the component, because the doctor
+ * (src/doctor) reads them too: it tells a table an application wrote by hand in these very classes, and which density
+ * draws it.
+ */
+export const TABLE_DENSITY: Record<'regular' | 'compact' | 'dense', TableRecipe> = {
+  regular: { table: 'w-full text-left text-sm', head: 'text-muted-foreground text-xs', ...TABLE_ROOMY },
+  compact: { table: 'w-full text-left text-xs', head: 'text-muted-foreground', ...TABLE_ROOMY },
+  dense: {
+    table: 'w-full whitespace-nowrap text-sm',
+    head: '',
+    body: 'tabular-nums',
+    headRow: 'text-xs text-muted-foreground',
+    row: 'border-t border-border/40',
+    headerCell: 'p-2 font-medium',
+    headerCellNumeric: 'text-right',
+    headerCellPlain: 'text-left',
+    cell: 'p-2',
+    cellNumeric: 'text-right',
+  },
+}
+
+/** The frame a table scrolls sideways in, positioned: it holds all it scrolls. */
+export const TABLE_FRAME = 'relative min-w-0 overflow-x-auto'
+
+/** Tiles side by side (KpiGrid). */
+export const KPI_GRID = 'grid gap-3 sm:gap-4'
+
+/** Its columns, written out whole for Tailwind to find them: two on a phone, the columns asked from a wide screen up. */
+export const KPI_GRID_COLUMNS = {
+  2: 'grid-cols-2',
+  3: 'grid-cols-2 lg:grid-cols-3',
+  4: 'grid-cols-2 xl:grid-cols-4',
+  5: 'grid-cols-2 lg:grid-cols-3 xl:grid-cols-5',
+  6: 'grid-cols-2 lg:grid-cols-3 xl:grid-cols-6',
+}

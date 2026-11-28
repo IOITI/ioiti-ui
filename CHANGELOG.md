@@ -21,6 +21,12 @@ What is not released yet is under [Unreleased]. The versions before 0.24.0 keep 
   Tailwind does not read it.
 - The starter template's `AGENTS.md` and `CLAUDE.md`: the application's own rules, then the guide's block, which
   `npm run check` holds to the version installed (`npm run guide`).
+- `npx ioiti-ui doctor`: what an application wrote by hand that the package has, read with its own TypeScript and
+  changing nothing. Drift, the package's for sure: a `<table>` in the classes of a `Table` (the density that draws it
+  named), a grid of tiles in a `KpiGrid`'s, a `title` where a `Hint` says it. Advice, what may be: a `<dl>`, buttons
+  pressed one at a time, a colour in a class without its other theme's beside it. `--update-baseline` keeps today's
+  drift in `ioiti-doctor.json`, which only shrinks; `--check` fails on drift it does not hold, for CI; `--json`.
+  The starter template's `npm run check` runs it (`npm run doctor`).
 
 ## [1.0.0-rc.2] - 2026-11-25
 

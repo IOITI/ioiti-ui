@@ -13,7 +13,7 @@ own); its tests need a more recent one (jsdom's).
 ```bash
 npm install
 npm run dev        # http://localhost:5173
-npm run check      # lint, the guide, types, tests, then the build: what CI runs
+npm run check      # lint, the guide, the doctor, types, tests, then the build: what CI runs
 npm run build      # dist/: typechecked, then built
 npm run preview    # serves dist/, under the Content-Security-Policy below
 ```
@@ -49,6 +49,9 @@ npm run preview    # serves dist/, under the Content-Security-Policy below
 - **Lint**: `npm run lint`, oxlint with `.oxlintrc.json`: what is outright wrong, React's rules of hooks, what a
   screen reader and a keyboard need (jsx-a11y), the tests' mistakes. A warning fails it as an error does.
 - **The guide**: `npm run guide`, which fails where the block of `AGENTS.md` is not the installed ioiti-ui's (below).
+- **The doctor**: `npm run doctor`, which fails where a page writes by hand what ioiti-ui has: a `<table>` in the
+  classes of a `Table`, a grid of tiles in a `KpiGrid`'s, a `title` where a `Hint` says it. `npx ioiti-ui doctor` says
+  where, and what else may be a component's.
 - **Types**: `npm run typecheck`, TypeScript over `src/` and `vite.config.ts`.
 - **Tests**: `npm test`, Vitest in jsdom (`test` in `vite.config.ts`). `src/router.test.tsx` opens the pages through
   the application's routes, on a router kept in memory: each draws its heading in the shell, and a page that throws

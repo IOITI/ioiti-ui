@@ -266,6 +266,12 @@ const FILES = [
   'dist/lib/deprecations.js',
   'dist/doctor/cli.js',
   'dist/doctor/block.js',
+  'dist/doctor/find.js',
+  'dist/doctor/table.js',
+  'dist/doctor/patterns.js',
+  'dist/doctor/baseline.js',
+  'dist/codemod/files.js',
+  'dist/lib/recipes.js',
   'dist/guide/AGENTS.md',
   'dist/guide/block.md',
   'dist/guide/components/Table.md',
@@ -391,6 +397,32 @@ export function Archive({ open, onClose }: Pick<DialogProps, 'open' | 'onClose'>
 }
 `
 
+// A page with a table written by hand in the classes of the Table's compact density, as an application's agent writes
+// one from the page next door: what the doctor finds.
+const DOCTOR_PAGE = `export function Latest({ orders }: { orders: { id: string; total: string }[] }) {
+  return (
+    <div className="relative overflow-x-auto">
+      <table className="w-full min-w-[30rem] text-left text-xs">
+        <thead className="text-muted-foreground">
+          <tr>
+            <th className="py-2 pr-4 font-medium">Order</th>
+            <th className="py-2 text-right font-medium">Total</th>
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-border/40">
+          {orders.map((order) => (
+            <tr key={order.id}>
+              <td className="py-2.5 pr-4 font-mono">{order.id}</td>
+              <td className="py-2.5 text-right tabular-nums">{order.total}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  )
+}
+`
+
 const work = mkdtempSync(join(tmpdir(), 'ioiti-ui-check-'))
 try {
   // What a release ships.
@@ -440,6 +472,21 @@ try {
   const guided = attempt('npx', ['--no-install', 'ioiti-ui', 'guide', '--check'], app)
   check(guided.ok, "the template's AGENTS.md holds the guide of the package installed (npx ioiti-ui guide --check)")
   if (!guided.ok) console.log(indented(guided.output))
+
+  // The doctor reads the template with its own TypeScript: it wrote nothing by hand that the package has, and a table
+  // written in the Table's classes is found, with its line, and refused by --check.
+  const healthy = attempt('npx', ['--no-install', 'ioiti-ui', 'doctor', '--check'], app)
+  check(healthy.ok && /^No drift/m.test(healthy.output), 'the doctor finds no drift in the template (npx ioiti-ui doctor --check)')
+  if (!healthy.ok) console.log(indented(healthy.output))
+  const drifted = join(app, 'src', 'doctor-latest.tsx')
+  writeFileSync(drifted, DOCTOR_PAGE)
+  const found = attempt('npx', ['--no-install', 'ioiti-ui', 'doctor', '--check'], app)
+  check(
+    !found.ok && /src\/doctor-latest\.tsx:4 {2}raw-table {2}.*<Table density="compact">/.test(found.output),
+    `the doctor finds a table written by hand in the classes of a Table, names its density, and --check refuses it${found.ok ? ': it passed' : ''}`,
+  )
+  if (found.ok || !/raw-table/.test(found.output)) console.log(indented(found.output))
+  rmSync(drifted)
 
   // The codemod rewrites a page of deprecated names, and touches nothing else of the template, which writes today's.
   const page = join(app, 'src', 'codemod-archive.tsx')

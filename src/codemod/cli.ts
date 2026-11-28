@@ -8,16 +8,14 @@
 // formatting kept. What it cannot rewrite for sure (a spread, a value computed, a name with no name in its place) it
 // says, with the file and the line. --dry-run says what it would do and writes nothing; --check fails (exit 1) where
 // anything is left to rewrite, for CI.
-import { readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs'
+import { readFileSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
-import { extname, join, relative, resolve } from 'node:path'
+import { join, relative, resolve } from 'node:path'
 import type * as TS from 'typescript'
 
+import { filesUnder } from './files.js'
 import { rulesOf } from './rules.js'
 import { rewrite } from './transform.js'
-
-const CODE = new Set(['.ts', '.tsx', '.mts', '.cts', '.js', '.jsx', '.mjs', '.cjs'])
-const SKIPPED = new Set(['node_modules', 'dist', 'build', 'coverage', '.git', '.vite', '.next', '.turbo'])
 
 const say = (text = '') => process.stdout.write(`${text}\n`)
 function fail(text: string): never {
@@ -45,24 +43,12 @@ try {
   fail('it reads your code with your project\'s TypeScript, which is not installed here: npm install --save-dev typescript, then again')
 }
 
-function filesUnder(path: string): string[] {
-  let stats
-  try {
-    stats = statSync(path)
-  } catch {
-    return fail(`${relative(process.cwd(), path) || path}: no such file or folder`)
-  }
-  if (stats.isFile()) return CODE.has(extname(path)) && !path.endsWith('.d.ts') ? [path] : []
-  return readdirSync(path)
-    .filter((name) => !SKIPPED.has(name))
-    .sort()
-    .flatMap((name) => filesUnder(join(path, name)))
-}
+const under = (path: string) => filesUnder(path, (missing) => fail(`${relative(process.cwd(), missing) || missing}: no such file or folder`))
 
 const rules = rulesOf()
 let rewritten = 0
 let left = 0
-for (const path of [...new Set(paths.flatMap(filesUnder))]) {
+for (const path of [...new Set(paths.flatMap(under))]) {
   const source = readFileSync(path, 'utf8')
   const { output, changes, notes } = rewrite(ts, path, source, rules)
   if (!changes.length && !notes.length) continue

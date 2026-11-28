@@ -6,7 +6,7 @@ import { cn } from '../lib/utils.js'
 import { KpiChange } from './KpiChange.js'
 import { METER_FILL, METER_TRACK } from './meter-tones.js'
 import type { MeterTone } from './meter-tones.js'
-import { SECTION_FRAME } from '../lib/recipes.js'
+import { KPI_GRID, KPI_GRID_COLUMNS, SECTION_FRAME } from '../lib/recipes.js'
 
 interface KpiTileBaseProps {
   label: string
@@ -131,15 +131,6 @@ export function Meter({ ratio, tone = 'neutral', label, scale }: MeterProps) {
   )
 }
 
-// Written out whole for Tailwind to find them: two on a phone, the columns asked from a wide screen up.
-const COLUMNS = {
-  2: 'grid-cols-2',
-  3: 'grid-cols-2 lg:grid-cols-3',
-  4: 'grid-cols-2 xl:grid-cols-4',
-  5: 'grid-cols-2 lg:grid-cols-3 xl:grid-cols-5',
-  6: 'grid-cols-2 lg:grid-cols-3 xl:grid-cols-6',
-}
-
 /** The props of `KpiGrid`. */
 export interface KpiGridProps {
   /** How many tiles side by side on a wide screen (1280 px; three from 1024 for five or six): four by default. */
@@ -165,7 +156,7 @@ export function KpiGrid({ columns = 4, period, className, children }: KpiGridPro
     <div
       role={period ? 'group' : undefined}
       aria-describedby={period ? periodId : undefined}
-      className={cn('grid gap-3 sm:gap-4', COLUMNS[columns], className)}
+      className={cn(KPI_GRID, KPI_GRID_COLUMNS[columns], className)}
     >
       {children}
     </div>

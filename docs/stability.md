@@ -24,6 +24,10 @@ reaches it.
 - **`npx ioiti-ui-codemod`**: its command and its options.
 - **`npx ioiti-ui guide`**: its command and its options, the two marks of the block it writes, and where the guide is
   (`dist/guide/`: `AGENTS.md`, `block.md`, `components/<Name>.md`, `examples/`).
+- **`npx ioiti-ui doctor`**: its command and its options, its rules' names (`raw-table`, `kpi-grid`, `title`,
+  `raw-colour`, `raw-dl`, `pressed-group`), the baseline it keeps (`ioiti-doctor.json`) and the comment that exempts a
+  line (`// ioiti-ui: by hand, <why>`). A rule may be added in a minor version, as advice first: a version never makes
+  an application's `--check` fail on what it let pass, but in a major.
 
 ## What is not
 
@@ -35,6 +39,7 @@ reaches it.
 - **A word's English**: what a component says may be said better in a minor version (its key kept).
 - **The guide's words**: a guideline, an example, the list of the components and the rules of the block are said
   again in any version; `npx ioiti-ui guide --check` says when an application's block is no longer the installed one's.
+- **What the doctor says of a finding**, and the shape of its `--json`.
 
 ## Versions
 

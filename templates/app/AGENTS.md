@@ -7,7 +7,7 @@ and what to change first.
 
 ```bash
 npm run dev      # http://localhost:5173
-npm run check    # lint, the guide below, types, tests, then the build: what CI runs
+npm run check    # lint, the guide below, the doctor, types, tests, then the build: what CI runs
 ```
 
 ## This application
@@ -44,8 +44,9 @@ have been written before the component was, and is no model to copy.
 
 ### The rules of the design
 
-- **Two values for every colour**: a token that has both (`text-muted-foreground`, `bg-surface`, `text-positive`),
-  never a hex, a step of a palette (`text-red-700`), white or black.
+- **Two values for every colour**: a token that has both (`text-muted-foreground`, `bg-surface`, `text-positive`).
+  A colour named by hand (a step of a palette, a hex, white or black) has its dark value beside it
+  (`text-neutral-600 dark:text-neutral-400`), never one theme alone.
 - **Text is 4.5:1 on its surface, and colour is never alone**: a status has its word, a change its sign.
 - **One focus ring**, the stylesheet's: no ring of a component's own. A field that takes text shows its focus by its
   border.
@@ -62,6 +63,7 @@ have been written before the component was, and is no model to copy.
 - **An example's code**: `node_modules/ioiti-ui/dist/guide/examples/`, a file per example, each written as an application would write it.
 - **What a version changed, and what to do about it**: `node_modules/ioiti-ui/CHANGELOG.md`, under Upgrading.
   `npx ioiti-ui-codemod` rewrites the names a version changed.
+- **What this application wrote by hand that the package has**: `npx ioiti-ui doctor` says where, and what to read.
 
 ### The components
 
