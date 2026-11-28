@@ -197,7 +197,10 @@ for (const file of filesUnder(EXAMPLES)) {
 const GUIDELINES = join('design-system', 'components')
 const guidelines = readdirSync(join(root, GUIDELINES)).map((name) => join(GUIDELINES, name, 'README.md'))
 
-for (const file of [...filesUnder('src'), ...filesUnder('gallery'), ...filesUnder('templates'), ...guidelines]) {
+// So is what the guide says before its list (guide/head.md), and the block the template holds of it.
+const GUIDE = [join('guide', 'head.md'), join('templates', 'app', 'AGENTS.md')]
+
+for (const file of [...filesUnder('src'), ...filesUnder('gallery'), ...filesUnder('templates'), ...guidelines, ...GUIDE]) {
   const lines = readFileSync(join(root, file), 'utf8').split('\n')
   lines.forEach((line, index) => {
     if (ORIGIN.test(line)) problems.push(`${relative(root, join(root, file))}:${index + 1}: names ${line.match(ORIGIN)[0]}`)

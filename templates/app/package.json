@@ -13,7 +13,8 @@
     "typecheck": "tsc",
     "lint": "oxlint --deny-warnings",
     "test": "vitest run",
-    "check": "npm run lint && npm run typecheck && npm test && npm run build"
+    "guide": "ioiti-ui guide --check",
+    "check": "npm run lint && npm run guide && npm run typecheck && npm test && npm run build"
   },
   "dependencies": {
     "framer-motion": "^13.5.1",

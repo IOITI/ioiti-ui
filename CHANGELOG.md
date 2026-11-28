@@ -11,6 +11,17 @@ What is not released yet is under [Unreleased]. The versions before 0.24.0 keep 
 
 ## [Unreleased]
 
+### Added
+
+- `npx ioiti-ui guide`: the package's guide for the agents that write an application, written into its `AGENTS.md`
+  (or the file named) between two marks: the rules of the design, every component and when it is the one to use, where
+  to read more. `--check` fails where the block is missing or another version's, for CI.
+- `dist/guide/`: each component's guidelines, its props and its examples (`components/<Name>.md`), and the code of
+  every example of the gallery (`examples/`), shipped with the package for an agent to read where the gallery is not.
+  Tailwind does not read it.
+- The starter template's `AGENTS.md` and `CLAUDE.md`: the application's own rules, then the guide's block, which
+  `npm run check` holds to the version installed (`npm run guide`).
+
 ## [1.0.0-rc.2] - 2026-11-25
 
 ### Added

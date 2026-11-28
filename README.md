@@ -269,6 +269,24 @@ import { fr } from 'ioiti-ui/locales/fr'
 
 The gallery's Foundations pages say more, with the reasons.
 
+## For the agents that write an application
+
+An application's pages are often written by an agent, which reads what is in the repository, not the gallery. The
+package brings its guide with it, and a command writes what an agent needs first into the application's `AGENTS.md`:
+
+```bash
+npx ioiti-ui guide            # AGENTS.md: the rules above, every component and when it is the one to use
+npx ioiti-ui guide --check    # fails where that block is missing or another version's: for CI
+```
+
+- **The block** stands between two marks, in place of the one the file held, and nothing outside them changes. It is
+  the installed version's: written again after an update (`--check` says when). A file elsewhere is named
+  (`npx ioiti-ui guide ../AGENTS.md`), and the block then names the guide from there.
+- **The guide** is `node_modules/ioiti-ui/dist/guide/`: `components/<Name>.md` for each component (its guidelines,
+  its props, its examples), `examples/` for the code of each example, as the gallery shows it. Tailwind does not read
+  it: a class named there is no class of the application.
+- The starter template has both: `AGENTS.md` with the block, and `npm run check` holding it.
+
 ## Content-Security-Policy
 
 The package loads nothing from another origin and needs no inline script. A strict policy suits an

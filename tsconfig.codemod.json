@@ -8,6 +8,6 @@
     "module": "nodenext",
     "moduleResolution": "nodenext"
   },
-  "include": ["src/codemod"],
-  "exclude": ["src/codemod/**/*.test.ts"]
+  "include": ["src/codemod", "src/doctor"],
+  "exclude": ["src/codemod/**/*.test.ts", "src/doctor/**/*.test.ts"]
 }

@@ -13,7 +13,7 @@ own); its tests need a more recent one (jsdom's).
 ```bash
 npm install
 npm run dev        # http://localhost:5173
-npm run check      # lint, types, tests, then the build: what CI runs
+npm run check      # lint, the guide, types, tests, then the build: what CI runs
 npm run build      # dist/: typechecked, then built
 npm run preview    # serves dist/, under the Content-Security-Policy below
 ```
@@ -48,6 +48,7 @@ npm run preview    # serves dist/, under the Content-Security-Policy below
 
 - **Lint**: `npm run lint`, oxlint with `.oxlintrc.json`: what is outright wrong, React's rules of hooks, what a
   screen reader and a keyboard need (jsx-a11y), the tests' mistakes. A warning fails it as an error does.
+- **The guide**: `npm run guide`, which fails where the block of `AGENTS.md` is not the installed ioiti-ui's (below).
 - **Types**: `npm run typecheck`, TypeScript over `src/` and `vite.config.ts`.
 - **Tests**: `npm test`, Vitest in jsdom (`test` in `vite.config.ts`). `src/router.test.tsx` opens the pages through
   the application's routes, on a router kept in memory: each draws its heading in the shell, and a page that throws
@@ -56,7 +57,8 @@ npm run preview    # serves dist/, under the Content-Security-Policy below
   installs what `package-lock.json` holds (`npm ci`: commit it), then runs `npm run check`. Its actions are pinned to
   a commit, the version beside it.
 - **Updates**: `.github/dependabot.yml` proposes, once a week, the actions' next commits and the dependencies' next
-  versions (ioiti-ui's next tag among them), grouped, each a pull request CI holds.
+  versions (ioiti-ui's next tag among them), grouped, each a pull request CI holds. One that moves ioiti-ui may fail
+  at the guide, whose words changed with the version: `npx ioiti-ui guide` on its branch writes them.
 
 ## Languages
 
@@ -82,6 +84,20 @@ line; it never imports `tailwindcss` itself as well.
 
 The components, the colours and the rules of the design are in ioiti-ui's gallery (`npm run gallery`
 in its repository).
+
+## For the agents that write it
+
+`AGENTS.md` is what an agent reads first (`CLAUDE.md` is the same file, for Claude Code): the application's own
+rules, then, between two marks, ioiti-ui's guide: the rules of its design, every component and when it is the one to
+use. The marks' content is the installed version's, written by a command and never by hand:
+
+```bash
+npx ioiti-ui guide       # after an update of ioiti-ui: the block written again
+npm run guide            # fails where it is no longer the installed version's (npm run check runs it)
+```
+
+A component's guidelines, its props and its examples are in `node_modules/ioiti-ui/dist/guide/`, which the block
+names. What is this application's alone goes above the marks.
 
 ## Content-Security-Policy
 

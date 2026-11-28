@@ -18,6 +18,8 @@ components, an application shell, for Tailwind CSS 4. Installed by applications 
 | `src/react-router/` | the adapter for React Router, the only code that imports it |
 | `src/vite/` | the Vite plugin (Node: no DOM types there) |
 | `src/codemod/` | the codemod, `npx ioiti-ui-codemod` (Node, its own build: `tsconfig.codemod.json`): an application's code given today's names, from `src/lib/deprecations.ts`, read with the application's TypeScript |
+| `src/doctor/` | the command an application runs, `npx ioiti-ui` (Node, built with the codemod: `tsconfig.codemod.json`): `guide`, which writes the guide's block into an application's `AGENTS.md` (`block.ts`: its marks, how it is written) |
+| `guide/` | what the guide says before its list (`head.md`: the rules as an application meets them); the rest is made by `scripts/guide.mjs` from the guidelines, the props and the examples, into `dist/guide/` |
 | `gallery/` | an application made with the package: a page per component, in both themes (`gallery/src/components/<category>/`: its `category.ts`, then a folder per component of one file per example, whose code the page shows; `gallery/src/catalogue/` draws them, with each component's guidelines and props, its source at the tag, the version it shipped in (`gallery/src/since.json`), what it was named before; its Changelog page draws CHANGELOG.md) |
 | `templates/app/` | the starter template an application is copied from |
 | `scripts/` | build, release (`release.mjs`; the CHANGELOG read and written, `changelog.mjs`; a Release's notes, `release-notes.mjs`), the package, source and docs checks (`check-docs.mjs`: what the docs count and install), a word written in a component (`check-strings.mjs`), the import codemod, the golden reference, the grains, the props, each component's props type and their JSDoc (`props.mjs`; what has none yet, `docs-baseline.json`), the interface's report (`api-report.mjs`), the version each name shipped in (`since.mjs`, run by the release) |
@@ -41,6 +43,7 @@ node scripts/props.mjs --docs-baseline   # scripts/docs-baseline.json, once a co
 npm run release -- 0.2.0           # docs/releasing.md; pushing is the user's
 npm run check:package -- --update-budget   # test/size-budget.json, after a change that weighs more on purpose
 node scripts/template-actions.mjs  # the template's CI pinned as the repository's, after Dependabot moves an action (lint checks it)
+node scripts/guide.mjs --template  # the template's AGENTS.md given the guide's block of today, after a guideline, a category or guide/head.md changed (lint checks it)
 npm run e2e                        # the gallery built, in Chromium: pages, axe with CSS, the keyboard, motion
 E2E_SOURCE=1 E2E_PORT=4181 npm run e2e -- a11y.spec   # on the source (vite's dev server), a port of its own
 ```
@@ -191,6 +194,13 @@ E2E_SOURCE=1 E2E_PORT=4181 npm run e2e -- a11y.spec   # on the source (vite's de
   of native buttons and links says so in a sentence. `gallery/src/catalogue/accessibility.ts` lists both kinds, which
   the catalogue's test holds. Where a category's families answer one need in different ways, its `category.ts` says
   which one to choose (`choose`, drawn on its page).
+- **A guideline is also what an application's agent reads.** The build writes each family's guidelines, props and
+  examples into `dist/guide/` (`scripts/guide.mjs`), and `npx ioiti-ui guide` writes the rules and one line per family
+  (its row of its category's `choose`, else its guidelines' first sentence, up to its colon) into an application's
+  `AGENTS.md`. That block is read at the start of every session: it stays short (`gallery/src/catalogue/guide.test.ts`
+  holds its length), and what an agent must know before writing markup goes in `guide/head.md`. Tailwind never reads
+  the guide (`design.css`: `@source not "../guide"`, held by `check:package`): nothing else goes into `dist/` that names
+  a class without drawing it.
 - **A component and each of its props have a line of JSDoc.** Those without one in 0.31.0 are listed in
   `scripts/docs-baseline.json`, which only shrinks: `props.mjs --check` fails on a new one without JSDoc, and on one
   listed that has it now or is gone (`node scripts/props.mjs --docs-baseline` takes it off and takes nothing in). A

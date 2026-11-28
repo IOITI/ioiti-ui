@@ -229,7 +229,10 @@
 
 /* The package's own components, for Tailwind to find their classes: dist/ once
    built (an application's node_modules, which Tailwind does not scan by itself),
-   src/ in the gallery. Not the Vite plugin, not the type declarations. */
+   src/ in the gallery. Not the Vite plugin, not the type declarations, not the
+   guide (dist/guide: guidelines and examples to read, whose classes are no
+   class of an application). */
 @source "../";
 @source not "../vite";
+@source not "../guide";
 @source not "../**/*.d.ts";

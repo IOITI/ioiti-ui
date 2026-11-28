@@ -50,7 +50,9 @@ folder of `components/` to a card and its preview, or to that reason.
 
 `components/<Name>/README.md` is also what the gallery shows of a component (`gallery/src/catalogue/`): its summary
 under the page's title, its rules under Guidelines (not its "You provide": the gallery's props tables are read from
-the types). Every family of the gallery has one, and a few have no card (`IoitiProvider`, `CodeEditor`…, as
+the types). It is also what an application's agents read of it: the build copies it whole into the package
+(`dist/guide/components/<Name>.md`, `scripts/guide.mjs`), with its props and its examples, and its first sentence is
+its line of the list `npx ioiti-ui guide` writes into an application's `AGENTS.md`. Every family of the gallery has one, and a few have no card (`IoitiProvider`, `CodeEditor`…, as
 `no-card.json` lists them): the build reads `cards.json` only, and leaves them out.
 
 ## Assets

@@ -12,7 +12,7 @@ fix is a new version, whose CHANGELOG says under Security what it mends once an 
 
 ## The versions mended
 
-The latest. An application moves to it, its CHANGELOG's Upgrading saying how; before 1.0, no older line is kept.
+The latest. An application moves to it, its CHANGELOG's Upgrading saying how; no older line is kept.
 
 ## What the package holds to
 

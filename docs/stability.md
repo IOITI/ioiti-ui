@@ -22,6 +22,8 @@ reaches it.
   through `IoitiProvider`'s `messages`. A key may be added in a minor version (an override that lacks it says English
   there); renamed or removed only in a major.
 - **`npx ioiti-ui-codemod`**: its command and its options.
+- **`npx ioiti-ui guide`**: its command and its options, the two marks of the block it writes, and where the guide is
+  (`dist/guide/`: `AGENTS.md`, `block.md`, `components/<Name>.md`, `examples/`).
 
 ## What is not
 
@@ -31,6 +33,8 @@ reaches it.
   the entries do not export, a class written inside a component.
 - **The look, pixel for pixel**: a spacing, a curve, a shadow may be tuned in a minor version, the design kept.
 - **A word's English**: what a component says may be said better in a minor version (its key kept).
+- **The guide's words**: a guideline, an example, the list of the components and the rules of the block are said
+  again in any version; `npx ioiti-ui guide --check` says when an application's block is no longer the installed one's.
 
 ## Versions
 

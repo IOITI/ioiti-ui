@@ -34,7 +34,7 @@ a new one, a baseline to commit from CI's `visual-baselines`).
   Security), starting with the API it is about. **Upgrading** says what an application does when something changes,
   is deprecated or removed. `npm run lint` holds the sections and their order.
 - **Nothing changes at once.** A prop, a value or a component renamed or reshaped keeps its old name working, marked
-  `@deprecated`, and a line of Deprecated says what replaces it; the old name goes at 1.0.
+  `@deprecated`, and a line of Deprecated says what replaces it; a major version removes it (`docs/stability.md`).
 - **Both themes, every look.** A colour has its two values (a token by role, the recipes of `src/lib/recipes.ts`);
   text holds 4.5:1 everywhere (`gallery/src/tokens.test.ts`); a filled, primary control adds the accent's classes;
   motion is the tokens'. `AGENTS.md` gives the reasons.

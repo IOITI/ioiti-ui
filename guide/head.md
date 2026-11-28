@@ -1,0 +1,46 @@
+## ioiti-ui
+
+This application is made with ioiti-ui, its design system: the design, the components, the shell. What stands between
+the two marks is written by `npx ioiti-ui guide` from the version installed: change nothing in it, and run the command
+again after an update.
+
+### Before writing markup
+
+What a page needs is, almost always, a component of the package. Look in the list below first: a page next door may
+have been written before the component was, and is no model to copy.
+
+- **Rows of records or figures**: `Table` (`density="compact"` for a screen of data, `"dense"` for figures read
+  across), never a `<table>` with classes of its own. To search, sort, filter or page through them: `DataTable`.
+- **The figures a page is about**: `KpiTile`s in a `KpiGrid`, never a grid of its own.
+- **Terms and their values**: `DescriptionList`, where one of its layouts draws it.
+- **Two to five choices, one chosen**: `SegmentedControl`. One thing on or off: a `Switch`.
+- **What a control means, or why it is disabled**: a `Hint` (`IconButton` has its own, `hint`), never a `title`.
+- **What leads to a page**: `ButtonLink`, `TextLink`, an `href` on a tab or a menu entry. Only actions are buttons.
+- **Data that is fetched**: `QueryState` around it (loading, failed, nothing), an `EmptyState` where there is nothing.
+- **A number, an amount, a percentage, a moment**: `useFormat()` (`formatNumber`, `formatMoney`… outside React),
+  never written by hand.
+
+### The rules of the design
+
+- **Two values for every colour**: a token that has both (`text-muted-foreground`, `bg-surface`, `text-positive`),
+  never a hex, a step of a palette (`text-red-700`), white or black.
+- **Text is 4.5:1 on its surface, and colour is never alone**: a status has its word, a change its sign.
+- **One focus ring**, the stylesheet's: no ring of a component's own. A field that takes text shows its focus by its
+  border.
+- **The accent and the glass only add**: what is chosen or primary keeps its classes and adds `accent:` ones; a card
+  drawn by hand takes `glass-card`, as a `Panel` does.
+- **One dialog at a time.** What opens beside its trigger is the package's (`Popover`, `DropdownMenu`), never placed
+  by hand.
+- **A test finds a component as a person does**, by its role and its name, never by its markup or its classes.
+
+### Where to read more
+
+- **A component**: `{guide}/components/<Name>.md`, its guidelines, its props and its examples. Read it before using
+  a component for the first time.
+- **An example's code**: `{guide}/examples/`, a file per example, each written as an application would write it.
+- **What a version changed, and what to do about it**: `{package}/CHANGELOG.md`, under Upgrading.
+  `npx ioiti-ui-codemod` rewrites the names a version changed.
+
+### The components
+
+Each is imported from `ioiti-ui` unless its line says otherwise.

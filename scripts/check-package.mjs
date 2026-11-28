@@ -264,6 +264,13 @@ const FILES = [
   'dist/codemod/transform.js',
   'dist/codemod/rules.js',
   'dist/lib/deprecations.js',
+  'dist/doctor/cli.js',
+  'dist/doctor/block.js',
+  'dist/guide/AGENTS.md',
+  'dist/guide/block.md',
+  'dist/guide/components/Table.md',
+  'dist/guide/examples/tables/table/records.tsx',
+  'dist/guide/samples/tables.ts',
   'dist/vite/index.d.ts',
   'dist/react-router/index.js',
   'dist/react-router/index.d.ts',
@@ -429,6 +436,11 @@ try {
   }
   // Its CI pins each action to the commit the repository's own CI does: scripts/template-actions.mjs (npm run lint).
 
+  // The guide its agents read: the block its AGENTS.md holds is the one the package installed writes.
+  const guided = attempt('npx', ['--no-install', 'ioiti-ui', 'guide', '--check'], app)
+  check(guided.ok, "the template's AGENTS.md holds the guide of the package installed (npx ioiti-ui guide --check)")
+  if (!guided.ok) console.log(indented(guided.output))
+
   // The codemod rewrites a page of deprecated names, and touches nothing else of the template, which writes today's.
   const page = join(app, 'src', 'codemod-archive.tsx')
   writeFileSync(page, CODEMOD_BEFORE)
@@ -452,6 +464,23 @@ try {
     check(!templateSource.includes(name), `the template itself does not write ${name}`)
     check(css.includes(written), `the CSS has ${name}, written in the package alone: Tailwind read it in node_modules`)
   }
+
+  // The guide is read, never scanned (design.css: @source not "../guide"): a class its examples alone write, which
+  // neither a component of the package nor the template writes, is no class of the application.
+  const ours = join(root, 'dist')
+  const scanned = readdirSync(ours)
+    .filter((name) => name !== 'guide')
+    .map((name) => join(ours, name))
+    .map((path) => (statSync(path).isDirectory() ? textUnder(path) : readFileSync(path, 'utf8')))
+    .concat(templateSource)
+    .join('\n')
+  const written = textUnder(join(ours, 'guide', 'examples')).match(/(?<![\w-])[a-z][\w:-]*-\[[^\]\s'"`]+\]/g) ?? []
+  const guideOnly = [...new Set(written)].filter((name) => !scanned.includes(name))
+  const leaked = guideOnly.filter((name) => css.includes(`.${name.replace(/[^\w-]/g, (character) => `\\${character}`)}`))
+  check(
+    guideOnly.length >= 3 && leaked.length === 0,
+    `the CSS has no class the guide's examples alone write (${guideOnly.length} of them, as ${guideOnly[0]}): Tailwind does not read dist/guide${leaked.length ? `, but: ${leaked.join(', ')}` : ''}`,
+  )
 
   const fonts = assets.filter((name) => name.endsWith('.woff2'))
   check(fonts.length === 11, `the 11 font files are written as files (${fonts.length})`)
