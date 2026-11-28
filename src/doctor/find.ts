@@ -129,7 +129,7 @@ export function examine(ts: typeof TS, fileName: string, source: string): Findin
           node,
           'raw-table',
           shape.density
-            ? `a table written by hand in the classes of Table's ${shape.density} density: <Table${shape.density === 'regular' ? '' : ` density="${shape.density}"`}> draws it`
+            ? `a table written by hand in the classes of Table's ${shape.density} density: <Table${shape.density === 'regular' ? '' : ` density="${shape.density}"`}> draws it${fixable ? ' (--fix writes it)' : ` (left by --fix: ${shape.blocked[0]})`}`
             : 'a table written by hand: a Table (or a DataTable, to search, sort or page through it) draws it and scrolls it in its own frame',
           fixable,
         )
@@ -142,7 +142,7 @@ export function examine(ts: typeof TS, fileName: string, source: string): Findin
         say(
           node,
           'kpi-grid',
-          `a grid written by hand in the classes of a KpiGrid: <KpiGrid${grid.columns === 4 ? '' : ` columns={${grid.columns}}`}> draws it`,
+          `a grid written by hand in the classes of a KpiGrid: <KpiGrid${grid.columns === 4 ? '' : ` columns={${grid.columns}}`}> draws it${fixable ? ' (--fix writes it)' : ` (left by --fix: ${grid.blocked[0]})`}`,
           fixable,
         )
       }

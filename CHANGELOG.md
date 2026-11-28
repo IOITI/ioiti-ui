@@ -27,6 +27,10 @@ What is not released yet is under [Unreleased]. The versions before 0.24.0 keep 
   pressed one at a time, a colour in a class without its other theme's beside it. `--update-baseline` keeps today's
   drift in `ioiti-doctor.json`, which only shrinks; `--check` fails on drift it does not hold, for CI; `--json`.
   The starter template's `npm run check` runs it (`npm run doctor`).
+- `npx ioiti-ui doctor --fix`: a hand-written table in a density's classes written as a `Table`, a grid of tiles in a
+  `KpiGrid`'s as a `KpiGrid`, in place and with no class moving: a part keeps as its `className` what the density does
+  not give, a frame that only let the table scroll goes. What it leaves by hand it says, with why; `--dry-run` writes
+  nothing.
 
 ## [1.0.0-rc.2] - 2026-11-25
 

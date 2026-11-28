@@ -3,6 +3,8 @@
 // by position. What cannot be rewritten for sure (a spread, a value computed) is said, with its line, for a person.
 import type * as TS from 'typescript'
 
+import { applied } from './edits.js'
+import type { Edit } from './edits.js'
 import type { PropRule, Rules, ValueRule } from './rules.js'
 
 /** A line of the file, and what was done there or is left to do. */
@@ -22,12 +24,6 @@ export interface Rewritten {
 
 /** The package's entries a file imports names from. */
 const PACKAGE = /^ioiti-ui(?:\/(?:react-router|code))?$/
-
-interface Edit {
-  start: number
-  end: number
-  text: string
-}
 
 /** What an attribute is given: nothing (true), a word, true or false, or an expression. */
 type Given =
@@ -455,15 +451,5 @@ export function rewrite(ts: typeof TS, fileName: string, source: string, rules: 
   }
   visitObjects(file)
 
-  // The edits, from the end of the file: one inside another already made (an attribute rewritten whole) is dropped.
-  const ordered = [...edits].sort((a, b) => a.start - b.start || b.end - a.end)
-  const kept: Edit[] = []
-  for (const candidate of ordered) {
-    const last = kept[kept.length - 1]
-    if (last && candidate.start < last.end) continue
-    kept.push(candidate)
-  }
-  let output = source
-  for (const { start, end, text } of kept.reverse()) output = output.slice(0, start) + text + output.slice(end)
-  return { output, changes: changes.sort((a, b) => a.line - b.line), notes: notes.sort((a, b) => a.line - b.line) }
+  return { output: applied(source, edits), changes: changes.sort((a, b) => a.line - b.line), notes: notes.sort((a, b) => a.line - b.line) }
 }

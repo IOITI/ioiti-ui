@@ -51,7 +51,8 @@ npm run preview    # serves dist/, under the Content-Security-Policy below
 - **The guide**: `npm run guide`, which fails where the block of `AGENTS.md` is not the installed ioiti-ui's (below).
 - **The doctor**: `npm run doctor`, which fails where a page writes by hand what ioiti-ui has: a `<table>` in the
   classes of a `Table`, a grid of tiles in a `KpiGrid`'s, a `title` where a `Hint` says it. `npx ioiti-ui doctor` says
-  where, and what else may be a component's.
+  where, and what else may be a component's; `npx ioiti-ui doctor --fix` writes a table or a grid as the component,
+  no class moving.
 - **Types**: `npm run typecheck`, TypeScript over `src/` and `vite.config.ts`.
 - **Tests**: `npm test`, Vitest in jsdom (`test` in `vite.config.ts`). `src/router.test.tsx` opens the pages through
   the application's routes, on a router kept in memory: each draws its heading in the shell, and a page that throws

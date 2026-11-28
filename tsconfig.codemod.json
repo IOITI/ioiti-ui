@@ -9,5 +9,5 @@
     "moduleResolution": "nodenext"
   },
   "include": ["src/codemod", "src/doctor"],
-  "exclude": ["src/codemod/**/*.test.ts", "src/doctor/**/*.test.ts", "src/doctor/fixtures.ts"]
+  "exclude": ["src/codemod/**/*.test.ts", "src/doctor/**/*.test.ts", "src/doctor/**/*.test.tsx", "src/doctor/fixtures.ts"]
 }

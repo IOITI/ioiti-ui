@@ -18,7 +18,7 @@ components, an application shell, for Tailwind CSS 4. Installed by applications 
 | `src/react-router/` | the adapter for React Router, the only code that imports it |
 | `src/vite/` | the Vite plugin (Node: no DOM types there) |
 | `src/codemod/` | the codemod, `npx ioiti-ui-codemod` (Node, its own build: `tsconfig.codemod.json`): an application's code given today's names, from `src/lib/deprecations.ts`, read with the application's TypeScript |
-| `src/doctor/` | the command an application runs, `npx ioiti-ui` (Node, built with the codemod: `tsconfig.codemod.json`): `guide`, which writes the guide's block into an application's `AGENTS.md` (`block.ts`: its marks, how it is written); `doctor`, which reads an application's code for what it wrote by hand that the package has (`find.ts`: its rules; `table.ts`: a hand-written table against the Table's densities; `patterns.ts`: the colours a class may not name alone; `baseline.ts`) |
+| `src/doctor/` | the command an application runs, `npx ioiti-ui` (Node, built with the codemod: `tsconfig.codemod.json`): `guide`, which writes the guide's block into an application's `AGENTS.md` (`block.ts`: its marks, how it is written); `doctor`, which reads an application's code for what it wrote by hand that the package has (`find.ts`: its rules; `table.ts`: a hand-written table against the Table's densities; `patterns.ts`: the colours a class may not name alone; `baseline.ts`), and with `--fix` writes a table or a grid of tiles as the component (`fix.ts`, its edits the codemod's: `src/codemod/edits.ts`) |
 | `guide/` | what the guide says before its list (`head.md`: the rules as an application meets them); the rest is made by `scripts/guide.mjs` from the guidelines, the props and the examples, into `dist/guide/` |
 | `gallery/` | an application made with the package: a page per component, in both themes (`gallery/src/components/<category>/`: its `category.ts`, then a folder per component of one file per example, whose code the page shows; `gallery/src/catalogue/` draws them, with each component's guidelines and props, its source at the tag, the version it shipped in (`gallery/src/since.json`), what it was named before; its Changelog page draws CHANGELOG.md) |
 | `templates/app/` | the starter template an application is copied from |
@@ -206,7 +206,10 @@ E2E_SOURCE=1 E2E_PORT=4181 npm run e2e -- a11y.spec   # on the source (vite's de
   the doctor too (`src/doctor/table.ts`): a detector with classes of its own would drift from what the component
   draws. `src/components/Table.test.tsx` holds what each density writes. A rule is drift only where what it finds is
   the package's for sure; otherwise it is advice, which fails no `--check`. Its fixtures are shapes met in a real
-  application, its names changed (`src/doctor/fixtures.ts`).
+  application, its names changed (`src/doctor/fixtures.ts`). `--fix` moves no class: a part fits where the component's
+  classes and those it keeps, merged as `cn` merges them, are the classes it had (`carried`), and
+  `src/doctor/fix.test.tsx` draws each fixture before and after to hold it. What may differ is listed there, and a
+  rewrite that needs more is left by hand, with why.
 - **A component and each of its props have a line of JSDoc.** Those without one in 0.31.0 are listed in
   `scripts/docs-baseline.json`, which only shrinks: `props.mjs --check` fails on a new one without JSDoc, and on one
   listed that has it now or is gone (`node scripts/props.mjs --docs-baseline` takes it off and takes nothing in). A

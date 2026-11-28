@@ -41,7 +41,8 @@ have been written before the component was, and is no model to copy.
 - **An example's code**: `{guide}/examples/`, a file per example, each written as an application would write it.
 - **What a version changed, and what to do about it**: `{package}/CHANGELOG.md`, under Upgrading.
   `npx ioiti-ui-codemod` rewrites the names a version changed.
-- **What this application wrote by hand that the package has**: `npx ioiti-ui doctor` says where, and what to read.
+- **What this application wrote by hand that the package has**: `npx ioiti-ui doctor` says where, and what to read;
+  `npx ioiti-ui doctor --fix` writes a table or a grid of tiles as the component, no class moving.
 
 ### The components
 

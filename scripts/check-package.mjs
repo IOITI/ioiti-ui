@@ -270,6 +270,8 @@ const FILES = [
   'dist/doctor/table.js',
   'dist/doctor/patterns.js',
   'dist/doctor/baseline.js',
+  'dist/doctor/fix.js',
+  'dist/codemod/edits.js',
   'dist/codemod/files.js',
   'dist/lib/recipes.js',
   'dist/guide/AGENTS.md',
@@ -423,6 +425,31 @@ const DOCTOR_PAGE = `export function Latest({ orders }: { orders: { id: string; 
 }
 `
 
+// The same page as `doctor --fix` writes it: the Table, its density, the classes that were the page's own.
+const DOCTOR_FIXED = `import { Table, TableBody, TableCell, TableHead, TableHeaderCell, TableRow } from 'ioiti-ui'
+
+export function Latest({ orders }: { orders: { id: string; total: string }[] }) {
+  return (
+    <Table density="compact" className="min-w-[30rem]">
+      <TableHead>
+        <TableRow>
+          <TableHeaderCell>Order</TableHeaderCell>
+          <TableHeaderCell numeric>Total</TableHeaderCell>
+        </TableRow>
+      </TableHead>
+      <TableBody>
+        {orders.map((order) => (
+          <TableRow key={order.id}>
+            <TableCell className="font-mono">{order.id}</TableCell>
+            <TableCell numeric>{order.total}</TableCell>
+          </TableRow>
+        ))}
+      </TableBody>
+    </Table>
+  )
+}
+`
+
 const work = mkdtempSync(join(tmpdir(), 'ioiti-ui-check-'))
 try {
   // What a release ships.
@@ -486,7 +513,14 @@ try {
     `the doctor finds a table written by hand in the classes of a Table, names its density, and --check refuses it${found.ok ? ': it passed' : ''}`,
   )
   if (found.ok || !/raw-table/.test(found.output)) console.log(indented(found.output))
-  rmSync(drifted)
+  // --fix writes it as the Table, and nothing is left for the doctor to find; the build below type-checks the page.
+  const mended = attempt('npx', ['--no-install', 'ioiti-ui', 'doctor', '--fix'], app)
+  check(
+    readFileSync(drifted, 'utf8') === DOCTOR_FIXED && /^Rewrote 1 file; nothing left by hand\.$/m.test(mended.output),
+    'doctor --fix writes that table as a Table, the classes of its own kept, and that page alone',
+  )
+  if (readFileSync(drifted, 'utf8') !== DOCTOR_FIXED) console.log(indented(`${mended.output}\n${readFileSync(drifted, 'utf8')}`))
+  check(attempt('npx', ['--no-install', 'ioiti-ui', 'doctor', '--check'], app).ok, 'the doctor finds no drift once it is written')
 
   // The codemod rewrites a page of deprecated names, and touches nothing else of the template, which writes today's.
   const page = join(app, 'src', 'codemod-archive.tsx')

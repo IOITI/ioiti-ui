@@ -3,6 +3,7 @@
 //
 //   npx ioiti-ui guide [file] [--check]
 //   npx ioiti-ui doctor [paths…] [--check] [--update-baseline] [--json]
+//   npx ioiti-ui doctor [paths…] --fix [--dry-run]
 //
 // guide writes the package's guide for the agents that write the application (the rules of the design, the list of the
 // components and when each is the one to use, where to read more) into its AGENTS.md, or the file given: between two
@@ -16,6 +17,11 @@
 // in a class without its other theme's beside it (advice). It changes nothing. --update-baseline keeps today's drift in ioiti-doctor.json, which
 // only shrinks afterwards; --check fails (exit 1) on drift the baseline does not hold, and on a baseline that holds
 // more than there is, for CI. A line above, `// ioiti-ui: by hand, <why>`, says one is on purpose.
+//
+// doctor --fix rewrites, in place, what can be the component with no class moving: a table in a density's classes as a
+// Table (a part keeps as its own classes those the density does not give; a frame that only let it scroll goes), a
+// grid of tiles as a KpiGrid. The formatting is kept. What it leaves by hand it says, with why. --dry-run says what it
+// would do and writes nothing.
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { dirname, join, relative, resolve, sep } from 'node:path'
@@ -28,6 +34,7 @@ import type { Counts } from './baseline.js'
 import { blockFor, blockIn, START, withBlock } from './block.js'
 import { examine, RULES } from './find.js'
 import type { Finding, RuleId } from './find.js'
+import { fix } from './fix.js'
 
 const say = (text = '') => process.stdout.write(`${text}\n`)
 function fail(text: string): never {
@@ -38,6 +45,7 @@ function fail(text: string): never {
 const USAGE = [
   'npx ioiti-ui guide [file] [--check]: the guide for the application\'s agents, written into its AGENTS.md',
   'npx ioiti-ui doctor [paths…] [--check] [--update-baseline] [--json]: what the application wrote by hand that the package has',
+  'npx ioiti-ui doctor [paths…] --fix [--dry-run]: its hand-written tables and grids of tiles written as the components, no class moving',
 ].join('\n')
 
 const [command, ...rest] = process.argv.slice(2)
@@ -115,7 +123,10 @@ const TEST = /(?:\.(?:test|spec)\.[cm]?[jt]sx?$)|(?:^|[/\\])__tests__[/\\]/
 const counted = (count: number, one: string, many = `${one}s`) => `${count} ${count === 1 ? one : many}`
 
 function doctor(): void {
-  takes(['--check', '--update-baseline', '--json'], 'doctor takes --check, --update-baseline, --json and paths')
+  takes(['--check', '--update-baseline', '--json', '--fix', '--dry-run'], 'doctor takes --check, --update-baseline, --json, or --fix (with --dry-run), and paths')
+  const fixing = flags.has('--fix')
+  if (fixing && flags.size > (flags.has('--dry-run') ? 2 : 1)) fail('--fix goes alone, or with --dry-run: then doctor again, to see what is left')
+  if (flags.has('--dry-run') && !fixing) fail('--dry-run goes with --fix: doctor alone changes nothing')
   const paths = (given.length ? given : ['src']).map((path) => resolve(path))
 
   // The application's TypeScript, the one its code is written for.
@@ -127,6 +138,34 @@ function doctor(): void {
   }
   const under = (path: string) => filesUnder(path, (missing) => fail(`${relative(process.cwd(), missing) || missing}: no such file or folder`))
 
+  if (fixing) {
+    const dryRun = flags.has('--dry-run')
+    let rewritten = 0
+    let left = 0
+    for (const path of [...new Set(paths.flatMap(under))]) {
+      if (TEST.test(path)) continue
+      const source = readFileSync(path, 'utf8')
+      const { output, changes, notes } = fix(ts, path, source)
+      if (!changes.length && !notes.length) continue
+      const name = posix(relative(process.cwd(), path))
+      say(name)
+      for (const change of changes) say(`  ${name}:${change.line}  ${change.text}`)
+      for (const note of notes) say(`  ${name}:${note.line}  ${note.text}`)
+      if (output !== source) {
+        rewritten += 1
+        if (!dryRun) writeFileSync(path, output)
+      }
+      left += notes.length
+    }
+    say()
+    say(
+      rewritten
+        ? `${dryRun ? 'Would rewrite' : 'Rewrote'} ${counted(rewritten, 'file')}; ${left ? `${counted(left, 'place')} left by hand, above` : 'nothing left by hand'}.`
+        : `Nothing to rewrite${left ? `; ${counted(left, 'place')} left by hand, above` : ''}.`,
+    )
+    return
+  }
+
   const read: { file: string; findings: Finding[] }[] = []
   for (const path of [...new Set(paths.flatMap(under))]) {
     if (TEST.test(path)) continue
@@ -136,9 +175,11 @@ function doctor(): void {
 
   const today: Counts = {}
   const totals = new Map<RuleId, number>()
+  const fixable = new Map<RuleId, number>()
   for (const { file, findings } of read) {
     for (const finding of findings) {
       totals.set(finding.rule, (totals.get(finding.rule) ?? 0) + 1)
+      if (finding.fixable) fixable.set(finding.rule, (fixable.get(finding.rule) ?? 0) + 1)
       if (RULES[finding.rule].kind === 'drift') {
         const files = (today[finding.rule] ??= {})
         files[file] = (files[file] ?? 0) + 1
@@ -168,7 +209,7 @@ function doctor(): void {
     const sum = (kind: 'drift' | 'advice') =>
       (Object.keys(RULES) as RuleId[])
         .filter((rule) => RULES[rule].kind === kind && totals.has(rule))
-        .map((rule) => `${totals.get(rule)} ${rule}`)
+        .map((rule) => `${totals.get(rule)} ${rule}${fixable.get(rule) ? ` (${fixable.get(rule)} that --fix rewrites)` : ''}`)
     const drift = sum('drift')
     const advice = sum('advice')
     if (read.length) say()

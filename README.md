@@ -304,6 +304,22 @@ npx ioiti-ui doctor --check             # fails on drift the baseline does not h
   `// ioiti-ui: by hand, <why>`.
 - It reads the code with the application's own TypeScript, its tests left out.
 
+And what is plainly a component, it writes as one:
+
+```bash
+npx ioiti-ui doctor --fix --dry-run     # what it would rewrite, and what it would leave by hand, with why
+npx ioiti-ui doctor --fix               # rewritten in place, the formatting kept
+```
+
+- **Nothing moves.** A `<table>` in a density's classes becomes a `Table` in that density, and each part keeps as its
+  own `className` the classes the density does not give (a tighter padding, a stronger line, a `min-w-[44rem]`); a cell
+  on the right in digits of one width becomes `numeric`. A `div` that only let the table scroll goes, the `Table`
+  bringing its frame, and what else it carried is the `wrapperClassName`. A grid in a `KpiGrid`'s classes becomes one.
+  What a `Table` adds is what it is for: a positioned frame that is a stop of the keyboard while it scrolls, a `scope`
+  on each heading.
+- **What it leaves by hand, it says**: a class all built by an expression, a row drawn by another component, a frame
+  that holds more than the table or scrolls down, a table in no density's classes.
+
 ## Content-Security-Policy
 
 The package loads nothing from another origin and needs no inline script. A strict policy suits an
