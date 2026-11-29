@@ -16,6 +16,7 @@ const tables: CategoryInfo = {
       { family: 'show-more', when: 'A list or a table cut short: how many are shown of how many, and the others on demand.' },
       { family: 'description-list', when: 'One record’s terms and their details, or figures side by side.' },
       { family: 'comparison-table', when: 'Several things side by side, row by row: plans, offers, configurations.' },
+      { family: 'matrix', when: 'Figures by two dimensions, each tinted by its value: a sweep of two settings, things by period.' },
       { family: 'change-list', when: 'What changes, from its value before to its value after.' },
       { family: 'interactive-timeline', when: 'What happened to something, step by step.' },
       { family: 'recovery-ledger', when: 'Versions of something, newest first, an earlier one restored.' },
@@ -96,6 +97,16 @@ const tables: CategoryInfo = {
       examples: [
         { id: 'plans', title: 'Plans compared', description: 'Plans side by side, row by row, in categories: a search over the rows and “Differences only”. The featured plan is set apart; below 640 px one plan is shown at a time.' },
         { id: 'offers', title: 'In the page’s words', description: 'Any things to compare (carriers here): a value as a node with its text in keys, a colour before each name, and every word of the matrix the page’s.' },
+      ],
+    },
+    {
+      slug: 'matrix',
+      name: 'Matrix',
+      names: ['Matrix'],
+      keywords: ['heatmap', 'grid', 'sweep', 'heat table', 'correlation', 'pivot'],
+      examples: [
+        { id: 'sweep', title: 'Two settings tried against each other', description: 'scale="signed", the default: what rose in the positive colour and what fell in the negative, by its size against the largest. Each cell a button named by its figure, its row and its column; the best one set apart, and said so.' },
+        { id: 'counts', title: 'Counts, from the least to the most', description: 'scale="unsigned": one quiet tone, where a figure has no sign that means something. Cells that do nothing are plain cells.' },
       ],
     },
     {

@@ -1775,6 +1775,37 @@ function materialName(material: Material, words?: LookWords): string
 
 const MATERIALS: readonly ["flat", "glass"]
 
+component Matrix(props: MatrixProps): JSX.Element
+
+interface MatrixAxisValue {
+  id: string
+  label: string
+}
+
+interface MatrixMark {
+  column: string
+  label: string
+  row: string
+}
+
+interface MatrixProps {
+  "aria-label"?: string
+  "aria-labelledby"?: string
+  cellHref?: (row: string, column: string) => string | undefined
+  className?: string
+  columns: readonly MatrixAxisValue[]
+  corner?: ReactNode
+  format?: (value: number) => string
+  marked?: MatrixMark
+  onCellPress?: (row: string, column: string) => void
+  pending?: boolean
+  rows: readonly MatrixAxisValue[]
+  scale?: MatrixScale
+  value: (row: string, column: string) => number | null | undefined
+}
+
+type MatrixScale = "signed" | "unsigned"
+
 interface Menu<S extends string = string> {
   entries: readonly MenuEntry<S>[]
   sections: readonly (S | MenuSection<S>)[]

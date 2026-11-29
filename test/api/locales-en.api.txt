@@ -145,6 +145,11 @@ const en: {
     legend: string
     detailsColumn: string
     total: string
+    matrixCell: ({…}: {
+      row: string
+      column: string
+      value: string
+    }) => string
     namedValue: ({…}: {
       name: string
       value: string

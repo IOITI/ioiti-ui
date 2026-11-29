@@ -317,3 +317,21 @@ describe('the colours a canvas chart is given without a stylesheet', () => {
     for (const [token, colour] of Object.entries(given)) expect(colour, token).toBe(toHex(colourOf(said, token)!))
   })
 })
+
+// A matrix tints a cell with its colour, at most 40 % of it over the surface (12 % for the one tone of an unsigned
+// scale, the text's own colour): the figure written on it is the text's colour, and holds 4.5:1 on the strongest.
+describe('the strongest tint of a matrix', () => {
+  const tinted = (colour: NonNullable<ReturnType<typeof parseColor>>, share: number, under: NonNullable<ReturnType<typeof parseColor>>) =>
+    ({ r: colour.r * share + under.r * (1 - share), g: colour.g * share + under.g * (1 - share), b: colour.b * share + under.b * (1 - share), a: 1 })
+
+  it.each(['light', 'dark'] as const)('holds its figure at 4.5:1 in %s, on every surface a matrix stands on', (theme) => {
+    const tokens = lookTokens(SHEETS, { theme, accent: 'neutral', material: 'flat' })
+    const text = colourOf(tokens, '--foreground')!
+    for (const surface of ['--background', '--surface']) {
+      const under = colourOf(tokens, surface)!
+      for (const [token, share] of [['--chart-positive', 0.4], ['--chart-negative', 0.4], ['--foreground', 0.12]] as const) {
+        expect(contrast(text, tinted(colourOf(tokens, token)!, share, under)), `${token} on ${surface}`).toBeGreaterThanOrEqual(4.5)
+      }
+    }
+  })
+})

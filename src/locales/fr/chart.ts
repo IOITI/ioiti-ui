@@ -8,6 +8,7 @@ export const chart: Messages['chart'] = {
   detailsColumn: 'Détails',
   // French writes it as English does.
   total: 'Total',
+  matrixCell: ({ row, column, value }) => `${value} : ${row}, ${column}`,
   namedValue: ({ name, value }) => `${name} : ${value}`,
 
   lineChartName: (series, { list }) => `Graphique en courbes : ${list(series)}`,

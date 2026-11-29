@@ -4909,6 +4909,86 @@
    }
   ]
  },
+ "Matrix": {
+  "entry": "ioiti-ui",
+  "file": "src/components/Matrix.tsx",
+  "props": [
+   {
+    "name": "aria-label",
+    "type": "string",
+    "description": "What it shows, for a screen reader: every matrix is named, by this or by `aria-labelledby`."
+   },
+   {
+    "name": "aria-labelledby",
+    "type": "string",
+    "description": "The id of what names it, where a heading on the page does."
+   },
+   {
+    "name": "rows",
+    "type": "readonly MatrixAxisValue[]",
+    "required": true,
+    "description": "Its rows, in order."
+   },
+   {
+    "name": "columns",
+    "type": "readonly MatrixAxisValue[]",
+    "required": true,
+    "description": "Its columns, in order."
+   },
+   {
+    "name": "value",
+    "type": "(row: string, column: string) => number | null | undefined",
+    "required": true,
+    "description": "The figure where a row meets a column, by their ids; nothing where there is none."
+   },
+   {
+    "name": "format",
+    "type": "(value: number) => string",
+    "description": "How a figure is written (a percentage, an amount). Without it, the locale's number: a whole one as it is, any other to two decimals."
+   },
+   {
+    "name": "scale",
+    "type": "MatrixScale",
+    "values": [
+     "signed",
+     "unsigned"
+    ],
+    "default": "'signed'",
+    "description": "How the cells are tinted. `signed`, the default: what is above zero in the positive colour, what is below in the negative, each by its size against the largest. `unsigned`: one quiet tone, from the least figure to the most."
+   },
+   {
+    "name": "corner",
+    "type": "ReactNode",
+    "description": "What its rows and its columns are, in its corner: \"Stop ↓ · Target →\"."
+   },
+   {
+    "name": "marked",
+    "type": "MatrixMark",
+    "description": "The cell set apart by a ring, and the word that says why."
+   },
+   {
+    "name": "onCellPress",
+    "type": "(row: string, column: string) => void",
+    "description": "What a cell does when it is pressed: each is then a button, named by its row, its column and its figure."
+   },
+   {
+    "name": "cellHref",
+    "type": "(row: string, column: string) => string | undefined",
+    "description": "Where a cell leads: each is then a link, drawn by the application's. `onCellPress` is not read with it."
+   },
+   {
+    "name": "pending",
+    "type": "boolean",
+    "default": "false",
+    "description": "An action under way, started from a cell: none can be pressed meanwhile."
+   },
+   {
+    "name": "className",
+    "type": "string",
+    "description": "The classes of the frame it scrolls sideways in."
+   }
+  ]
+ },
  "Meter": {
   "entry": "ioiti-ui",
   "file": "src/components/KpiTile.tsx",

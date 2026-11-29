@@ -32,6 +32,10 @@ What is not released yet is under [Unreleased]. The versions before 0.24.0 keep 
   colour of the panel they are in. A stop of the keyboard while it scrolls.
 - `ShowMore`: under a list or a table that is cut short, how many are shown of how many, and a button for the others
   (`onShowAll`, `onShowFewer`); the page's own words as its children.
+- `Matrix`: values by two dimensions, read exactly: a table whose every cell holds its figure, tinted by its sign and
+  its size (`scale="signed"`) or from the least to the most (`"unsigned"`). A cell is a button (`onCellPress`) or a link
+  (`cellHref`) where it does or leads to something, named by its figure, its row and its column; `marked` sets one
+  apart with a ring and a word a screen reader hears.
 - `useChartColours()`, `readChartColours()`: the design's colours for a chart drawn on a canvas (a price chart of
   another library), as values a canvas takes: the text, the grid and the axes, the series (the accent's), what rose and
   what fell, the four compare colours, the gain and loss ramps, the tones. The hook gives them again when the theme,

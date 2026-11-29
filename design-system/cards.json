@@ -380,6 +380,11 @@
   "height": 200
  },
  {
+  "name": "Matrix",
+  "group": "Data display",
+  "height": 260
+ },
+ {
   "name": "KpiTile",
   "group": "Data display",
   "height": 504

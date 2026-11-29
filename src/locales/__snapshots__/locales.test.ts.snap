@@ -71,6 +71,7 @@ exports[`the English catalogue > has the keys it had: a word added or taken away
     "livePausedStatus",
     "liveWindow",
     "lossToNextStage",
+    "matrixCell",
     "namedValue",
     "noData",
     "noLoss",

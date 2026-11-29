@@ -17,6 +17,11 @@ export const chart = {
   detailsColumn: 'Details',
   /** "Total": the sum of a stacked bar's series in its tooltip, and the words above a donut's total. */
   total: 'Total',
+  /**
+   * "+12.4%: Stop 1.5%, Target 3%": a cell of a matrix that is a button or a link, named by its figure (what it shows,
+   * first), then its row and its column.
+   */
+  matrixCell: ({ row, column, value }: { row: string; column: string; value: string }) => `${value}: ${row}, ${column}`,
   /** "Today: +€4.20": a figure after its name, as a tile, a sparkline or a point scrubbed says it. */
   namedValue: ({ name, value }: { name: string; value: string }) => `${name}: ${value}`,
 

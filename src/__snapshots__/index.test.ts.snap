@@ -100,6 +100,7 @@ exports[`the package's interface > is the list of names it was 1`] = `
   "LogViewer",
   "LookPicker",
   "MATERIALS",
+  "Matrix",
   "Meter",
   "MultiSelect",
   "NotFound",
