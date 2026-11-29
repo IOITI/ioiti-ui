@@ -21,6 +21,8 @@ import {
   List,
 } from 'lucide-react';
 import { cn } from '../../lib/utils.js';
+// ioiti-ui: what it says to its developer where a page asks the server for its pages and gives too little.
+import { devWarn } from '../../lib/dev.js';
 import { fieldBorder } from '../../lib/field-border.js';
 // ioiti-ui: the filters' lists float as everything that floats.
 import { useAnchoredLayer } from '../../lib/anchor.js';
@@ -41,6 +43,11 @@ import { useFormat, useMessages } from '../locale-context.js';
 
 export type SortDirection = 'asc' | 'desc' | null;
 export type DataTableViewMode = 'auto' | 'table' | 'cards';
+/**
+ * ioiti-ui: who pages, sorts and filters. `client`: the table, over the rows it is given. `server`: the server, which
+ * gives one page at a time; the table shows it as it is and asks for another through `onStateChange`.
+ */
+export type DataTablePaging = 'client' | 'server';
 
 export interface ColumnDef<T> {
   id: string;
@@ -117,9 +124,20 @@ export interface DataTableContextValue<T = any> {
   totalPages: number;
   totalFilteredCount: number;
   paginatedData: T[];
+  /** ioiti-ui: who pages, sorts and filters: the table over the rows it is given, or the server. */
+  paging: DataTablePaging;
+  /**
+   * ioiti-ui: `data` holds only some of the rows there are (the table pages over them itself): how many it holds, how
+   * many there are, and the way to more. Nothing where it holds them all, or where the server pages.
+   */
+  partial?: { loaded: number; total: number; note?: React.ReactNode; onLoadMore?: () => void; loadingMore: boolean };
+  /** ioiti-ui: whether a column's filter can say the rows each of its options would leave. */
+  countsOptions: boolean;
   // Loading & State
   /** ioiti-ui: the records are on their way (the table's `loading`), where EasyUI's said `isLoading`. */
   loading?: boolean;
+  /** ioiti-ui: other rows are on their way while those there stay (the table's `refreshing`). */
+  refreshing?: boolean;
   error?: string | null;
   accentColor?: string;
 }
@@ -449,7 +467,7 @@ function FilterToggles<T>({ column }: { column: ColumnDef<T> }) {
  * closes it. It placed itself by hand, its keys half its own.
  */
 function FilterList<T>({ column }: { column: ColumnDef<T> }) {
-  const { activeFilters, toggleFilter, setFilter, countOptions } = useDataTable<T>();
+  const { activeFilters, toggleFilter, setFilter, countOptions, countsOptions } = useDataTable<T>();
   // ioiti-ui: its words in the provider's language (`table`: `words` are those typed in its search), its counts in its locale.
   const table = useMessages().table;
   const { formatNumber } = useFormat();
@@ -574,16 +592,21 @@ function FilterList<T>({ column }: { column: ColumnDef<T> }) {
                         className={cn(
                           MENU_ROW,
                           'hover:bg-surface-hover',
-                          // An option that would leave no row, unless ticked, recedes.
-                          count === 0 && !ticked ? 'text-muted-foreground' : 'text-foreground'
+                          // An option that would leave no row, unless ticked, recedes. ioiti-ui: where the rows it
+                          // would leave are known: a page the server gives counts nothing of the others.
+                          countsOptions && count === 0 && !ticked ? 'text-muted-foreground' : 'text-foreground'
                         )}
                       >
                         <DrawCheckbox checked={ticked} onChange={() => toggleFilter(column.id, option.value)} />
                         <span className="min-w-0 flex-1 truncate">{option.label}</span>
-                        <span aria-hidden className="tabular-nums text-muted-foreground">
-                          {formatNumber(count)}
-                        </span>
-                        <span className="sr-only">, {table.optionRows(count)}</span>
+                        {countsOptions && (
+                          <>
+                            <span aria-hidden className="tabular-nums text-muted-foreground">
+                              {formatNumber(count)}
+                            </span>
+                            <span className="sr-only">, {table.optionRows(count)}</span>
+                          </>
+                        )}
                       </label>
                     );
                   })
@@ -687,9 +710,14 @@ export const DataTableContent: React.FC<DataTableContentProps> = ({
     rowLabel,
     viewMode,
     loading,
+    refreshing,
+    paging,
     error,
     clearFilters,
   } = useDataTable();
+  // ioiti-ui: rows that stay while others come are dimmed, and said busy.
+  const busy = refreshing ? { 'aria-busy': true as const } : {};
+  const dimmed = refreshing && 'opacity-60 transition-opacity';
 
   // ioiti-ui: a click on a row opens it, unless it was meant for something inside
   // the row (a link, a button, a box) or it ended a selection of its text.
@@ -759,8 +787,10 @@ export const DataTableContent: React.FC<DataTableContentProps> = ({
   if (paginatedData.length === 0) {
     // ioiti-ui: "nothing matches" only when something is being searched or
     // filtered; a table that simply has no row says so in the caller's words.
+    // Where the server pages, `data` is the page, empty here: what was asked says which it is.
     const filtering =
-      data.length > 0 && (searchTerm.trim() !== '' || Object.values(activeFilters).some((values) => values.length > 0));
+      (paging === 'server' || data.length > 0) &&
+      (searchTerm.trim() !== '' || Object.values(activeFilters).some((values) => values.length > 0));
     if (!filtering) {
       return (
         <div className="py-10 sm:py-12 px-6 text-center flex flex-col items-center justify-center gap-1.5 font-sans">
@@ -792,7 +822,7 @@ export const DataTableContent: React.FC<DataTableContentProps> = ({
   // CARDS VIEW
   if (viewMode === 'cards') {
     return (
-      <div className={cn('p-3.5 sm:p-6 space-y-2.5 sm:space-y-3 font-sans', className)}>
+      <div {...busy} className={cn('p-3.5 sm:p-6 space-y-2.5 sm:space-y-3 font-sans', dimmed, className)}>
         {paginatedData.map((row, index) => {
           const rowId = getRowId(row, index);
           const isSelected = selectedRowIds.has(rowId);
@@ -891,7 +921,7 @@ export const DataTableContent: React.FC<DataTableContentProps> = ({
   return (
     // ioiti-ui: positioned, so that the cells' words for screen readers (sr-only) stay in the frame that scrolls them.
     // ioiti-ui: a thin scrollbar, not none: a table wider than its box says it goes on past the edge.
-    <div ref={setFrame} className={cn('relative overflow-x-auto [scrollbar-width:thin] font-sans', className)}>
+    <div ref={setFrame} {...busy} className={cn('relative overflow-x-auto [scrollbar-width:thin] font-sans', dimmed, className)}>
       <table className="w-full border-collapse text-left font-sans text-sm min-w-[500px] sm:min-w-full">
         <thead>
           <tr className="border-b border-border/40 bg-surface-raised/20 text-xs text-muted-foreground select-none">
@@ -1091,6 +1121,7 @@ export const DataTablePagination: React.FC<DataTablePaginationProps> = ({
     totalPages,
     totalFilteredCount,
     loading,
+    partial,
   } = useDataTable();
   const shouldReduceMotion = useReducedMotionConfig();
   // ioiti-ui: its words in the provider's language, its count in its locale.
@@ -1101,6 +1132,27 @@ export const DataTablePagination: React.FC<DataTablePaginationProps> = ({
   const endRecord = Math.min(currentPage * pageSize, totalFilteredCount);
 
   return (
+    <>
+    {/* ioiti-ui: the table holds only some of the rows there are: said, with the page's own words and the way to more. */}
+    {partial && !loading && (
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 border-t border-border/40 px-4 py-2.5 text-xs text-muted-foreground sm:px-7">
+        <p className="min-w-0 tabular-nums">
+          {words.partial({ loaded: formatNumber(partial.loaded), total: formatNumber(partial.total) })}
+          {partial.note ? <> {partial.note}</> : null}
+        </p>
+        {partial.onLoadMore && (
+          <button
+            type="button"
+            onClick={partial.onLoadMore}
+            disabled={partial.loadingMore}
+            aria-busy={partial.loadingMore || undefined}
+            className={cn('rounded-md border border-border bg-surface px-2.5 py-1 text-xs text-foreground transition-colors hover:bg-surface-hover', PRESSABLE)}
+          >
+            {partial.loadingMore ? words.loadingMore : words.loadMore}
+          </button>
+        )}
+      </div>
+    )}
     <div
       className={cn(
         'px-4 py-3 sm:px-7 sm:py-4 border-t border-border/40 bg-surface/30 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3 text-xs font-sans select-none',
@@ -1133,10 +1185,7 @@ export const DataTablePagination: React.FC<DataTablePaginationProps> = ({
           <span className="text-muted-foreground hidden sm:inline">{words.rowsPerPageLabel}</span>
           <select
             value={pageSize}
-            onChange={(e) => {
-              setPageSize(Number(e.target.value));
-              setCurrentPage(1);
-            }}
+            onChange={(e) => setPageSize(Number(e.target.value))}
             aria-label={words.rowsPerPage}
             className={cn(
               'h-8 px-2.5 rounded-lg border bg-surface text-foreground text-base sm:text-sm focus:outline-none transition-colors cursor-pointer font-sans',
@@ -1202,6 +1251,7 @@ export const DataTablePagination: React.FC<DataTablePaginationProps> = ({
         </div>
       </div>
     </div>
+    </>
   );
 };
 
@@ -1223,6 +1273,8 @@ export interface DataTableState {
   filters: Record<string, string[]>;
   sort: { column: string; direction: 'asc' | 'desc' } | null;
   page: number;
+  /** How many rows a page holds, once the reader chose it or the page holds it; `defaultPageSize` without it. */
+  pageSize?: number;
 }
 
 export interface DataTableProps<T = any> {
@@ -1263,7 +1315,34 @@ export interface DataTableProps<T = any> {
   rowLabel?: (row: T) => string;
   /** ioiti-ui: the records are on their way: rows to come in their place, said, and nothing counted yet. */
   loading?: boolean;
+  /**
+   * ioiti-ui: other rows are on their way while those there stay, dimmed and said busy (another page asked of the
+   * server, a refresh): `loading` is for no rows yet.
+   */
+  refreshing?: boolean;
   error?: string | null;
+  /**
+   * ioiti-ui: who pages, sorts and filters. `client`, the default: the table, over `data`. `server`: `data` is one page
+   * as the server gave it, shown as it is; the page fetches by `state` (its search, filters, sort, page and
+   * `pageSize`), told of each change by `onStateChange`, and `total` says how many rows the search and the filters leave.
+   */
+  paging?: DataTablePaging;
+  /**
+   * ioiti-ui: how many rows there are. Where the table pages (`client`) and `data` holds only some of them (the
+   * newest 2,000), it says so under its rows; where the server pages, it is what the pages and the count are made of.
+   */
+  total?: number;
+  /** ioiti-ui: the page's own words after "2,000 of 5,431 are loaded": how to see the others (a shorter period). */
+  totalNote?: React.ReactNode;
+  /** ioiti-ui: asks for more of the rows `total` counts, where `data` holds only some: a button beside those words. */
+  onLoadMore?: () => void;
+  /** ioiti-ui: more rows are on their way, asked by `onLoadMore`: its button pending. */
+  loadingMore?: boolean;
+  /**
+   * ioiti-ui: the rows each option of a column's filter would leave, by column id then option, as the server counts
+   * them (`paging="server"`); without it a list shows its options without a count.
+   */
+  filterCounts?: Record<string, Record<string, number>>;
   className?: string;
   children?: React.ReactNode;
 }
@@ -1291,10 +1370,20 @@ export function DataTable<T = any>({
   rowLabel,
   // ioiti-ui: `loading`, the package's word for content not there yet, where EasyUI's said `isLoading`.
   loading,
+  refreshing,
   error,
+  paging = 'client',
+  total,
+  totalNote,
+  onLoadMore,
+  loadingMore = false,
+  filterCounts,
   className,
   children,
 }: DataTableProps<T>) {
+  const server = paging === 'server';
+  // ioiti-ui: a page that asks the server for its pages gives what the table cannot work out.
+  if (server && (total === undefined || !onStateChange)) devWarn('data-table-server');
   const [viewMode, setViewMode] = useState<DataTableViewMode>(() => {
     if (defaultViewMode === 'auto') {
       if (typeof window !== 'undefined' && window.innerWidth < 640) {
@@ -1349,7 +1438,10 @@ export function DataTable<T = any>({
   );
   const currentPage = tableState.page;
   const setCurrentPage = (page: number) => changeState({ page });
-  const [pageSize, setPageSize] = useState(defaultPageSize);
+  // ioiti-ui: the page's size is part of what the reader chose, held by the page with the rest: a page that asks the
+  // server needs it to ask. A new size shows its first page, told in the one change.
+  const pageSize = tableState.pageSize ?? defaultPageSize;
+  const setPageSize = (size: number) => changeState({ pageSize: size, page: 1 });
 
   // ioiti-ui: what is found is shown from its first page, wherever the reader was.
   const setSearchTerm = (term: string) => changeState({ search: term, page: 1 });
@@ -1374,6 +1466,8 @@ export function DataTable<T = any>({
   // ioiti-ui: the rows each option of a column's filter would leave: the search and the other columns'
   // filters as they are, this column's own left out, its options being alternatives to one another.
   const countOptions = (columnId: string) => {
+    // ioiti-ui: the server's counts where it pages: the table holds one page, which counts nothing.
+    if (server) return filterCounts?.[columnId] ?? {};
     const counts: Record<string, number> = {};
     const column = columns.find((c) => c.id === columnId);
     if (!column) return counts;
@@ -1419,6 +1513,8 @@ export function DataTable<T = any>({
   };
 
   const filteredData = useMemo(() => {
+    // ioiti-ui: the server's page is shown as it is: it searched, filtered and sorted already.
+    if (server) return data;
     let result = [...data];
 
     // ioiti-ui: the search's and the filters' rules shared with the counts of the filters' options.
@@ -1461,14 +1557,25 @@ export function DataTable<T = any>({
     }
 
     return result;
-  }, [data, columns, searchTerm, activeFilters, sortColumn, sortDirection]);
+  }, [server, data, columns, searchTerm, activeFilters, sortColumn, sortDirection]);
 
-  const totalFilteredCount = filteredData.length;
+  // ioiti-ui: where the server pages, the count is its own, and `data` is the page.
+  const totalFilteredCount = server ? (total ?? data.length) : filteredData.length;
   const totalPages = Math.ceil(totalFilteredCount / pageSize);
   const paginatedData = useMemo(() => {
+    if (server) return filteredData;
     const start = (currentPage - 1) * pageSize;
     return filteredData.slice(start, start + pageSize);
-  }, [filteredData, currentPage, pageSize]);
+  }, [server, filteredData, currentPage, pageSize]);
+
+  // ioiti-ui: a page past the last (rows went, a filter left fewer) shows the last one, and the page is told: it
+  // showed "nothing matches" over rows that were there. Not while rows are on their way, their count not known yet.
+  const pastTheEnd = !loading && !refreshing && totalPages >= 1 && currentPage > totalPages;
+  useEffect(() => {
+    if (pastTheEnd) changeState({ page: totalPages });
+    // The change is told once, when the page falls past the end; `changeState` is made again at each render.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pastTheEnd, totalPages]);
 
   // ioiti-ui: only the rows that can be selected.
   const currentPageIds = useMemo(
@@ -1543,7 +1650,14 @@ export function DataTable<T = any>({
     totalPages,
     totalFilteredCount,
     paginatedData,
+    paging,
+    partial:
+      !server && total !== undefined && total > data.length
+        ? { loaded: data.length, total, note: totalNote, onLoadMore, loadingMore }
+        : undefined,
+    countsOptions: !server || filterCounts !== undefined,
     loading,
+    refreshing,
     error,
     accentColor,
   };

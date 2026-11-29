@@ -309,8 +309,47 @@
     "description": "The records are on their way: rows to come in their place, said, and nothing counted yet."
    },
    {
+    "name": "refreshing",
+    "type": "boolean",
+    "description": "Other rows are on their way while those there stay, dimmed and said busy (another page asked of the server, a refresh): `loading` is for no rows yet."
+   },
+   {
     "name": "error",
     "type": "string | null"
+   },
+   {
+    "name": "paging",
+    "type": "DataTablePaging",
+    "values": [
+     "client",
+     "server"
+    ],
+    "description": "Who pages, sorts and filters. `client`, the default: the table, over `data`. `server`: `data` is one page as the server gave it, shown as it is; the page fetches by `state` (its search, filters, sort, page and `pageSize`), told of each change by `onStateChange`, and `total` says how many rows the search and the filters leave."
+   },
+   {
+    "name": "total",
+    "type": "number",
+    "description": "How many rows there are. Where the table pages (`client`) and `data` holds only some of them (the newest 2,000), it says so under its rows; where the server pages, it is what the pages and the count are made of."
+   },
+   {
+    "name": "totalNote",
+    "type": "ReactNode",
+    "description": "The page's own words after \"2,000 of 5,431 are loaded\": how to see the others (a shorter period)."
+   },
+   {
+    "name": "onLoadMore",
+    "type": "() => void",
+    "description": "Asks for more of the rows `total` counts, where `data` holds only some: a button beside those words."
+   },
+   {
+    "name": "loadingMore",
+    "type": "boolean",
+    "description": "More rows are on their way, asked by `onLoadMore`: its button pending."
+   },
+   {
+    "name": "filterCounts",
+    "type": "Record<string, Record<string, number>>",
+    "description": "The rows each option of a column's filter would leave, by column id then option, as the server counts them (`paging=\"server\"`); without it a list shows its options without a count."
    },
    {
     "name": "className",
@@ -2426,8 +2465,49 @@
     "description": "The records are on their way: rows to come in their place, said, and nothing counted yet."
    },
    {
+    "name": "refreshing",
+    "type": "boolean",
+    "description": "Other rows are on their way while those there stay, dimmed and said busy (another page asked of the server, a refresh): `loading` is for no rows yet."
+   },
+   {
     "name": "error",
     "type": "string | null"
+   },
+   {
+    "name": "paging",
+    "type": "DataTablePaging",
+    "values": [
+     "client",
+     "server"
+    ],
+    "default": "'client'",
+    "description": "Who pages, sorts and filters. `client`, the default: the table, over `data`. `server`: `data` is one page as the server gave it, shown as it is; the page fetches by `state` (its search, filters, sort, page and `pageSize`), told of each change by `onStateChange`, and `total` says how many rows the search and the filters leave."
+   },
+   {
+    "name": "total",
+    "type": "number",
+    "description": "How many rows there are. Where the table pages (`client`) and `data` holds only some of them (the newest 2,000), it says so under its rows; where the server pages, it is what the pages and the count are made of."
+   },
+   {
+    "name": "totalNote",
+    "type": "ReactNode",
+    "description": "The page's own words after \"2,000 of 5,431 are loaded\": how to see the others (a shorter period)."
+   },
+   {
+    "name": "onLoadMore",
+    "type": "() => void",
+    "description": "Asks for more of the rows `total` counts, where `data` holds only some: a button beside those words."
+   },
+   {
+    "name": "loadingMore",
+    "type": "boolean",
+    "default": "false",
+    "description": "More rows are on their way, asked by `onLoadMore`: its button pending."
+   },
+   {
+    "name": "filterCounts",
+    "type": "Record<string, Record<string, number>>",
+    "description": "The rows each option of a column's filter would leave, by column id then option, as the server counts them (`paging=\"server\"`); without it a list shows its options without a count."
    },
    {
     "name": "className",

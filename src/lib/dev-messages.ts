@@ -11,6 +11,8 @@ export const DEV_MESSAGES = {
     "IoitiProvider's locale is not the language of the page (<html lang>): a screen reader reads its words with the rules of the language lang names. Give lang the locale.",
   'undo-toast-untitled':
     'an UndoToast has no title: it says "Done" (toast.undoTitle in the catalogue), which tells nothing of what was done. Give it a title: "2 files removed".',
+  'data-table-server':
+    'a data table whose pages the server gives (paging="server") has no total, or no onStateChange: it cannot count its pages, nor ask for another. Give it the total the search and the filters leave, and fetch by its state.',
   deprecated:
     'a name or a value the package deprecated is given: it works until 1.0, which removes it. Give what replaces it (CHANGELOG.md, Deprecated).',
 } as const

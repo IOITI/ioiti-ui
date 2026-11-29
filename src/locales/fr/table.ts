@@ -45,6 +45,9 @@ export const table: Messages['table'] = {
   // As French software counts what a page shows: « 1–10 sur 57 enregistrements ».
   showing: ({ range, total, count }, { plural }) =>
     plural(count, { one: `${range} sur ${total} enregistrement`, other: `${range} sur ${total} enregistrements` }),
+  partial: ({ loaded, total }) => `${loaded} sur ${total} sont chargés.`,
+  loadMore: 'Charger la suite',
+  loadingMore: 'Chargement de la suite…',
   rowsPerPageLabel: 'Lignes par page :',
   rowsPerPage: 'Lignes par page',
   firstPage: 'Première page',

@@ -318,6 +318,12 @@ const en: {
       total: string
       count: number
     }, {…}: MessageKit) => string
+    partial: ({…}: {
+      loaded: string
+      total: string
+    }) => string
+    loadMore: string
+    loadingMore: string
     rowsPerPageLabel: string
     rowsPerPage: string
     firstPage: string

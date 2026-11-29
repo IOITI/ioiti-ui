@@ -540,3 +540,276 @@ describe('a data table loading its records', () => {
     expect(screen.getByText('loading true')).toBeInTheDocument()
   })
 })
+
+describe('a data table that holds only some of the rows there are', () => {
+  it('says how many it holds of how many, in the page\'s own words too, and asks for more', async () => {
+    const user = userEvent.setup()
+    const more = vi.fn()
+    const { rerender } = render(
+      <AdvancedDataTable<Row>
+        data={ROWS}
+        columns={COLUMNS}
+        getRowId={(row) => row.id}
+        total={5431}
+        totalNote="Narrow the period to see older ones."
+        onLoadMore={more}
+      />,
+    )
+    // It pages over what it holds, as before; under its rows, what it holds of what there is.
+    expect(screen.getByText('1–10', { exact: false }).closest('div')).toHaveTextContent('Showing 1–10 of 12 records')
+    expect(screen.getByText(/12 of 5,431 are loaded\./)).toHaveTextContent('12 of 5,431 are loaded. Narrow the period to see older ones.')
+    await user.click(screen.getByRole('button', { name: 'Load more' }))
+    expect(more).toHaveBeenCalledOnce()
+
+    rerender(<AdvancedDataTable<Row> data={ROWS} columns={COLUMNS} getRowId={(row) => row.id} total={5431} onLoadMore={more} loadingMore />)
+    const pending = screen.getByRole('button', { name: 'Loading more…' })
+    expect(pending).toBeDisabled()
+    expect(pending).toHaveAttribute('aria-busy', 'true')
+  })
+
+  it('says nothing of it where it holds them all, or while they load', () => {
+    const { rerender } = render(<AdvancedDataTable<Row> data={ROWS} columns={COLUMNS} getRowId={(row) => row.id} total={12} onLoadMore={() => {}} />)
+    expect(screen.queryByText(/are loaded/)).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Load more' })).not.toBeInTheDocument()
+    rerender(<AdvancedDataTable<Row> data={ROWS} columns={COLUMNS} getRowId={(row) => row.id} total={5431} loading />)
+    expect(screen.queryByText(/are loaded/)).not.toBeInTheDocument()
+  })
+
+  it('says it in French, its figures as French writes them', () => {
+    render(
+      <IoitiProvider locale="fr-FR" messages={fr}>
+        <AdvancedDataTable<Row> data={ROWS} columns={COLUMNS} getRowId={(row) => row.id} total={5431} onLoadMore={() => {}} />
+      </IoitiProvider>,
+    )
+    // A narrow no-break space between its thousands, as French writes them.
+    expect(screen.getByText(/sont chargés/).textContent).toBe('12 sur 5 431 sont chargés.')
+    expect(screen.getByRole('button', { name: 'Charger la suite' })).toBeInTheDocument()
+  })
+})
+
+describe('the size of a page, among what the reader chose', () => {
+  it('is told to the page with its first page in one change, and shown as the page holds it', async () => {
+    const user = userEvent.setup()
+    const changes: unknown[] = []
+    function Held() {
+      const [state, setState] = useState<{ search: string; filters: Record<string, string[]>; sort: null; page: number; pageSize?: number }>({ search: '', filters: {}, sort: null, page: 2 })
+      return (
+        <AdvancedDataTable<Row>
+          data={ROWS}
+          columns={COLUMNS}
+          getRowId={(row) => row.id}
+          selectable={false}
+          defaultPageSize={5}
+          state={state}
+          onStateChange={(next) => {
+            changes.push(next)
+            setState(next as typeof state)
+          }}
+        />
+      )
+    }
+    render(<Held />)
+    expect(shown()).toHaveLength(5)
+    expect(shown()[0]).toMatch(/^Row 6/)
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Rows per page' }), '10')
+    expect(changes).toEqual([{ search: '', filters: {}, sort: null, page: 1, pageSize: 10 }])
+    expect(shown()).toHaveLength(10)
+    expect(shown()[0]).toMatch(/^Row 1/)
+  })
+
+  it('brings a page past the last back to the last, and tells the page', async () => {
+    const changes: { page: number }[] = []
+    function Held({ rows }: { rows: Row[] }) {
+      const [state, setState] = useState({ search: '', filters: {}, sort: null, page: 3 })
+      return (
+        <AdvancedDataTable<Row>
+          data={rows}
+          columns={COLUMNS}
+          getRowId={(row) => row.id}
+          selectable={false}
+          defaultPageSize={5}
+          state={state}
+          onStateChange={(next) => {
+            changes.push(next)
+            setState(next as typeof state)
+          }}
+        />
+      )
+    }
+    const { rerender } = render(<Held rows={ROWS} />)
+    // Twelve rows, five a page: the third page holds two.
+    expect(shown()).toHaveLength(2)
+    expect(changes).toEqual([])
+    // Seven are left: two pages. The third is no page any more.
+    rerender(<Held rows={ROWS.slice(0, 7)} />)
+    await waitFor(() => expect(shown()).toHaveLength(2))
+    expect(shown()[0]).toMatch(/^Row 6/)
+    expect(changes).toEqual([expect.objectContaining({ page: 2 })])
+  })
+})
+
+/** A server made up: thirty rows it searches, filters by kind, sorts by name and pages, as an API would. */
+const ALL: Row[] = Array.from({ length: 30 }, (_, index) => ({
+  id: `s${index + 1}`,
+  name: `Row ${String(index + 1).padStart(2, '0')}`,
+  kind: index % 2 === 0 ? 'even' : 'odd',
+  group: 'a',
+}))
+interface Asked {
+  search: string
+  filters: Record<string, string[]>
+  sort: { column: string; direction: 'asc' | 'desc' } | null
+  page: number
+  pageSize?: number
+}
+function serve(asked: Asked, size = 5) {
+  const kinds = asked.filters.kind ?? []
+  const found = ALL.filter((row) => row.name.toLowerCase().includes(asked.search.toLowerCase()))
+  const left = found.filter((row) => kinds.length === 0 || kinds.includes(row.kind))
+  // Newest first unless asked otherwise: an order the table would not make itself.
+  const sorted = asked.sort ? [...left].sort((a, b) => (asked.sort?.direction === 'asc' ? 1 : -1) * a.name.localeCompare(b.name)) : [...left].reverse()
+  const per = asked.pageSize ?? size
+  return {
+    rows: sorted.slice((asked.page - 1) * per, asked.page * per),
+    total: left.length,
+    counts: { kind: { even: found.filter((row) => row.kind === 'even').length, odd: found.filter((row) => row.kind === 'odd').length } },
+  }
+}
+const SERVED: ColumnDef<Row>[] = [
+  { id: 'name', header: 'Name', accessorKey: 'name', sortable: true },
+  { id: 'kind', header: 'Kind', accessorKey: 'kind', filterable: true, filterDisplay: 'list', filterOptions: [{ label: 'Even', value: 'even' }, { label: 'Odd', value: 'odd' }] },
+]
+
+describe('a data table whose pages the server gives', () => {
+  const asked: Asked[] = []
+  afterEach(() => {
+    asked.length = 0
+  })
+  function Served({ counts = true, first = { search: '', filters: {}, sort: null, page: 1 } as Asked }: { counts?: boolean; first?: Asked }) {
+    const [state, setState] = useState<Asked>(first)
+    const answer = serve(state)
+    return (
+      <AdvancedDataTable<Row>
+        paging="server"
+        data={answer.rows}
+        total={answer.total}
+        filterCounts={counts ? answer.counts : undefined}
+        columns={SERVED}
+        getRowId={(row) => row.id}
+        selectable={false}
+        defaultPageSize={5}
+        state={state}
+        onStateChange={(next) => {
+          asked.push(next)
+          setState(next)
+        }}
+      />
+    )
+  }
+  const count = () => screen.getByText('Rows per page:').closest('div')?.parentElement?.parentElement?.firstElementChild?.textContent
+
+  it('shows the page as the server gave it, and counts its pages from the server\'s total', () => {
+    render(<Served />)
+    // The server's order (newest first), which sorting or slicing here would have undone.
+    expect(shown()).toEqual(['Row 30', 'Row 29', 'Row 28', 'Row 27', 'Row 26'].map((name) => expect.stringContaining(name)))
+    expect(count()).toBe('Showing 1–5 of 30 records')
+    expect(screen.getByText('1/6')).toBeInTheDocument()
+    expect(asked).toEqual([])
+  })
+
+  it('asks for another page, a sort, a search and a size, each in one change, and shows what comes back', async () => {
+    const user = userEvent.setup()
+    render(<Served />)
+    await user.click(screen.getByRole('button', { name: 'Next page' }))
+    expect(asked.at(-1)).toEqual({ search: '', filters: {}, sort: null, page: 2 })
+    expect(shown()[0]).toContain('Row 25')
+    expect(count()).toBe('Showing 6–10 of 30 records')
+
+    await user.click(within(screen.getByRole('columnheader', { name: /Name/ })).getByRole('button'))
+    expect(asked.at(-1)).toEqual({ search: '', filters: {}, sort: { column: 'name', direction: 'asc' }, page: 2 })
+    expect(shown()[0]).toContain('Row 06')
+
+    await user.type(screen.getByPlaceholderText('Search…'), '2')
+    // Rows 02, 12 and 20 to 29: twelve of them, shown from their first page.
+    expect(asked.at(-1)).toEqual({ search: '2', filters: {}, sort: { column: 'name', direction: 'asc' }, page: 1 })
+    expect(count()).toBe('Showing 1–5 of 12 records')
+    expect(shown()[0]).toContain('Row 02')
+
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Rows per page' }), '10')
+    expect(asked.at(-1)).toEqual({ search: '2', filters: {}, sort: { column: 'name', direction: 'asc' }, page: 1, pageSize: 10 })
+    expect(shown()).toHaveLength(10)
+    expect(screen.getByText('1/2')).toBeInTheDocument()
+  })
+
+  it('says the rows each option would leave as the server counts them, and none where it gives no count', async () => {
+    const user = userEvent.setup()
+    const { unmount } = render(<Served />)
+    await user.click(screen.getByRole('button', { name: /Kind/ }))
+    const list = await screen.findByRole('group', { name: 'Filter by Kind' })
+    expect(within(list).getByText('Even').closest('label')).toHaveTextContent('Even15, 15 rows')
+    await user.click(within(list).getByRole('checkbox', { name: /Odd/ }))
+    expect(asked.at(-1)).toEqual({ search: '', filters: { kind: ['odd'] }, sort: null, page: 1 })
+    expect(count()).toBe('Showing 1–5 of 15 records')
+    unmount()
+
+    render(<Served counts={false} />)
+    await user.click(screen.getByRole('button', { name: /Kind/ }))
+    const bare = await screen.findByRole('group', { name: 'Filter by Kind' })
+    expect(within(bare).getByText('Even').closest('label')).toHaveTextContent(/^Even$/)
+    // An option is not said to leave nothing, where nothing is known of it.
+    expect(within(bare).getByText('Even').closest('label')).not.toHaveClass('text-muted-foreground')
+  })
+
+  it('says nothing matches where the server finds none under a search, and the page\'s own words where there is none at all', async () => {
+    const user = userEvent.setup()
+    const { unmount } = render(<Served />)
+    await user.type(screen.getByPlaceholderText('Search…'), 'zz')
+    expect(await screen.findByText('No matching records found')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Clear filters' }))
+    expect(asked.at(-1)).toEqual({ search: '', filters: {}, sort: null, page: 1 })
+    expect(shown()).toHaveLength(5)
+    unmount()
+
+    render(<AdvancedDataTable<Row> paging="server" data={[]} total={0} columns={SERVED} state={{ search: '', filters: {}, sort: null, page: 1 }} onStateChange={() => {}} emptyTitle="No order yet" />)
+    expect(screen.getByText('No order yet')).toBeInTheDocument()
+  })
+
+  it('asks for the last page where the one it shows is past it', async () => {
+    render(<Served first={{ search: '', filters: { kind: ['odd'] }, sort: null, page: 5 }} />)
+    // Fifteen odd rows, five a page: three pages. The fifth is asked back to the third.
+    await waitFor(() => expect(asked.at(-1)).toEqual({ search: '', filters: { kind: ['odd'] }, sort: null, page: 3 }))
+    await waitFor(() => expect(shown()).toHaveLength(5))
+    expect(screen.getByText('3/3')).toBeInTheDocument()
+  })
+
+  it('keeps its rows, dimmed and said busy, while others come; shows rows to come while it has none', () => {
+    const page = serve({ search: '', filters: {}, sort: null, page: 1 })
+    const held = { search: '', filters: {}, sort: null, page: 1 }
+    const { rerender } = render(
+      <AdvancedDataTable<Row> paging="server" data={page.rows} total={page.total} columns={SERVED} getRowId={(row) => row.id} selectable={false} defaultPageSize={5} state={held} onStateChange={() => {}} refreshing />,
+    )
+    const frame = screen.getByRole('table').parentElement
+    expect(shown()).toHaveLength(5)
+    expect(frame).toHaveAttribute('aria-busy', 'true')
+    expect(frame).toHaveClass('opacity-60')
+    // Its count stays what it was: the rows are there.
+    expect(count()).toBe('Showing 1–5 of 30 records')
+
+    rerender(
+      <AdvancedDataTable<Row> paging="server" data={page.rows} total={page.total} columns={SERVED} getRowId={(row) => row.id} selectable={false} defaultPageSize={5} state={held} onStateChange={() => {}} />,
+    )
+    expect(screen.getByRole('table').parentElement).not.toHaveAttribute('aria-busy')
+    expect(screen.getByRole('table').parentElement).not.toHaveClass('opacity-60')
+
+    rerender(<AdvancedDataTable<Row> paging="server" data={[]} total={0} columns={SERVED} state={held} onStateChange={() => {}} loading />)
+    expect(screen.getByRole('status', { name: 'Loading the records' })).toBeInTheDocument()
+  })
+
+  it('tells its developer once, where it is given no total to count its pages by', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    render(<AdvancedDataTable<Row> paging="server" data={ALL.slice(0, 5)} columns={SERVED} getRowId={(row) => row.id} />)
+    expect(warn).toHaveBeenCalledOnce()
+    expect(warn.mock.calls[0]?.[0]).toMatch(/^ioiti-ui: a data table whose pages the server gives \(paging="server"\) has no total/)
+    warn.mockRestore()
+  })
+})

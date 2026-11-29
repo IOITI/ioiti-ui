@@ -830,6 +830,7 @@ interface DataTableContextValue<T = any> {
   clearFilters: () => void
   columns: ColumnDef<T>[]
   countOptions: (columnId: string) => Record<string, number>
+  countsOptions: boolean
   currentPage: number
   data: T[]
   error?: string | null
@@ -844,6 +845,15 @@ interface DataTableContextValue<T = any> {
   loading?: boolean
   pageSize: number
   paginatedData: T[]
+  paging: DataTablePaging
+  partial?: {
+    loaded: number
+    total: number
+    note?: ReactNode
+    onLoadMore?: () => void
+    loadingMore: boolean
+  }
+  refreshing?: boolean
   renderSubComponent?: (row: T) => ReactNode
   rowLabel?: (row: T) => string
   searchTerm: string
@@ -880,6 +890,8 @@ interface DataTablePaginationProps {
   pageSizeOptions?: number[]
 }
 
+type DataTablePaging = "client" | "server"
+
 interface DataTableProps<T = any> {
   accentColor?: string
   children?: ReactNode
@@ -890,14 +902,19 @@ interface DataTableProps<T = any> {
   defaultViewMode?: DataTableViewMode
   error?: string | null
   expandOnRowClick?: boolean
+  filterCounts?: Record<string, Record<string, number>>
   getRowId?: (row: T, index: number) => string
   initialExpandedRowIds?: string[]
   initialFilters?: Record<string, string[]>
   initialSearch?: string
   isRowSelectable?: (row: T) => boolean
   loading?: boolean
+  loadingMore?: boolean
+  onLoadMore?: () => void
   onSelectionChange?: (ids: Set<string>) => void
   onStateChange?: (state: DataTableState) => void
+  paging?: DataTablePaging
+  refreshing?: boolean
   renderSubComponent?: (row: T) => ReactNode
   rowLabel?: (row: T) => string
   selectable?: boolean
@@ -905,6 +922,8 @@ interface DataTableProps<T = any> {
   selectionBasket?: DataTableSelectionBasket
   singleExpand?: boolean
   state?: DataTableState
+  total?: number
+  totalNote?: ReactNode
 }
 
 interface DataTableSelectionBasket {
@@ -916,6 +935,7 @@ interface DataTableSelectionBasket {
 interface DataTableState {
   filters: Record<string, string[]>
   page: number
+  pageSize?: number
   search: string
   sort: {
     column: string

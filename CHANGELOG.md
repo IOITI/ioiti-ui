@@ -11,6 +11,26 @@ What is not released yet is under [Unreleased]. The versions before 0.24.0 keep 
 
 ## [Unreleased]
 
+### Added
+
+- `DataTable`, `AdvancedDataTable`: `total`, where `data` holds only some of the rows there are: the table says what
+  it holds of how many under its rows ("2,000 of 5,431 are loaded."), then `totalNote`, the page's own words, and a
+  "Load more" button where `onLoadMore` is given (`loadingMore` while they come). It searches, sorts and pages over
+  what it holds, as before.
+- `DataTable`, `AdvancedDataTable`: `paging="server"`, for a list the server pages: `data` is one page as it came,
+  shown as it is; `total` is what its search and filters leave; `filterCounts` gives the rows each option of a filter
+  would leave. The page fetches by the `state` it holds and is told of each change by `onStateChange`.
+- `DataTableState`'s `pageSize`: the size of a page is among what the reader chose, held by the page with the search,
+  the filters, the sort and the page, and told with its first page in one change.
+- `DataTable`, `AdvancedDataTable`: `refreshing`, rows that stay, dimmed and said busy, while others come (`loading`
+  is for no rows yet).
+- `useDataTable()` gives `paging`, `partial`, `countsOptions` and `refreshing` to a part drawn in a table.
+
+### Fixed
+
+- `DataTable`: a page past the last (rows went, a filter left fewer) shows the last one and tells the page, where it
+  showed "No matching records found" over rows that were there.
+
 ## [1.0.0-rc.3] - 2026-11-28
 
 ### Added

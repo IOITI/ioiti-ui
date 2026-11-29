@@ -46,6 +46,8 @@ const tables: CategoryInfo = {
         { id: 'parts', title: 'Composed from its parts', description: 'DataTable and its parts, for a page that puts its toolbar or its paging elsewhere: here the paging above the rows, with page sizes of its own.' },
         { id: 'held-state', title: 'Its state held by the page', description: 'state and onStateChange: the search, the filters, the sort and the page held by the page, which would keep them in its address for a link or a reload to show the same rows.' },
         { id: 'held-selection', title: 'A selection the page holds', description: 'selectedRowIds and onSelectionChange: the page knows what is selected; isRowSelectable leaves out the rows that cannot be (orders already sent).' },
+        { id: 'partial', title: 'Some of the rows there are', description: 'total, where data holds only some of the rows (the newest): the table says what it holds of how many, in the page’s own words too (totalNote), and onLoadMore asks for more. It searches, sorts and pages over what it holds.' },
+        { id: 'server', title: 'Paged by the server', description: 'paging="server": data is one page as the server gave it, total what its search and filters leave, filterCounts the rows each option would leave. The page asks by the state it holds (its page size among it); refreshing keeps the rows there, dimmed, while the next come.' },
       ],
     },
     {

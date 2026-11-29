@@ -942,6 +942,16 @@ otherwise).
   control (every entry read, none leading anywhere), a region named "Notifications" whose arrows scroll it
   (`useScrollRegion`, `src/lib/scroll-region.ts`); none while it fits or holds a control, which Tab reaches. Nothing in
   it took the focus, and a keyboard could not scroll it (WCAG 2.1.1).
+- `advanced-data-table` (1.0.0): a table that is not shown whole. `total`, where `data` holds only some of the rows:
+  under its rows it says what it holds of how many ("2,000 of 5,431 are loaded.", `table.partial`), then `totalNote`,
+  the page's own words, and a button where `onLoadMore` is given (`loadingMore` while more come). `paging="server"`:
+  `data` is one page as the server gave it, neither searched, filtered, sorted nor sliced again; `total` is what the
+  pages, the count and the empty state are made of, and `filterCounts` the rows each option would leave, a list
+  showing none without it. The size of a page is part of `DataTableState` (`pageSize`, optional), told with its first
+  page in the one change, where it was the table's own and a page could not hold it. A page past the last is brought
+  back to the last and told to the page, in both modes: it showed "nothing matches" over rows that were there.
+  `refreshing`: the rows there stay, dimmed and `aria-busy`, while others come. A table whose pages the server gives
+  with no `total` or no `onStateChange` says so once in development (`devWarn`).
 - `sidebar` (1.0.0): ⌘B (Ctrl+B) closes the drawer it opened on a phone: its shortcut names the drawer as the layer it
   opens (`useShortcut`'s `layer`), heard while that is the dialog open, where every shortcut waited.
 

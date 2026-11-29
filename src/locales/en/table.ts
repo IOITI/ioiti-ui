@@ -83,6 +83,15 @@ export const table = {
    */
   showing: ({ range, total, count }: { range: string; total: string; count: number }, { plural }: MessageKit) =>
     plural(count, { one: `Showing ${range} of ${total} record`, other: `Showing ${range} of ${total} records` }),
+  /**
+   * "2,000 of 5,431 are loaded.": the rows a table holds of those there are, where it holds only some. Both are
+   * written as they are given.
+   */
+  partial: ({ loaded, total }: { loaded: string; total: string }) => `${loaded} of ${total} are loaded.`,
+  /** "Load more": the button that asks for more of them. */
+  loadMore: 'Load more',
+  /** "Loading more…": the same button while they come. */
+  loadingMore: 'Loading more…',
   /** "Rows per page:": the words before the list of page sizes, on a wide screen. */
   rowsPerPageLabel: 'Rows per page:',
   /** "Rows per page": that list's name. */

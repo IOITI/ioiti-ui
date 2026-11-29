@@ -259,6 +259,7 @@ export type {
   DataTableSelectionBasket,
   DataTableState,
   DataTableToolbarProps,
+  DataTablePaging,
   DataTableViewMode,
   SortDirection,
 } from './components/ui/advanced-data-table.js'
