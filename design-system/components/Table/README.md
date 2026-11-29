@@ -1,8 +1,8 @@
 # Table
 
-The plain table of the pages: `Table`, `TableHead`, `TableBody`, `TableRow`, `TableHeaderCell`, `TableCell`, in three densities.
+The plain table of the pages: `Table`, `TableHead`, `TableBody`, `TableFoot`, `TableRow`, `TableHeaderCell`, `TableCell`, in four densities.
 
-**You provide** `aria-label` (every table is named), the rows; `density="dense"` for figures side by side (`regular` is the default, for records in a panel; `compact`, the same in `small`, only for a screen of data that asks for it); `numeric` on the cells of figures.
+**You provide** `aria-label` (every table is named), the rows; `density="dense"` for figures side by side (`regular` is the default, for records in a panel; `compact`, the same in `small`, only for a screen of data that asks for it); `density="tight"` for a long list of figures a page folds away; `numeric` on the cells of figures; `TableFoot` for the totals; `maxHeight` for a frame no taller than that.
 
 ```tsx
 <Table aria-label="Latest orders">
@@ -14,3 +14,7 @@ The plain table of the pages: `Table`, `TableHead`, `TableBody`, `TableRow`, `Ta
 - The rows in `body` (14px), the head in `small`, `muted-foreground`. Figures go right, in `tabular-nums`; ids in `mono`.
 - Rows are apart by `border` at 40%. Wider than the page, a table scrolls sideways in its own frame. Sorting, filters and pages: `DataTable`.
 - Nothing to show: an `EmptyState` across its columns (`density="compact"`).
+- `tight` is `regular` in rows half as tall, a line above each: for figures read down a column (a chart's, in a `Disclosure`), not for records.
+- Totals go in a `TableFoot`, under a full line of `border` and in `medium`: its row named by its first cell, a `TableHeaderCell`.
+- A long list in a panel takes `maxHeight`: its rows scroll in the frame, under headings that stay in sight on the panel's own colour. In a panel inside another, the headings show as a faint band. A list cut short instead is a `ShowMore` under it.
+- Its frame is a stop of the keyboard while it scrolls, sideways or down, and holds no control: a region named as the table is.

@@ -29,7 +29,7 @@ export interface Fixed {
 }
 
 const BY_HAND = /ioiti-ui:\s*by hand/
-const TABLE_PARTS = ['Table', 'TableHead', 'TableBody', 'TableRow', 'TableHeaderCell', 'TableCell'] as const
+const TABLE_PARTS = ['Table', 'TableHead', 'TableBody', 'TableFoot', 'TableRow', 'TableHeaderCell', 'TableCell'] as const
 
 /** The file `fileName`, whose text is `source`, read with `ts`: its hand-written tables and grids of tiles as the package's. */
 export function fix(ts: typeof TS, fileName: string, source: string): Fixed {

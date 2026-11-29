@@ -25,6 +25,16 @@ What is not released yet is under [Unreleased]. The versions before 0.24.0 keep 
 - `DataTable`, `AdvancedDataTable`: `refreshing`, rows that stay, dimmed and said busy, while others come (`loading`
   is for no rows yet).
 - `useDataTable()` gives `paging`, `partial`, `countsOptions` and `refreshing` to a part drawn in a table.
+- `Table`'s `density="tight"`: the sizes of `regular` in rows half as tall, a line above each, for a long list of
+  figures a page folds away.
+- `TableFoot`: a table's totals, under a full line and in a weight that sets them apart.
+- `Table`'s `maxHeight`: a frame no taller than that, its rows scrolling under headings that stay in sight, on the
+  colour of the panel they are in. A stop of the keyboard while it scrolls.
+- `ShowMore`: under a list or a table that is cut short, how many are shown of how many, and a button for the others
+  (`onShowAll`, `onShowFewer`); the page's own words as its children.
+- `npx ioiti-ui doctor`: it tells the `tight` density, by a table's rows and cells; a `<tfoot>` is a `TableFoot`; a
+  table that says `text-left` on its head and not on itself is the same table, where that comes to the same. `--fix`
+  writes each.
 
 ### Fixed
 

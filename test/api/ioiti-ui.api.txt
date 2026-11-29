@@ -2515,6 +2515,18 @@ interface ShortcutsDialogProps {
   title?: string
 }
 
+component ShowMore(props: ShowMoreProps): JSX.Element | null
+
+interface ShowMoreProps {
+  children?: ReactNode
+  className?: string
+  controls?: string
+  onShowAll?: () => void
+  onShowFewer?: () => void
+  shown: number
+  total: number
+}
+
 type ShowToast = (message: ToastMessage) => void
 
 component Sidebar(props: SidebarProps): JSX.Element
@@ -2915,7 +2927,11 @@ component TableCell(props: TableCellProps): JSX.Element
 
 type TableCellProps = CellProps & ComponentProps<"td">
 
-type TableDensity = "regular" | "compact" | "dense"
+type TableDensity = "regular" | "compact" | "dense" | "tight"
+
+component TableFoot(props: TableFootProps): JSX.Element
+
+type TableFootProps = ComponentProps<"tfoot">
 
 component TableHead(props: TableHeadProps): JSX.Element
 
@@ -2927,6 +2943,7 @@ type TableHeadProps = ComponentProps<"thead">
 
 interface TableProps extends ComponentProps<"table"> {
   density?: TableDensity
+  maxHeight?: number | string
   wrapperClassName?: string
 }
 

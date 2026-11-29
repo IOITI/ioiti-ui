@@ -209,7 +209,8 @@ E2E_SOURCE=1 E2E_PORT=4181 npm run e2e -- a11y.spec   # on the source (vite's de
   application, its names changed (`src/doctor/fixtures.ts`). `--fix` moves no class: a part fits where the component's
   classes and those it keeps, merged as `cn` merges them, are the classes it had (`carried`), and
   `src/doctor/fix.test.tsx` draws each fixture before and after to hold it. What may differ is listed there, and a
-  rewrite that needs more is left by hand, with why.
+  rewrite that needs more is left by hand, with why. Two densities may write the same classes on the `<table>` (`regular`
+  and `tight`): a table is tried against each, and is the one whose every part fits (`shapeOf`).
 - **A component and each of its props have a line of JSDoc.** Those without one in 0.31.0 are listed in
   `scripts/docs-baseline.json`, which only shrinks: `props.mjs --check` fails on a new one without JSDoc, and on one
   listed that has it now or is gone (`node scripts/props.mjs --docs-baseline` takes it off and takes nothing in). A

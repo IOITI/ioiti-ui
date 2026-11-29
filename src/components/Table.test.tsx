@@ -1,9 +1,9 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { ReactNode } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { Table, TableBody, TableCell, TableHead, TableHeaderCell, TableRow } from './Table.js'
+import { Table, TableBody, TableCell, TableFoot, TableHead, TableHeaderCell, TableRow } from './Table.js'
 
 function Orders({ cell = 'Atelier Brun', ...props }: { cell?: ReactNode; 'aria-label'?: string; 'aria-labelledby'?: string }) {
   return (
@@ -94,7 +94,7 @@ describe('a table that fits its frame', () => {
 // tells such a table by them and rewrites it as a Table that draws the same (src/doctor). They live in recipes.ts;
 // what they are is held here, written out.
 describe('the classes of a density', () => {
-  const drawn = (density?: 'regular' | 'compact' | 'dense') => {
+  const drawn = (density?: 'regular' | 'compact' | 'dense' | 'tight') => {
     const { container, unmount } = render(
       <Table density={density} aria-label="Figures">
         <TableHead>
@@ -110,6 +110,13 @@ describe('the classes of a density', () => {
             <TableCell numeric>12</TableCell>
           </TableRow>
         </TableBody>
+        <TableFoot>
+          <TableRow>
+            <TableHeaderCell>All</TableHeaderCell>
+            <TableCell>Open</TableCell>
+            <TableCell numeric>12</TableCell>
+          </TableRow>
+        </TableFoot>
       </Table>,
     )
     const classOf = (selector: string) => container.querySelector(selector)?.getAttribute('class') ?? ''
@@ -125,6 +132,9 @@ describe('the classes of a density', () => {
       rowHeader: classOf('tbody th'),
       cell: classOf('tbody td:nth-child(2)'),
       cellNumeric: classOf('tbody td:last-child'),
+      foot: classOf('tfoot'),
+      footRow: classOf('tfoot tr'),
+      footCell: classOf('tfoot td:last-child'),
     }
     unmount()
     return found
@@ -143,6 +153,9 @@ describe('the classes of a density', () => {
       rowHeader: 'py-2 pr-4 font-medium last:pr-0',
       cell: 'py-2.5 pr-4 last:pr-0',
       cellNumeric: 'py-2.5 pr-4 last:pr-0 text-right tabular-nums',
+      foot: 'border-t border-border font-medium',
+      footRow: '',
+      footCell: 'py-2.5 pr-4 last:pr-0 text-right tabular-nums',
     })
     expect(drawn('regular')).toEqual(drawn())
   })
@@ -164,6 +177,105 @@ describe('the classes of a density', () => {
       rowHeader: 'p-2 font-medium text-left',
       cell: 'p-2',
       cellNumeric: 'p-2 text-right',
+      foot: 'border-t border-border font-medium tabular-nums',
+      footRow: '',
+      footCell: 'p-2 text-right',
     })
+  })
+
+  it('tight: the sizes of regular in rows half as tall, a line above each', () => {
+    expect(drawn('tight')).toEqual({
+      frame: 'relative min-w-0 overflow-x-auto',
+      table: 'w-full text-left text-sm',
+      head: 'text-muted-foreground text-xs',
+      headRow: '',
+      headerCell: 'py-1 pr-4 font-medium last:pr-0',
+      headerCellNumeric: 'py-1 pr-4 font-medium last:pr-0 text-right',
+      body: '',
+      row: 'border-t border-border/40',
+      rowHeader: 'py-1 pr-4 font-medium last:pr-0',
+      cell: 'py-1 pr-4 last:pr-0',
+      cellNumeric: 'py-1 pr-4 last:pr-0 text-right tabular-nums',
+      foot: 'border-t border-border font-medium',
+      footRow: '',
+      footCell: 'py-1 pr-4 last:pr-0 text-right tabular-nums',
+    })
+  })
+})
+
+describe('a table\'s foot', () => {
+  it('is a <tfoot> whose first cell names its row, as a row\'s own heading does', () => {
+    render(
+      <Table aria-label="Figures">
+        <TableBody>
+          <TableRow>
+            <TableHeaderCell>Monday</TableHeaderCell>
+            <TableCell numeric>12</TableCell>
+          </TableRow>
+        </TableBody>
+        <TableFoot>
+          <TableRow>
+            <TableHeaderCell>All</TableHeaderCell>
+            <TableCell numeric>12</TableCell>
+          </TableRow>
+        </TableFoot>
+      </Table>,
+    )
+    const total = screen.getByRole('rowheader', { name: 'All' })
+    expect(total.closest('tfoot')).not.toBeNull()
+    expect(total).toHaveAttribute('scope', 'row')
+    expect(screen.getByRole('row', { name: 'All 12' })).toBeInTheDocument()
+  })
+})
+
+describe('a table in a frame of capped height', () => {
+  const capped = (maxHeight?: number | string) =>
+    render(
+      <Table maxHeight={maxHeight} aria-label="Gaps">
+        <TableHead>
+          <TableRow>
+            <TableHeaderCell>From</TableHeaderCell>
+          </TableRow>
+        </TableHead>
+        <TableBody>
+          <TableRow>
+            <TableHeaderCell>Monday</TableHeaderCell>
+            <TableCell>09:00</TableCell>
+          </TableRow>
+        </TableBody>
+      </Table>,
+    )
+
+  it('scrolls its rows in it, under headings that stay: no taller than it is told, a number of pixels or a length', () => {
+    const { unmount } = capped(256)
+    const frame = screen.getByRole('table').parentElement
+    expect(frame?.style.maxHeight).toBe('256px')
+    expect(frame).toHaveClass('overflow-y-auto', 'overflow-x-auto')
+    const heading = screen.getByRole('columnheader', { name: 'From' })
+    expect(heading).toHaveClass('sticky', 'top-0', 'bg-background')
+    // A row's own heading scrolls with its row.
+    expect(screen.getByRole('rowheader', { name: 'Monday' })).not.toHaveClass('sticky')
+    unmount()
+    capped('16rem')
+    expect(screen.getByRole('table').parentElement?.style.maxHeight).toBe('16rem')
+  })
+
+  it('is as tall as its rows without one, its headings where they are', () => {
+    capped()
+    const frame = screen.getByRole('table').parentElement
+    expect(frame?.style.maxHeight).toBe('')
+    expect(frame).not.toHaveClass('overflow-y-auto')
+    expect(screen.getByRole('columnheader', { name: 'From' })).not.toHaveClass('sticky')
+  })
+
+  it('is a stop of the keyboard while its rows are taller than it, as a table wider than its frame is', async () => {
+    // No wider than its frame: what makes it a stop is its height alone.
+    tableWidth = 300
+    vi.spyOn(Element.prototype, 'scrollHeight', 'get').mockReturnValue(900)
+    vi.spyOn(Element.prototype, 'clientHeight', 'get').mockReturnValue(256)
+    capped(256)
+    const frame = screen.getByRole('table').parentElement
+    await waitFor(() => expect(frame).toHaveAttribute('tabindex', '0'))
+    expect(screen.getByRole('region', { name: 'Gaps' })).toBe(frame)
   })
 })

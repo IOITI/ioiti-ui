@@ -26,7 +26,7 @@ reaches it.
   (`dist/guide/`: `AGENTS.md`, `block.md`, `components/<Name>.md`, `examples/`).
 - **`npx ioiti-ui doctor`**: its command and its options, its rules' names (`raw-table`, `kpi-grid`, `title`,
   `raw-colour`, `raw-dl`, `pressed-group`), the baseline it keeps (`ioiti-doctor.json`) and the comment that exempts a
-  line (`// ioiti-ui: by hand, <why>`). `--fix` moves no class: what it writes draws what was written. A rule may be added in a minor version, as advice first: a version never makes
+  line (`// ioiti-ui: by hand, <why>`). `--fix` moves no class: what it writes draws what was written (a `Table` may say `text-left` where the head said it). A rule may be added in a minor version, as advice first: a version never makes
   an application's `--check` fail on what it let pass, but in a major.
 
 ## What is not

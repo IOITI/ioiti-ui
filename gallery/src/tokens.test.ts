@@ -261,3 +261,29 @@ describe('every look: a theme, an accent, a material', () => {
     })
   }
 })
+
+// A table's headings that stay in sight (Table's maxHeight) stand on a ground of their own, opaque, in the colour of
+// the panel they are in: the surface as a veil over the page (half in light, a quarter in dark), and under glass the
+// card's veil over the glass's base colour (TABLE_HEAD_STAYS, src/lib/recipes.ts). Their text is the head's.
+describe('the ground of a heading that stays', () => {
+  const HEAD_TEXTS = ['--muted-foreground', '--foreground']
+  const veiled = (colour: NonNullable<ReturnType<typeof parseColor>>, alpha: number, under: NonNullable<ReturnType<typeof parseColor>>) =>
+    // sRGB where the browser mixes in oklab: between two greys this near, the two agree to the last digit kept here.
+    ({ r: colour.r * alpha + under.r * (1 - alpha), g: colour.g * alpha + under.g * (1 - alpha), b: colour.b * alpha + under.b * (1 - alpha), a: 1 })
+
+  it.each(['light', 'dark'] as const)('holds its text at 4.5:1 in %s, flat and under glass', (theme) => {
+    const flat = lookTokens(SHEETS, { theme, accent: 'neutral', material: 'flat' })
+    const background = colourOf(flat, '--background')
+    const surface = colourOf(flat, '--surface')
+    expect(background && surface).toBeTruthy()
+    const ground = veiled(surface!, theme === 'light' ? 0.5 : 0.25, background!)
+    for (const text of HEAD_TEXTS) expect(contrast(colourOf(flat, text)!, ground), `${text}, flat`).toBeGreaterThanOrEqual(4.5)
+
+    const glass = lookTokens(SHEETS, { theme, accent: 'neutral', material: 'glass' })
+    const card = colourOf(glass, '--glass-card')
+    const base = colourOf(glass, '--glass-base')
+    expect(card && base).toBeTruthy()
+    const frosted = veiled(card!, card!.a, base!)
+    for (const text of HEAD_TEXTS) expect(contrast(colourOf(glass, text)!, frosted), `${text}, glass`).toBeGreaterThanOrEqual(4.5)
+  })
+})

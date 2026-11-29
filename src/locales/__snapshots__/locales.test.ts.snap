@@ -549,9 +549,13 @@ exports[`the English catalogue > has the keys it had: a word added or taken away
     "selectRowById",
     "selectedCount",
     "shareAction",
+    "showAll",
     "showAsCards",
     "showAsTable",
+    "showFewer",
     "showing",
+    "shownAll",
+    "shownOf",
   ],
   "timeRange": [
     "absolute",

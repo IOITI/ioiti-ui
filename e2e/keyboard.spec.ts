@@ -604,3 +604,34 @@ test.describe('layers over the page', () => {
     await expect(filter).toHaveAccessibleName(/1 of 9 chosen/)
   })
 })
+
+test.describe('what scrolls in a frame of its own', () => {
+  test('Table: in a frame of capped height, the keyboard scrolls its rows, under headings that stay in sight', async ({ page }) => {
+    await visit(page, '/components/tables/table')
+    const capped = example(page, 'capped')
+    const frame = capped.getByRole('region', { name: /orders$/ })
+    await frame.scrollIntoViewIfNeeded()
+    const heading = capped.getByRole('columnheader', { name: 'Order' })
+    const first = capped.getByRole('row').nth(1)
+    const top = async (locator: Locator) => Math.round((await locator.boundingBox())?.y ?? Number.NaN)
+    const at = await top(heading)
+    expect(at).toBe(await top(frame))
+
+    // A stop of the keyboard, since it holds no control and scrolls; the arrows scroll it.
+    await frame.focus()
+    await expect(frame).toBeFocused()
+    await page.keyboard.press('End')
+    await expect.poll(() => frame.evaluate((element) => element.scrollTop)).toBeGreaterThan(200)
+    // The first row went up under the headings, which did not move.
+    expect(await top(heading)).toBe(at)
+    expect(await top(first)).toBeLessThan(at)
+    // And what stands under a heading is not seen through it: its ground is opaque.
+    const ground = await heading.evaluate((element) => {
+      const style = getComputedStyle(element)
+      return { position: style.position, colour: style.backgroundColor, image: style.backgroundImage }
+    })
+    expect(ground.position).toBe('sticky')
+    expect(ground.colour).not.toMatch(/rgba\(.*,\s*0\)|transparent/)
+    expect(ground.image).toContain('linear-gradient')
+  })
+})

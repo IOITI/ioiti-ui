@@ -7361,6 +7361,49 @@
    }
   ]
  },
+ "ShowMore": {
+  "entry": "ioiti-ui",
+  "file": "src/components/ShowMore.tsx",
+  "props": [
+   {
+    "name": "shown",
+    "type": "number",
+    "required": true,
+    "description": "How many of them are shown."
+   },
+   {
+    "name": "total",
+    "type": "number",
+    "required": true,
+    "description": "How many there are."
+   },
+   {
+    "name": "onShowAll",
+    "type": "() => void",
+    "description": "Shows them all: its button, while some are left out."
+   },
+   {
+    "name": "onShowFewer",
+    "type": "() => void",
+    "description": "Shows the first ones alone again: its button, once all are shown."
+   },
+   {
+    "name": "children",
+    "type": "ReactNode",
+    "description": "The page's own words for what is shown, in place of \"30 of 412 shown.\" (\"The newest 30 of 412 days.\")."
+   },
+   {
+    "name": "controls",
+    "type": "string",
+    "description": "The id of the list or the table it shows more of, which its button is then said to control."
+   },
+   {
+    "name": "className",
+    "type": "string",
+    "description": "The classes of its line."
+   }
+  ]
+ },
  "Sidebar": {
   "entry": "ioiti-ui",
   "file": "src/components/ui/sidebar.tsx",
@@ -8435,7 +8478,8 @@
     "values": [
      "regular",
      "compact",
-     "dense"
+     "dense",
+     "tight"
     ],
     "default": "'regular'"
    },
@@ -8443,6 +8487,11 @@
     "name": "wrapperClassName",
     "type": "string",
     "description": "The classes of the frame that scrolls sideways (`hidden sm:block`)."
+   },
+   {
+    "name": "maxHeight",
+    "type": "number | string",
+    "description": "A frame no taller than this (a number of pixels, or a length: `16rem`): its rows scroll in it, under headings that stay in sight. For a long list in a panel, which would push the rest of the page down."
    }
   ],
   "inherits": {
@@ -8477,6 +8526,15 @@
   "inherits": {
    "count": 288,
    "element": "td"
+  }
+ },
+ "TableFoot": {
+  "entry": "ioiti-ui",
+  "file": "src/components/Table.tsx",
+  "props": [],
+  "inherits": {
+   "count": 280,
+   "element": "tfoot"
   }
  },
  "TableHead": {

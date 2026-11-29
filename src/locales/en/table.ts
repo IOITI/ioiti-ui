@@ -92,6 +92,14 @@ export const table = {
   loadMore: 'Load more',
   /** "Loading more…": the same button while they come. */
   loadingMore: 'Loading more…',
+  /** "30 of 412 shown.": under a list or a table cut short (ShowMore). Both are written as they are given. */
+  shownOf: ({ shown, total }: { shown: string; total: string }) => `${shown} of ${total} shown.`,
+  /** "All 412 shown.": the same line once they all are. */
+  shownAll: (total: string) => `All ${total} shown.`,
+  /** "Show all 412": the button that shows the others. */
+  showAll: (total: string) => `Show all ${total}`,
+  /** "Show fewer": the button that shows the first ones alone again. */
+  showFewer: 'Show fewer',
   /** "Rows per page:": the words before the list of page sizes, on a wide screen. */
   rowsPerPageLabel: 'Rows per page:',
   /** "Rows per page": that list's name. */

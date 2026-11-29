@@ -219,9 +219,11 @@ export { RangeSlider, Slider } from './components/Slider.js'
 export { ResizableHandle, ResizablePanel, ResizablePanels } from './components/ResizablePanels.js'
 export type { ResizableHandleProps, ResizablePanelProps, ResizablePanelsProps } from './components/ResizablePanels.js'
 export type { RangeSliderProps, SliderLevel, SliderProps, SliderTick } from './components/Slider.js'
+export { ShowMore } from './components/ShowMore.js'
+export type { ShowMoreProps } from './components/ShowMore.js'
 export { Sparkline } from './components/Sparkline.js'
 export type { SparklineProps } from './components/Sparkline.js'
-export { Table, TableBody, TableCell, TableHead, TableHeaderCell, TableRow } from './components/Table.js'
+export { Table, TableBody, TableCell, TableFoot, TableHead, TableHeaderCell, TableRow } from './components/Table.js'
 export { TextLink } from './components/TextLink.js'
 export type { TextLinkProps } from './components/TextLink.js'
 export { AutoRefresh, TimeRangePicker } from './components/TimeRangePicker.js'
@@ -230,6 +232,7 @@ export type {
   TableBodyProps,
   TableCellProps,
   TableDensity,
+  TableFootProps,
   TableHeadProps,
   TableHeaderCellProps,
   TableProps,

@@ -26,7 +26,7 @@ export type Rewritten =
 /** A part of the table as a part of a Table: its component, what it is given, and the classes it keeps of its own. */
 export interface PartPlan {
   element: Element
-  component: 'Table' | 'TableHead' | 'TableBody' | 'TableRow' | 'TableHeaderCell' | 'TableCell'
+  component: 'Table' | 'TableHead' | 'TableBody' | 'TableFoot' | 'TableRow' | 'TableHeaderCell' | 'TableCell'
   /** The props it gains, as written: `density="compact"`, `numeric`. */
   props: string[]
   classes: Rewritten
@@ -49,7 +49,9 @@ export interface TableShape {
   frame?: FramePlan
 }
 
-const DENSITIES: Density[] = ['compact', 'dense', 'regular']
+// `tight` and `regular` write the same classes on the `<table>`: their rows and cells tell them apart, and a table is
+// tried against each density whose table it has (shapeOf).
+const DENSITIES: Density[] = ['compact', 'dense', 'regular', 'tight']
 const same = (a: Set<string>, b: Set<string>) => a.size === b.size && [...a].every((token) => b.has(token))
 
 /**
@@ -72,9 +74,14 @@ export function carried(base: string, given: string, allowed: readonly string[] 
  * The density whose `<table>` classes these are: every one of them written, whatever else is. A class that would
  * override one (another size of text) makes it another table, not that density with a class of its own.
  */
-export function densityOf(given: string): Density | undefined {
+export function densitiesOf(given: string): Density[] {
   const written = new Set(tokens(given))
-  return DENSITIES.find((density) => tokens(TABLE_DENSITY[density].table).every((token) => written.has(token)) && 'className' in carried(TABLE_DENSITY[density].table, given))
+  return DENSITIES.filter((density) => tokens(TABLE_DENSITY[density].table).every((token) => written.has(token)) && 'className' in carried(TABLE_DENSITY[density].table, given))
+}
+
+/** The first of them: the density a table is said to be in, before its rows and cells are read. */
+export function densityOf(given: string): Density | undefined {
+  return densitiesOf(given)[0]
 }
 
 const WORDS_ONLY = 'a class built by an expression'
@@ -100,9 +107,67 @@ function readClasses(ts: typeof TS, file: TS.SourceFile, element: Element): Read
   return { kind: 'opaque' }
 }
 
-/** A hand-written `<table>`, read: its density, its parts as a Table's, or why not. */
+/** A class that sets where text starts otherwise than on the left. */
+const NOT_LEFT = /^(?:[a-z-]+:)*text-(?:center|right|end|justify)$/
+
+/**
+ * Whether a table says `text-left` on its head and not on itself, to the same effect: its headings start on the left
+ * either way, its cells do by themselves, no row has a heading of its own (which would be centred), and nothing
+ * around it in the file sets the text elsewhere (its cells would follow that, and a Table would bring them back).
+ */
+function startsLeftOnHead(ts: typeof TS, file: TS.SourceFile, table: Element): boolean {
+  let onHead = false
+  let rowHeading = false
+  childrenOf(ts, table, (section) => {
+    const name = tagOf(ts, section, file)
+    const says = (element: Element) => {
+      const classes = classesOf(ts, element, file)
+      return classes.kind === 'words' && tokens(classes.text).includes('text-left')
+    }
+    if (name === 'thead') {
+      if (says(section)) onHead = true
+      childrenOf(ts, section, (row) => {
+        if (says(row)) onHead = true
+      })
+    } else if (name === 'tbody' || name === 'tfoot') {
+      childrenOf(ts, section, (row) => childrenOf(ts, row, (cell) => {
+        if (tagOf(ts, cell, file) === 'th') rowHeading = true
+      }))
+    }
+  })
+  if (!onHead || rowHeading) return false
+  for (let node: TS.Node = table.parent; node && !ts.isSourceFile(node); node = node.parent) {
+    if (!ts.isJsxElement(node)) continue
+    const classes = classesOf(ts, node, file)
+    if (classes.kind === 'expression' || (classes.kind === 'words' && tokens(classes.text).some((token) => NOT_LEFT.test(token)))) return false
+  }
+  return true
+}
+
+/**
+ * A hand-written `<table>`, read: its density, its parts as a Table's, or why not. It is tried against each density
+ * whose `<table>` classes it has, and is the one whose every part fits, with the fewest classes of its own to keep;
+ * where none fits, the first, with why.
+ */
 export function shapeOf(ts: typeof TS, file: TS.SourceFile, table: Element): TableShape {
-  const shape: TableShape = { table, blocked: [], parts: [] }
+  const root = readClasses(ts, file, table)
+  if (root.kind === 'opaque') return { table, blocked: [WORDS_ONLY], parts: [] }
+  const own = root.kind === 'none' ? '' : root.text
+  let candidates = densitiesOf(own)
+  // `text-left` on the head, the table's in all but where it is written.
+  const leftOnHead = candidates.length === 0 && !tokens(own).includes('text-left') && startsLeftOnHead(ts, file, table)
+  if (leftOnHead) candidates = densitiesOf(`${own} text-left`)
+  if (candidates.length === 0) return { table, blocked: ["its classes are no density's"], parts: [] }
+  const shapes = candidates.map((density) => shapeIn(ts, file, table, density, leftOnHead))
+  const kept = (shape: TableShape) =>
+    shape.parts.reduce((count, part) => count + ('className' in part.classes ? tokens(part.classes.className).length : 0), 0)
+  const fitting = shapes.filter((shape) => shape.blocked.length === 0).sort((a, b) => kept(a) - kept(b))
+  return fitting[0] ?? shapes[0] ?? { table, blocked: ["its classes are no density's"], parts: [] }
+}
+
+/** The table read as one density: its parts as that density's, or why they are not. */
+function shapeIn(ts: typeof TS, file: TS.SourceFile, table: Element, density: Density, leftOnHead: boolean): TableShape {
+  const shape: TableShape = { table, density, blocked: [], parts: [] }
   const block = (why: string) => {
     if (!shape.blocked.includes(why)) shape.blocked.push(why)
   }
@@ -138,22 +203,12 @@ export function shapeOf(ts: typeof TS, file: TS.SourceFile, table: Element): Tab
     })
   }
 
-  const root = read(table)
-  if (root.kind === 'opaque') {
-    block(WORDS_ONLY)
-    return shape
-  }
-  const own = root.kind === 'none' ? '' : root.text
-  shape.density = densityOf(own)
-  if (!shape.density) {
-    block("its classes are no density's")
-    return shape
-  }
-  const recipe: TableRecipe = TABLE_DENSITY[shape.density]
-  plan(table, 'Table', recipe.table, 'a table', shape.density === 'regular' ? [] : [`density="${shape.density}"`])
+  const recipe: TableRecipe = TABLE_DENSITY[density]
+  // A Table says where its text starts; the head said it for this one, to the same effect (startsLeftOnHead).
+  plan(table, 'Table', recipe.table, 'a table', density === 'regular' ? [] : [`density="${density}"`], leftOnHead ? ['text-left'] : [])
 
   /** A row's cells, each a header cell or a cell of the density. */
-  const cells = (row: Element, part: 'head' | 'body') => {
+  const cells = (row: Element, part: 'head' | 'body' | 'foot') => {
     const slots = slotsOf(ts, row)
     const last = slots[slots.length - 1]
     childrenOf(
@@ -177,15 +232,15 @@ export function shapeOf(ts: typeof TS, file: TS.SourceFile, table: Element): Tab
       () => block('words between its cells'),
     )
   }
-  /** A head's or a body's rows. */
-  const rows = (section: Element, part: 'head' | 'body') => {
+  /** A head's, a body's or a foot's rows: a foot's are set apart by the foot's own line, not by a row's. */
+  const rows = (section: Element, part: 'head' | 'body' | 'foot') => {
     childrenOf(
       ts,
       section,
       (row) => {
         const name = tag(row)
         if (name !== 'tr') return block(`a row drawn by something else than a <tr> (<${name}>)`)
-        plan(row, 'TableRow', part === 'head' ? recipe.headRow : recipe.row, 'a row')
+        plan(row, 'TableRow', part === 'head' ? recipe.headRow : part === 'body' ? recipe.row : '', 'a row')
         cells(row, part)
       },
       () => block('words between its rows'),
@@ -208,7 +263,11 @@ export function shapeOf(ts: typeof TS, file: TS.SourceFile, table: Element): Tab
         plan(section, 'TableBody', recipe.body, 'a body')
         return rows(section, 'body')
       }
-      block(name === 'tr' ? 'rows outside a <tbody>' : name === 'tfoot' ? 'a foot, which Table has not' : `a <${name}> in it`)
+      if (name === 'tfoot') {
+        plan(section, 'TableFoot', recipe.foot, 'a foot')
+        return rows(section, 'foot')
+      }
+      block(name === 'tr' ? 'rows outside a <tbody>' : `a <${name}> in it`)
     },
     () => block('words outside its cells'),
   )
@@ -228,7 +287,8 @@ function frameOf(ts: typeof TS, file: TS.SourceFile, table: Element, shape: Tabl
   if (classes.kind === 'expression' && slotsOf(ts, parent).length === 1) return block("its frame's classes are built by an expression")
   const given = classes.kind === 'words' ? tokens(classes.text) : []
   const scrollsDown = given.some((token) => /^(?:[a-z-]+:)*(?:overflow-y-|overflow-(?:auto|scroll)$|max-h-)/.test(token))
-  if (scrollsDown) return block('it stands in a frame that scrolls down, which a Table\'s own frame would stand inside')
+  // A Table of capped height (maxHeight) draws it, its headings staying in sight: a change one sees, left to a person.
+  if (scrollsDown) return block('it stands in a frame that scrolls down: a Table with maxHeight draws it, its headings staying in sight')
   if (!given.includes('overflow-x-auto')) return
   // The frame is the div's whole purpose where it holds the table alone and is given its classes alone.
   const alone = slotsOf(ts, parent).length === 1 && attributesOf(ts, parent).length === 1 && !spreads(ts, parent)

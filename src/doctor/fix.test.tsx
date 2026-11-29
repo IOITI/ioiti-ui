@@ -6,12 +6,12 @@ import { describe, expect, it } from 'vitest'
 
 import { KpiGrid, KpiTile } from '../components/KpiTile.js'
 import { SignedValue } from '../components/status.js'
-import { Table, TableBody, TableCell, TableHead, TableHeaderCell, TableRow } from '../components/Table.js'
+import { Table, TableBody, TableCell, TableFoot, TableHead, TableHeaderCell, TableRow } from '../components/Table.js'
 import { Button } from '../components/ui/button.js'
 import { Skeleton } from '../components/ui/skeleton.js'
 import { cn } from '../lib/utils.js'
 import { fix } from './fix.js'
-import { BY_HAND, COMPACT, DENSE, GRIDS, NO_FRAME, NOT_AS_IT_IS } from './fixtures.js'
+import { BY_HAND, COMPACT, DENSE, GRIDS, HEAD_SAYS_LEFT, NO_FRAME, NOT_AS_IT_IS, TIGHT, TOTALS } from './fixtures.js'
 
 const fixed = (source: string, fileName = 'page.tsx') => fix(ts, fileName, source)
 
@@ -182,7 +182,7 @@ describe('doctor --fix: nothing moves', () => {
   const MODULES: Record<string, unknown> = {
     react: React,
     'react/jsx-runtime': jsxRuntime,
-    'ioiti-ui': { Button, cn, KpiGrid, KpiTile, SignedValue, Skeleton, Table, TableBody, TableCell, TableHead, TableHeaderCell, TableRow },
+    'ioiti-ui': { Button, cn, KpiGrid, KpiTile, SignedValue, Skeleton, Table, TableBody, TableCell, TableFoot, TableHead, TableHeaderCell, TableRow },
   }
   /** A page's source as the components it exports. */
   function load(source: string): Record<string, React.ComponentType<Record<string, unknown>>> {
@@ -198,7 +198,8 @@ describe('doctor --fix: nothing moves', () => {
   /** What an element of a Table may have that the hand-written one had not. */
   const gained = (element: Element) => {
     const last = element.matches('td, th') && !element.nextElementSibling
-    return new Set(['last:pr-0', ...(last ? ['pr-4'] : [])])
+    // A Table says where its text starts; a hand-written one may have said it on its head, to the same effect.
+    return new Set(['last:pr-0', ...(last ? ['pr-4'] : []), ...(element.matches('table') ? ['text-left'] : [])])
   }
 
   function drawn(source: string, name: string, props: Record<string, unknown>) {
@@ -209,7 +210,8 @@ describe('doctor --fix: nothing moves', () => {
     const found = {
       words: container.textContent,
       frame: table?.parentElement ? classes(table.parentElement) : new Set<string>(),
-      framed: table?.parentElement?.tagName === 'DIV',
+      // A frame is a div that lets the table scroll sideways: the test's own container is none.
+      framed: Boolean(table?.parentElement?.classList.contains('overflow-x-auto')),
       parts: table ? [table, ...table.querySelectorAll('*')].map((element) => ({ tag: element.tagName, classes: classes(element), may: gained(element), scope: element.getAttribute('scope') })) : [],
     }
     unmount()
@@ -221,6 +223,9 @@ describe('doctor --fix: nothing moves', () => {
     ['dense', DENSE, 'Horizons', { rows: [{ minutes: 5, label: 'five minutes', moved: '+3' }] }],
     ['by hand', BY_HAND, 'Services', { withOwner: true, services: [{ id: 'a', name: 'Recorder', owner: 'Ops', restarts: 5 }, { id: 'b', name: 'Trader', owner: 'Desk', restarts: 0 }] }],
     ['no frame', NO_FRAME, 'Queues', { queues: [{ name: 'orders', waiting: 3 }] }],
+    ['tight', TIGHT, 'Quality', { days: [{ id: 'a', label: 'Monday', bars: 8640 }, { id: 'b', label: 'Tuesday', bars: 8612 }] }],
+    ['the head says left', HEAD_SAYS_LEFT, 'Compared', { rows: [{ id: 'a', source: 'Here', signals: 4 }, { id: 'b', source: 'There', signals: 3 }] }],
+    ['totals', TOTALS, 'Steps', { steps: [{ id: 'a', label: 'Read', took: '12 ms' }, { id: 'b', label: 'Decide', took: '3 ms' }], total: '15 ms' }],
   ]
 
   it.each(PAGES)('%s: every part of the table has the classes it had', (_name, source, component, props) => {
@@ -256,5 +261,37 @@ describe('doctor --fix: nothing moves', () => {
       return found
     }
     expect(grids(fixed(GRIDS).output)).toEqual(grids(GRIDS))
+  })
+})
+
+describe('doctor --fix: what Table gained', () => {
+  it('writes a tight table, a head that said where text starts, and a foot', () => {
+    expect(fixed(TIGHT).output).toContain(`    <Table density="tight" className="min-w-[32rem] tabular-nums">
+      <TableHead>
+        <TableRow>
+          <TableHeaderCell>Day</TableHeaderCell>
+          <TableHeaderCell numeric>Bars</TableHeaderCell>
+        </TableRow>
+      </TableHead>
+      <TableBody>
+        {days.map((day) => (
+          <TableRow key={day.id} className="border-border/50">
+            <TableCell className="py-1.5">{day.label}</TableCell>
+            <TableCell numeric className="py-1.5">{day.bars}</TableCell>
+          </TableRow>
+        ))}
+      </TableBody>
+    </Table>`)
+    expect(fixed(HEAD_SAYS_LEFT).output).toContain(`      <Table>
+        <TableHead className="text-left text-text-secondary">`)
+    const totals = fixed(TOTALS)
+    expect(totals.output).toContain(`      <TableFoot>
+        <TableRow>
+          <TableCell>All</TableCell>
+          <TableCell numeric>{total}</TableCell>
+        </TableRow>
+      </TableFoot>`)
+    expect(totals.output.startsWith("import { Table, TableBody, TableCell, TableFoot, TableHead, TableHeaderCell, TableRow } from 'ioiti-ui'")).toBe(true)
+    expect(totals.notes).toEqual([])
   })
 })

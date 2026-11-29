@@ -375,6 +375,11 @@
   "height": 420
  },
  {
+  "name": "ShowMore",
+  "group": "Data display",
+  "height": 200
+ },
+ {
   "name": "KpiTile",
   "group": "Data display",
   "height": 504

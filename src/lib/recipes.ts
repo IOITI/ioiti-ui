@@ -110,6 +110,8 @@ export interface TableRecipe {
   /** A cell, and what it adds for a figure. */
   cell: string
   cellNumeric: string
+  /** The foot, where totals stand: under a full line, in a weight that sets them apart. */
+  foot: string
 }
 
 /**
@@ -117,8 +119,10 @@ export interface TableRecipe {
  * text; `dense`, figures side by side in narrow cells. Written here, not in the component, because the doctor
  * (src/doctor) reads them too: it tells a table an application wrote by hand in these very classes, and which density
  * draws it. Each density written out whole, no object spread into another: a bundle that draws no table drops them.
+ * `tight`: the same sizes of text as `regular` in rows half as tall, a line above each, for a long list of figures a
+ * page folds away.
  */
-export const TABLE_DENSITY: Record<'regular' | 'compact' | 'dense', TableRecipe> = {
+export const TABLE_DENSITY: Record<'regular' | 'compact' | 'dense' | 'tight', TableRecipe> = {
   regular: {
     table: 'w-full text-left text-sm',
     head: 'text-muted-foreground text-xs',
@@ -130,6 +134,7 @@ export const TABLE_DENSITY: Record<'regular' | 'compact' | 'dense', TableRecipe>
     headerCellPlain: '',
     cell: 'py-2.5 pr-4 last:pr-0',
     cellNumeric: 'text-right tabular-nums',
+    foot: 'border-t border-border font-medium',
   },
   compact: {
     table: 'w-full text-left text-xs',
@@ -142,6 +147,7 @@ export const TABLE_DENSITY: Record<'regular' | 'compact' | 'dense', TableRecipe>
     headerCellPlain: '',
     cell: 'py-2.5 pr-4 last:pr-0',
     cellNumeric: 'text-right tabular-nums',
+    foot: 'border-t border-border font-medium',
   },
   dense: {
     table: 'w-full whitespace-nowrap text-sm',
@@ -154,11 +160,39 @@ export const TABLE_DENSITY: Record<'regular' | 'compact' | 'dense', TableRecipe>
     headerCellPlain: 'text-left',
     cell: 'p-2',
     cellNumeric: 'text-right',
+    foot: 'border-t border-border font-medium tabular-nums',
+  },
+  tight: {
+    table: 'w-full text-left text-sm',
+    head: 'text-muted-foreground text-xs',
+    body: '',
+    headRow: '',
+    row: 'border-t border-border/40',
+    headerCell: 'py-1 pr-4 font-medium last:pr-0',
+    headerCellNumeric: 'text-right',
+    headerCellPlain: '',
+    cell: 'py-1 pr-4 last:pr-0',
+    cellNumeric: 'text-right tabular-nums',
+    foot: 'border-t border-border font-medium',
   },
 }
 
 /** The frame a table scrolls sideways in, positioned: it holds all it scrolls. */
 export const TABLE_FRAME = 'relative min-w-0 overflow-x-auto'
+
+/**
+ * A heading that stays in sight while the rows scroll under it, in a frame of capped height (Table's `maxHeight`).
+ * Its ground hides the rows it stands over: the colour of the panel it is in, as one opaque paint. A panel is the
+ * surface at half its strength over the page (a quarter in dark), so the heading paints the page's colour and that
+ * same veil of the surface over it; under glass, the card's own veil over the glass's base colour. No blur: the design
+ * blurs its tiles and what floats, and a heading is neither.
+ */
+export const TABLE_HEAD_STAYS = [
+  'sticky top-0 z-[1] bg-background',
+  'bg-[image:linear-gradient(color-mix(in_oklab,var(--surface)_50%,transparent),color-mix(in_oklab,var(--surface)_50%,transparent))]',
+  'dark:bg-[image:linear-gradient(color-mix(in_oklab,var(--surface)_25%,transparent),color-mix(in_oklab,var(--surface)_25%,transparent))]',
+  'glass:bg-(color:--glass-base) glass:bg-[image:linear-gradient(var(--glass-card),var(--glass-card))]',
+].join(' ')
 
 /** Tiles side by side (KpiGrid). */
 export const KPI_GRID = 'grid gap-3 sm:gap-4'

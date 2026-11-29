@@ -32,7 +32,10 @@ What a page needs is, almost always, a component of the package. Look in the lis
 have been written before the component was, and is no model to copy.
 
 - **Rows of records or figures**: `Table` (`density="compact"` for a screen of data, `"dense"` for figures read
-  across), never a `<table>` with classes of its own. To search, sort, filter or page through them: `DataTable`.
+  across, `"tight"` for a long list of them), never a `<table>` with classes of its own; its totals in a `TableFoot`,
+  a long one under `maxHeight`. To search, sort, filter or page through them: `DataTable`, which takes a `total`
+  where it holds only some of the rows, or `paging="server"` where the server gives each page.
+- **A list cut short**: a `ShowMore` under it, never a `slice` without a word.
 - **The figures a page is about**: `KpiTile`s in a `KpiGrid`, never a grid of its own.
 - **Terms and their values**: `DescriptionList`, where one of its layouts draws it.
 - **Two to five choices, one chosen**: `SegmentedControl`. One thing on or off: a `Switch`.
@@ -193,6 +196,7 @@ Each is imported from `ioiti-ui` unless its line says otherwise.
 - `Table`: A short list of records or figures, to read.
 - `DataTable`, `AdvancedDataTable`: Records to search, sort, filter, select and open, a page at a time.
 - `SelectionBasket`: What a selection of rows can do, while there is one.
+- `ShowMore`: A list or a table cut short: how many are shown of how many, and the others on demand.
 - `DescriptionList`: One record’s terms and their details, or figures side by side.
 - `ComparisonTable`: Several things side by side, row by row: plans, offers, configurations.
 - `ChangeList`: What changes, from its value before to its value after.

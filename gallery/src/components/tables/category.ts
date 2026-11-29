@@ -13,6 +13,7 @@ const tables: CategoryInfo = {
       { family: 'table', when: 'A short list of records or figures, to read.' },
       { family: 'data-table', when: 'Records to search, sort, filter, select and open, a page at a time.' },
       { family: 'selection-basket', when: 'What a selection of rows can do, while there is one.' },
+      { family: 'show-more', when: 'A list or a table cut short: how many are shown of how many, and the others on demand.' },
       { family: 'description-list', when: 'One record’s terms and their details, or figures side by side.' },
       { family: 'comparison-table', when: 'Several things side by side, row by row: plans, offers, configurations.' },
       { family: 'change-list', when: 'What changes, from its value before to its value after.' },
@@ -24,7 +25,7 @@ const tables: CategoryInfo = {
     {
       slug: 'table',
       name: 'Table',
-      names: ['Table', 'TableHead', 'TableBody', 'TableRow', 'TableHeaderCell', 'TableCell'],
+      names: ['Table', 'TableHead', 'TableBody', 'TableFoot', 'TableRow', 'TableHeaderCell', 'TableCell'],
       keywords: ['rows', 'columns', 'grid', 'figures'],
       examples: [
         { id: 'records', title: 'Records in a panel', description: 'Regular, the default: rows at 14 px under a 12 px head, apart by a line. Ids in mono, the name in the primary text, figures on the right in digits of one width.' },
@@ -33,6 +34,9 @@ const tables: CategoryInfo = {
         { id: 'row-action', title: 'A row’s action', description: 'The id that leads to the record is a link; what acts on the row is an xs button at its end, which says what came of it.' },
         { id: 'narrow', title: 'Wider than its room', description: 'A table wider than the page scrolls sideways in its own frame, never the page.' },
         { id: 'empty', title: 'Nothing to show', description: 'An EmptyState, compact, across its columns: what there is not, and what would bring something.' },
+        { id: 'tight', title: 'A long list of figures', description: 'density="tight": the sizes of regular in rows half as tall, a line above each. For figures a page folds away (a chart’s, in a Disclosure), not for records to read.' },
+        { id: 'totals', title: 'What the columns come to', description: 'TableFoot: the totals under a full line, in a weight that sets them apart; their row named by its first cell, a header cell.' },
+        { id: 'capped', title: 'No taller than its panel allows', description: 'maxHeight: the rows scroll in the frame, under headings that stay in sight. A stop of the keyboard while it scrolls, as a table wider than its room.' },
       ],
     },
     {
@@ -59,6 +63,16 @@ const tables: CategoryInfo = {
         { id: 'inline', title: 'Under a list', description: 'The count, select all, clear, and the actions, a disabled one saying why. It shows while something is selected; a data table shows one under itself.' },
         { id: 'contained', title: 'Over its list', description: 'mode="contained" floats at the foot of the box that holds the list (positioned), over its last rows: give the list room under them.' },
         { id: 'actions', title: 'Its actions', description: 'primary for what the selection is for, danger for what removes, default for the rest; an action that leads to another page is a link.' },
+      ],
+    },
+    {
+      slug: 'show-more',
+      name: 'ShowMore',
+      names: ['ShowMore'],
+      keywords: ['truncate', 'expand', 'show all', 'cut'],
+      examples: [
+        { id: 'list', title: 'A list cut short', description: 'The first four of twelve, the count under them, and a button that shows them all, then the first ones alone again.' },
+        { id: 'table', title: 'Under a table, in the page’s words', description: 'The page says which ones are shown (the newest), which the count alone does not; controls names the table the button shows more of.' },
       ],
     },
     {

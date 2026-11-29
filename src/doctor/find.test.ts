@@ -4,9 +4,9 @@ import { describe, expect, it } from 'vitest'
 
 import { compare, ordered, shrunk } from './baseline.js'
 import { alone, examine, parse, RULES } from './find.js'
-import { BY_HAND, COMPACT, DENSE, GRIDS, NO_FRAME, NOT_AS_IT_IS } from './fixtures.js'
+import { BY_HAND, COMPACT, DENSE, GRIDS, HEAD_SAYS_LEFT, NO_FRAME, NOT_AS_IT_IS, TIGHT, TOTALS } from './fixtures.js'
 import { isElement, tagOf } from './jsx.js'
-import { carried, densityOf, shapeOf } from './table.js'
+import { carried, densitiesOf, densityOf, shapeOf } from './table.js'
 
 const found = (source: string, fileName = 'page.tsx') => examine(ts, fileName, source)
 const rules = (source: string) => found(source).map((finding) => finding.rule)
@@ -93,9 +93,54 @@ describe('the doctor: a table written by hand', () => {
     expect(why(NOT_AS_IT_IS.rowsElsewhere)).toEqual(['a row drawn by something else than a <tr> (<StepRow>)'])
     expect(why(NOT_AS_IT_IS.builtClass)).toEqual(['a class built by an expression'])
     expect(why(NOT_AS_IT_IS.bodyOfItsOwn)[0]).toBe("a body whose classes are not the density's (+divide-y +divide-border/40)")
-    expect(why(NOT_AS_IT_IS.scrollsDown)).toEqual(["it stands in a frame that scrolls down, which a Table's own frame would stand inside"])
+    expect(why(NOT_AS_IT_IS.scrollsDown)).toEqual(['it stands in a frame that scrolls down: a Table with maxHeight draws it, its headings staying in sight'])
     expect(why(NOT_AS_IT_IS.frameWithMore)).toEqual(['its frame holds or is given more than the table and its classes'])
     expect(why(NOT_AS_IT_IS.noDensity)).toEqual(["its classes are no density's"])
+  })
+
+  it('tells tight from regular by its rows and its cells, their tables being written alike', () => {
+    expect(densitiesOf('w-full text-left text-sm')).toEqual(['regular', 'tight'])
+    const { density, parts, blocked } = shape(TIGHT)
+    expect(blocked).toEqual([])
+    expect(density).toBe('tight')
+    const said = parts.map(({ component, props, classes }) => `${component}${props.length ? ` ${props.join(' ')}` : ''}${'className' in classes && classes.className ? ` .${classes.className}` : ''}`)
+    expect(said).toEqual([
+      'Table density="tight" .min-w-[32rem] tabular-nums',
+      'TableHead',
+      'TableRow',
+      'TableHeaderCell',
+      'TableHeaderCell numeric',
+      'TableBody',
+      // A line a little stronger than the density's, and a cell a little taller: their own.
+      'TableRow .border-border/50',
+      'TableCell .py-1.5',
+      'TableCell numeric .py-1.5',
+    ])
+    expect(found(TIGHT)[0]?.text).toContain('<Table density="tight">')
+  })
+
+  it('reads text-left said on the head as the table\'s, where it comes to the same, and not where it would not', () => {
+    const { density, parts, blocked } = shape(HEAD_SAYS_LEFT)
+    expect(blocked).toEqual([])
+    expect(density).toBe('regular')
+    // The head keeps what it said, and its own colour over the density's.
+    expect(parts.find((part) => part.component === 'TableHead')?.classes).toMatchObject({ className: 'text-left text-text-secondary' })
+    expect(parts.find((part) => part.component === 'TableBody')?.classes).toMatchObject({ className: 'divide-border' })
+
+    // A row with a heading of its own would have it centred: not the same table.
+    const rowHeading = HEAD_SAYS_LEFT.replace('<td className="py-2 pr-3 font-medium">{row.source}</td>', '<th className="py-2 pr-3 font-medium">{row.source}</th>')
+    expect(shape(rowHeading).blocked).toEqual(["its classes are no density's"])
+    // Text set elsewhere around it: its cells follow that, which a Table would not.
+    const centred = HEAD_SAYS_LEFT.replace('<section>', '<section className="text-center">')
+    expect(shape(centred).blocked).toEqual(["its classes are no density's"])
+  })
+
+  it('reads a foot as a TableFoot, its row set apart by the foot\'s own line', () => {
+    const { parts, blocked } = shape(TOTALS)
+    expect(blocked).toEqual([])
+    expect(parts.filter((part) => part.component === 'TableFoot')).toHaveLength(1)
+    expect(parts.find((part) => part.component === 'TableFoot')?.classes).toMatchObject({ className: '' })
+    expect(shape(TOTALS.replace('<tfoot className="border-t border-border font-medium">', '<tfoot>')).blocked[0]).toBe("a foot whose classes are not the density's (+border-t +border-border +font-medium)")
   })
 
   it('fits a part where the density\'s classes and its own come to what it has, and says what would move otherwise', () => {

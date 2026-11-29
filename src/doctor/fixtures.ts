@@ -250,3 +250,82 @@ export const Others = () => (
   </>
 )
 `
+
+/** A long list of figures in rows tighter than a regular table's: the tight density's, its line and its cells a little its own. */
+export const TIGHT = `export function Quality({ days }: { days: Day[] }) {
+  return (
+    <div className="overflow-x-auto">
+      <table className="w-full min-w-[32rem] text-left text-sm tabular-nums">
+        <thead className="text-xs text-muted-foreground">
+          <tr>
+            <th className="py-1 pr-4 font-medium">Day</th>
+            <th className="py-1 text-right font-medium">Bars</th>
+          </tr>
+        </thead>
+        <tbody>
+          {days.map((day) => (
+            <tr key={day.id} className="border-t border-border/50">
+              <td className="py-1.5 pr-4">{day.label}</td>
+              <td className="py-1.5 text-right tabular-nums">{day.bars}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  )
+}
+`
+
+/** A regular table that says where its text starts on its head, not on itself, in a colour and a line of its own. */
+export const HEAD_SAYS_LEFT = `export function Compared({ rows }: { rows: Row[] }) {
+  return (
+    <section>
+      <table className="w-full text-sm">
+        <thead className="text-left text-xs text-text-secondary">
+          <tr>
+            <th className="py-2 pr-3 font-medium">Source</th>
+            <th className="py-2 font-medium">Signals</th>
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-border">
+          {rows.map((row) => (
+            <tr key={row.id}>
+              <td className="py-2 pr-3 font-medium">{row.source}</td>
+              <td className="py-2">{row.signals}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </section>
+  )
+}
+`
+
+/** A table with its totals in a foot. */
+export const TOTALS = `export function Steps({ steps, total }: Props) {
+  return (
+    <table className="w-full text-left text-xs">
+      <thead className="text-muted-foreground">
+        <tr>
+          <th className="py-2 pr-4 font-medium">Step</th>
+          <th className="py-2 text-right font-medium">Took</th>
+        </tr>
+      </thead>
+      <tbody className="divide-y divide-border/40">
+        {steps.map((step) => (
+          <tr key={step.id}>
+            <td className="py-2.5 pr-4">{step.label}</td>
+            <td className="py-2.5 text-right tabular-nums">{step.took}</td>
+          </tr>
+        ))}
+      </tbody>
+      <tfoot className="border-t border-border font-medium">
+        <tr>
+          <td className="py-2.5 pr-4">All</td>
+          <td className="py-2.5 text-right tabular-nums">{total}</td>
+        </tr>
+      </tfoot>
+    </table>
+  )
+}
+`
