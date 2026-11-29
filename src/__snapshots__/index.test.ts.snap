@@ -223,6 +223,7 @@ exports[`the package's interface > is the list of names it was 1`] = `
   "nextPreference",
   "parseLocaleNumber",
   "rangeParams",
+  "readChartColours",
   "readPreference",
   "resolveTheme",
   "resolveTimeRange",
@@ -240,6 +241,7 @@ exports[`the package's interface > is the list of names it was 1`] = `
   "useAgentActivity",
   "useAppName",
   "useAppearanceItems",
+  "useChartColours",
   "useDataTable",
   "useErrorReporter",
   "useFormat",
@@ -258,6 +260,7 @@ exports[`the package's interface > is the list of names it was 1`] = `
   "useToast",
   "useTrail",
   "watchSystem",
+  "withAlpha",
   "writePreference",
 ]
 `;

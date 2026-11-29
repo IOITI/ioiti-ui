@@ -32,6 +32,11 @@ What is not released yet is under [Unreleased]. The versions before 0.24.0 keep 
   colour of the panel they are in. A stop of the keyboard while it scrolls.
 - `ShowMore`: under a list or a table that is cut short, how many are shown of how many, and a button for the others
   (`onShowAll`, `onShowFewer`); the page's own words as its children.
+- `useChartColours()`, `readChartColours()`: the design's colours for a chart drawn on a canvas (a price chart of
+  another library), as values a canvas takes: the text, the grid and the axes, the series (the accent's), what rose and
+  what fell, the four compare colours, the gain and loss ramps, the tones. The hook gives them again when the theme,
+  the accent or the material changes, for the chart to apply where it stands and keep its zoom. `withAlpha(colour,
+  alpha)` makes one see-through.
 - `npx ioiti-ui doctor`: it tells the `tight` density, by a table's rows and cells; a `<tfoot>` is a `TableFoot`; a
   table that says `text-left` on its head and not on itself is the same table, where that comes to the same. `--fix`
   writes each.

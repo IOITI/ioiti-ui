@@ -29,6 +29,7 @@ What was expected as ranges that widen, and what happened over them: a simulatio
 - Bands take the charts' muted colour, one over the other deepening it; the lines take the series colour, or the compare colours when there are more.
 - A line stops where its values stop (`null`): the actual line ends at the last place known.
 - The pointer or the arrow keys read a place, each line's value and each band's range there; a table gives screen readers every place. Its legend shows and hides a line or a band, one kept shown.
+- A chart drawn on a canvas by another library (candles, a zoom) takes the same colours as values: `useChartColours()` gives them again when the theme, the accent or the material changes, and the chart applies them where it stands.
 
 ## Accessibility
 

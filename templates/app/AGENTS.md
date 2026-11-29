@@ -36,6 +36,8 @@ have been written before the component was, and is no model to copy.
   a long one under `maxHeight`. To search, sort, filter or page through them: `DataTable`, which takes a `total`
   where it holds only some of the rows, or `paging="server"` where the server gives each page.
 - **A list cut short**: a `ShowMore` under it, never a `slice` without a word.
+- **A chart on a canvas** (another library's): its colours from `useChartColours()`, given again when the look
+  changes and applied where the chart stands, never read from the stylesheet by hand nor the chart made again.
 - **The figures a page is about**: `KpiTile`s in a `KpiGrid`, never a grid of its own.
 - **Terms and their values**: `DescriptionList`, where one of its layouts draws it.
 - **Two to five choices, one chosen**: `SegmentedControl`. One thing on or off: a `Switch`.

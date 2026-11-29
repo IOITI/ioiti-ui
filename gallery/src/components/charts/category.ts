@@ -34,6 +34,7 @@ const charts: CategoryInfo = {
         { id: 'narrow-and-empty', title: 'Narrow, or with nothing', description: 'Narrow, it names fewer moments on its axis; with no data, it says so in place of an empty frame.' },
         { id: 'fan-expected-and-actual', title: 'FanChart: what was expected, and what happened', description: 'The ranges a simulation’s paths went through (90 % and half of them), its median dashed, the actual line as far as it goes over them. Its x axis counts steps, not times; the pointer or the arrow keys read a place, and a table gives screen readers every one.' },
         { id: 'fan-forecast-and-limit', title: 'FanChart: a forecast against a limit', description: 'One band and its median over months to come, the limit not to cross in its tone and the place something changes marked; without an actual line, a forecast alone.' },
+        { id: 'canvas', title: 'On a canvas, in the same colours', description: 'A chart another library draws on a canvas (candles, a zoom) knows no token: useChartColours gives the design’s colours as values, again when the theme, the accent or the material changes, and the chart applies them where it stands.' },
       ],
     },
     {

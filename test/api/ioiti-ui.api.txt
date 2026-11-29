@@ -552,6 +552,26 @@ interface ChangeListProps {
   numeric?: boolean
 }
 
+interface ChartColours {
+  axis: string
+  compare: [string, string, string, string]
+  gain: [string, string, string, string]
+  grid: string
+  loss: [string, string, string, string]
+  muted: string
+  negative: string
+  positive: string
+  series: string
+  text: string
+  tones: {
+    neutral: string
+    info: string
+    positive: string
+    negative: string
+    warning: string
+  }
+}
+
 interface ChartDetail {
   label: string
   value: string
@@ -2211,6 +2231,8 @@ interface RangeSliderProps extends SliderBase {
   value?: [number, number]
 }
 
+function readChartColours(): ChartColours
+
 function readPreference(key?: string): ThemePreference
 
 component RecoveryLedger: FC<RecoveryLedgerProps>
@@ -3234,6 +3256,8 @@ function useAppearanceItems(): DropdownMenuItem[]
 
 function useAppName(): string | null
 
+function useChartColours(): ChartColours
+
 function useDataTable<T = any>(): DataTableContextValue<T>
 
 function useErrorReporter(): ErrorReporter | null
@@ -3288,6 +3312,8 @@ function useTrail(): Trail | null
 function watchSystem(onChange: () => void): () => void
 
 type WeekDay = 0 | 1 | 2 | 3 | 4 | 5 | 6
+
+function withAlpha(colour: string, alpha: number): string
 
 component WorldClock(props: WorldClockProps): JSX.Element
 

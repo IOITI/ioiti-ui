@@ -57,6 +57,8 @@ export { ALL_TIME, lastDays, rangeParams } from './lib/dateRange.js'
 export { formatTimeRange, resolveTimeRange } from './lib/date-math.js'
 export type { TimeRange, TimeUnit } from './lib/date-math.js'
 export { useNow } from './lib/now.js'
+export { readChartColours, useChartColours, withAlpha } from './lib/chart-canvas.js'
+export type { ChartColours } from './lib/chart-canvas.js'
 export type { Check, CheckState } from './lib/checks.js'
 export type { HealthStatus } from './lib/health.js'
 

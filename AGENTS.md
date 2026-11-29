@@ -106,10 +106,14 @@ E2E_SOURCE=1 E2E_PORT=4181 npm run e2e -- a11y.spec   # on the source (vite's de
   (`design-system/guide/README.md`, Colour) and these recipes, never a colour (hex, `rgba()`, a palette's step, white or
   black), a shadow (but `shadow-elevated`, `shadow-subtle`, a look's `accent:`/`glass:` glow), a radius off the scale, a
   curve or a spring of its own, nor `var(--font-*)` (tokens.css names faces no `@font-face` registers). `check-source`
-  holds it; `look-swatches.ts` and the 404's illustration (`ui/not-found.tsx`, EasyUI's drawing kept as it was,
+  holds it; `look-swatches.ts`, `chart-canvas.ts` (the chart colours a canvas is given without a stylesheet, a tested copy)
+  and the 404's illustration (`ui/not-found.tsx`, EasyUI's drawing kept as it was,
   its frosted glass's blur included) are the exceptions.
 - **A chart's series take the design's colours** (`src/lib/chart-colours.ts`): one series `--chart-series`,
-  things compared `--chart-compare-1…4` in order, never recycled (a fifth is grey).
+  things compared `--chart-compare-1…4` in order, never recycled (a fifth is grey). A chart on a canvas, which knows no
+  custom property, is given the same as values (`src/lib/chart-canvas.ts`: `useChartColours`, heard on `<html>` itself
+  and not from the theme's provider, whose class a child's effect would read before it is written); the values it
+  gives where no stylesheet is read are the design's own, which `gallery/src/tokens.test.ts` holds to the stylesheets.
 - **What MotionConfig does not reduce** (a value animated by hand: `pathLength`, `d`, a size, `useSpring`) is
   reduced through `useReducedMotionConfig()`, which follows IoitiProvider as well as the system; framer's
   `useReducedMotion` follows the system only.

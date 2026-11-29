@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { inflateSync } from 'node:zlib'
 
-import { ACCENTS, MATERIALS } from 'ioiti-ui'
+import { ACCENTS, MATERIALS, readChartColours } from 'ioiti-ui'
 import { describe, expect, it } from 'vitest'
 
 import {
@@ -285,5 +285,35 @@ describe('the ground of a heading that stays', () => {
     expect(card && base).toBeTruthy()
     const frosted = veiled(card!, card!.a, base!)
     for (const text of HEAD_TEXTS) expect(contrast(colourOf(glass, text)!, frosted), `${text}, glass`).toBeGreaterThanOrEqual(4.5)
+  })
+})
+
+// A chart on a canvas is given the design's colours as values (useChartColours). Where no stylesheet is read, as
+// here, they are a table the package keeps of them: each is the stylesheets' own, in both themes.
+describe('the colours a canvas chart is given without a stylesheet', () => {
+  const FLAT = (colours: ReturnType<typeof readChartColours>): Record<string, string> => ({
+    '--text-secondary': colours.text,
+    '--chart-muted': colours.muted,
+    '--chart-grid': colours.grid,
+    '--chart-axis': colours.axis,
+    '--chart-series': colours.series,
+    '--chart-positive': colours.positive,
+    '--chart-negative': colours.negative,
+    ...Object.fromEntries(colours.compare.map((colour, index) => [`--chart-compare-${index + 1}`, colour])),
+    ...Object.fromEntries(colours.gain.map((colour, index) => [`--chart-gain-${index + 1}`, colour])),
+    ...Object.fromEntries(colours.loss.map((colour, index) => [`--chart-loss-${index + 1}`, colour])),
+    '--info': colours.tones.info,
+    '--positive': colours.tones.positive,
+    '--negative': colours.tones.negative,
+    '--warning': colours.tones.warning,
+  })
+
+  it.each(['light', 'dark'] as const)('are the stylesheets\' in %s', (theme) => {
+    document.documentElement.classList.toggle('dark', theme === 'dark')
+    const given = FLAT(readChartColours())
+    document.documentElement.classList.remove('dark')
+    const said = themeTokens(SHEETS, theme)
+    expect(Object.keys(given)).toHaveLength(23)
+    for (const [token, colour] of Object.entries(given)) expect(colour, token).toBe(toHex(colourOf(said, token)!))
   })
 })

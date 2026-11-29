@@ -129,6 +129,9 @@ const RECIPE_RULES = [
 const RECIPE_EXEMPT = {
   [join('src', 'lib', 'recipes.ts')]: /./,
   [join('src', 'components', 'look-swatches.ts')]: /./,
+  // The colours a canvas chart is given where no stylesheet is read: a copy of theme.css's own, held to it by
+  // gallery/src/tokens.test.ts, and the colour it makes see-through for a canvas.
+  [join('src', 'lib', 'chart-canvas.ts')]: /colour written by hand/,
   [join('src', 'components', 'ui', 'not-found.tsx')]: /colour written by hand|palette's colour|white or black|shadow of its own|curve of its own|spring written by hand|blur of its own/,
 }
 const SPRING_BY_HAND = /\b(?:stiffness|damping|bounce)\s*:/
