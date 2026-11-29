@@ -11,6 +11,8 @@ What is not released yet is under [Unreleased]. The versions before 0.24.0 keep 
 
 ## [Unreleased]
 
+## [1.0.0-rc.4] - 2026-11-29
+
 ### Added
 
 - `DataTable`, `AdvancedDataTable`: `total`, where `data` holds only some of the rows there are: the table says what
@@ -1832,7 +1834,8 @@ tokens and the same shell, in both themes (`docs/fidelity.md`).
 - **`ioiti-ui/vite`**: `ioiti()`, the pre-paint script in the pages, no font as a `data:` URI, one React.
 - **The gallery** (`npm run gallery`) and **the starter template** (`templates/app`).
 
-[Unreleased]: https://github.com/IOITI/ioiti-ui/compare/v1.0.0-rc.3...main
+[Unreleased]: https://github.com/IOITI/ioiti-ui/compare/v1.0.0-rc.4...main
+[1.0.0-rc.4]: https://github.com/IOITI/ioiti-ui/releases/tag/v1.0.0-rc.4
 [1.0.0-rc.3]: https://github.com/IOITI/ioiti-ui/releases/tag/v1.0.0-rc.3
 [1.0.0-rc.2]: https://github.com/IOITI/ioiti-ui/releases/tag/v1.0.0-rc.2
 [1.0.0-rc.1]: https://github.com/IOITI/ioiti-ui/releases/tag/v1.0.0-rc.1
