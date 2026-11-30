@@ -1,0 +1,7 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`TanStack Query's interface (ioiti-ui/react-query) > is the list of names it was 1`] = `
+[
+  "useAction",
+]
+`;

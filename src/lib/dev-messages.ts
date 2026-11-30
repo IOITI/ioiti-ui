@@ -13,6 +13,8 @@ export const DEV_MESSAGES = {
     'an UndoToast has no title: it says "Done" (toast.undoTitle in the catalogue), which tells nothing of what was done. Give it a title: "2 files removed".',
   'data-table-server':
     'a data table whose pages the server gives (paging="server") has no total, or no onStateChange: it cannot count its pages, nor ask for another. Give it the total the search and the filters leave, and fetch by its state.',
+  'action-without-toasts':
+    'an action (useAction) says its outcome in a toast, and no ToastProvider is around it: nothing is said. Put RouterRoot (or a ToastProvider) around the pages, or give the action failure="inline" and draw its error.',
   deprecated:
     'a name or a value the package deprecated is given: it works until 1.0, which removes it. Give what replaces it (CHANGELOG.md, Deprecated).',
 } as const

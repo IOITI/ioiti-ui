@@ -6,6 +6,8 @@ export const toast = {
   undoTitle: 'Done',
   /** "Changes will be permanent in a few seconds": an UndoToast's line, where the application gives none. */
   undoDescription: 'Changes will be permanent in a few seconds',
+  /** "Not done": the title of the toast that says an action failed (useAction), where the page gives none. */
+  actionFailed: 'Not done',
   /** "Undo": an UndoToast's button, where the application names it nothing. */
   undo: 'Undo',
   /** "Restored successfully": what an UndoToast says once undone, where the application says nothing. */

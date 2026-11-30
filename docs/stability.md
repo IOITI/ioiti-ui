@@ -5,7 +5,7 @@ reaches it.
 
 ## What is public
 
-- **Each entry's exports, and their types**: `ioiti-ui`, `ioiti-ui/react-router`, `ioiti-ui/code`, `ioiti-ui/vite`,
+- **Each entry's exports, and their types**: `ioiti-ui`, `ioiti-ui/react-router`, `ioiti-ui/code`, `ioiti-ui/react-query`, `ioiti-ui/vite`,
   `ioiti-ui/locales/en` and `ioiti-ui/locales/fr`. Every name an entry exports, a component's props (their names, their
   types, what they do), a function's signature, a hook's result. `test/api/` holds them as the type checker reads them,
   and `src/index.test.ts` the names: a change of either is a change of the interface, said in the CHANGELOG.
@@ -59,7 +59,7 @@ release candidate (`v1.0.0-rc.1`) is marked a pre-release there.
 ## What it runs with
 
 - **React 19.3** and later 19, **framer-motion 13.5** and later 13, **Tailwind CSS 4.3** and later 4, **Vite 7 or 8**
-  (for its plugin), **React Router 8** (for `ioiti-ui/react-router`), **CodeMirror 6** (for `ioiti-ui/code`): the peers
+  (for its plugin), **React Router 8** (for `ioiti-ui/react-router`), **CodeMirror 6** (for `ioiti-ui/code`), **TanStack Query 5.90** and later 5 (for `ioiti-ui/react-query`): the peers
   of `package.json`. A new major of a peer is supported in a minor version of ioiti-ui once tested; one is dropped only
   in a major.
 - **Node 22.12** and later, to build an application (`engines`).

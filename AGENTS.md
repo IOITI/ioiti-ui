@@ -16,6 +16,7 @@ components, an application shell, for Tailwind CSS 4. Installed by applications 
 | `src/lib/` | helpers (`cn`, formats, theme, CSV, dates, date maths, keys, the clock), a locale's week, clock and numbers (`locale.ts`), the catalogue's kit (`messages.ts`), the two tones (`tones.ts`), what is deprecated (`deprecations.ts`, `deprecated.ts`), the placing of a layer (`anchor.ts`), a frame that scrolls (`scroll-region.ts`), the charts' scales and colours, EasyUI's chart helpers |
 | `src/locales/` | the words the package says: English's catalogue (`en.ts`, a file per namespace in `en/`), the one every language is typed after, and French's (`fr.ts`, `fr/`); the entries `ioiti-ui/locales/en` and `ioiti-ui/locales/fr` |
 | `src/react-router/` | the adapter for React Router, the only code that imports it |
+| `src/react-query/` | what needs TanStack Query itself (`useAction`), the only code that imports it: the core reads a query or a mutation by its shape |
 | `src/vite/` | the Vite plugin (Node: no DOM types there) |
 | `src/codemod/` | the codemod, `npx ioiti-ui-codemod` (Node, its own build: `tsconfig.codemod.json`): an application's code given today's names, from `src/lib/deprecations.ts`, read with the application's TypeScript |
 | `src/doctor/` | the command an application runs, `npx ioiti-ui` (Node, built with the codemod: `tsconfig.codemod.json`): `guide`, which writes the guide's block into an application's `AGENTS.md` (`block.ts`: its marks, how it is written); `doctor`, which reads an application's code for what it wrote by hand that the package has (`find.ts`: its rules; `table.ts`: a hand-written table against the Table's densities; `patterns.ts`: the colours a class may not name alone; `baseline.ts`), and with `--fix` writes a table or a grid of tiles as the component (`fix.ts`, its edits the codemod's: `src/codemod/edits.ts`) |
@@ -120,6 +121,10 @@ E2E_SOURCE=1 E2E_PORT=4181 npm run e2e -- a11y.spec   # on the source (vite's de
 - **One focus ring**, the global rule of `design.css`; no component draws its own. A field that takes text has
   none, a browser marking it at a click too: its caret and its own border show its focus, as the form's `Input`
   (`fieldBorder()` in `src/lib/field-border.ts`: `focus:border-muted-foreground accent:focus:border-brand`), or its frame's.
+- **A query or a mutation is read by its shape**: `QueryState` takes TanStack Query's result as it is (`QueryLike`),
+  `ErrorText` and `ConfirmAction` an action's error as it is, said through IoitiProvider's `describeError`
+  (`useDescribeError`), never by a message written at each page. Only `src/react-query/` imports TanStack Query
+  (`check-source` holds it): what must run a query or a mutation (`useAction`).
 - **What leads somewhere is a link**, drawn by `useLinkComponent()` (the application's, from `LinkProvider`),
   or by the component's own `linkComponent` prop when given; a plain click is left to the router, a click with
   a modifier to the browser (`isPlainClick`). Never import a router outside `src/react-router/`. A part of the

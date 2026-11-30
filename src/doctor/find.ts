@@ -51,7 +51,7 @@ export interface Finding {
 }
 
 /** The package's entries a file imports names from. */
-const PACKAGE = /^ioiti-ui(?:\/(?:react-router|code))?$/
+const PACKAGE = /^ioiti-ui(?:\/(?:react-router|code|react-query))?$/
 /** A line that says what follows is by hand on purpose. */
 const BY_HAND = /ioiti-ui:\s*by hand/
 /** The package's controls that pass a `title` on to their element. */

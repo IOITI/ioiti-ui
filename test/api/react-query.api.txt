@@ -1,0 +1,18 @@
+ioiti-ui/react-query (src/react-query/index.ts): what it exports, and its types, as the type checker reads them.
+Made by npm run api (scripts/api-report.mjs); npm run lint holds it.
+
+interface ActionOptions<TData, TVariables> {
+  failure?: "toast" | "inline"
+  failureTitle?: string
+  invalidates?: readonly QueryKey[] | ((data: TData, variables: TVariables) => readonly QueryKey[])
+  success?: ToastMessage | ((data: TData, variables: TVariables) => ToastMessage | null | undefined)
+}
+
+function useAction<TData = unknown, TError = DefaultError, TVariables = void, TOnMutateResult = unknown>(options: UseActionOptions<TData, TError, TVariables, TOnMutateResult>): UseMutationResult<TData, TError, TVariables, TOnMutateResult>
+
+type UseActionOptions<TData = unknown, TError = DefaultError, TVariables = void, TOnMutateResult = unknown> = UseMutationOptions<TData, TError, TVariables, TOnMutateResult> & ActionOptions<TData, TVariables>
+
+
+// The names the types above use that ioiti-ui/react-query does not export, or not by that name.
+
+ToastMessage: exported by ioiti-ui

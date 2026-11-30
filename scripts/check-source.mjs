@@ -41,6 +41,7 @@ const problems = []
 const IMPORT = /(?:\bfrom\s*|\bimport\s*\(?\s*)(['"])(\.{1,2}\/[^'"]*)\1/g
 const ROUTER = /(?:\bfrom\s*|\bimport\s*\(?\s*)['"]react-router(?:\/[^'"]*)?['"]/
 const CODEMIRROR = /(?:\bfrom\s*|\bimport\s*\(?\s*)['"]@(?:codemirror|lezer)\/[^'"]*['"]/
+const TANSTACK = /(?:\bfrom\s*|\bimport\s*\(?\s*)['"]@tanstack\/react-query['"]/
 const ORIGIN = /\b(wata|saxo)\b/i
 
 for (const file of filesUnder('src')) {
@@ -55,6 +56,10 @@ for (const file of filesUnder('src')) {
   }
   if (CODEMIRROR.test(text) && !file.startsWith(join('src', 'code'))) {
     problems.push(`${file}: imports CodeMirror, which only src/code/ may`)
+  }
+  // What reads a query by its shape needs no TanStack Query: only the entry that runs one imports it.
+  if (TANSTACK.test(text) && !file.startsWith(join('src', 'react-query')) && !isTest) {
+    problems.push(`${file}: imports TanStack Query, which only src/react-query/ may (the core reads a query by its shape)`)
   }
 }
 
@@ -223,4 +228,4 @@ if (problems.length) {
   console.error(`\ncheck-source: ${problems.length} problem${problems.length === 1 ? '' : 's'}`)
   process.exit(1)
 }
-console.log('check-source: imports end in .js, react-router only in its adapter, CodeMirror only in src/code, one focus ring, hints not titles, text sizes on the scale, one recipe per role (colours, shadows, radii, curves, disabled), no HTML written raw, the console through devWarn only, examples import what an application would, no name of the original application')
+console.log('check-source: imports end in .js, react-router only in its adapter, CodeMirror only in src/code, TanStack Query only in src/react-query, one focus ring, hints not titles, text sizes on the scale, one recipe per role (colours, shadows, radii, curves, disabled), no HTML written raw, the console through devWarn only, examples import what an application would, no name of the original application')

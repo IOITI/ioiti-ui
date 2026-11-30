@@ -25,6 +25,10 @@ What is not released yet is under [Unreleased]. The versions before 0.24.0 keep 
   `useDescribeError()` gives it to an application's own markup.
 - `ErrorText`'s `error`: an action's error as it is (a mutation's), or several (the first that is there), shown only
   while there is one.
+- `ioiti-ui/react-query`, an entry of its own (TanStack Query 5.90 and later 5, an optional peer): `useAction`,
+  TanStack Query's `useMutation` with the same options and the same result, that asks again the queries it changed
+  before it is done (`invalidates`), says so in a toast (`success`), and says its failure in a toast unless the page
+  draws it (`failure: 'inline'`); `failureTitle`, "Not done" in the provider's language by default.
 - The doctor's advice `query-props` (a query's states given to `QueryState` one by one), `dimmed-by-hand` (an earlier
   answer dimmed by hand) and `error-by-hand` (an action's error drawn by hand).
 

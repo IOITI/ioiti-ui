@@ -795,6 +795,7 @@ const en: {
     close: string
     undoTitle: string
     undoDescription: string
+    actionFailed: string
     undo: string
     restored: string
     islandName: (label: string) => string

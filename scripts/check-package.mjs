@@ -284,6 +284,8 @@ const FILES = [
   'dist/react-router/index.d.ts',
   'dist/code/index.js',
   'dist/code/index.d.ts',
+  'dist/react-query/index.js',
+  'dist/react-query/index.d.ts',
   'dist/locales/en.js',
   'dist/locales/en.d.ts',
   'dist/locales/fr.js',
@@ -291,16 +293,17 @@ const FILES = [
 ]
 
 // What is weighed: one component alone (tree-shaking holds: it bundles what it uses, not the package), then each
-// entry whole. The peers (React, framer-motion, the router, CodeMirror) are the application's own: left out here,
+// entry whole. The peers (React, framer-motion, the router, CodeMirror, TanStack Query) are the application's own: left out here,
 // counted in the template, which has them all.
 const WEIGHED = {
   'Button, alone': "export { Button } from 'ioiti-ui'",
   'ioiti-ui, whole': "export * from 'ioiti-ui'",
   'ioiti-ui/react-router, whole': "export * from 'ioiti-ui/react-router'",
   'ioiti-ui/code, whole (its languages included)': "export * from 'ioiti-ui/code'",
+  'ioiti-ui/react-query, whole': "export * from 'ioiti-ui/react-query'",
   'ioiti-ui/locales/fr, whole': "export * from 'ioiti-ui/locales/fr'",
 }
-const PEERS = /^(?:react|react-dom|framer-motion|react-router)(?:\/|$)|^@(?:codemirror|lezer)\//
+const PEERS = /^(?:react|react-dom|framer-motion|react-router)(?:\/|$)|^@(?:codemirror|lezer)\/|^@tanstack\//
 const BUDGET = join(root, 'test/size-budget.json')
 
 /**

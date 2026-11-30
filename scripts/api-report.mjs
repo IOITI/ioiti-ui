@@ -23,6 +23,7 @@ const ENTRIES = [
   { name: 'ioiti-ui', file: 'src/index.ts', project: 'tsconfig.lib.json', report: 'ioiti-ui' },
   { name: 'ioiti-ui/react-router', file: 'src/react-router/index.ts', project: 'tsconfig.lib.json', report: 'react-router' },
   { name: 'ioiti-ui/code', file: 'src/code/index.ts', project: 'tsconfig.lib.json', report: 'code' },
+  { name: 'ioiti-ui/react-query', file: 'src/react-query/index.ts', project: 'tsconfig.lib.json', report: 'react-query' },
   { name: 'ioiti-ui/locales/en', file: 'src/locales/en.ts', project: 'tsconfig.lib.json', report: 'locales-en' },
   { name: 'ioiti-ui/locales/fr', file: 'src/locales/fr.ts', project: 'tsconfig.lib.json', report: 'locales-fr' },
   { name: 'ioiti-ui/vite', file: 'src/vite/index.ts', project: 'tsconfig.vite.json', report: 'vite' },

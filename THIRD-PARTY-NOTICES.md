@@ -67,7 +67,8 @@ Installed with it; each keeps its licence, which its package carries.
 | `tw-animate-css` | MIT | https://github.com/Wombosvideo/tw-animate-css |
 
 And the ones an application installs beside it (peer dependencies): `react` and `react-dom` (MIT),
-`framer-motion` (MIT), `tailwindcss` (MIT), and, if it uses them, `react-router` (MIT) and `vite` (MIT).
+`framer-motion` (MIT), `tailwindcss` (MIT), and, if it uses them, `react-router` (MIT), `@tanstack/react-query` (MIT),
+the CodeMirror packages (MIT) and `vite` (MIT).
 
 The two fonts are files an application serves to its visitors: their licence goes with them. An
 application that lists the software it ships should name them.

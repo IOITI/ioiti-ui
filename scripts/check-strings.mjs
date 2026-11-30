@@ -18,7 +18,7 @@ import { fileURLToPath } from 'node:url'
 import ts from 'typescript'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
-const FOLDERS = ['src/components', 'src/shell', 'src/react-router', 'src/code']
+const FOLDERS = ['src/components', 'src/shell', 'src/react-router', 'src/code', 'src/react-query']
 
 /** The attributes whose words a person reads or hears. */
 const SAID = new Set(['aria-label', 'aria-valuetext', 'aria-roledescription', 'aria-description', 'placeholder', 'alt', 'content', 'hint', 'summary'])

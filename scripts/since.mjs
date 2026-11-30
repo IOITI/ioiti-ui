@@ -15,8 +15,8 @@ import { compareVersions } from './changelog.mjs'
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
 const ts = createRequire(import.meta.url)('typescript')
 const OUT = join(root, 'gallery/src/since.json')
-/** The entries whose names a page shows: the package, the router's adapter, the code editors. */
-const ENTRIES = ['dist/index.d.ts', 'dist/react-router/index.d.ts', 'dist/code/index.d.ts']
+/** The entries whose names a page shows: the package, the router's adapter, the code editors, TanStack Query's. */
+const ENTRIES = ['dist/index.d.ts', 'dist/react-router/index.d.ts', 'dist/code/index.d.ts', 'dist/react-query/index.d.ts']
 
 const at = process.argv.indexOf('--next')
 const next = at > 0 ? process.argv[at + 1] : undefined
@@ -86,7 +86,7 @@ for (const version of tags) {
 
 // What the source exports that no tag has: the next version's, when it is named.
 if (next) {
-  for (const entry of ['src/index.ts', 'src/react-router/index.ts', 'src/code/index.ts']) {
+  for (const entry of ['src/index.ts', 'src/react-router/index.ts', 'src/code/index.ts', 'src/react-query/index.ts']) {
     const program = ts.createProgram([join(root, entry)], { allowJs: false, noEmit: true, jsx: ts.JsxEmit.ReactJSX })
     const checker = program.getTypeChecker()
     const module = checker.getSymbolAtLocation(program.getSourceFile(join(root, entry)))

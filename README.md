@@ -142,6 +142,42 @@ export function OrdersPage() {
 Without React Router, give `AppShell` the address (`pathname`) and `LinkProvider` your router's link
 (`component`, a link that takes `href`) and navigation (`navigate`).
 
+## Data a page fetches, and what it does
+
+A page's data is shown by `QueryState`, given its query as it is (TanStack Query's `useQuery`, or anything of its
+shape): the skeleton while nothing has arrived, the failure said (with "Try again"), an earlier answer dimmed and said
+busy while the next comes, and the data handed to its children, typed. Several queries are one `queries`. An action's
+failure is `ErrorText`'s `error` under its button, or `ConfirmAction`'s; how an error is said is written once, for the
+application:
+
+```tsx
+<IoitiProvider describeError={(error) => (isConflict(error) ? 'Saved by someone else meanwhile: open it again.' : undefined)}>
+```
+
+```tsx
+const orders = useQuery({ queryKey: ['orders', page], queryFn, placeholderData: keepPreviousData })
+
+<QueryState query={orders} empty={<EmptyState title="No order yet" />}>
+  {(rows) => <OrdersTable rows={rows} />}
+</QueryState>
+```
+
+`ioiti-ui/react-query` is what needs TanStack Query itself (an optional peer, installed by the application that uses
+the entry): `useAction`, its `useMutation` with the same options and result, that asks again the queries it changed
+before it is done, says so in a toast, and never fails in silence (a toast, or `failure: 'inline'` where the page draws
+its error).
+
+```tsx
+import { useAction } from 'ioiti-ui/react-query'
+
+const save = useAction({
+  mutationFn: api.save,
+  invalidates: [['orders']],
+  success: { title: 'Order saved' },
+})
+<Button pending={save.isPending} onClick={() => save.mutate(order)}>Save</Button>
+```
+
 ## Code editors
 
 `ioiti-ui/code` is an entry of its own: `CodeEditor` and `DiffEditor`, on CodeMirror 6, in the design's code
