@@ -32,6 +32,8 @@ export const status = {
   loadFailed: 'Could not load',
   /** "Could not refresh: showing the last data received": its heading when the data already shown could not be refreshed. */
   refreshFailed: 'Could not refresh: showing the last data received',
+  /** "Try again": the button beside its failure, where the query can be asked again. */
+  tryAgain: 'Try again',
 
   // StatusHistory.
   /** "No history yet": what a strip without a slot says. */

@@ -297,7 +297,8 @@ npx ioiti-ui doctor --check             # fails on drift the baseline does not h
 
 - **Drift** is the package's for sure: a `<table>` in the classes of a `Table` (it names the density that draws
   it), a grid of tiles in a `KpiGrid`'s, a `title` where a `Hint` says it. **Advice** may be: a `<dl>`, buttons pressed
-  one at a time, a colour in a class without its other theme's beside it. Each with its file and its line, and the
+  one at a time, a colour in a class without its other theme's beside it, a query's states given to `QueryState` one
+  by one, an earlier answer dimmed by hand, an action's error drawn by hand. Each with its file and its line, and the
   guide's file to read.
 - **The baseline** only shrinks: `--update-baseline` brings it down to what is left and takes nothing in, and
   `--check` fails as well where it holds more than there is. What is by hand on purpose says so on the line above:

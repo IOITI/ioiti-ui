@@ -11,8 +11,8 @@ import type { ReducedMotion } from '../lib/motion.js'
 import { en } from '../locales/en.js'
 
 import { AppNameContext } from './app-context.js'
-import { ErrorReporterContext } from './error-context.js'
-import type { ErrorReporter } from './error-context.js'
+import { ErrorDescriberContext, ErrorReporterContext } from './error-context.js'
+import type { ErrorDescriber, ErrorReporter } from './error-context.js'
 import { LocaleContext } from './locale-context.js'
 import type { LocaleValue, MessagesOverride } from './locale-context.js'
 import { createShortcutRegistry, ShortcutsContext } from './shortcuts-context.js'
@@ -39,6 +39,12 @@ export interface IoitiProviderProps {
    * Once per error, with where it was caught (`source`) and, from a boundary, the components it was thrown in.
    */
   onError?: ErrorReporter
+  /**
+   * How an error is said to a person, where the package says one (QueryState, ErrorText, ConfirmAction, an action's
+   * toast): a sentence of the application's own for those it knows (`409`: "Saved by someone else meanwhile: open it
+   * again"), or nothing for the error's own message. Written once for the application, not at each page.
+   */
+  describeError?: ErrorDescriber
   /**
    * The locale the interface speaks and writes in (BCP 47: "en-GB", "fr-FR", "en-US"): how its numbers, amounts and
    * dates are written, the day its calendars' weeks start on, its clock. `en-GB` by default. The words are the
@@ -77,6 +83,7 @@ export function IoitiProvider({
   themeStorageKey,
   reducedMotion = 'user',
   onError,
+  describeError,
   locale = DEFAULT_LOCALE,
   messages,
   weekStartsOn,
@@ -128,13 +135,15 @@ export function IoitiProvider({
   return (
     <AppNameContext.Provider value={appName ?? null}>
       <ErrorReporterContext.Provider value={onError ? report : null}>
-        <ShortcutsContext.Provider value={shortcuts}>
-          <LocaleContext.Provider value={language}>
-            <ThemeProvider storageKey={themeStorageKey}>
-              <MotionConfig reducedMotion={reducedMotion}>{children}</MotionConfig>
-            </ThemeProvider>
-          </LocaleContext.Provider>
-        </ShortcutsContext.Provider>
+        <ErrorDescriberContext.Provider value={describeError ?? null}>
+          <ShortcutsContext.Provider value={shortcuts}>
+            <LocaleContext.Provider value={language}>
+              <ThemeProvider storageKey={themeStorageKey}>
+                <MotionConfig reducedMotion={reducedMotion}>{children}</MotionConfig>
+              </ThemeProvider>
+            </LocaleContext.Provider>
+          </ShortcutsContext.Provider>
+        </ErrorDescriberContext.Provider>
       </ErrorReporterContext.Provider>
     </AppNameContext.Provider>
   )

@@ -1,4 +1,6 @@
-import { createContext, useContext } from 'react'
+import { createContext, useCallback, useContext } from 'react'
+
+import { errorMessage } from '../lib/errors.js'
 
 /** Where an error was caught, told with it to the application (IoitiProvider's `onError`). */
 export interface ErrorReport {
@@ -29,4 +31,21 @@ export function reportOnce(reporter: ErrorReporter | null | undefined, error: un
     told.add(error)
   }
   reporter(error, report)
+}
+
+/**
+ * How the application says an error to a person: a sentence of its own for one it knows (a conflict, a refusal, a
+ * session that ended), or nothing, and the error's own message is said.
+ */
+export type ErrorDescriber = (error: unknown) => string | null | undefined
+
+export const ErrorDescriberContext = createContext<ErrorDescriber | null>(null)
+
+/**
+ * What an error is said with, where the package says one (QueryState, ErrorText, ConfirmAction, an action's toast):
+ * the application's sentence for it (IoitiProvider's `describeError`), else its own message.
+ */
+export function useDescribeError(): (error: unknown) => string {
+  const describe = useContext(ErrorDescriberContext)
+  return useCallback((error: unknown) => describe?.(error) || errorMessage(error), [describe])
 }

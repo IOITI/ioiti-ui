@@ -775,7 +775,7 @@ interface ConfirmActionProps {
   defaultOpen?: boolean
   description: ReactNode
   doneLabel?: string
-  error?: string | null
+  error?: unknown
   gesture?: "slide" | "button"
   onClose?: () => void
   onConfirm: () => void
@@ -1248,6 +1248,8 @@ interface ErrorBoundaryProps {
   resetKeys?: readonly unknown[]
 }
 
+type ErrorDescriber = (error: unknown) => string | null | undefined
+
 interface ErrorFallbackProps {
   error: unknown
   reset: () => void
@@ -1281,11 +1283,12 @@ interface ErrorStateProps {
   title?: string
 }
 
-component ErrorText(props: ErrorTextProps): JSX.Element
+component ErrorText(props: ErrorTextProps): JSX.Element | null
 
 interface ErrorTextProps {
-  children: ReactNode
+  children?: ReactNode
   className?: string
+  error?: unknown
 }
 
 component ExportButton<T>(props: ExportButtonProps<T>): JSX.Element
@@ -1573,6 +1576,7 @@ component IoitiProvider(props: IoitiProviderProps): JSX.Element
 interface IoitiProviderProps {
   appName?: string
   children: ReactNode
+  describeError?: ErrorDescriber
   hourCycle?: HourCycle
   locale?: string
   messages?: MessagesOverride
@@ -2198,13 +2202,29 @@ interface PromptComposerProps {
   value?: string
 }
 
-component QueryState(props: QueryStateProps): JSX.Element
+type QueriesOf<T> = {
+  readonly [K in keyof T]: QueryLike<T[K]>
+}
 
-interface QueryStateProps {
-  children: ReactNode
-  error: Error | null
-  hasData: boolean
+interface QueryLike<T = unknown> {
+  data: T | undefined
+  error: unknown
   isPending: boolean
+  isPlaceholderData?: boolean
+  refetch?: () => unknown
+}
+
+component QueryState<const T = unknown>(props: QueryStateProps<T>): JSX.Element
+
+interface QueryStateProps<T = unknown> {
+  children: ReactNode | ((data: T) => ReactNode)
+  empty?: ReactNode
+  error?: Error | null
+  hasData?: boolean
+  isEmpty?: (data: T) => boolean
+  isPending?: boolean
+  queries?: QueriesOf<T>
+  query?: QueryLike<T>
   skeleton?: ReactNode
 }
 
@@ -3290,6 +3310,8 @@ function useAppName(): string | null
 function useChartColours(): ChartColours
 
 function useDataTable<T = any>(): DataTableContextValue<T>
+
+function useDescribeError(): (error: unknown) => string
 
 function useErrorReporter(): ErrorReporter | null
 

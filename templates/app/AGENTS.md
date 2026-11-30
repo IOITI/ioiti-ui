@@ -170,7 +170,7 @@ Each is imported from `ioiti-ui` unless its line says otherwise.
 - `Loader`: A wait without a known end: a press, a short request.
 - `Skeleton`: Content on its way, drawn as high as it will be.
 - `ProgressBar`: Work whose progress is known, said in words beside the bar. How much of a limit is used is a Meter.
-- `QueryState`: Data a page fetches: its loading, its failure and a failed refresh, in one.
+- `QueryState`: Data a page fetches, given its query: its loading, its failure, a failed refresh, an earlier answer dimmed, and nothing in it.
 - `EmptyState`: A page, a panel or a table with nothing to show yet, and the way to something.
 - `EmptyText`, `ErrorText`: Nothing to show, in one quiet line; what went wrong with an action, under its button (`ErrorText`).
 - `ErrorState`, `ErrorBoundary`: A page, or a part of one, that failed: what went wrong, and the way on.

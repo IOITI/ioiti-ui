@@ -12,12 +12,19 @@ import {
   TableHeaderCell,
   TableRow,
 } from 'ioiti-ui'
+import type { QueryLike } from 'ioiti-ui'
 import { Truck } from 'lucide-react'
 import { useState } from 'react'
 
 type Phase = 'loading' | 'failed' | 'empty' | 'loaded'
 
-const DELIVERIES = [
+interface Delivery {
+  id: string
+  to: string
+  state: string
+}
+
+const DELIVERIES: Delivery[] = [
   { id: 'DL-310', to: 'Lyon', state: 'On its way' },
   { id: 'DL-309', to: 'Nantes', state: 'Delivered' },
   { id: 'DL-308', to: 'Lille', state: 'Delivered' },
@@ -25,7 +32,13 @@ const DELIVERIES = [
 
 export default function QueryStateEmpty() {
   const [phase, setPhase] = useState<Phase>('loaded')
-  const rows = phase === 'loaded' ? DELIVERIES : []
+  // As TanStack Query gives it (`useQuery`): pending, refused, or its rows, none or some.
+  const query: QueryLike<Delivery[]> =
+    phase === 'loading'
+      ? { isPending: true, error: null, data: undefined }
+      : phase === 'failed'
+        ? { isPending: false, error: new Error('The carrier’s service did not answer.'), data: undefined }
+        : { isPending: false, error: null, data: phase === 'loaded' ? DELIVERIES : [] }
   return (
     <div className="space-y-4">
       <SegmentedControl
@@ -37,9 +50,11 @@ export default function QueryStateEmpty() {
       />
       <Panel title="Deliveries" description="The last three days." density="compact">
         <QueryState
-          isPending={phase === 'loading'}
-          error={phase === 'failed' ? new Error('The carrier’s service did not answer.') : null}
-          hasData={phase === 'empty' || phase === 'loaded'}
+          query={query}
+          // Loaded with nothing in it: an EmptyState where the rows would be.
+          empty={
+            <EmptyState density="compact" icon={<Truck />} title="No delivery in the last three days" description="Deliveries appear here as soon as they leave the warehouse." />
+          }
           skeleton={
             <div className="space-y-2 p-3">
               {DELIVERIES.map((delivery) => (
@@ -48,10 +63,7 @@ export default function QueryStateEmpty() {
             </div>
           }
         >
-          {/* Loaded with nothing in it: the page says so, QueryState does not. */}
-          {rows.length === 0 ? (
-            <EmptyState density="compact" icon={<Truck />} title="No delivery in the last three days" description="Deliveries appear here as soon as they leave the warehouse." />
-          ) : (
+          {(rows) => (
             <Table aria-label="Deliveries">
               <TableHead>
                 <TableRow>

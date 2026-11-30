@@ -290,3 +290,49 @@ describe('the doctor\'s baseline', () => {
     expect(Object.keys(ordered({ title: { 'src/b.tsx': 1 }, 'raw-table': { 'src/a.tsx': 1 } }))).toEqual(['raw-table', 'title'])
   })
 })
+
+describe('the doctor: queries and actions wired by hand', () => {
+  it("advises a query given to QueryState as its states one by one, not states of their own", () => {
+    const source = `import { QueryState } from 'ioiti-ui'
+export function Runs() {
+  return (
+    <>
+      <QueryState isPending={runsQuery.isPending} error={runsQuery.error} hasData={!!runs}>
+        {runs && <p>{runs.length}</p>}
+      </QueryState>
+      <QueryState isPending={a.isPending || b.isPending} error={a.error ?? b.error} hasData={!!a.data}>x</QueryState>
+      <QueryState isPending={!ready} error={layout.error} hasData={ready}>y</QueryState>
+    </>
+  )
+}`
+    expect(found(source)).toEqual([
+      expect.objectContaining({ rule: 'query-props', line: 5, text: expect.stringContaining('query={runsQuery}') }),
+    ])
+    expect(RULES['query-props'].kind).toBe('advice')
+  })
+
+  it('advises an earlier answer dimmed by hand', () => {
+    const source = `import { cn } from 'ioiti-ui'
+export const Page = () => <div className={cn('flex flex-col gap-6 transition-opacity', query.isPlaceholderData && 'opacity-60')}>x</div>`
+    expect(rules(source)).toEqual(['dimmed-by-hand'])
+  })
+
+  it("advises an action's error drawn by hand, once for each", () => {
+    const source = `import { Alert, AlertDescription } from 'ioiti-ui'
+export const Page = () => (
+  <>
+    {ask.error && <p role="alert" className="mt-2 text-sm text-negative">{ask.error.message}</p>}
+    {start.error && (
+      <Alert tone="danger" role="alert">
+        <AlertDescription>{start.error?.message}</AlertDescription>
+      </Alert>
+    )}
+    <p role="alert">{words}</p>
+  </>
+)`
+    expect(found(source).map((finding) => [finding.rule, finding.line])).toEqual([
+      ['error-by-hand', 4],
+      ['error-by-hand', 7],
+    ])
+  })
+})

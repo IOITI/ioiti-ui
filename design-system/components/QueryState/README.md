@@ -1,12 +1,19 @@
 # QueryState
 
-The three states of data a page fetches: loading shows the shape of what comes (a skeleton as high as it will be), a failure says what went wrong, a failed refresh keeps what is on screen and says so above it.
+The states of data a page fetches: loading shows the shape of what comes (a skeleton as high as it will be), a failure says what went wrong, a failed refresh keeps what is on screen and says so above it, and an earlier answer is dimmed while the next comes.
 
-**You provide** `isPending`, `error`, `hasData`, a `skeleton` shaped like the content, and the content as `children`.
+**You provide** `query` (TanStack Query's `useQuery` as it is, or anything of its shape: `isPending`, `error`, `data`, `isPlaceholderData`, `refetch`) or several as `queries`; the content as `children`, a function handed the data; a `skeleton` shaped like the content; `empty` (with `isEmpty` where the data is not a list). Without a query: `isPending`, `error` and `hasData` by hand.
 
 ```tsx
-<QueryState isPending={query.isPending} error={query.error} hasData={!!query.data}
-  skeleton={<KpiGrid>{[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-[7.5rem] rounded-2xl" />)}</KpiGrid>}>
-  <KpiGrid>…</KpiGrid>
+const orders = useQuery({ queryKey: ['orders', page], queryFn, placeholderData: keepPreviousData })
+<QueryState query={orders} empty={<EmptyState title="No order yet" />}
+  skeleton={<Skeleton className="h-64 w-full rounded-2xl" />}>
+  {(rows) => <OrdersTable rows={rows} />}
 </QueryState>
 ```
+
+- Its children's function is handed the data, never undefined: no `{data && …}` inside. Several queries are handed as a tuple, in their order, each with its own type: `queries={[customer, orders]}` gives `([who, count]) => …`.
+- It waits until each query has its data, and says the first failure of any. A failure has "Try again" where the query can be asked again (`refetch`); its words are the application's (IoitiProvider's `describeError`: a sentence for a refusal it knows), else the error's own.
+- An earlier answer (`isPlaceholderData`, TanStack's `keepPreviousData`) is dimmed and said busy (`aria-busy`) while the next comes, and nothing in it is drawn again: a table keeps its page, a chart its zoom. No `opacity-60` by hand.
+- It has no box that lays anything out: what it shows keeps its place among the page's (the page's column, a grid's cells). Given a query, its parts sit in one box of `display: contents`, which cannot stand in a table's body: there, give the states by hand.
+- What arrives where the skeleton was fades in; what is there from the start is shown as it is.

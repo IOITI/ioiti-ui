@@ -1,15 +1,25 @@
 // One file of an application, read for what it wrote by hand that the package has: a table in a Table's classes, a
 // grid of tiles in a KpiGrid's, a title where a Hint says it; and what may be the package's (a list of terms, buttons
-// pressed one at a time, a colour in a class without its other theme's beside it), said as advice. Read with the application's
+// pressed one at a time, a colour in a class without its other theme's beside it, a query's states given one by one,
+// an earlier answer dimmed by hand, an action's error drawn by hand), said as advice. Read with the application's
 // TypeScript, the parser alone; nothing is changed here.
 import type * as TS from 'typescript'
 
-import { attributeName, attributeOf, attributesOf, isElement, isIntrinsic, slotsOf, tagOf } from './jsx.js'
+import { attributeName, attributeOf, attributesOf, isElement, isIntrinsic, slotsOf, tagOf, wordOf } from './jsx.js'
 import type { Element } from './jsx.js'
 import { HEX_IN_CLASS, PALETTE_STEP, WHITE_OR_BLACK } from './patterns.js'
 import { gridOf, shapeOf } from './table.js'
 
-export type RuleId = 'raw-table' | 'kpi-grid' | 'title' | 'raw-colour' | 'raw-dl' | 'pressed-group'
+export type RuleId =
+  | 'raw-table'
+  | 'kpi-grid'
+  | 'title'
+  | 'raw-colour'
+  | 'raw-dl'
+  | 'pressed-group'
+  | 'query-props'
+  | 'dimmed-by-hand'
+  | 'error-by-hand'
 
 /** A rule: whether what it finds is the package's for sure (drift) or may be (advice), and the guide's file about it. */
 export interface Rule {
@@ -27,6 +37,9 @@ export const RULES: Record<RuleId, Rule> = {
   'raw-colour': { kind: 'advice', finds: 'a colour of its own in a class, without its other theme\'s beside it', read: 'AGENTS.md' },
   'raw-dl': { kind: 'advice', finds: 'terms and their values written by hand', read: 'components/DescriptionList.md' },
   'pressed-group': { kind: 'advice', finds: 'buttons pressed one at a time', read: 'components/SegmentedControl.md' },
+  'query-props': { kind: 'advice', finds: "a query's states given to QueryState one by one", read: 'components/QueryState.md' },
+  'dimmed-by-hand': { kind: 'advice', finds: 'an earlier answer dimmed by hand', read: 'components/QueryState.md' },
+  'error-by-hand': { kind: 'advice', finds: "an action's error drawn by hand", read: 'components/EmptyText.md' },
 }
 
 export interface Finding {
@@ -45,6 +58,12 @@ const BY_HAND = /ioiti-ui:\s*by hand/
 const CONTROLS = new Set(['Button', 'IconButton', 'ButtonLink'])
 /** Elements whose `title` is what HTML asks of them: an abbreviation's meaning, a frame's name. */
 const TITLED = new Set(['abbr', 'iframe', 'svg', 'title'])
+/** What a query's state is read from, by hand: `orders.isPending`, `orders.error`, `!!orders.data`, `Boolean(orders.data)`. */
+const STATE_OF = { isPending: /^([\w$.]+)\.isPending$/, error: /^([\w$.]+)\.error$/ }
+/** An earlier answer dimmed by hand: `query.isPlaceholderData && 'opacity-60'`. */
+const DIMMED = /isPlaceholderData[\s\S]*opacity-\d|opacity-\d[\s\S]*isPlaceholderData/
+/** An action's error written out: `{save.error.message}`, `{save.error?.message}`. */
+const ERROR_SAID = /\berror\??\.message\b/
 
 const COLOURS = [PALETTE_STEP, WHITE_OR_BLACK, HEX_IN_CLASS]
 /** What a class colours, its variants aside: `hover:bg-` of `dark:hover:bg-neutral-800`. */
@@ -152,11 +171,32 @@ export function examine(ts: typeof TS, fileName: string, source: string): Findin
           if (attributeName(attribute, file) === 'title') say(attribute, 'title', `a title on a <${tag}>: a Hint says it on hover, on focus and on a tap, and to a screen reader`)
         }
       }
+      if (imported.get(tag) === 'QueryState') {
+        const given = (name: string) => {
+          const attribute = attributeOf(ts, node, name, file)
+          const value = attribute?.initializer && ts.isJsxExpression(attribute.initializer) ? attribute.initializer.expression : undefined
+          return value?.getText(file)
+        }
+        const pending = STATE_OF.isPending.exec(given('isPending') ?? '')?.[1]
+        const failure = STATE_OF.error.exec(given('error') ?? '')?.[1]
+        if (pending && pending === failure && !attributeOf(ts, node, 'query', file)) {
+          say(node, 'query-props', `a query's states given to QueryState one by one: query={${pending}} reads them, dims its earlier answer while the next comes, and hands its data to children given as a function`)
+        }
+      }
+      const role = attributeOf(ts, node, 'role', file)
+      // An element of its own said at once, or the package's Alert's description: one finding for one error.
+      const alert = (isIntrinsic(tag) && role !== undefined && wordOf(ts, role) === 'alert') || imported.get(tag) === 'AlertDescription'
+      if (alert && ERROR_SAID.test(node.getText(file))) {
+        say(node, 'error-by-hand', "an action's error drawn by hand: <ErrorText error={…} /> under its button (several: an array), or the error given as it is to ConfirmAction, said as IoitiProvider's describeError says it")
+      }
       const group = pressedIn(node)
       if (group >= 2) {
         say(node, 'pressed-group', 'buttons pressed one at a time (aria-pressed): a SegmentedControl, where they are two to five choices of one value')
       }
-    } else if (ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node) || ts.isTemplateHead(node) || ts.isTemplateMiddle(node) || ts.isTemplateTail(node)) {
+    } else if (ts.isJsxAttribute(node) && attributeName(node, file) === 'className' && DIMMED.test(node.getText(file))) {
+      say(node, 'dimmed-by-hand', 'an earlier answer dimmed by hand: QueryState given the query dims it while the next comes, and says it busy (aria-busy)')
+    }
+    if (ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node) || ts.isTemplateHead(node) || ts.isTemplateMiddle(node) || ts.isTemplateTail(node)) {
       const line = lineOf(node)
       const fresh = alone(node.text).filter((colour) => !coloured.has(`${line}:${colour}`))
       for (const colour of fresh) coloured.add(`${line}:${colour}`)

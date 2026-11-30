@@ -205,6 +205,18 @@ describe('the short texts and the grid of tiles', () => {
     expect(screen.getByText('tiles')).toHaveClass('grid', 'grid-cols-2', 'gap-3', 'sm:gap-4', 'xl:grid-cols-4')
   })
 
+  it("say an action's error as it is, the first of several that is there, and nothing while there is none", () => {
+    const { rerender } = render(<ErrorText error={[null, undefined]} />)
+    expect(screen.queryByRole('alert')).toBeNull()
+
+    rerender(<ErrorText error={[null, new Error('The run could not be stopped'), new Error('Not this one')]} />)
+    expect(screen.getByRole('alert')).toHaveTextContent('The run could not be stopped')
+    expect(screen.getByRole('alert')).toHaveClass('text-sm', 'text-negative')
+
+    rerender(<ErrorText error={new Error('HTTP 500')}>The run could not be stopped.</ErrorText>)
+    expect(screen.getByRole('alert')).toHaveTextContent('The run could not be stopped.')
+  })
+
   it('lay the tiles in the columns asked from a wide screen, two on a phone', () => {
     render(
       <>

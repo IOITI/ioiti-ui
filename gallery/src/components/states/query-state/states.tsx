@@ -1,25 +1,49 @@
 import { KpiGrid, KpiTile, QueryState, SegmentedControl, Skeleton } from 'ioiti-ui'
+import type { QueryLike } from 'ioiti-ui'
 import { useState } from 'react'
 
-type Phase = 'loading' | 'failed' | 'stale' | 'loaded'
+type Phase = 'loading' | 'failed' | 'stale' | 'refreshing' | 'loaded'
+
+interface Figures {
+  orders: number
+  amount: string
+  returns: number
+  late: number
+}
+
+const FIGURES: Figures = { orders: 42, amount: '18,420 €', returns: 3, late: 1 }
+const REFUSED = new Error('The server answered 503 Service Unavailable.')
+
+/** A query as TanStack Query gives one (`useQuery`), in each of its states. */
+function queryIn(phase: Phase, refetch: () => void): QueryLike<Figures> {
+  switch (phase) {
+    case 'loading':
+      return { isPending: true, error: null, data: undefined }
+    case 'failed':
+      return { isPending: false, error: REFUSED, data: undefined, refetch }
+    case 'stale':
+      return { isPending: false, error: REFUSED, data: FIGURES, refetch }
+    case 'refreshing':
+      return { isPending: false, error: null, data: FIGURES, isPlaceholderData: true }
+    case 'loaded':
+      return { isPending: false, error: null, data: FIGURES }
+  }
+}
 
 export default function QueryStateStates() {
   const [phase, setPhase] = useState<Phase>('loading')
-  // As a query gives them: pending until the first answer, an error, the data of the last answer.
-  const error = phase === 'failed' || phase === 'stale' ? new Error('The server answered 503 Service Unavailable.') : null
+  const query = queryIn(phase, () => setPhase('loaded'))
   return (
     <div className="space-y-4">
       <SegmentedControl
-        label="State of the data"
+        label="State of the query"
         size="sm"
         value={phase}
         onChange={setPhase}
-        options={(['loading', 'failed', 'stale', 'loaded'] as const).map((each) => ({ value: each, label: each }))}
+        options={(['loading', 'failed', 'stale', 'refreshing', 'loaded'] as const).map((each) => ({ value: each, label: each }))}
       />
       <QueryState
-        isPending={phase === 'loading' || phase === 'failed'}
-        error={error}
-        hasData={phase === 'stale' || phase === 'loaded'}
+        query={query}
         skeleton={
           <KpiGrid>
             {[0, 1, 2, 3].map((index) => (
@@ -28,12 +52,14 @@ export default function QueryStateStates() {
           </KpiGrid>
         }
       >
-        <KpiGrid>
-          <KpiTile label="Orders" value="42" />
-          <KpiTile label="Amount" value="18,420 €" />
-          <KpiTile label="Returns" value="3" />
-          <KpiTile label="Late deliveries" value="1" />
-        </KpiGrid>
+        {(figures) => (
+          <KpiGrid>
+            <KpiTile label="Orders" value={figures.orders} />
+            <KpiTile label="Amount" value={figures.amount} />
+            <KpiTile label="Returns" value={figures.returns} />
+            <KpiTile label="Late deliveries" value={figures.late} />
+          </KpiGrid>
+        )}
       </QueryState>
     </div>
   )

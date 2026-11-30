@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 
 import { useControllableState } from '../lib/controllable.js'
+import { useDescribeError } from './error-context.js'
 import { useMessages } from './locale-context.js'
 import { Alert, AlertDescription } from './ui/alert.js'
 import { Button } from './ui/button.js'
@@ -34,10 +35,16 @@ export interface ConfirmActionProps {
   workingLabel?: string
   /** The button that closes it: "Cancel" in the provider's language by default. */
   cancelLabel?: string
+  /** What it confirms is under way: the slider says so, and nothing closes the dialog meanwhile. */
   pending?: boolean
   /** The gesture waits for something the description asks first (a box ticked). */
   blocked?: boolean
-  error?: string | null
+  /**
+   * Why the action failed: words of the page's own, or the error itself (a mutation's `error`, as it is), said as the
+   * application says it (IoitiProvider's `describeError`). The slider is then offered again.
+   */
+  error?: unknown
+  /** Told when the gesture is done (the slider at its end, or the button pressed). */
   onConfirm: () => void
   /** Told when Cancel, Escape, its backdrop or its × closes it (never while `pending`). */
   onClose?: () => void
@@ -67,6 +74,8 @@ export function ConfirmAction({
   onClose,
 }: ConfirmActionProps) {
   const words = useMessages().dialog
+  const describe = useDescribeError()
+  const said = error == null || error === '' ? null : describe(error)
   // Open, held by the page or by the dialog (useControllableState); what closes it tells onOpenChange and onClose, never
   // while what it confirms is under way.
   const [shown, setShown] = useControllableState(open, defaultOpen, onOpenChange)
@@ -104,15 +113,15 @@ export function ConfirmAction({
           </Alert>
         )}
         <div className="text-sm leading-relaxed text-text-secondary">{description}</div>
-        {error && (
+        {said && (
           <Alert tone="danger" role="alert">
-            <AlertDescription>{error}</AlertDescription>
+            <AlertDescription>{said}</AlertDescription>
           </Alert>
         )}
         {gesture === 'slide' && (
           <DragToConfirm
             // A fresh slider every time the dialog opens or an attempt failed.
-            key={`${shown}-${error ?? ''}`}
+            key={`${shown}-${said ?? ''}`}
             label={confirmLabel}
             confirmedLabel={pending ? (workingLabel ?? words.working) : (doneLabel ?? words.done)}
             tone="warning"

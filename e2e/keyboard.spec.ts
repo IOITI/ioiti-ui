@@ -634,4 +634,44 @@ test.describe('what scrolls in a frame of its own', () => {
     expect(ground.colour).not.toMatch(/rgba\(.*,\s*0\)|transparent/)
     expect(ground.image).toContain('linear-gradient')
   })
+
+  test('QueryState: an earlier answer dimmed in a box that lays nothing out, said busy', { tag: ['@smoke'] }, async ({ page, browserName }) => {
+    await visit(page, '/components/states/query-state')
+    const states = example(page, 'states')
+    await states.getByRole('radio', { name: 'refreshing' }).click()
+    const box = states.locator('[aria-busy="true"]')
+    await expect(box).toHaveCount(1)
+    // It arrived where the skeleton was: once its fade in ends, it stands dimmed.
+    await expect.poll(() => box.evaluate((element) => getComputedStyle(element.firstElementChild as Element).opacity)).toBe('0.6')
+
+    const seen = await box.evaluate((element) => {
+      const grid = element.firstElementChild as HTMLElement
+      const column = element.parentElement as HTMLElement
+      return {
+        display: getComputedStyle(element).display,
+        opacity: getComputedStyle(grid).opacity,
+        // Laid out as the column's own part: as wide as the column, the box taking no room of its own.
+        gridWidth: Math.round(grid.getBoundingClientRect().width),
+        columnWidth: Math.round(column.getBoundingClientRect().width),
+      }
+    })
+    expect(seen.display).toBe('contents')
+    expect(seen.opacity).toBe('0.6')
+    expect(seen.gridWidth).toBe(seen.columnWidth)
+
+    // What a screen reader is given: the box is in the accessibility tree, and busy (Chromium's tree, read by CDP).
+    if (browserName === 'chromium') {
+      const session = await page.context().newCDPSession(page)
+      const { result } = await session.send('Runtime.evaluate', { expression: `document.querySelector('[data-example="states"] [aria-busy="true"]')` })
+      const { node } = await session.send('DOM.describeNode', { objectId: result.objectId })
+      const { nodes } = (await session.send('Accessibility.getFullAXTree')) as { nodes: { backendDOMNodeId?: number; ignored: boolean; properties?: { name: string }[] }[] }
+      const exposed = nodes.find((each) => each.backendDOMNodeId === node.backendNodeId)
+      expect(exposed?.ignored).toBe(false)
+      expect(exposed?.properties?.map((property) => property.name)).toContain('busy')
+    }
+
+    await states.getByRole('radio', { name: 'loaded' }).click()
+    await expect(box).toHaveCount(0)
+    await expect(states.locator('[aria-busy]')).toHaveCount(0)
+  })
 })

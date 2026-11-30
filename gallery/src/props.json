@@ -2218,7 +2218,8 @@
    {
     "name": "pending",
     "type": "boolean",
-    "default": "false"
+    "default": "false",
+    "description": "What it confirms is under way: the slider says so, and nothing closes the dialog meanwhile."
    },
    {
     "name": "blocked",
@@ -2228,12 +2229,14 @@
    },
    {
     "name": "error",
-    "type": "string | null"
+    "type": "unknown",
+    "description": "Why the action failed: words of the page's own, or the error itself (a mutation's `error`, as it is), said as the application says it (IoitiProvider's `describeError`). The slider is then offered again."
    },
    {
     "name": "onConfirm",
     "type": "() => void",
-    "required": true
+    "required": true,
+    "description": "Told when the gesture is done (the slider at its end, or the button pressed)."
    },
    {
     "name": "onClose",
@@ -3643,10 +3646,14 @@
     "type": "string"
    },
    {
+    "name": "error",
+    "type": "unknown",
+    "description": "Why the action failed: its error as it is (a mutation's `error`), or several (`[save.error, remove.error]`), the first that is there said as the application says it (IoitiProvider's `describeError`). Nothing is shown while there is none."
+   },
+   {
     "name": "children",
     "type": "ReactNode",
-    "required": true,
-    "description": "What went wrong: \"The run could not be stopped.\""
+    "description": "What went wrong, in the page's own words (\"The run could not be stopped.\"): said instead of the error."
    }
   ]
  },
@@ -4337,6 +4344,11 @@
     "name": "onError",
     "type": "ErrorReporter",
     "description": "Told of every error a page shows instead of itself: one AppShell's boundary caught, or an ErrorBoundary, or the router's error page (RouterErrorPage). Its place to report it: the application's error tracker, its server's log. Once per error, with where it was caught (`source`) and, from a boundary, the components it was thrown in."
+   },
+   {
+    "name": "describeError",
+    "type": "ErrorDescriber",
+    "description": "How an error is said to a person, where the package says one (QueryState, ErrorText, ConfirmAction, an action's toast): a sentence of the application's own for those it knows (`409`: \"Saved by someone else meanwhile: open it again\"), or nothing for the error's own message. Written once for the application, not at each page."
    },
    {
     "name": "locale",
@@ -6129,29 +6141,53 @@
   "file": "src/components/status.tsx",
   "props": [
    {
+    "name": "query",
+    "type": "QueryLike<T>",
+    "description": "The query whose content it shows, read by its shape: nothing yet, failed, refreshing (what is there dimmed while the next answer comes), and its data handed to `children` when they are a function."
+   },
+   {
+    "name": "queries",
+    "type": "QueriesOf<T>",
+    "description": "Several queries shown as one: waiting until each has its data, failed when any failed (the first failure said), dimmed while any is refreshing; their data handed to `children` as a tuple, in their order."
+   },
+   {
     "name": "isPending",
     "type": "boolean",
-    "required": true
+    "default": "false",
+    "description": "Nothing has arrived yet: the skeleton is shown. The state given by hand, where no `query` is."
    },
    {
     "name": "error",
     "type": "Error | null",
-    "required": true
+    "default": "null",
+    "description": "Why the data could not be had. The state given by hand, where no `query` is."
    },
    {
     "name": "hasData",
     "type": "boolean",
-    "required": true,
+    "default": "false",
     "description": "There is data from an earlier fetch: keep showing it and report the failure above it."
    },
    {
     "name": "skeleton",
-    "type": "ReactNode"
+    "type": "ReactNode",
+    "description": "What stands in the content's place while nothing has arrived: a block of the page's width by default."
+   },
+   {
+    "name": "empty",
+    "type": "ReactNode",
+    "description": "What is shown instead of the content when the data holds nothing (an empty list): the page's words, an EmptyState."
+   },
+   {
+    "name": "isEmpty",
+    "type": "(data: T) => boolean",
+    "description": "Whether the data holds nothing, where it is not a list (`{ items: [] }`): `empty` is then shown."
    },
    {
     "name": "children",
-    "type": "ReactNode",
-    "required": true
+    "type": "ReactNode | ((data: T) => ReactNode)",
+    "required": true,
+    "description": "What it shows once the data is there. A function is handed the data, never undefined (a tuple for `queries`)."
    }
   ]
  },

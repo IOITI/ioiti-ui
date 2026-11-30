@@ -352,4 +352,22 @@ describe('the confirmation held open', () => {
     expect(closed).not.toHaveBeenCalled()
     expect(screen.getByRole('dialog', { name: 'Delete' })).toBeInTheDocument()
   })
+
+  it('says why the action failed from its error as it is, as the application says it, and offers the slider again', () => {
+    const conflict = Object.assign(new Error('HTTP 409'), { status: 409 })
+    const { rerender } = render(
+      <IoitiProvider describeError={(error) => ((error as { status?: number }).status === 409 ? 'Saved by someone else meanwhile.' : undefined)}>
+        <ConfirmAction open title="Save" confirmLabel="Slide to save" description="…" error={null} onConfirm={() => {}} />
+      </IoitiProvider>,
+    )
+    expect(screen.queryByRole('alert')).toBeNull()
+
+    rerender(
+      <IoitiProvider describeError={(error) => ((error as { status?: number }).status === 409 ? 'Saved by someone else meanwhile.' : undefined)}>
+        <ConfirmAction open title="Save" confirmLabel="Slide to save" description="…" error={conflict} onConfirm={() => {}} />
+      </IoitiProvider>,
+    )
+    expect(screen.getByRole('alert')).toHaveTextContent('Saved by someone else meanwhile.')
+    expect(screen.getByRole('slider', { name: 'Slide to save' })).toBeEnabled()
+  })
 })

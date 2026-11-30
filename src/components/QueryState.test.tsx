@@ -1,7 +1,14 @@
-import { fireEvent, render, screen } from '@testing-library/react'
-import { describe, expect, it } from 'vitest'
+import { keepPreviousData, QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { useState } from 'react'
+import type { ReactNode } from 'react'
+import { describe, expect, expectTypeOf, it } from 'vitest'
 
+import { expectAccessible } from '../../test/a11y.js'
+import { IoitiProvider } from './IoitiProvider.js'
 import { QueryState } from './status.js'
+import type { QueryLike } from './status.js'
 
 function Page({
   isPending,
@@ -96,5 +103,194 @@ describe('QueryState', () => {
 
     expect(screen.getByRole('alert')).toHaveTextContent('Could not refresh: showing the last data received')
     expect(screen.getByText('Three open')).toBeInTheDocument()
+  })
+})
+
+interface Run {
+  id: string
+  name: string
+}
+
+/** A server, made up: each answer a promise the test settles. */
+function server<T>() {
+  const asked: { resolve: (value: T) => void; reject: (error: Error) => void }[] = []
+  return {
+    asked,
+    fetch: () => new Promise<T>((resolve, reject) => asked.push({ resolve, reject })),
+  }
+}
+
+function withClient(children: ReactNode, describeError?: (error: unknown) => string | undefined) {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  return (
+    <IoitiProvider describeError={describeError}>
+      <QueryClientProvider client={client}>{children}</QueryClientProvider>
+    </IoitiProvider>
+  )
+}
+
+describe('QueryState given a query', () => {
+  it('waits, then hands its data to its children, typed and never undefined', async () => {
+    const runs = server<Run[]>()
+    function Runs() {
+      const query = useQuery({ queryKey: ['runs'], queryFn: runs.fetch })
+      return (
+        <main>
+          <QueryState query={query} skeleton={<p>Loading the runs</p>}>
+            {(data) => {
+              expectTypeOf(data).toEqualTypeOf<Run[]>()
+              return <ul>{data.map((run) => <li key={run.id}>{run.name}</li>)}</ul>
+            }}
+          </QueryState>
+        </main>
+      )
+    }
+    render(withClient(<Runs />))
+
+    expect(screen.getByText('Loading the runs')).toBeInTheDocument()
+    await act(async () => runs.asked[0].resolve([{ id: 'a', name: 'Kernel room' }]))
+
+    expect(await screen.findByText('Kernel room')).toBeInTheDocument()
+    expect(screen.queryByText('Loading the runs')).not.toBeInTheDocument()
+    // A box that lays nothing out: its parts keep their place in the page's column.
+    expect(screen.getByRole('list').parentElement).toHaveClass('contents')
+    expect(screen.getByRole('list').parentElement?.parentElement).toBe(screen.getByRole('main'))
+  })
+
+  it('shows the page\'s words when the data holds nothing', async () => {
+    const empty: QueryLike<string[]> = { isPending: false, error: null, data: [] }
+    const page: QueryLike<{ items: string[] }> = { isPending: false, error: null, data: { items: [] } }
+    render(
+      <>
+        <QueryState query={empty} empty={<p>No run yet</p>}>
+          <p>The runs</p>
+        </QueryState>
+        <QueryState query={page} empty={<p>No order yet</p>} isEmpty={(data) => data.items.length === 0}>
+          <p>The orders</p>
+        </QueryState>
+      </>,
+    )
+
+    expect(screen.getByText('No run yet')).toBeInTheDocument()
+    expect(screen.getByText('No order yet')).toBeInTheDocument()
+    expect(screen.queryByText('The runs')).not.toBeInTheDocument()
+    expect(screen.queryByText('The orders')).not.toBeInTheDocument()
+  })
+
+  it('says a failure as the application says it, and asks again when told to', async () => {
+    const user = userEvent.setup()
+    const runs = server<Run[]>()
+    function Runs() {
+      const query = useQuery({ queryKey: ['runs'], queryFn: runs.fetch })
+      return (
+        <QueryState query={query}>
+          {(data) => <p>{data.length} runs</p>}
+        </QueryState>
+      )
+    }
+    const conflict = Object.assign(new Error('HTTP 409'), { status: 409 })
+    render(withClient(<Runs />, (error) => ((error as { status?: number }).status === 409 ? 'Changed by someone else meanwhile.' : undefined)))
+    await act(async () => runs.asked[0].reject(conflict))
+
+    const alert = await screen.findByRole('alert')
+    expect(alert).toHaveTextContent('Could not load')
+    expect(alert).toHaveTextContent('Changed by someone else meanwhile.')
+    await expectAccessible()
+    await user.click(screen.getByRole('button', { name: 'Try again' }))
+    expect(runs.asked).toHaveLength(2)
+    await act(async () => runs.asked[1].resolve([{ id: 'a', name: 'Kernel room' }]))
+    expect(await screen.findByText('1 runs')).toBeInTheDocument()
+    await waitFor(() => expect(screen.queryByRole('alert')).not.toBeInTheDocument())
+  })
+
+  it('dims what is there, said busy, while the next answer comes, and draws none of it again', async () => {
+    const user = userEvent.setup()
+    const answers = server<Run[]>()
+    const drawn: string[] = []
+    function Row({ run }: { run: Run }) {
+      const [id] = useState(() => {
+        drawn.push(run.id)
+        return run.id
+      })
+      return <p>{id}</p>
+    }
+    function Runs() {
+      const [page, setPage] = useState(1)
+      const query = useQuery({ queryKey: ['runs', page], queryFn: answers.fetch, placeholderData: keepPreviousData })
+      return (
+        <main>
+          <button type="button" onClick={() => setPage(2)}>Next page</button>
+          <QueryState query={query}>
+            {(data) => (
+              <section aria-label="Runs">
+                {data.map((run) => <Row key={run.id} run={run} />)}
+              </section>
+            )}
+          </QueryState>
+        </main>
+      )
+    }
+    render(withClient(<Runs />))
+    await act(async () => answers.asked[0].resolve([{ id: 'a', name: 'A' }]))
+    const box = (await screen.findByRole('region', { name: 'Runs' })).parentElement!
+    expect(box).not.toHaveAttribute('aria-busy')
+
+    await user.click(screen.getByRole('button', { name: 'Next page' }))
+
+    await waitFor(() => expect(box).toHaveAttribute('aria-busy', 'true'))
+    expect(box).toHaveClass('*:opacity-60')
+    expect(screen.getByText('a')).toBeInTheDocument()
+    await act(async () => answers.asked[1].resolve([{ id: 'a', name: 'A' }, { id: 'b', name: 'B' }]))
+    await waitFor(() => expect(box).not.toHaveAttribute('aria-busy'))
+    expect(box).not.toHaveClass('*:opacity-60')
+    // The same box, and the row that was there drawn once: only the new one is.
+    expect(screen.getByRole('region', { name: 'Runs' }).parentElement).toBe(box)
+    expect(drawn).toEqual(['a', 'b'])
+  })
+})
+
+describe('QueryState given several queries', () => {
+  it('waits for each, then hands their data on as a tuple, each typed', async () => {
+    const runs = server<Run[]>()
+    const total = server<number>()
+    function Both() {
+      const first = useQuery({ queryKey: ['runs'], queryFn: runs.fetch })
+      const second = useQuery({ queryKey: ['total'], queryFn: total.fetch })
+      return (
+        <QueryState queries={[first, second]} skeleton={<p>Loading</p>}>
+          {([list, count]) => {
+            expectTypeOf(list).toEqualTypeOf<Run[]>()
+            expectTypeOf(count).toEqualTypeOf<number>()
+            return <p>{list.length} of {count}</p>
+          }}
+        </QueryState>
+      )
+    }
+    render(withClient(<Both />))
+    await act(async () => runs.asked[0].resolve([{ id: 'a', name: 'A' }]))
+
+    // One is there, the other is not: still waiting.
+    expect(screen.getByText('Loading')).toBeInTheDocument()
+    await act(async () => total.asked[0].resolve(12))
+    expect(await screen.findByText('1 of 12')).toBeInTheDocument()
+  })
+
+  it('says the first failure, whichever query it is, even while another waits', async () => {
+    const runs = server<Run[]>()
+    const total = server<number>()
+    function Both() {
+      const first = useQuery({ queryKey: ['runs'], queryFn: runs.fetch })
+      const second = useQuery({ queryKey: ['total'], queryFn: total.fetch })
+      return (
+        <QueryState queries={[first, second]} skeleton={<p>Loading</p>}>
+          <p>Both</p>
+        </QueryState>
+      )
+    }
+    render(withClient(<Both />))
+    await act(async () => total.asked[0].reject(new Error('The total could not be counted')))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('The total could not be counted')
+    expect(screen.queryByText('Loading')).not.toBeInTheDocument()
   })
 })

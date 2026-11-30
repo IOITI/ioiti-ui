@@ -25,6 +25,7 @@ export const status: Messages['status'] = {
 
   loadFailed: 'Chargement impossible',
   refreshFailed: 'Actualisation impossible : affichage des dernières données reçues',
+  tryAgain: 'Réessayer',
 
   historyEmpty: 'Aucun historique pour l’instant',
   // The unit is always said, the times between brackets (« à » would not do before a day): « 23 heures de

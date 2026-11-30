@@ -5,10 +5,12 @@ import { toneOf } from '../lib/format.js'
 import type { HealthStatus } from '../lib/health.js'
 import type { SignTone, StatusTone } from '../lib/tones.js'
 import { cn } from '../lib/utils.js'
+import { useDescribeError } from './error-context.js'
 import { useFormat, useMessages } from './locale-context.js'
 import { Alert, AlertDescription, AlertTitle } from './ui/alert.js'
 import { AnimatedNumber } from './ui/animated-number.js'
 import { Badge } from './ui/badge.js'
+import { Button } from './ui/button.js'
 import { Skeleton } from './ui/skeleton.js'
 
 const HEALTH_TONE: Record<HealthStatus, StatusTone> = {
@@ -109,14 +111,52 @@ export function SignedValue({
   )
 }
 
-/** The props of `QueryState`. */
-export interface QueryStateProps {
+/**
+ * What QueryState reads of a query, by its shape alone: TanStack Query's result is one as it is, and so is any
+ * other library's that says the same.
+ */
+export interface QueryLike<T = unknown> {
+  /** Nothing has arrived yet. */
   isPending: boolean
-  error: Error | null
+  /** Why the last fetch failed, or nothing. */
+  error: unknown
+  /** What arrived; `undefined` until something did. */
+  data: T | undefined
+  /** What is shown is an earlier answer, kept while the one asked for comes (TanStack Query's `placeholderData`). */
+  isPlaceholderData?: boolean
+  /** Asks again: offered as "Try again" where the fetch failed. */
+  refetch?: () => unknown
+}
+
+/** A tuple of queries, each by the data it holds (QueryState's `queries`). */
+export type QueriesOf<T> = { readonly [K in keyof T]: QueryLike<T[K]> }
+
+/** The props of `QueryState`. */
+export interface QueryStateProps<T = unknown> {
+  /**
+   * The query whose content it shows, read by its shape: nothing yet, failed, refreshing (what is there dimmed while
+   * the next answer comes), and its data handed to `children` when they are a function.
+   */
+  query?: QueryLike<T>
+  /**
+   * Several queries shown as one: waiting until each has its data, failed when any failed (the first failure said),
+   * dimmed while any is refreshing; their data handed to `children` as a tuple, in their order.
+   */
+  queries?: QueriesOf<T>
+  /** Nothing has arrived yet: the skeleton is shown. The state given by hand, where no `query` is. */
+  isPending?: boolean
+  /** Why the data could not be had. The state given by hand, where no `query` is. */
+  error?: Error | null
   /** There is data from an earlier fetch: keep showing it and report the failure above it. */
-  hasData: boolean
+  hasData?: boolean
+  /** What stands in the content's place while nothing has arrived: a block of the page's width by default. */
   skeleton?: ReactNode
-  children: ReactNode
+  /** What is shown instead of the content when the data holds nothing (an empty list): the page's words, an EmptyState. */
+  empty?: ReactNode
+  /** Whether the data holds nothing, where it is not a list (`{ items: [] }`): `empty` is then shown. */
+  isEmpty?: (data: T) => boolean
+  /** What it shows once the data is there. A function is handed the data, never undefined (a tuple for `queries`). */
+  children: ReactNode | ((data: T) => ReactNode)
 }
 
 const REVEAL = 'animate-reveal'
@@ -180,34 +220,83 @@ function useRevealOfWhatReplaces(marker: RefObject<HTMLTemplateElement | null>, 
 }
 
 /**
- * Loading and failure states shared by the pages. A failed refresh never blanks what is on screen.
- * What arrives where a skeleton was fades in (animate-reveal); what is there from the start is shown
- * as it is. It has no box of its own, at any time: what it shows keeps its place among the page's (a column's
- * gaps and margins, a grid's cells). Its failures are said in the provider's language.
+ * Loading and failure states shared by the pages. Given a query (or several), it reads their states from them and
+ * hands their data to its children; or the states are given by hand. A failed refresh never blanks what is on screen,
+ * and a query's earlier answer is dimmed (and said busy) while the next comes. What arrives where a skeleton was
+ * fades in (animate-reveal); what is there from the start is shown as it is. It has no box of its own, at any time:
+ * what it shows keeps its place among the page's (a column's gaps and margins, a grid's cells). Its failures are
+ * said in the provider's language, the error itself as the application says it (IoitiProvider's `describeError`).
  */
-export function QueryState({ isPending, error, hasData, skeleton, children }: QueryStateProps) {
+export function QueryState<const T = unknown>({
+  query,
+  queries,
+  isPending = false,
+  error: givenError = null,
+  hasData: givenData = false,
+  skeleton,
+  empty,
+  isEmpty,
+  children,
+}: QueryStateProps<T>) {
   const words = useMessages().status
-  const waiting = isPending && !hasData
+  const describe = useDescribeError()
+  const asked: readonly QueryLike[] | null = query ? [query] : queries ? (queries as unknown as readonly QueryLike[]) : null
+  const failed = asked ? asked.filter((each) => each.error != null) : []
+  const error: unknown = asked ? (failed[0]?.error ?? null) : givenError
+  const hasData = asked ? asked.every((each) => each.data !== undefined) : givenData
+  const waiting = asked ? !hasData && error == null && asked.some((each) => each.isPending) : isPending && !hasData
+  const refreshing = asked !== null && hasData && asked.some((each) => each.isPlaceholderData)
   const marker = useRef<HTMLTemplateElement>(null)
   useRevealOfWhatReplaces(marker, waiting)
-  if (waiting) {
-    return (
-      <>
-        {/* Where the skeleton is, never shown (a template is allowed in a table's rows and a list too). */}
-        <template key="marker" ref={marker} />
-        <Fragment key="skeleton">{skeleton ?? <Skeleton className="h-40 w-full rounded-2xl" />}</Fragment>
-      </>
-    )
-  }
-  return (
+
+  const data = (query ? query.data : asked?.map((each) => each.data)) as T
+  const holdsNothing = hasData && (isEmpty ? isEmpty(data) : query !== undefined && Array.isArray(data) && data.length === 0)
+  const retry = failed.some((each) => each.refetch)
+    ? () => {
+        for (const each of failed) each.refetch?.()
+      }
+    : undefined
+
+  const content = waiting ? (
     <>
-      {error && (
-        <Alert key="error" tone="danger" role="alert">
+      {/* Where the skeleton is, never shown (a template is allowed in a table's rows and a list too). */}
+      <template key="marker" ref={marker} />
+      <Fragment key="skeleton">{skeleton ?? <Skeleton className="h-40 w-full rounded-2xl" />}</Fragment>
+    </>
+  ) : (
+    <>
+      {error != null && (
+        <Alert
+          key="error"
+          tone="danger"
+          role="alert"
+          action={
+            retry && (
+              <Button variant="outline" size="sm" onClick={retry}>
+                {words.tryAgain}
+              </Button>
+            )
+          }
+        >
           <AlertTitle>{hasData ? words.refreshFailed : words.loadFailed}</AlertTitle>
-          <AlertDescription>{error.message}</AlertDescription>
+          <AlertDescription>{describe(error)}</AlertDescription>
         </Alert>
       )}
-      {hasData && <Fragment key="data">{children}</Fragment>}
+      {hasData && (
+        <Fragment key="data">
+          {holdsNothing && empty !== undefined ? empty : typeof children === 'function' ? children(data) : children}
+        </Fragment>
+      )}
     </>
+  )
+  // The states given by hand: as before, nothing around what it shows.
+  if (!asked) return content
+  // A query's: one box that lays nothing out (`contents`), there in every state so that nothing in it is drawn
+  // again when the state changes (a table's paging, a chart's zoom), and that dims its parts while the next answer
+  // comes.
+  return (
+    <div className={cn('contents', refreshing && '*:opacity-60')} aria-busy={refreshing || undefined}>
+      {content}
+    </div>
   )
 }

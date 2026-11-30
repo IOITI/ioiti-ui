@@ -13,7 +13,7 @@ const states: CategoryInfo = {
       { family: 'loader', when: 'A wait without a known end: a press, a short request.' },
       { family: 'skeleton', when: 'Content on its way, drawn as high as it will be.' },
       { family: 'progress-bar', when: 'Work whose progress is known, said in words beside the bar. How much of a limit is used is a [Meter](/components/figures/meter).' },
-      { family: 'query-state', when: 'Data a page fetches: its loading, its failure and a failed refresh, in one.' },
+      { family: 'query-state', when: 'Data a page fetches, given its query: its loading, its failure, a failed refresh, an earlier answer dimmed, and nothing in it.' },
       { family: 'empty-state', when: 'A page, a panel or a table with nothing to show yet, and the way to something.' },
       { family: 'empty-text', when: 'Nothing to show, in one quiet line; what went wrong with an action, under its button (`ErrorText`).' },
       { family: 'error-state', when: 'A page, or a part of one, that failed: what went wrong, and the way on.' },
@@ -62,8 +62,9 @@ const states: CategoryInfo = {
       names: ['QueryState'],
       keywords: ['loading', 'error', 'fetch', 'query', 'refresh'],
       examples: [
-        { id: 'states', title: 'Loading, failed, refreshed', description: 'Loading shows the shape of what comes, as high as it will be. A failure says what went wrong; a failed refresh keeps what is on screen and says so above it.' },
-        { id: 'empty', title: 'Loaded, with nothing', description: 'Data that came back empty is the page’s to say: an EmptyState where the rows would be.' },
+        { id: 'states', title: 'A query, in each of its states', description: 'query: loading shows the shape of what comes, as high as it will be; a failure says what went wrong, with Try again where the query can ask again; a failed refresh keeps what is on screen and says so above it; an earlier answer is dimmed, and said busy, while the next comes. Its data is handed to children given as a function.' },
+        { id: 'empty', title: 'Loaded, with nothing', description: 'empty: what is shown when the data holds nothing, an EmptyState where the rows would be (isEmpty where the data is not a list).' },
+        { id: 'several', title: 'Several queries as one', description: 'queries: waiting until each has its data, failed when any failed; their data handed on as a tuple, in their order, each with its own type.' },
       ],
     },
     {

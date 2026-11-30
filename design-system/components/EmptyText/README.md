@@ -2,13 +2,14 @@
 
 One quiet line where a list or a panel has nothing to show, saying what would be there; `ErrorText` says what went wrong with an action, under its button.
 
-**You provide** the words as `children`; `className` (`py-4` for a closer line). `ErrorText` takes the same.
+**You provide** the words as `children`; `className` (`py-4` for a closer line). `ErrorText` takes the same, or the action's `error` as it is (a mutation's), or several.
 
 ```tsx
 {orders.length === 0 && <EmptyText>No order yet today: they appear here as they are placed.</EmptyText>}
-<Button onClick={send}>Send the invoice</Button>
-{error && <ErrorText>Could not send the invoice: the mail server does not answer.</ErrorText>}
+<Button pending={send.isPending} onClick={() => send.mutate()}>Send the invoice</Button>
+<ErrorText error={send.error} />
 ```
 
 - `EmptyText` is centred, `text-sm`, `muted-foreground`. A heading, a reason and a way to something make an `EmptyState`.
-- `ErrorText` is `negative` and read out at once (`role="alert"`): what failed and why, in a sentence. A page that could not load says so with `QueryState`.
+- `ErrorText` is `negative` and read out at once (`role="alert"`): what failed and why, in a sentence. Given `error`, it shows only while there is one, said as the application says it (IoitiProvider's `describeError`), else the error's own message; given several (`[save.error, remove.error]`), the first that is there. Its `children` are the page's own words for it.
+- A page that could not load says so with `QueryState`.

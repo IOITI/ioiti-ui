@@ -56,7 +56,7 @@ function Query() {
         options={(['loading', 'failed', 'stale', 'loaded'] as const).map((each) => ({ value: each, label: each }))}
       />
       <QueryState
-        isPending={phase === 'loading' || phase === 'failed'}
+        isPending={phase === 'loading'}
         error={error}
         hasData={phase === 'stale' || phase === 'loaded'}
         skeleton={

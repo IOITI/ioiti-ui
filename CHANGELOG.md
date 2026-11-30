@@ -11,6 +11,43 @@ What is not released yet is under [Unreleased]. The versions before 0.24.0 keep 
 
 ## [Unreleased]
 
+### Added
+
+- `QueryState`'s `query`: a query given as it is (TanStack Query's `useQuery`, or anything of its shape: `QueryLike`),
+  whose states it reads (waiting, failed, a failed refresh) and whose data it hands to `children` given as a function,
+  typed and never undefined. Its earlier answer (`isPlaceholderData`) is dimmed and said busy while the next comes,
+  and nothing in it is drawn again. A failure has "Try again" where the query can be asked again (`refetch`).
+- `QueryState`'s `queries`: several shown as one, waiting until each has its data, failed when any failed; their data
+  handed on as a tuple, in their order, each with its own type (`QueriesOf`).
+- `QueryState`'s `empty`: what is shown when the data holds nothing (an empty list, or what `isEmpty` says).
+- `IoitiProvider`'s `describeError`: how an error is said to a person, once for the application (a sentence for a
+  refusal it knows); `QueryState`, `ErrorText` and `ConfirmAction` say it so, else the error's own message.
+  `useDescribeError()` gives it to an application's own markup.
+- `ErrorText`'s `error`: an action's error as it is (a mutation's), or several (the first that is there), shown only
+  while there is one.
+- The doctor's advice `query-props` (a query's states given to `QueryState` one by one), `dimmed-by-hand` (an earlier
+  answer dimmed by hand) and `error-by-hand` (an action's error drawn by hand).
+
+### Changed
+
+- `ConfirmAction`'s `error` takes the action's error as it is (`unknown`), said as `describeError` says it; words of
+  the page's own are said as they are, as before.
+- `QueryState`'s `isPending` and `hasData` may be left out where a `query` is given.
+
+### Fixed
+
+- `QueryState`'s examples showed its skeleton where they meant its failure (they said the data still pending).
+
+### Upgrading
+
+- Nothing is required: `QueryState` given its states by hand, `ConfirmAction` given words and `ErrorText` given
+  children draw as before.
+- To let the package read a query: `<QueryState query={orders}>{(rows) => …}</QueryState>` in place of `isPending`,
+  `error`, `hasData` and the `{data && …}` inside; the `opacity-60` written around an earlier answer goes
+  (`npx ioiti-ui doctor` points at both). An action's error: `<ErrorText error={save.error} />`, and
+  `error={save.error}` to `ConfirmAction`, with the sentences an application wrote at each page given once to
+  `IoitiProvider`'s `describeError`.
+
 ## [1.0.0-rc.4] - 2026-11-29
 
 ### Added

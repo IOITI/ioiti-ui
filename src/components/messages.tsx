@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 
 import { cn } from '../lib/utils.js'
+import { useDescribeError } from './error-context.js'
 
 /** The props of `EmptyText`. */
 export interface EmptyTextProps {
@@ -17,15 +18,30 @@ export function EmptyText({ className, children }: EmptyTextProps) {
 /** The props of `ErrorText`. */
 export interface ErrorTextProps {
   className?: string
-  /** What went wrong: "The run could not be stopped." */
-  children: ReactNode
+  /**
+   * Why the action failed: its error as it is (a mutation's `error`), or several (`[save.error, remove.error]`), the
+   * first that is there said as the application says it (IoitiProvider's `describeError`). Nothing is shown while
+   * there is none.
+   */
+  error?: unknown
+  /** What went wrong, in the page's own words ("The run could not be stopped."): said instead of the error. */
+  children?: ReactNode
 }
 
-/** What went wrong with an action, where it was asked (under its button): read out at once. */
-export function ErrorText({ className, children }: ErrorTextProps) {
+/**
+ * What went wrong with an action, where it was asked (under its button): read out at once. Given the action's
+ * error, it shows only while there is one.
+ */
+export function ErrorText({ className, children, ...given }: ErrorTextProps) {
+  const describe = useDescribeError()
+  // Given `error`, even empty: shown only while there is one.
+  const watches = Object.hasOwn(given, 'error')
+  const errors: readonly unknown[] = Array.isArray(given.error) ? given.error : [given.error]
+  const error = errors.find((each) => each != null && each !== '')
+  if (watches && error === undefined) return null
   return (
     <p role="alert" className={cn('text-sm text-negative', className)}>
-      {children}
+      {children ?? (error === undefined ? null : describe(error))}
     </p>
   )
 }
