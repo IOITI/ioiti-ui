@@ -11,6 +11,8 @@ What is not released yet is under [Unreleased]. The versions before 0.24.0 keep 
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-11-30
+
 ### Added
 
 - `QueryState`'s `className`: the classes of the box a query's parts are in. Another display than its own `contents`
@@ -1941,7 +1943,8 @@ tokens and the same shell, in both themes (`docs/fidelity.md`).
 - **`ioiti-ui/vite`**: `ioiti()`, the pre-paint script in the pages, no font as a `data:` URI, one React.
 - **The gallery** (`npm run gallery`) and **the starter template** (`templates/app`).
 
-[Unreleased]: https://github.com/IOITI/ioiti-ui/compare/v1.0.0...main
+[Unreleased]: https://github.com/IOITI/ioiti-ui/compare/v1.1.0...main
+[1.1.0]: https://github.com/IOITI/ioiti-ui/releases/tag/v1.1.0
 [1.0.0]: https://github.com/IOITI/ioiti-ui/releases/tag/v1.0.0
 [1.0.0-rc.5]: https://github.com/IOITI/ioiti-ui/releases/tag/v1.0.0-rc.5
 [1.0.0-rc.4]: https://github.com/IOITI/ioiti-ui/releases/tag/v1.0.0-rc.4
