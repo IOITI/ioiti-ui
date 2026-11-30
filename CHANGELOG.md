@@ -20,6 +20,11 @@ What is not released yet is under [Unreleased]. The versions before 0.24.0 keep 
   meanwhile, its newer version read), as `invalidates` takes them, or a function of its error. They are asked after the
   page's own `onError`, and the action is pending until they came.
 
+### Fixed
+
+- `ErrorText` may stand in a paragraph: it is a line of its own drawn as a block `<span>`, as it looked before, and
+  `className="inline"` keeps it in its sentence.
+
 ## [1.0.0] - 2026-11-30
 
 ### Added

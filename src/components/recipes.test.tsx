@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { Search, Trash2 } from 'lucide-react'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
 import { Field } from './Field.js'
 import { IconButton } from './IconButton.js'
@@ -215,6 +215,30 @@ describe('the short texts and the grid of tiles', () => {
 
     rerender(<ErrorText error={new Error('HTTP 500')}>The run could not be stopped.</ErrorText>)
     expect(screen.getByRole('alert')).toHaveTextContent('The run could not be stopped.')
+  })
+
+  it('say what went wrong on a line of its own inside a paragraph, or inline in its sentence', () => {
+    const nested = vi.spyOn(console, 'error').mockImplementation(() => {})
+    render(
+      <>
+        <p>
+          It tests the change against the rule as it runs.
+          <ErrorText error={new Error('The agent is busy')} />
+        </p>
+        <p>
+          Not sent: <ErrorText error={new Error('the quota is spent')} className="inline" />
+        </p>
+      </>,
+    )
+
+    const [own, inline] = screen.getAllByRole('alert')
+    expect(own).toHaveTextContent('The agent is busy')
+    expect(own).toHaveClass('block', 'text-sm', 'text-negative')
+    expect(inline).toHaveClass('inline')
+    expect(inline).not.toHaveClass('block')
+    // React says nothing of an element that cannot be in a paragraph.
+    expect(nested).not.toHaveBeenCalled()
+    nested.mockRestore()
   })
 
   it('lay the tiles in the columns asked from a wide screen, two on a phone', () => {

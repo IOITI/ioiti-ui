@@ -30,7 +30,8 @@ export interface ErrorTextProps {
 
 /**
  * What went wrong with an action, where it was asked (under its button): read out at once. Given the action's
- * error, it shows only while there is one.
+ * error, it shows only while there is one. A line of its own that may stand in a paragraph (a `<span>` shown as a
+ * block; `className="inline"` for one inside a sentence).
  */
 export function ErrorText({ className, children, ...given }: ErrorTextProps) {
   const describe = useDescribeError()
@@ -40,8 +41,8 @@ export function ErrorText({ className, children, ...given }: ErrorTextProps) {
   const error = errors.find((each) => each != null && each !== '')
   if (watches && error === undefined) return null
   return (
-    <p role="alert" className={cn('text-sm text-negative', className)}>
+    <span role="alert" className={cn('block text-sm text-negative', className)}>
       {children ?? (error === undefined ? null : describe(error))}
-    </p>
+    </span>
   )
 }
