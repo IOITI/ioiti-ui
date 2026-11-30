@@ -1,4 +1,6 @@
 // ioiti-ui's adapter for React Router: the only place of the package that imports it.
+export { useAddress, useAddressParam, useAddressRange, useAddressTable } from './address.js'
+export type { AddressChange, AddressTable, AddressTableOptions, AddressUpdate, AddressWriteOptions } from './address.js'
 export { RouterAppShell } from './RouterAppShell.js'
 export type { RouterAppShellProps } from './RouterAppShell.js'
 export { RouterErrorPage } from './RouterErrorPage.js'

@@ -56,6 +56,11 @@ type ActivityStatus = "pending" | "running" | "success" | "error" | "cancelled"
 
 type ActivityType = "thinking" | "searching" | "reading" | "writing" | "tool_execution" | "api_request" | "database_query" | "code_execution" | "completed" | "failed" | "cancelled"
 
+interface AddressCodec<T> {
+  read: (values: readonly string[]) => T
+  write: (value: T) => readonly string[]
+}
+
 component AdvancedDataTable<T = any>(props: AdvancedDataTableProps<T>): JSX.Element
 
 interface AdvancedDataTableProps<T = any> extends DataTableProps<T> {
@@ -2101,6 +2106,20 @@ interface PanelProps {
   title?: ReactNode
 }
 
+const param: {
+  text(fallback?: string): AddressCodec<string>
+  oneOf<const V extends string>(values: readonly V[], fallback: V): AddressCodec<V>
+  number(fallback: number, {…}?: {
+    min?: number
+    max?: number
+    whole?: boolean
+  }): AddressCodec<number>
+  flag(): AddressCodec<boolean>
+  list<const V extends string = string>(values?: readonly V[]): AddressCodec<V[]>
+  day(fallback?: Date | null): AddressCodec<Date | null>
+  range({…}?: RangeCodecOptions): AddressCodec<DateRange>
+}
+
 function parseLocaleNumber(text: string, locale?: string): number
 
 component PeekCard: FC<PeekCardProps>
@@ -2266,6 +2285,12 @@ interface RadioOption {
   value: string
 }
 
+interface RangeCodecOptions {
+  default?: number | "all"
+  presets?: readonly number[]
+  today?: () => Date
+}
+
 function rangeParams(range: DateRange): {
   from: string | null
   to: string | null
@@ -2285,6 +2310,8 @@ interface RangeSliderProps extends SliderBase {
 function readChartColours(): ChartColours
 
 function readPreference(key?: string): ThemePreference
+
+function readTableState(params: URLSearchParams, {…}: TableAddressOptions): DataTableState
 
 component RecoveryLedger: FC<RecoveryLedgerProps>
 
@@ -2992,6 +3019,12 @@ interface TabItem {
 
 component Table(props: TableProps): JSX.Element
 
+interface TableAddressOptions {
+  filters?: readonly string[]
+  pageSize: number
+  search?: string
+}
+
 component TableBody(props: TableBodyProps): JSX.Element
 
 type TableBodyProps = ComponentProps<"tbody">
@@ -3388,6 +3421,8 @@ interface WorldClockProps {
 }
 
 function writePreference(preference: ThemePreference, key?: string): void
+
+function writeTableState(params: URLSearchParams, state: DataTableState, {…}: TableAddressOptions): URLSearchParams
 
 
 // The names the types above use that ioiti-ui does not export, or not by that name.

@@ -29,6 +29,15 @@ What is not released yet is under [Unreleased]. The versions before 0.24.0 keep 
   TanStack Query's `useMutation` with the same options and the same result, that asks again the queries it changed
   before it is done (`invalidates`), says so in a toast (`success`), and says its failure in a toast unless the page
   draws it (`failure: 'inline'`); `failureTitle`, "Not done" in the provider's language by default.
+- `ioiti-ui/react-router`'s `useAddressParam(name, codec)`: a value of the page kept in the address's query, read at
+  each render and written back (its default not written), with the link to the page with another value (a tab drawn
+  as a link); `useAddressRange()`, a range of days as DateRangeFilter gives it, the last days kept as such
+  (`period=30`, the same days again tomorrow), all time, or days of its own; `useAddressTable()`, a data table's
+  search, filters, sort, page and size, with `asked`, its search held back while it is typed; `useAddress()`, the one
+  writer they share: two changes made in the same moment both land (under RouterRoot, from two hooks too), the part of
+  the page shown (`#…`) is kept, and a change takes the address's place in the history unless told to push.
+- `param`, how a value is kept in the address (`text`, `oneOf`, `number`, `flag`, `list`, `day`, `range`), and
+  `readTableState` / `writeTableState`, a data table's: pure, for another router too.
 - The doctor's advice `query-props` (a query's states given to `QueryState` one by one), `dimmed-by-hand` (an earlier
   answer dimmed by hand) and `error-by-hand` (an action's error drawn by hand).
 

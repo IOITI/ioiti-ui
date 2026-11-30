@@ -125,6 +125,11 @@ E2E_SOURCE=1 E2E_PORT=4181 npm run e2e -- a11y.spec   # on the source (vite's de
   `ErrorText` and `ConfirmAction` an action's error as it is, said through IoitiProvider's `describeError`
   (`useDescribeError`), never by a message written at each page. Only `src/react-query/` imports TanStack Query
   (`check-source` holds it): what must run a query or a mutation (`useAction`).
+- **The address is a page's state**: a tab, a range of days, a table's search and page are read from the query and
+  written back by `useAddressParam`, `useAddressRange`, `useAddressTable` (`src/react-router/address.ts`, through one
+  writer, `useAddress`, which merges the changes of one moment and keeps `#…`), their codecs pure in the core
+  (`param`, `src/lib/address.ts`). Never React Router's `setSearchParams` in the package: it loses the first of two
+  changes made in one moment, and drops `#…`.
 - **What leads somewhere is a link**, drawn by `useLinkComponent()` (the application's, from `LinkProvider`),
   or by the component's own `linkComponent` prop when given; a plain click is left to the router, a click with
   a modifier to the browser (`isPlainClick`). Never import a router outside `src/react-router/`. A part of the

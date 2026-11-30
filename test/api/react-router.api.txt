@@ -1,6 +1,24 @@
 ioiti-ui/react-router (src/react-router/index.ts): what it exports, and its types, as the type checker reads them.
 Made by npm run api (scripts/api-report.mjs); npm run lint holds it.
 
+type AddressChange = Readonly<Record<string, string | readonly string[] | null | undefined>> | ((params: URLSearchParams) => void)
+
+interface AddressTable {
+  asked: DataTableState
+  onStateChange: (state: DataTableState) => void
+  state: DataTableState
+}
+
+interface AddressTableOptions extends TableAddressOptions {
+  pause?: number
+}
+
+type AddressUpdate = (change: AddressChange, options?: AddressWriteOptions) => void
+
+interface AddressWriteOptions {
+  history?: "replace" | "push"
+}
+
 component RouterAppShell<S extends string = string>(props: RouterAppShellProps<S>): JSX.Element
 
 type RouterAppShellProps<S extends string = string> = Omit<AppShellProps<S>, "pathname" | "hash" | "search" | "children"> & {
@@ -41,7 +59,25 @@ interface RouterRootProps {
   toastWrapperClassName?: string
 }
 
+function useAddress(): [URLSearchParams, AddressUpdate]
+
+function useAddressParam<T>(name: string, codec: AddressCodec<T>): [T, (value: T, options?: AddressWriteOptions) => void, (value: T) => string]
+
+function useAddressRange(name?: string, options?: RangeCodecOptions): [DateRange, (range: DateRange, options?: AddressWriteOptions) => void]
+
+function useAddressTable({…}: AddressTableOptions): AddressTable
+
 
 // The names the types above use that ioiti-ui/react-router does not export, or not by that name.
 
+AddressCodec: exported by ioiti-ui
+
 AppShellProps: exported by ioiti-ui
+
+DataTableState: exported by ioiti-ui
+
+DateRange: exported by ioiti-ui
+
+RangeCodecOptions: exported by ioiti-ui
+
+TableAddressOptions: exported by ioiti-ui

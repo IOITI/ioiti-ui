@@ -139,6 +139,25 @@ export function OrdersPage() {
 }
 ```
 
+What a page shows is kept in its address, so that a reload, the browser's Back or a link sent shows the same: a tab,
+a range of days, a table's search, filters, sort and page. Each is read from the query at each render and written
+back, its default not written:
+
+```tsx
+import { param } from 'ioiti-ui'
+import { useAddressParam, useAddressRange, useAddressTable } from 'ioiti-ui/react-router'
+
+const STATUS = param.oneOf(['open', 'closed', 'all'], 'open')
+
+const [status, setStatus, hrefOf] = useAddressParam('status', STATUS)   // ?status=closed
+const [range, setRange] = useAddressRange()                              // ?period=30, ?period=2026-10-01..2026-10-31
+const table = useAddressTable({ filters: ['state'], pageSize: 20 })      // ?q=…&state=late&sort=amount&order=asc&page=3
+
+<Tabs tabs={TABS.map((tab) => ({ ...tab, href: hrefOf(tab.id) }))} value={status} onChange={setStatus} renderContent={false} />
+<DateRangeFilter value={range} onChange={setRange} />
+<AdvancedDataTable state={table.state} onStateChange={table.onStateChange} … />   // the server asked by table.asked
+```
+
 Without React Router, give `AppShell` the address (`pathname`) and `LinkProvider` your router's link
 (`component`, a link that takes `href`) and navigation (`navigate`).
 
