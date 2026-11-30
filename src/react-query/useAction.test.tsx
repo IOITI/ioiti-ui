@@ -1,4 +1,4 @@
-import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query'
+import { QueryClient, QueryClientProvider, useQuery, useQueryClient } from '@tanstack/react-query'
 import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { ReactNode } from 'react'
@@ -30,7 +30,7 @@ function around(children: ReactNode, { locale, toasts = true }: { locale?: 'fr';
 afterEach(() => vi.restoreAllMocks())
 
 describe('an action (useAction)', () => {
-  it('asks again the queries it changed, stays pending until they came, then says it is done', async () => {
+  it("runs the page's own onSuccess first, asks again the queries it changed, stays pending until they came, then says it is done", async () => {
     const user = userEvent.setup()
     const runs = server<string[]>()
     const save = server<{ id: string }>()
@@ -59,8 +59,9 @@ describe('an action (useAction)', () => {
     await user.click(screen.getByRole('button', { name: 'Save' }))
     await act(async () => save.asked[0].resolve({ id: 'b' }))
 
-    // Saved, but the list is not read again yet: still pending, nothing said.
+    // Saved, the page told first, but the list is not read again yet: still pending, nothing said.
     await waitFor(() => expect(runs.asked).toHaveLength(2))
+    expect(after).toHaveBeenCalledWith({ id: 'b' }, undefined, undefined, expect.anything())
     expect(screen.getByRole('button', { name: /Save/ })).toHaveAttribute('aria-busy', 'true')
     expect(screen.queryByText('Run b saved')).toBeNull()
 
@@ -68,7 +69,44 @@ describe('an action (useAction)', () => {
     expect(await screen.findByText('a, b')).toBeInTheDocument()
     expect(within(screen.getByRole('status')).getByText('Run b saved')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Save' })).not.toHaveAttribute('aria-busy', 'true')
-    expect(after).toHaveBeenCalledWith({ id: 'b' }, undefined, undefined, expect.anything())
+    expect(after).toHaveBeenCalledOnce()
+  })
+
+  it('asks again what the answer written into the cache did not settle, by key or by filter, after it is written', async () => {
+    const user = userEvent.setup()
+    const run = server<{ id: string; name: string }>()
+    const list = server<string[]>()
+    const save = server<{ id: string; name: string }>()
+    function Page() {
+      const client = useQueryClient()
+      const shown = useQuery({ queryKey: ['run', 'a'], queryFn: run.fetch })
+      useQuery({ queryKey: ['run', 'a', 'trades'], queryFn: list.fetch })
+      const rename = useAction({
+        mutationFn: save.fetch,
+        // The run's own page is the answer, written at once; only its list is asked again, not the trades under it.
+        onSuccess: (answer) => client.setQueryData(['run', 'a'], answer),
+        invalidates: [{ queryKey: ['run'], exact: true }],
+      })
+      return (
+        <>
+          <p>{shown.data?.name ?? 'none'}</p>
+          <Button onClick={() => rename.mutate()}>Rename</Button>
+        </>
+      )
+    }
+    render(around(<Page />))
+    await act(async () => {
+      run.asked[0].resolve({ id: 'a', name: 'Kernel room' })
+      list.asked[0].resolve(['t1'])
+    })
+
+    await user.click(screen.getByRole('button', { name: 'Rename' }))
+    await act(async () => save.asked[0].resolve({ id: 'a', name: 'Kernel lab' }))
+
+    // The answer shown at once, and nothing of the run asked again: `['run']` exactly is no query here.
+    expect(await screen.findByText('Kernel lab')).toBeInTheDocument()
+    expect(run.asked).toHaveLength(1)
+    expect(list.asked).toHaveLength(1)
   })
 
   it('says its failure in a toast by default, the error as the application says it, then tells the page', async () => {

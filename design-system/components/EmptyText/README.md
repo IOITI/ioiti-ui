@@ -11,5 +11,5 @@ One quiet line where a list or a panel has nothing to show, saying what would be
 ```
 
 - `EmptyText` is centred, `text-sm`, `muted-foreground`. A heading, a reason and a way to something make an `EmptyState`.
-- `ErrorText` is `negative` and read out at once (`role="alert"`): what failed and why, in a sentence. Given `error`, it shows only while there is one, said as the application says it (IoitiProvider's `describeError`), else the error's own message; given several (`[save.error, remove.error]`), the first that is there. Its `children` are the page's own words for it.
+- `ErrorText` is `negative` and read out at once (`role="alert"`): what failed and why, in a sentence. Given `error`, it shows only while there is one, said as the application says it (IoitiProvider's `describeError`), else the error's own message; given several (`[save.error, remove.error]`), the first that is there. Its `children` are the page's own words for it, said instead of the error's: for one kind only, give them for that kind and nothing otherwise (`isConflict(save.error) ? 'Changed meanwhile: open it again.' : undefined`).
 - A page that could not load says so with `QueryState`.

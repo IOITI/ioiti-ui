@@ -12,8 +12,8 @@ const orders = useQuery({ queryKey: ['orders', page], queryFn, placeholderData: 
 </QueryState>
 ```
 
-- Its children's function is handed the data, never undefined: no `{data && …}` inside. Several queries are handed as a tuple, in their order, each with its own type: `queries={[customer, orders]}` gives `([who, count]) => …`.
+- Its children's function is handed the data, never undefined: no `{data && …}` inside. Where the page derives what it shows outside (a list filtered by what is hidden, used by its header too), give the `query` and ordinary children: its states and its dimming are the query's still. Several queries are handed as a tuple, in their order, each with its own type: `queries={[customer, orders]}` gives `([who, count]) => …`.
 - It waits until each query has its data, and says the first failure of any. A failure has "Try again" where the query can be asked again (`refetch`); its words are the application's (IoitiProvider's `describeError`: a sentence for a refusal it knows), else the error's own.
 - An earlier answer (`isPlaceholderData`, TanStack's `keepPreviousData`) is dimmed and said busy (`aria-busy`) while the next comes, and nothing in it is drawn again: a table keeps its page, a chart its zoom. No `opacity-60` by hand.
-- It has no box that lays anything out: what it shows keeps its place among the page's (the page's column, a grid's cells). Given a query, its parts sit in one box of `display: contents`, which cannot stand in a table's body: there, give the states by hand.
+- It has no box that lays anything out: what it shows keeps its place among the page's (the page's column, a grid's cells). Given a query, its parts sit in one box of `display: contents`: a column spaced by a gap (`flex flex-col gap-6`, the shell's page) spaces them as its own, one spaced by its children's margins (`space-y-*`) does not reach them, so give such a column a gap. That box cannot stand in a table's body: there, give the states by hand.
 - What arrives where the skeleton was fades in; what is there from the start is shown as it is.

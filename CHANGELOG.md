@@ -11,6 +11,21 @@ What is not released yet is under [Unreleased]. The versions before 0.24.0 keep 
 
 ## [Unreleased]
 
+### Added
+
+- `useAction`'s `invalidates` takes TanStack Query's filters beside keys (`{ queryKey, exact: true }`, `ActionInvalidates`).
+
+### Changed
+
+- `useAction` runs the page's own `onSuccess` first, then asks the queries it changed again, then says it is done: an
+  answer the page writes into the cache is there before they are read again, and a dialog it closes closes at once.
+  The action is pending until the queries came, as before.
+
+### Upgrading
+
+- An action that wrote its answer into the cache in its `onSuccess` and invalidated it too keeps both: the answer is
+  written first now, and the queries read after it.
+
 ## [1.0.0-rc.5] - 2026-11-30
 
 ### Added
