@@ -149,6 +149,89 @@ describe('an action (useAction)', () => {
     expect(screen.getAllByRole('alert').filter((each) => each.textContent !== '')).toHaveLength(1)
   })
 
+  it('reads again, once it failed, what changed meanwhile: the page told first, pending until it came, its error with the newer data', async () => {
+    const user = userEvent.setup()
+    const rules = server<string[]>()
+    const save = server<void>()
+    const failed = vi.fn()
+    function Page() {
+      const list = useQuery({ queryKey: ['rules'], queryFn: rules.fetch })
+      const action = useAction({
+        mutationFn: save.fetch,
+        invalidates: [['rules']],
+        invalidatesOnFailure: [['rules']],
+        failure: 'inline',
+        onError: failed,
+      })
+      return (
+        <>
+          <p>{list.data?.join(', ') ?? 'none'}</p>
+          <Button pending={action.isPending} onClick={() => action.mutate()}>
+            Save
+          </Button>
+          <ErrorText error={action.error} />
+        </>
+      )
+    }
+    render(around(<Page />))
+    await act(async () => rules.asked[0].resolve(['a']))
+
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+    await act(async () => save.asked[0].reject(Object.assign(new Error('HTTP 409'), { status: 409 })))
+
+    // Refused: the page told, the rules asked again, and the action pending until they came, its error not yet drawn.
+    await waitFor(() => expect(rules.asked).toHaveLength(2))
+    expect(failed).toHaveBeenCalledOnce()
+    expect(screen.getByRole('button', { name: /Save/ })).toHaveAttribute('aria-busy', 'true')
+    expect(screen.queryByText('Saved by someone else meanwhile.')).toBeNull()
+
+    await act(async () => rules.asked[1].resolve(['a', 'b']))
+    expect(await screen.findByText('a, b')).toBeInTheDocument()
+    expect(await screen.findByText('Saved by someone else meanwhile.')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Save' })).not.toHaveAttribute('aria-busy', 'true')
+  })
+
+  it('reads again only what its function names for that error, and nothing after a success', async () => {
+    const user = userEvent.setup()
+    const rules = server<string[]>()
+    const save = server<void>()
+    const failed = vi.fn()
+    const saved = vi.fn()
+    function Page() {
+      useQuery({ queryKey: ['rules'], queryFn: rules.fetch })
+      const action = useAction({
+        mutationFn: save.fetch,
+        failureTitle: 'Not saved',
+        invalidatesOnFailure: (error) => ((error as { status?: number }).status === 409 ? [['rules']] : []),
+        onSuccess: saved,
+        onError: failed,
+      })
+      expectTypeOf(action.error).toEqualTypeOf<Error | null>()
+      return <Button onClick={() => action.mutate()}>Save</Button>
+    }
+    render(around(<Page />))
+    await act(async () => rules.asked[0].resolve(['a']))
+
+    // Done: nothing read again.
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+    await act(async () => save.asked[0].resolve())
+    await waitFor(() => expect(saved).toHaveBeenCalledOnce())
+    expect(rules.asked).toHaveLength(1)
+
+    // Refused as changed meanwhile: said at once, while the rules are asked again.
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+    await act(async () => save.asked[1].reject(Object.assign(new Error('HTTP 409'), { status: 409 })))
+    expect(await screen.findByText('Saved by someone else meanwhile.')).toBeInTheDocument()
+    await waitFor(() => expect(rules.asked).toHaveLength(2))
+    await act(async () => rules.asked[1].resolve(['a', 'b']))
+
+    // Another failure: nothing read again.
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+    await act(async () => save.asked[2].reject(new Error('The disk is full')))
+    await waitFor(() => expect(failed).toHaveBeenCalledTimes(2))
+    expect(rules.asked).toHaveLength(2)
+  })
+
   it("says its failure in the provider's language where the page names it nothing", async () => {
     const user = userEvent.setup()
     const save = server<void>()

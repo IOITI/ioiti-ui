@@ -3,16 +3,17 @@ Made by npm run api (scripts/api-report.mjs); npm run lint holds it.
 
 type ActionInvalidates = QueryKey | InvalidateQueryFilters
 
-interface ActionOptions<TData, TVariables> {
+interface ActionOptions<TData, TVariables, TError = DefaultError> {
   failure?: "toast" | "inline"
   failureTitle?: string
   invalidates?: readonly ActionInvalidates[] | ((data: TData, variables: TVariables) => readonly ActionInvalidates[])
+  invalidatesOnFailure?: readonly ActionInvalidates[] | ((error: TError, variables: TVariables) => readonly ActionInvalidates[])
   success?: ToastMessage | ((data: TData, variables: TVariables) => ToastMessage | null | undefined)
 }
 
 function useAction<TData = unknown, TError = DefaultError, TVariables = void, TOnMutateResult = unknown>(options: UseActionOptions<TData, TError, TVariables, TOnMutateResult>): UseMutationResult<TData, TError, TVariables, TOnMutateResult>
 
-type UseActionOptions<TData = unknown, TError = DefaultError, TVariables = void, TOnMutateResult = unknown> = UseMutationOptions<TData, TError, TVariables, TOnMutateResult> & ActionOptions<TData, TVariables>
+type UseActionOptions<TData = unknown, TError = DefaultError, TVariables = void, TOnMutateResult = unknown> = UseMutationOptions<TData, TError, TVariables, TOnMutateResult> & ActionOptions<TData, TVariables, TError>
 
 
 // The names the types above use that ioiti-ui/react-query does not export, or not by that name.

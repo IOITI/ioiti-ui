@@ -185,7 +185,8 @@ const orders = useQuery({ queryKey: ['orders', page], queryFn, placeholderData: 
 `ioiti-ui/react-query` is what needs TanStack Query itself (an optional peer, installed by the application that uses
 the entry): `useAction`, its `useMutation` with the same options and result, that asks again the queries it changed
 before it is done, says so in a toast, and never fails in silence (a toast, or `failure: 'inline'` where the page draws
-its error).
+its error). A refusal because the data changed meanwhile reads its newer version again: `invalidatesOnFailure`, the
+queries or a function of the error.
 
 ```tsx
 import { useAction } from 'ioiti-ui/react-query'
