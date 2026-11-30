@@ -32,7 +32,8 @@ npx degit IOITI/ioiti-ui/templates/app#v1.0.0-rc.4 my-app
 cd my-app && npm install && npm run dev
 ```
 
-The template has a sign-in page, the shell with its menu, a dashboard and a list, on React Router.
+The template has a sign-in page, the shell with its menu, a dashboard, a list the server pages and a record with an
+action, on React Router and TanStack Query (a made-up server to replace).
 `templates/app/README.md` says what to change first.
 
 ## Add it to an application

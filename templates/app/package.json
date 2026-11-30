@@ -18,6 +18,7 @@
     "check": "npm run lint && npm run guide && npm run doctor && npm run typecheck && npm test && npm run build"
   },
   "dependencies": {
+    "@tanstack/react-query": "^5.108.4",
     "framer-motion": "^13.5.1",
     "ioiti-ui": "github:IOITI/ioiti-ui#v1.0.0-rc.4",
     "lucide-react": "^1.55.0",

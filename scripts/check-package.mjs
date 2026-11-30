@@ -637,11 +637,11 @@ try {
     [
       '--input-type=module',
       '-e',
-      "await import('ioiti-ui'); await import('ioiti-ui/react-router'); await import('ioiti-ui/vite'); await import('ioiti-ui/locales/en'); await import('ioiti-ui/locales/fr')",
+      "await import('ioiti-ui'); await import('ioiti-ui/react-router'); await import('ioiti-ui/react-query'); await import('ioiti-ui/vite'); await import('ioiti-ui/locales/en'); await import('ioiti-ui/locales/fr')",
     ],
     app,
   )
-  check(true, 'Node imports ioiti-ui, ioiti-ui/react-router, ioiti-ui/vite and the languages (ioiti-ui/locales/en, /fr)')
+  check(true, 'Node imports ioiti-ui, ioiti-ui/react-router, ioiti-ui/react-query, ioiti-ui/vite and the languages (ioiti-ui/locales/en, /fr)')
 
   // What an application bundles, gzipped, held to its budget: one component alone, each entry whole, the template.
   const measured = {}

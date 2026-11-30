@@ -2,13 +2,18 @@ import type { Menu, MenuEntry, MenuSection } from 'ioiti-ui'
 import {
   Accessibility,
   BookOpen,
+  ChartLine,
   ChartPie,
   ClipboardList,
+  Database,
+  FileText,
   History,
   Inbox,
   Languages,
   LayoutDashboard,
   LayoutGrid,
+  LayoutPanelLeft,
+  List,
   LogIn,
   Palette,
   SearchX,
@@ -27,16 +32,22 @@ import { Changelog } from './pages/Changelog'
 import { ChartColours } from './pages/ChartColours'
 import { Colours } from './pages/Colours'
 import { Conventions } from './pages/Conventions'
+import { BoardPattern } from './pages/BoardPattern'
 import { DashboardPattern } from './pages/DashboardPattern'
+import { DataAndAddress } from './pages/DataAndAddress'
 import { GettingStarted } from './pages/GettingStarted'
 import { LanguagesAndFormats } from './pages/Languages'
+import { ListPattern } from './pages/ListPattern'
 import { Motion } from './pages/Motion'
 import { NotFoundPattern } from './pages/NotFoundPattern'
+import { PatternQueries } from './pages/PatternQueries'
+import { RecordPattern } from './pages/RecordPattern'
 import { Shape } from './pages/Shape'
 import { SettingsPattern } from './pages/SettingsPattern'
 import { SignInPattern } from './pages/SignInPattern'
 import { States } from './pages/States'
 import { Themes } from './pages/Themes'
+import { ToolPattern } from './pages/ToolPattern'
 import { Typography } from './pages/Typography'
 import { UsableByAll } from './pages/UsableByAll'
 
@@ -66,6 +77,7 @@ const FOUNDATIONS: GalleryPage[] = [
   { id: '/foundations/usable-by-all', path: '/foundations/usable-by-all', label: 'Usable by all', section: 'Foundations', icon: <Accessibility />, element: <UsableByAll /> },
   { id: '/foundations/chart-colours', path: '/foundations/chart-colours', label: 'Chart colours', section: 'Foundations', icon: <ChartPie />, element: <ChartColours /> },
   { id: '/foundations/languages', path: '/foundations/languages', label: 'Languages and formats', section: 'Foundations', icon: <Languages />, element: <LanguagesAndFormats /> },
+  { id: '/foundations/data-and-the-address', path: '/foundations/data-and-the-address', label: 'Data and the address', section: 'Foundations', icon: <Database />, element: <PatternQueries><DataAndAddress /></PatternQueries> },
   { id: '/foundations/conventions', path: '/foundations/conventions', label: 'Conventions', section: 'Foundations', icon: <ClipboardList />, element: <Conventions /> },
 ]
 
@@ -90,7 +102,11 @@ const COMPONENTS: GalleryPage[] = CATEGORIES.flatMap((category) => {
 const PATTERNS: GalleryPage[] = [
   { id: '/patterns/dashboard', path: '/patterns/dashboard', label: 'Dashboard', section: 'Patterns', icon: <LayoutDashboard />, element: <DashboardPattern /> },
   { id: '/patterns/states', path: '/patterns/states', label: 'Empty, loading, failed', section: 'Patterns', icon: <Inbox />, element: <States /> },
+  { id: '/patterns/list', path: '/patterns/list', label: 'List page', section: 'Patterns', icon: <List />, element: <PatternQueries><ListPattern /></PatternQueries> },
+  { id: '/patterns/record', path: '/patterns/record', label: 'Record page', section: 'Patterns', icon: <FileText />, element: <PatternQueries><RecordPattern /></PatternQueries> },
+  { id: '/patterns/board', path: '/patterns/board', label: 'Board page', section: 'Patterns', icon: <LayoutPanelLeft />, element: <PatternQueries><BoardPattern /></PatternQueries> },
   { id: '/patterns/settings', path: '/patterns/settings', label: 'Settings page', section: 'Patterns', icon: <Settings />, element: <SettingsPattern /> },
+  { id: '/patterns/tool', path: '/patterns/tool', label: 'Tool page', section: 'Patterns', icon: <ChartLine />, element: <PatternQueries><ToolPattern /></PatternQueries> },
   { id: '/patterns/sign-in', path: '/patterns/sign-in', label: 'Sign-in page', section: 'Patterns', icon: <LogIn />, element: <SignInPattern />, bare: true },
   { id: '/patterns/not-found', path: '/patterns/not-found', label: 'Page not found', section: 'Patterns', icon: <SearchX />, element: <NotFoundPattern /> },
 ]

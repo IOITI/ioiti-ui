@@ -39,3 +39,4 @@ export function componentFile(category: GuideCategory, family: GuideFamily, prop
 export function examplePaths(groups: GuideCategory[]): string[]
 export function writeGuide(out?: string): Promise<{ components: number; examples: number }>
 export function templateWith(): Promise<{ text: string; written: string }>
+export const PATTERNS: string[]

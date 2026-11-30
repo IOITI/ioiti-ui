@@ -53,8 +53,18 @@ What is not released yet is under [Unreleased]. The versions before 0.24.0 keep 
 - The doctor's advice `query-props` (a query's states given to `QueryState` one by one), `dimmed-by-hand` (an earlier
   answer dimmed by hand) and `error-by-hand` (an action's error drawn by hand).
 
+- The gallery's patterns of a list (its controls and its page in the address, a table the server pages), a record
+  (at its address, its 404, an action confirmed), a board (panels each with its own query, one failing) and a tool,
+  beside the dashboard and the settings; and its page "Data and the address". The six are in the guide
+  (`dist/guide/patterns/`), and its block says which to read for a page of each shape.
+
 ### Changed
 
+- The starter template fetches through TanStack Query, from a made-up server to replace (`src/api.ts`): Items is a
+  list the server pages, its search, sort and page in the address; an item at `/items/:id` is a record with an action.
+- What an application bundles, recorded again on purpose (`test/size-budget.json`): ioiti-ui whole 204 kB gzipped (a
+  query given to QueryState, the address, FilterBar, Columns, useEventStream), its router's entry 54.6 kB, the template
+  223 kB (TanStack Query, and a data table in place of a table).
 - `ConfirmAction`'s `error` takes the action's error as it is (`unknown`), said as `describeError` says it; words of
   the page's own are said as they are, as before.
 - `QueryState`'s `isPending` and `hasData` may be left out where a `query` is given.
@@ -65,6 +75,8 @@ What is not released yet is under [Unreleased]. The versions before 0.24.0 keep 
 
 ### Upgrading
 
+- An application made from the template before keeps its pages as they are; `templates/app/src/api.ts`,
+  `src/Queries.tsx` and the two pages show what fetching through TanStack Query adds.
 - Nothing is required: `QueryState` given its states by hand, `ConfirmAction` given words and `ErrorText` given
   children draw as before.
 - To let the package read a query: `<QueryState query={orders}>{(rows) => …}</QueryState>` in place of `isPending`,

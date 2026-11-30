@@ -10,6 +10,8 @@ import { FORMER_ADDRESSES, GONE } from './catalogue/legacy'
 import { LegacyRedirect } from './catalogue/LegacyRedirect'
 import type { Examples } from './catalogue/types'
 import { GallerySearch, ThemeFooterButton } from './chrome'
+import { PatternQueries } from './pages/PatternQueries'
+import { RecordPattern } from './pages/RecordPattern'
 import { MENU, PAGES, type GalleryPage } from './routes'
 
 /** Each category's examples: a chunk of their own, loaded with the first of its pages. */
@@ -47,6 +49,9 @@ const LEGACY_ROUTES: RouteObject[] = [...Object.keys(GONE), ...FORMER_ADDRESSES.
   element: <LegacyRedirect />,
 }))
 
+/** A record of the list pattern, at its own address, under the list in the trail: the record pattern's page. */
+const RECORD_ROUTES: RouteObject[] = [{ path: '/patterns/list/:id', element: <PatternQueries><RecordPattern /></PatternQueries> }]
+
 /** The gallery is an application made with ioiti-ui: its own frame is the shell it shows. */
 export const routes: RouteObject[] = [
   {
@@ -62,7 +67,7 @@ export const routes: RouteObject[] = [
             topBarEnd={<GallerySearch />}
           />
         ),
-        children: [...PAGES.filter((page) => !page.bare).map(route), ...LEGACY_ROUTES, { path: '*', element: <NotFoundPage /> }],
+        children: [...PAGES.filter((page) => !page.bare).map(route), ...RECORD_ROUTES, ...LEGACY_ROUTES, { path: '*', element: <NotFoundPage /> }],
       },
     ],
   },

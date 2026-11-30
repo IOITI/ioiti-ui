@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { IoitiProvider } from 'ioiti-ui'
 import type { ErrorReporter } from 'ioiti-ui'
 import { createMemoryRouter, RouterProvider } from 'react-router'
@@ -34,6 +34,26 @@ describe('the pages, through the router', () => {
   it('draws the items at /items, their code loaded as the page opens', async () => {
     open('/items')
     expect(await pageHeading()).toBe('Items')
+  })
+
+  it('draws the items from the server, each leading to its own page', async () => {
+    open('/items')
+    const link = await within(screen.getByRole('main')).findByRole('link', { name: 'IT-1042' })
+    expect(link.getAttribute('href')).toBe('/items/IT-1042')
+  })
+
+  it('draws an item at its address, and marks it done', async () => {
+    open('/items/IT-1042')
+    // Its name once the server answered: "Item" while it is asked.
+    expect(await within(screen.getByRole('main')).findByRole('heading', { level: 1, name: 'Spring catalogue print run' })).toBeTruthy()
+    fireEvent.click(await screen.findByRole('button', { name: 'Mark as done' }))
+    expect(await screen.findByText('IT-1042 is done')).toBeTruthy()
+    await waitFor(() => expect(screen.queryByRole('button', { name: /Mark as done/ })).toBeNull())
+  })
+
+  it('says there is no such item at the address of one there is not', async () => {
+    open('/items/IT-0000')
+    expect(await within(screen.getByRole('main')).findByRole('heading', { level: 1, name: 'No item IT-0000' })).toBeTruthy()
   })
 
   it('says so at an address of no page', async () => {

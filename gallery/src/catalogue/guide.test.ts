@@ -1,11 +1,11 @@
 // @vitest-environment node
-import { existsSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 import { describe, expect, it } from 'vitest'
 
 // The guide's own script (scripts/guide.mjs), which the build runs: what it writes is read here as it writes it.
-import { categories, componentFile, examplePaths, listOf, wordsOf } from '../../../scripts/guide.mjs'
+import { categories, componentFile, examplePaths, listOf, PATTERNS, wordsOf } from '../../../scripts/guide.mjs'
 import { CATEGORIES, FAMILIES } from './catalogue'
 import { COMPONENT_PROPS } from './props'
 
@@ -69,5 +69,17 @@ describe('the guide an application\'s agents read', () => {
     const paths = examplePaths(groups)
     expect(paths.length).toBe(FAMILIES.reduce((count, { family }) => count + family.examples.length, 0))
     for (const path of paths) expect(existsSync(join(COMPONENTS, path)), path).toBe(true)
+  })
+
+  it('names each page shape it ships, and each is a page of the gallery that imports only what an application would', () => {
+    const words = wordsOf(groups)
+    for (const name of PATTERNS) {
+      expect(words, name).toContain(`\`${name}\``)
+      const file = join(COMPONENTS, '..', 'pages', `${name}.tsx`)
+      expect(existsSync(file), file).toBe(true)
+      const imports = [...readFileSync(file, 'utf8').matchAll(/from '([^']+)'/g)].map(([, from]) => from)
+      // The package's entries, React and its router, TanStack Query, the icons, and the guide's samples beside them.
+      for (const from of imports) expect(from, `${name} imports ${from}`).toMatch(/^(ioiti-ui(\/[a-z-]+)?|react|react-router|@tanstack\/react-query|lucide-react|\.\.\/samples\/[a-z]+)$/)
+    }
   })
 })

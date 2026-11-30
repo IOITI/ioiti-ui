@@ -159,6 +159,9 @@ export function examplePaths(groups) {
   )
 }
 
+/** The gallery's pages of each shape of page, shipped as the guide's patterns. */
+export const PATTERNS = ['DashboardPattern', 'ListPattern', 'RecordPattern', 'BoardPattern', 'SettingsPattern', 'ToolPattern']
+
 /** The guide written whole into a folder (dist/guide), in place of what it held. */
 export async function writeGuide(out = join(root, 'dist/guide')) {
   const groups = await categories()
@@ -178,6 +181,9 @@ export async function writeGuide(out = join(root, 'dist/guide')) {
   }
   // The data the examples share: `../../../samples/` from an example is the guide's samples/, as it is the gallery's.
   cpSync(join(root, 'gallery/src/samples'), join(out, 'samples'), { recursive: true })
+  // The pages of each shape, as an application writes them: `../samples/` from a pattern is the guide's, as from the gallery's.
+  mkdirSync(join(out, 'patterns'), { recursive: true })
+  for (const name of PATTERNS) cpSync(join(root, 'gallery/src/pages', `${name}.tsx`), join(out, 'patterns', `${name}.tsx`))
   return { components: groups.reduce((count, category) => count + category.families.length, 0), examples: examplePaths(groups).length }
 }
 

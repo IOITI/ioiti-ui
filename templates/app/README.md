@@ -1,9 +1,9 @@
 # My App
 
 An application made with [ioiti-ui](https://github.com/IOITI/ioiti-ui): React 19, React Router,
-Tailwind CSS 4 and Vite. It starts with a sign-in page, the shell (sidebar, top bar, the trail of
-where a page is), a dashboard and a list, on example data; and with its checks: lint, types, tests,
-and the CI that runs them.
+TanStack Query, Tailwind CSS 4 and Vite. It starts with a sign-in page, the shell (sidebar, top bar, the
+trail of where a page is), a dashboard, a list and a record, on example data a made-up server gives; and with
+its checks: lint, types, tests, and the CI that runs them.
 
 ## Start
 
@@ -32,7 +32,10 @@ npm run preview    # serves dist/, under the Content-Security-Policy below
   look for all.
 - **The menu**: `src/menu.tsx`. Each entry is a page; a page deeper than the menu (`/items/42`)
   stands under the entry its address starts with, and names itself with `PageHeader`.
-- **The pages**: `src/pages/`, routed in `src/router.tsx`. The data of `src/data.ts` are examples.
+- **The pages**: `src/pages/`, routed in `src/router.tsx`. The data of `src/data.ts` are examples, served by a
+  made-up server, `src/api.ts` (TanStack Query keeps what the pages fetch: `src/Queries.tsx`): replace its calls with
+  the application's own, keeping their shapes. Items is a list the server pages, its search, sort and page in the
+  address; an item, at `/items/:id`, a record with an action.
 - **The errors**: a page that fails to draw or to load shows what went wrong in the shell, which stays
   (`RouterErrorPage`, `src/router.tsx`), and is told to `src/errors.ts` (`IoitiProvider`'s `onError`): send it to
   your error tracker there.

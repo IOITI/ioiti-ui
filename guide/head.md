@@ -23,7 +23,11 @@ have been written before the component was, and is no model to copy.
 - **Two to five choices, one chosen**: `SegmentedControl`. One thing on or off: a `Switch`.
 - **What a control means, or why it is disabled**: a `Hint` (`IconButton` has its own, `hint`), never a `title`.
 - **What leads to a page**: `ButtonLink`, `TextLink`, an `href` on a tab or a menu entry. Only actions are buttons.
-- **Data that is fetched**: `QueryState` around it (loading, failed, nothing), an `EmptyState` where there is nothing.
+- **Data that is fetched**: `QueryState query={…}` (loading, failed, an earlier answer dimmed, `empty`), its data
+  to a function child; an action, `useAction` (`ioiti-ui/react-query`), its error `ErrorText error={…}`.
+- **Controls above what they govern**: `FilterBar`; parts side by side: `Columns`. The page is a column already.
+- **What the reader chose** (a tab, a range, a table's search and page): in the address, `useAddressParam`,
+  `useAddressRange`, `useAddressTable` (`ioiti-ui/react-router`).
 - **A number, an amount, a percentage, a moment**: `useFormat()` (`formatNumber`, `formatMoney`… outside React),
   never written by hand.
 
@@ -46,6 +50,8 @@ have been written before the component was, and is no model to copy.
 - **A component**: `{guide}/components/<Name>.md`, its guidelines, its props and its examples. Read it before using
   a component for the first time.
 - **An example's code**: `{guide}/examples/`, a file per example, each written as an application would write it.
+- **A page of a given shape**: `{guide}/patterns/`: figures (`DashboardPattern`), a list (`ListPattern`), a record
+  (`RecordPattern`), a board of panels (`BoardPattern`), an editor (`SettingsPattern`), a tool (`ToolPattern`).
 - **What a version changed, and what to do about it**: `{package}/CHANGELOG.md`, under Upgrading.
   `npx ioiti-ui-codemod` rewrites the names a version changed.
 - **What this application wrote by hand that the package has**: `npx ioiti-ui doctor` says where, and what to read;
