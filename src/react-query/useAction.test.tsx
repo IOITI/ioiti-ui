@@ -195,8 +195,9 @@ describe('an action (useAction)', () => {
     const user = userEvent.setup()
     const rules = server<string[]>()
     const save = server<void>()
-    const failed = vi.fn()
-    const saved = vi.fn()
+    // Typed, so that the action's error is still inferred from what it does (an untyped mock would make it `any`).
+    const failed = vi.fn<(error: Error) => void>()
+    const saved = vi.fn<() => void>()
     function Page() {
       useQuery({ queryKey: ['rules'], queryFn: rules.fetch })
       const action = useAction({
