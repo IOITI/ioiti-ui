@@ -11,6 +11,12 @@ What is not released yet is under [Unreleased]. The versions before 0.24.0 keep 
 
 ## [Unreleased]
 
+### Added
+
+- `QueryState`'s `className`: the classes of the box a query's parts are in. Another display than its own `contents`
+  gives it a box of its own (`flex flex-col gap-6`), which a column spaced by its children's margins (`space-y-*`)
+  reaches; it is dimmed and said busy as before. Given with the states given by hand, it draws that box around them.
+
 ## [1.0.0] - 2026-11-30
 
 ### Added

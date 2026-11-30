@@ -104,6 +104,24 @@ describe('QueryState', () => {
     expect(screen.getByRole('alert')).toHaveTextContent('Could not refresh: showing the last data received')
     expect(screen.getByText('Three open')).toBeInTheDocument()
   })
+
+  it('draws a box around what it shows only when the page gives it classes', () => {
+    render(
+      <main className="space-y-6">
+        <QueryState isPending={false} hasData className="flex flex-col gap-6">
+          <h2>Orders</h2>
+          <p>Three open</p>
+        </QueryState>
+        <footer>Totals</footer>
+      </main>,
+    )
+
+    const box = screen.getByText('Orders').parentElement!
+    expect(box).not.toBe(screen.getByRole('main'))
+    expect(box).toHaveClass('flex', 'flex-col', 'gap-6')
+    expect(box).not.toHaveClass('contents')
+    expect(box.parentElement).toBe(screen.getByRole('main'))
+  })
 })
 
 interface Run {
@@ -246,6 +264,49 @@ describe('QueryState given a query', () => {
     // The same box, and the row that was there drawn once: only the new one is.
     expect(screen.getByRole('region', { name: 'Runs' }).parentElement).toBe(box)
     expect(drawn).toEqual(['a', 'b'])
+  })
+
+  it('gives its box the page\'s classes: another display is a box of its own, still dimmed while the next answer comes', async () => {
+    const user = userEvent.setup()
+    const answers = server<Run[]>()
+    function Runs({ className }: { className: string }) {
+      const [page, setPage] = useState(1)
+      const query = useQuery({ queryKey: ['runs', className, page], queryFn: answers.fetch, placeholderData: keepPreviousData })
+      return (
+        <main className="space-y-6">
+          <button type="button" onClick={() => setPage(2)}>Next page of {className}</button>
+          <QueryState query={query} className={className}>
+            {(data) => <p>{data.length} runs in {className}</p>}
+          </QueryState>
+          <footer>Kept elsewhere</footer>
+        </main>
+      )
+    }
+    render(withClient(<Runs className="flex flex-col gap-6" />))
+    await act(async () => answers.asked[0].resolve([{ id: 'a', name: 'A' }]))
+    const box = (await screen.findByText('1 runs in flex flex-col gap-6')).parentElement!
+    // A column of its own: `contents` dropped, so the column's margin reaches it.
+    expect(box).toHaveClass('flex', 'flex-col', 'gap-6')
+    expect(box).not.toHaveClass('contents')
+
+    await user.click(screen.getByRole('button', { name: 'Next page of flex flex-col gap-6' }))
+    await waitFor(() => expect(box).toHaveAttribute('aria-busy', 'true'))
+    expect(box).toHaveClass('flex', '*:opacity-60')
+    await act(async () => answers.asked[1].resolve([{ id: 'a', name: 'A' }, { id: 'b', name: 'B' }]))
+    await waitFor(() => expect(box).not.toHaveAttribute('aria-busy'))
+    expect(screen.getByText('2 runs in flex flex-col gap-6').parentElement).toBe(box)
+  })
+
+  it('keeps its box laying nothing out when the page\'s classes give no display', async () => {
+    const answers = server<Run[]>()
+    function Runs() {
+      const query = useQuery({ queryKey: ['runs'], queryFn: answers.fetch })
+      return <QueryState query={query} className="space-y-2">{(data) => <p>{data.length} runs</p>}</QueryState>
+    }
+    render(withClient(<Runs />))
+    await act(async () => answers.asked[0].resolve([]))
+    const box = (await screen.findByText('0 runs')).parentElement!
+    expect(box).toHaveClass('contents', 'space-y-2')
   })
 })
 

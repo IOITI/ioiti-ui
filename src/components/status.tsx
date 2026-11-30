@@ -157,6 +157,12 @@ export interface QueryStateProps<T = unknown> {
   isEmpty?: (data: T) => boolean
   /** What it shows once the data is there. A function is handed the data, never undefined (a tuple for `queries`). */
   children: ReactNode | ((data: T) => ReactNode)
+  /**
+   * The classes of the box its parts are in: `contents` by default, which lays nothing out. In a column spaced by its
+   * children's margins (`space-y-*`), a box of its own, which the column's margin reaches: `flex flex-col gap-6`.
+   * Given with the states given by hand, it draws that box around them too.
+   */
+  className?: string
 }
 
 const REVEAL = 'animate-reveal'
@@ -223,9 +229,10 @@ function useRevealOfWhatReplaces(marker: RefObject<HTMLTemplateElement | null>, 
  * Loading and failure states shared by the pages. Given a query (or several), it reads their states from them and
  * hands their data to its children; or the states are given by hand. A failed refresh never blanks what is on screen,
  * and a query's earlier answer is dimmed (and said busy) while the next comes. What arrives where a skeleton was
- * fades in (animate-reveal); what is there from the start is shown as it is. It has no box of its own, at any time:
- * what it shows keeps its place among the page's (a column's gaps and margins, a grid's cells). Its failures are
- * said in the provider's language, the error itself as the application says it (IoitiProvider's `describeError`).
+ * fades in (animate-reveal); what is there from the start is shown as it is. Its box lays nothing out unless the page
+ * gives it classes that do (`className`): what it shows keeps its place among the page's (a column's gaps, a grid's
+ * cells). Its failures are said in the provider's language, the error itself as the application says it
+ * (IoitiProvider's `describeError`).
  */
 export function QueryState<const T = unknown>({
   query,
@@ -237,6 +244,7 @@ export function QueryState<const T = unknown>({
   empty,
   isEmpty,
   children,
+  className,
 }: QueryStateProps<T>) {
   const words = useMessages().status
   const describe = useDescribeError()
@@ -289,13 +297,13 @@ export function QueryState<const T = unknown>({
       )}
     </>
   )
-  // The states given by hand: as before, nothing around what it shows.
-  if (!asked) return content
-  // A query's: one box that lays nothing out (`contents`), there in every state so that nothing in it is drawn
-  // again when the state changes (a table's paging, a chart's zoom), and that dims its parts while the next answer
-  // comes.
+  // The states given by hand: as before, nothing around what it shows, unless the page asks for a box.
+  if (!asked && className === undefined) return content
+  // A query's: one box, there in every state so that nothing in it is drawn again when the state changes (a table's
+  // paging, a chart's zoom), and that dims its parts while the next answer comes. It lays nothing out (`contents`)
+  // unless the page's classes give it another display, which drops `contents` as they merge.
   return (
-    <div className={cn('contents', refreshing && '*:opacity-60')} aria-busy={refreshing || undefined}>
+    <div className={cn('contents', className, refreshing && '*:opacity-60')} aria-busy={refreshing || undefined}>
       {content}
     </div>
   )

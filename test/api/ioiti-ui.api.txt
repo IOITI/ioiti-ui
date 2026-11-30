@@ -2270,6 +2270,7 @@ component QueryState<const T = unknown>(props: QueryStateProps<T>): JSX.Element
 
 interface QueryStateProps<T = unknown> {
   children: ReactNode | ((data: T) => ReactNode)
+  className?: string
   empty?: ReactNode
   error?: Error | null
   hasData?: boolean
