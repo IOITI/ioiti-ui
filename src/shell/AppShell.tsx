@@ -10,6 +10,7 @@ import { ShortcutsDialog } from '../components/ShortcutsDialog.js'
 import { ThemeToggle } from '../components/ThemeToggle.js'
 import { Sidebar, SidebarTrigger, useSidebar } from '../components/ui/sidebar.js'
 import { isPlainClick } from '../lib/links.js'
+import { PAGE_STACK } from '../lib/recipes.js'
 import { useScrollRegion } from '../lib/scroll-region.js'
 import { cn } from '../lib/utils.js'
 import { menuEntry, sidebarSections } from './navigation.js'
@@ -230,7 +231,7 @@ function Shell<S extends string>({
                 own (Table), and what would still stand beyond the page (text for screen readers placed
                 out of a frame) is cut at its edge, where on a phone the page slid sideways onto nothing.
                 Clipped, not scrolled: what sticks to the top of the page still does. */}
-            <div className={cn('relative mx-auto flex w-full flex-col gap-6 overflow-x-clip p-4 sm:p-6', wide ? 'max-w-none' : 'max-w-7xl')}>
+            <div className={cn('relative mx-auto w-full overflow-x-clip p-4 sm:p-6', PAGE_STACK, wide ? 'max-w-none' : 'max-w-7xl')}>
               <MainScrollContext.Provider value={main}>
                 {/* A page that throws as it draws shows what went wrong in its place, the shell kept; another page
                     clears it (resetKeys). The router's error page, where one is given, catches it first. */}

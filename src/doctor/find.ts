@@ -1,13 +1,15 @@
 // One file of an application, read for what it wrote by hand that the package has: a table in a Table's classes, a
 // grid of tiles in a KpiGrid's, a title where a Hint says it; and what may be the package's (a list of terms, buttons
 // pressed one at a time, a colour in a class without its other theme's beside it, a query's states given one by one,
-// an earlier answer dimmed by hand, an action's error drawn by hand), said as advice. Read with the application's
+// an earlier answer dimmed by hand, an action's error drawn by hand, a page standing itself in a column of its own),
+// said as advice; a bar of controls in a FilterBar's classes and parts side by side in Columns', as drift. Read with the application's
 // TypeScript, the parser alone; nothing is changed here.
 import type * as TS from 'typescript'
 
 import { attributeName, attributeOf, attributesOf, isElement, isIntrinsic, slotsOf, tagOf, wordOf } from './jsx.js'
 import type { Element } from './jsx.js'
 import { HEX_IN_CLASS, PALETTE_STEP, WHITE_OR_BLACK } from './patterns.js'
+import { columnsOf, filterBarOf, pageStackOf } from './layout.js'
 import { gridOf, shapeOf } from './table.js'
 
 export type RuleId =
@@ -20,6 +22,9 @@ export type RuleId =
   | 'query-props'
   | 'dimmed-by-hand'
   | 'error-by-hand'
+  | 'filter-bar'
+  | 'columns'
+  | 'page-stack'
 
 /** A rule: whether what it finds is the package's for sure (drift) or may be (advice), and the guide's file about it. */
 export interface Rule {
@@ -40,6 +45,9 @@ export const RULES: Record<RuleId, Rule> = {
   'query-props': { kind: 'advice', finds: "a query's states given to QueryState one by one", read: 'components/QueryState.md' },
   'dimmed-by-hand': { kind: 'advice', finds: 'an earlier answer dimmed by hand', read: 'components/QueryState.md' },
   'error-by-hand': { kind: 'advice', finds: "an action's error drawn by hand", read: 'components/EmptyText.md' },
+  'filter-bar': { kind: 'drift', finds: 'a bar of controls written by hand', read: 'components/FilterBar.md' },
+  columns: { kind: 'drift', finds: 'parts side by side written by hand', read: 'components/Columns.md' },
+  'page-stack': { kind: 'advice', finds: 'a page standing itself in the column the shell gives', read: 'components/Columns.md' },
 }
 
 export interface Finding {
@@ -164,6 +172,25 @@ export function examine(ts: typeof TS, fileName: string, source: string): Findin
           `a grid written by hand in the classes of a KpiGrid: <KpiGrid${grid.columns === 4 ? '' : ` columns={${grid.columns}}`}> draws it${fixable ? ' (--fix writes it)' : ` (left by --fix: ${grid.blocked[0]})`}`,
           fixable,
         )
+      }
+      const bar = filterBarOf(ts, file, node)
+      if (bar) {
+        const fixable = bar.blocked.length === 0
+        const props = [bar.align === 'end' ? ' align="end"' : '', bar.label === undefined ? '' : ` label="${bar.label}"`].join('')
+        say(node, 'filter-bar', `a bar of controls written by hand in a FilterBar's classes: <FilterBar${props}> draws it${fixable ? ' (--fix writes it)' : ` (left by --fix: ${bar.blocked[0]})`}`, fixable)
+      }
+      const columns = columnsOf(ts, file, node)
+      if (columns) {
+        const fixable = columns.blocked.length === 0
+        const props = [
+          columns.layout === 'halves' ? '' : ` layout="${columns.layout}"`,
+          columns.from === 'lg' ? '' : ` from="${columns.from}"`,
+          columns.compact ? ' density="compact"' : '',
+        ].join('')
+        say(node, 'columns', `parts side by side written by hand in Columns' classes: <Columns${props}> draws them${fixable ? ' (--fix writes it)' : ` (left by --fix: ${columns.blocked[0]})`}`, fixable)
+      }
+      if (pageStackOf(ts, file, node)) {
+        say(node, 'page-stack', 'a page standing itself in a column of its own: the shell stands its parts one under the other already, at the same gap; a fragment does (<>…</>)')
       }
       const control = isIntrinsic(tag) ? !TITLED.has(tag) : CONTROLS.has(imported.get(tag) ?? '')
       if (control) {

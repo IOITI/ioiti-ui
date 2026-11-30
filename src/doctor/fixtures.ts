@@ -329,3 +329,75 @@ export const TOTALS = `export function Steps({ steps, total }: Props) {
   )
 }
 `
+
+// A log page's controls and a status page's panels, laid out by hand: two bars of controls in a FilterBar's classes
+// (one named as a group), a cluster at another gap, a bar pushed apart and a row of words (none of them one), parts
+// side by side in Columns' classes (inside a panel's gap, from a wider screen) and in a ratio of their own; pages
+// standing themselves in the shell's column, and a part that is no page.
+export const LAYOUT = `import { Button, Select } from 'ioiti-ui'
+
+export function LogsPage({ services }: Props) {
+  return (
+    <>
+      <div className="flex flex-wrap items-end gap-3">
+        <Select aria-label="Service" options={services} />
+        <div className="min-w-[14rem] flex-1">
+          <input aria-label="Search the log" />
+        </div>
+        <Button variant="outline">Pause updates</Button>
+      </div>
+      <div role="group" aria-label="Narrow the list" className="flex flex-wrap items-end gap-3">
+        <label className="flex flex-col gap-1 text-xs">
+          <span>State</span>
+          <select />
+        </label>
+      </div>
+      <div className="mt-6 flex flex-wrap items-center gap-2">
+        <Button size="sm">Week</Button>
+      </div>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <Button size="sm">Open</Button>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button size="sm">Export</Button>
+        </div>
+      </div>
+      <div className="flex flex-wrap items-center gap-3">
+        <span>Up since Monday</span>
+      </div>
+      <div className="grid gap-4 lg:grid-cols-2">
+        <section>Queues</section>
+        <section>Watchlist</section>
+      </div>
+      <div className="grid gap-6 xl:grid-cols-2">
+        <section>Ask</section>
+        <section>New task</section>
+      </div>
+      <div className="mt-4 grid gap-6 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+        <section>Chart</section>
+      </div>
+    </>
+  )
+}
+
+export function StatusPage() {
+  return (
+    <div className="flex flex-col gap-6">
+      <p>Services</p>
+    </div>
+  )
+}
+
+export const MemoryPage = () => (
+  <div className="space-y-6">
+    <p>Entries</p>
+  </div>
+)
+
+export function Facts() {
+  return (
+    <div className="space-y-6">
+      <p>Not a page</p>
+    </div>
+  )
+}
+`

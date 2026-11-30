@@ -4,14 +4,17 @@ import * as jsxRuntime from 'react/jsx-runtime'
 import ts from 'typescript'
 import { describe, expect, it } from 'vitest'
 
+import { Columns } from '../components/Columns.js'
+import { FilterBar } from '../components/FilterBar.js'
 import { KpiGrid, KpiTile } from '../components/KpiTile.js'
 import { SignedValue } from '../components/status.js'
 import { Table, TableBody, TableCell, TableFoot, TableHead, TableHeaderCell, TableRow } from '../components/Table.js'
 import { Button } from '../components/ui/button.js'
+import { Select } from '../components/ui/form.js'
 import { Skeleton } from '../components/ui/skeleton.js'
 import { cn } from '../lib/utils.js'
 import { fix } from './fix.js'
-import { BY_HAND, COMPACT, DENSE, GRIDS, HEAD_SAYS_LEFT, NO_FRAME, NOT_AS_IT_IS, TIGHT, TOTALS } from './fixtures.js'
+import { BY_HAND, COMPACT, DENSE, GRIDS, HEAD_SAYS_LEFT, LAYOUT, NO_FRAME, NOT_AS_IT_IS, TIGHT, TOTALS } from './fixtures.js'
 
 const fixed = (source: string, fileName = 'page.tsx') => fix(ts, fileName, source)
 
@@ -182,7 +185,7 @@ describe('doctor --fix: nothing moves', () => {
   const MODULES: Record<string, unknown> = {
     react: React,
     'react/jsx-runtime': jsxRuntime,
-    'ioiti-ui': { Button, cn, KpiGrid, KpiTile, SignedValue, Skeleton, Table, TableBody, TableCell, TableFoot, TableHead, TableHeaderCell, TableRow },
+    'ioiti-ui': { Button, cn, Columns, FilterBar, KpiGrid, KpiTile, Select, SignedValue, Skeleton, Table, TableBody, TableCell, TableFoot, TableHead, TableHeaderCell, TableRow },
   }
   /** A page's source as the components it exports. */
   function load(source: string): Record<string, React.ComponentType<Record<string, unknown>>> {
@@ -261,6 +264,46 @@ describe('doctor --fix: nothing moves', () => {
       return found
     }
     expect(grids(fixed(GRIDS).output)).toEqual(grids(GRIDS))
+  })
+
+  it('a page laid out by hand has, on every element, the classes, the role and the name it had', () => {
+    const page = (source: string) => {
+      const { container, unmount } = render(React.createElement(load(source).LogsPage as React.ComponentType<{ services: [] }>, { services: [] }))
+      const found = [...container.querySelectorAll('*')].map((element) => ({
+        tag: element.tagName,
+        classes: [...classes(element)].sort(),
+        role: element.getAttribute('role'),
+        name: element.getAttribute('aria-label'),
+      }))
+      unmount()
+      return found
+    }
+    const { output, notes } = fixed(LAYOUT)
+    expect(notes).toEqual([])
+    expect(page(output)).toEqual(page(LAYOUT))
+  })
+})
+
+describe('doctor --fix: a page laid out by hand', () => {
+  it('writes the bars of controls and the parts side by side as the components, and leaves the rest', () => {
+    const { output, changes } = fixed(LAYOUT)
+    expect(output).toContain("import { Button, Columns, FilterBar, Select } from 'ioiti-ui'")
+    expect(output).toContain('      <FilterBar align="end">\n        <Select aria-label="Service" options={services} />')
+    expect(output).toContain('      <FilterBar align="end" label="Narrow the list">\n        <label')
+    expect(output).toContain('      <Columns density="compact">\n        <section>Queues</section>')
+    expect(output).toContain('      <Columns from="xl">\n        <section>Ask</section>')
+    expect(output).toContain('<div className="mt-6 flex flex-wrap items-center gap-2">')
+    expect(output).toContain('<div className="flex flex-wrap items-center justify-between gap-3">')
+    expect(output).toContain('<div className="mt-4 grid gap-6 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">')
+    // A page standing in a column of its own is advice: what it would be is the page's to write.
+    expect(output).toContain('<div className="flex flex-col gap-6">')
+    expect(changes.map((change) => change.text)).toEqual([
+      'a bar of controls written by hand is a FilterBar (align="end")',
+      'a bar of controls written by hand is a FilterBar (align="end")',
+      'parts side by side written by hand are Columns (density="compact")',
+      'parts side by side written by hand are Columns (from="xl")',
+    ])
+    expect(fixed(output)).toEqual({ output, changes: [], notes: [] })
   })
 })
 

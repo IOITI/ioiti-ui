@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest'
 
 import { compare, ordered, shrunk } from './baseline.js'
 import { alone, examine, parse, RULES } from './find.js'
-import { BY_HAND, COMPACT, DENSE, GRIDS, HEAD_SAYS_LEFT, NO_FRAME, NOT_AS_IT_IS, TIGHT, TOTALS } from './fixtures.js'
+import { BY_HAND, COMPACT, DENSE, GRIDS, HEAD_SAYS_LEFT, LAYOUT, NO_FRAME, NOT_AS_IT_IS, TIGHT, TOTALS } from './fixtures.js'
 import { isElement, tagOf } from './jsx.js'
 import { carried, densitiesOf, densityOf, shapeOf } from './table.js'
 
@@ -334,5 +334,26 @@ export const Page = () => (
       ['error-by-hand', 4],
       ['error-by-hand', 7],
     ])
+  })
+})
+
+describe('the doctor: a page laid out by hand', () => {
+  it('finds bars of controls and parts side by side in the components\' classes, and pages standing in a column of their own', () => {
+    expect(found(LAYOUT).map((finding) => [finding.rule, finding.line, finding.fixable])).toEqual([
+      ['filter-bar', 6, true],
+      ['filter-bar', 13, true],
+      ['columns', 31, true],
+      ['columns', 35, true],
+      ['page-stack', 48, undefined],
+      ['page-stack', 55, undefined],
+    ])
+    const texts = found(LAYOUT).map((finding) => finding.text)
+    expect(texts[0]).toContain('<FilterBar align="end">')
+    expect(texts[1]).toContain('<FilterBar align="end" label="Narrow the list">')
+    expect(texts[2]).toContain('<Columns density="compact">')
+    expect(texts[3]).toContain('<Columns from="xl">')
+    expect(RULES['filter-bar'].kind).toBe('drift')
+    expect(RULES.columns.kind).toBe('drift')
+    expect(RULES['page-stack'].kind).toBe('advice')
   })
 })

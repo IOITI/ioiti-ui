@@ -674,4 +674,35 @@ test.describe('what scrolls in a frame of its own', () => {
     await expect(box).toHaveCount(0)
     await expect(states.locator('[aria-busy]')).toHaveCount(0)
   })
+
+  test('FilterBar and Columns: side by side on a wide screen, one under the other on a phone', { tag: ['@smoke'] }, async ({ page }) => {
+    const box = async (locator: Locator) => {
+      const found = await locator.boundingBox()
+      if (!found) throw new Error('not drawn')
+      return found
+    }
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await visit(page, '/components/layout/columns')
+    const halves = example(page, 'halves')
+    // Each panel by its heading, at the top of it.
+    const queues = halves.getByRole('heading', { name: 'Queues' })
+    const workers = halves.getByRole('heading', { name: 'Workers' })
+    expect((await box(workers)).y).toBe((await box(queues)).y)
+    expect((await box(workers)).x).toBeGreaterThan((await box(queues)).x)
+
+    await visit(page, '/components/layout/filter-bar')
+    const list = example(page, 'above-a-list')
+    const tab = list.getByRole('link', { name: 'Open' }).or(list.getByRole('tab', { name: 'Open' })).or(list.getByRole('button', { name: 'Open' })).first()
+    const exported = list.getByRole('button', { name: 'Export' })
+    // The end at the end of the row: on the same line, to the right.
+    expect((await box(exported)).x).toBeGreaterThan((await box(tab)).x + 200)
+
+    await page.setViewportSize({ width: 390, height: 844 })
+    await expect.poll(async () => (await box(exported)).y).toBeGreaterThan((await box(tab)).y + (await box(tab)).height)
+    await visit(page, '/components/layout/columns')
+    const phoneQueues = example(page, 'halves').getByRole('heading', { name: 'Queues' })
+    const phoneWorkers = example(page, 'halves').getByRole('heading', { name: 'Workers' })
+    expect((await box(phoneWorkers)).y).toBeGreaterThanOrEqual((await box(phoneQueues)).y + (await box(phoneQueues)).height)
+    expect(Math.round((await box(phoneWorkers)).x)).toBe(Math.round((await box(phoneQueues)).x))
+  })
 })

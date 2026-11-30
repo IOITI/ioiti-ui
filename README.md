@@ -15,7 +15,7 @@ interface, as a package any application can install. React 19, Tailwind CSS 4, f
 - **Motion**: calm and the same everywhere, framer-motion's springs and the stylesheets' curves alike. A page
   changes in one cross-fade, the shell still; a look in one cross-fade of the whole page; what floats arrives and
   leaves the same way. Reduced where the system asks.
-- **190 components** (counting their parts): 49 of EasyUI's, reworked for the keyboard, screen readers,
+- **192 components** (counting their parts): 49 of EasyUI's, reworked for the keyboard, screen readers,
   phones and a light theme; the blocks pages are made of (panels, tiles, tables, fields, charts, menus, inputs,
   a range of time, a tour); and the shell (sidebar, top bar, the trail of where a page is, keyboard shortcuts).
 - **Checked**: every text colour is 4.5:1 on every surface of every look (36), one focus ring everywhere, links
@@ -351,9 +351,10 @@ npx ioiti-ui doctor --check             # fails on drift the baseline does not h
 ```
 
 - **Drift** is the package's for sure: a `<table>` in the classes of a `Table` (it names the density that draws
-  it), a grid of tiles in a `KpiGrid`'s, a `title` where a `Hint` says it. **Advice** may be: a `<dl>`, buttons pressed
-  one at a time, a colour in a class without its other theme's beside it, a query's states given to `QueryState` one
-  by one, an earlier answer dimmed by hand, an action's error drawn by hand. Each with its file and its line, and the
+  it), a grid of tiles in a `KpiGrid`'s, a bar of controls in a `FilterBar`'s, parts side by side in `Columns`', a
+  `title` where a `Hint` says it. **Advice** may be: a `<dl>`, buttons pressed one at a time, a colour in a class
+  without its other theme's beside it, a query's states given to `QueryState` one by one, an earlier answer dimmed by
+  hand, an action's error drawn by hand, a page standing itself in a column of its own. Each with its file and its line, and the
   guide's file to read.
 - **The baseline** only shrinks: `--update-baseline` brings it down to what is left and takes nothing in, and
   `--check` fails as well where it holds more than there is. What is by hand on purpose says so on the line above:
@@ -370,7 +371,8 @@ npx ioiti-ui doctor --fix               # rewritten in place, the formatting kep
 - **Nothing moves.** A `<table>` in a density's classes becomes a `Table` in that density, and each part keeps as its
   own `className` the classes the density does not give (a tighter padding, a stronger line, a `min-w-[44rem]`); a cell
   on the right in digits of one width becomes `numeric`. A `div` that only let the table scroll goes, the `Table`
-  bringing its frame, and what else it carried is the `wrapperClassName`. A grid in a `KpiGrid`'s classes becomes one.
+  bringing its frame, and what else it carried is the `wrapperClassName`. A grid in a `KpiGrid`'s classes becomes one,
+  a row of controls in a `FilterBar`'s a `FilterBar` (its group's name its `label`), a grid in `Columns`' a `Columns`.
   What a `Table` adds is what it is for: a positioned frame that is a stop of the keyboard while it scrolls, a `scope`
   on each heading.
 - **What it leaves by hand, it says**: a class all built by an expression, a row drawn by another component, a frame

@@ -71,7 +71,8 @@ have been written before the component was, and is no model to copy.
 - **What a version changed, and what to do about it**: `node_modules/ioiti-ui/CHANGELOG.md`, under Upgrading.
   `npx ioiti-ui-codemod` rewrites the names a version changed.
 - **What this application wrote by hand that the package has**: `npx ioiti-ui doctor` says where, and what to read;
-  `npx ioiti-ui doctor --fix` writes a table or a grid of tiles as the component, no class moving.
+  `npx ioiti-ui doctor --fix` writes a table, a grid of tiles, a bar of controls or columns as the component, no class
+  moving.
 
 ### The components
 
@@ -93,6 +94,8 @@ Each is imported from `ioiti-ui` unless its line says otherwise.
 
 - `PageHeader`: The title of a page and what it does, with its actions on the right; it names the browser tab and ends the top bar's trail.
 - `Panel`: The box every section of a page sits in.
+- `FilterBar`: The controls that govern what is under them, in one row that wraps.
+- `Columns`: Parts of a page side by side from a wide screen, one under the other below it.
 - `ResizablePanels`, `ResizablePanel`, `ResizableHandle`: Panels side by side or one over the other, each sized by the handle between them.
 - `Disclosure`: More, shown on demand.
 - `Accordion`: Questions and their answers, opened one at a time or several.

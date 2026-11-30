@@ -6,7 +6,7 @@ const layout: CategoryInfo = {
   slug: 'layout',
   label: 'Page layout',
   icon: LayoutTemplate,
-  summary: 'What a page is made of: its header, the panels its sections sit in, what folds open, what is resized, and the bar of what is not saved yet.',
+  summary: 'What a page is made of: its header, the controls above its content, the panels its sections sit in and their columns, what folds open, what is resized, and the bar of what is not saved yet.',
   families: [
     {
       slug: 'page-header',
@@ -28,6 +28,26 @@ const layout: CategoryInfo = {
         { id: 'parts', title: 'Title, description, action', description: 'Every section of a page sits in one: a hairline border, the surface at half its strength, soft corners. Its title is a section’s; its action, on the right, a small outline button or a quiet link.' },
         { id: 'set-apart', title: 'A box set apart', description: 'PanelInset: a figure’s detail, a note, a shade off the panel (a faint tint of it under glass), never a second card.' },
         { id: 'dense', title: 'Compact, holding a table', description: 'density="compact" brings the body close under the title: for a list or a table whose first row is the content.' },
+      ],
+    },
+    {
+      slug: 'filter-bar',
+      name: 'FilterBar',
+      names: ['FilterBar'],
+      keywords: ['toolbar', 'filters', 'controls', 'row', 'tabs', 'export'],
+      examples: [
+        { id: 'above-a-list', title: 'Above a list', description: 'The tabs at its start; at its end (end), the range of days and the export, which go under on a phone. Under the PageHeader, above what they govern.' },
+        { id: 'fields', title: 'Fields with their labels', description: 'align="end": the fields\u2019 bottoms in a line, their labels above. label names them as a group for a screen reader.' },
+      ],
+    },
+    {
+      slug: 'columns',
+      name: 'Columns',
+      names: ['Columns'],
+      keywords: ['grid', 'side by side', 'two columns', 'split', 'sidebar'],
+      examples: [
+        { id: 'halves', title: 'Two halves', description: 'Two panels side by side from 1024 px (from), one under the other below it, at the page\u2019s gap.' },
+        { id: 'main-and-side', title: 'A main column and its side', description: 'layout="main-side": what the page is about, and a side of 18rem beside it from 1280 px. thirds for three; density="compact" inside a panel.' },
       ],
     },
     {

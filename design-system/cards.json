@@ -25,6 +25,16 @@
   "height": 404
  },
  {
+  "name": "FilterBar",
+  "group": "Shell",
+  "height": 200
+ },
+ {
+  "name": "Columns",
+  "group": "Shell",
+  "height": 260
+ },
+ {
   "name": "UserMenu",
   "group": "Shell",
   "height": 412

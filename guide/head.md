@@ -49,7 +49,8 @@ have been written before the component was, and is no model to copy.
 - **What a version changed, and what to do about it**: `{package}/CHANGELOG.md`, under Upgrading.
   `npx ioiti-ui-codemod` rewrites the names a version changed.
 - **What this application wrote by hand that the package has**: `npx ioiti-ui doctor` says where, and what to read;
-  `npx ioiti-ui doctor --fix` writes a table or a grid of tiles as the component, no class moving.
+  `npx ioiti-ui doctor --fix` writes a table, a grid of tiles, a bar of controls or columns as the component, no class
+  moving.
 
 ### The components
 

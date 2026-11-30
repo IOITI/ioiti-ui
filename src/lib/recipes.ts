@@ -194,6 +194,33 @@ export const TABLE_HEAD_STAYS = [
   'glass:bg-(color:--glass-base) glass:bg-[image:linear-gradient(var(--glass-card),var(--glass-card))]',
 ].join(' ')
 
+/** The column a page's parts stand in, one under the other (AppShell's page). A page needs none of its own. */
+export const PAGE_STACK = 'flex flex-col gap-6'
+
+/**
+ * The controls that govern what is under them (FilterBar), side by side and wrapping: centred, or their bottoms in a
+ * line for fields with a label above. With an end: the controls at the start in one group, the end's in another,
+ * pushed apart, the end going under on a phone.
+ */
+export const FILTER_BAR = {
+  center: 'flex flex-wrap items-center gap-3',
+  end: 'flex flex-wrap items-end gap-3',
+  split: 'justify-between',
+  start: { center: 'flex min-w-0 flex-wrap items-center gap-3', end: 'flex min-w-0 flex-wrap items-end gap-3' },
+  ends: 'flex flex-wrap items-center gap-2',
+} as const
+
+/** Parts side by side (Columns): a grid, at the page's gap or a panel's (compact), one column under its breakpoint. */
+export const COLUMNS_GRID = { page: 'grid gap-6', compact: 'grid gap-4' } as const
+
+/** Its columns from each breakpoint, written out whole for Tailwind to find them. The side is 18rem wide. */
+export const COLUMNS_LAYOUT = {
+  halves: { md: 'md:grid-cols-2', lg: 'lg:grid-cols-2', xl: 'xl:grid-cols-2' },
+  thirds: { md: 'md:grid-cols-3', lg: 'lg:grid-cols-3', xl: 'xl:grid-cols-3' },
+  'main-side': { md: 'md:grid-cols-[minmax(0,1fr)_18rem]', lg: 'lg:grid-cols-[minmax(0,1fr)_18rem]', xl: 'xl:grid-cols-[minmax(0,1fr)_18rem]' },
+  'side-main': { md: 'md:grid-cols-[18rem_minmax(0,1fr)]', lg: 'lg:grid-cols-[18rem_minmax(0,1fr)]', xl: 'xl:grid-cols-[18rem_minmax(0,1fr)]' },
+} as const
+
 /** Tiles side by side (KpiGrid). */
 export const KPI_GRID = 'grid gap-3 sm:gap-4'
 

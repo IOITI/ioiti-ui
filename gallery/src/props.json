@@ -1977,6 +1977,51 @@
    }
   ]
  },
+ "Columns": {
+  "entry": "ioiti-ui",
+  "file": "src/components/Columns.tsx",
+  "props": [
+   {
+    "name": "children",
+    "type": "ReactNode",
+    "required": true,
+    "description": "Its parts, each a column (a Panel, a chart, a list)."
+   },
+   {
+    "name": "layout",
+    "type": "'halves' | 'thirds' | 'main-side' | 'side-main'",
+    "values": [
+     "halves",
+     "thirds",
+     "main-side",
+     "side-main"
+    ],
+    "default": "'halves'",
+    "description": "How the columns share the width: two equal (`halves`, the default), three (`thirds`), a main column and a side of 18rem after it (`main-side`) or before it (`side-main`)."
+   },
+   {
+    "name": "from",
+    "type": "'md' | 'lg' | 'xl'",
+    "values": [
+     "md",
+     "lg",
+     "xl"
+    ],
+    "default": "'lg'",
+    "description": "The width they stand side by side from (768, 1024 or 1280 px): one under the other below it. `lg` by default."
+   },
+   {
+    "name": "density",
+    "type": "'compact'",
+    "description": "The gap of a panel's parts (`compact`), where the page's is too wide: inside a Panel."
+   },
+   {
+    "name": "className",
+    "type": "string",
+    "description": "Its own classes."
+   }
+  ]
+ },
  "Combobox": {
   "entry": "ioiti-ui",
   "file": "src/components/ui/combobox.tsx",
@@ -3930,6 +3975,43 @@
     "name": "className",
     "type": "string",
     "description": "Custom class name"
+   }
+  ]
+ },
+ "FilterBar": {
+  "entry": "ioiti-ui",
+  "file": "src/components/FilterBar.tsx",
+  "props": [
+   {
+    "name": "children",
+    "type": "ReactNode",
+    "required": true,
+    "description": "The controls at its start: tabs, filters, a search, fields with their labels."
+   },
+   {
+    "name": "end",
+    "type": "ReactNode",
+    "description": "The controls at its end (a range of days, an export, a line of how fresh the page is): pushed apart, going under on a phone."
+   },
+   {
+    "name": "align",
+    "type": "'center' | 'end'",
+    "values": [
+     "center",
+     "end"
+    ],
+    "default": "'center'",
+    "description": "How the controls stand: centred (`center`, the default), or their bottoms in a line (`end`), for fields with a label above."
+   },
+   {
+    "name": "label",
+    "type": "string",
+    "description": "What its controls are about, for a screen reader (\"Narrow the list\"): it is then a group of that name."
+   },
+   {
+    "name": "className",
+    "type": "string",
+    "description": "Its own classes."
    }
   ]
  },

@@ -38,6 +38,15 @@ What is not released yet is under [Unreleased]. The versions before 0.24.0 keep 
   the page shown (`#…`) is kept, and a change takes the address's place in the history unless told to push.
 - `param`, how a value is kept in the address (`text`, `oneOf`, `number`, `flag`, `list`, `day`, `range`), and
   `readTableState` / `writeTableState`, a data table's: pure, for another router too.
+- `FilterBar`: the controls that govern what is under them, in a row that wraps (tabs, filters, a search), an `end`
+  pushed apart that goes under on a phone (a range of days, an export); `align="end"` for fields with a label above;
+  `label` makes it a group of that name.
+- `Columns`: parts of a page side by side from a breakpoint (`from`: `md`, `lg` by default, `xl`), one under the other
+  below it: `halves`, `thirds`, `main-side` and `side-main` (a side of 18rem); at the page's gap, or a panel's
+  (`density="compact"`).
+- The doctor's drift `filter-bar` (a bar of controls in a FilterBar's classes) and `columns` (parts side by side in
+  Columns'), which `--fix` writes as the components, no class moving; its advice `page-stack` (a page standing itself
+  in the column the shell gives).
 - The doctor's advice `query-props` (a query's states given to `QueryState` one by one), `dimmed-by-hand` (an earlier
   answer dimmed by hand) and `error-by-hand` (an action's error drawn by hand).
 

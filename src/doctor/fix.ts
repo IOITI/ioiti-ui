@@ -1,4 +1,4 @@
-// One file rewritten: what it wrote by hand in the classes of a Table or of a KpiGrid, written as the component, with
+// One file rewritten: what it wrote by hand in the classes of a Table, a KpiGrid, a FilterBar or Columns, written as the component, with
 // no class moving. A part keeps as its own classes those the component does not give; a frame that only let the table
 // scroll goes, the Table bringing its own. The text is changed where it must be and nowhere else, read with the
 // application's TypeScript and edited by position, as the codemod's. What cannot be rewritten as it is, is said, with
@@ -10,6 +10,7 @@ import type { Edit } from '../codemod/edits.js'
 import { parse } from './find.js'
 import { isElement, openingOf, tagOf } from './jsx.js'
 import type { Element } from './jsx.js'
+import { columnsOf, filterBarOf } from './layout.js'
 import { gridOf, shapeOf } from './table.js'
 import type { PartPlan, Rewritten, TableShape } from './table.js'
 
@@ -158,6 +159,14 @@ export function fix(ts: typeof TS, fileName: string, source: string): Fixed {
 
   const tableTaken = elsewhere(TABLE_PARTS)
   const gridTaken = elsewhere(['KpiGrid'])
+  const barTaken = elsewhere(['FilterBar'])
+  const columnsTaken = elsewhere(['Columns'])
+  /** The attributes it is given but its classes: taken off, the component writing them from its props. */
+  const takeOffAttributes = (element: Element, names: readonly string[]) => {
+    for (const property of openingOf(ts, element).attributes.properties) {
+      if (ts.isJsxAttribute(property) && names.includes(property.name.getText(file))) edit(property.pos, property.end, '')
+    }
+  }
   const visit = (node: TS.Node): void => {
     if (isElement(ts, node) && !byHand(node)) {
       if (tagOf(ts, node, file) === 'table') {
@@ -175,6 +184,34 @@ export function fix(ts: typeof TS, fileName: string, source: string): Fixed {
           retag(node, 'KpiGrid', grid.columns === 4 ? [] : [`columns={${grid.columns}}`])
           if (classes) reclass({ kind: 'words', attribute: classes, className: grid.className })
           changes.push({ line: lineOf(node), text: `a grid written by hand is a KpiGrid${grid.columns === 4 ? '' : ` (columns={${grid.columns}})`}` })
+        }
+      }
+      const bar = filterBarOf(ts, file, node)
+      if (bar) {
+        if (barTaken) notes.push({ line: lineOf(node), text: 'a bar of controls left by hand: FilterBar names something else in this file' })
+        else if (bar.blocked.length) notes.push({ line: lineOf(node), text: `a bar of controls left by hand: ${bar.blocked[0]}` })
+        else {
+          const classes = openingOf(ts, node).attributes.properties.find((property): property is TS.JsxAttribute => ts.isJsxAttribute(property) && property.name.getText(file) === 'className')
+          takeOffAttributes(node, ['role', 'aria-label'])
+          retag(node, 'FilterBar', [...(bar.align === 'end' ? ['align="end"'] : []), ...(bar.label === undefined ? [] : [`label="${bar.label}"`])])
+          if (classes) reclass({ kind: 'words', attribute: classes, className: bar.className })
+          changes.push({ line: lineOf(node), text: `a bar of controls written by hand is a FilterBar${bar.align === 'end' ? ' (align="end")' : ''}` })
+        }
+      }
+      const columns = columnsOf(ts, file, node)
+      if (columns) {
+        if (columnsTaken) notes.push({ line: lineOf(node), text: 'parts side by side left by hand: Columns names something else in this file' })
+        else if (columns.blocked.length) notes.push({ line: lineOf(node), text: `parts side by side left by hand: ${columns.blocked[0]}` })
+        else {
+          const classes = openingOf(ts, node).attributes.properties.find((property): property is TS.JsxAttribute => ts.isJsxAttribute(property) && property.name.getText(file) === 'className')
+          const props = [
+            ...(columns.layout === 'halves' ? [] : [`layout="${columns.layout}"`]),
+            ...(columns.from === 'lg' ? [] : [`from="${columns.from}"`]),
+            ...(columns.compact ? ['density="compact"'] : []),
+          ]
+          retag(node, 'Columns', props)
+          if (classes) reclass({ kind: 'words', attribute: classes, className: columns.className })
+          changes.push({ line: lineOf(node), text: `parts side by side written by hand are Columns${props.length ? ` (${props.join(' ')})` : ''}` })
         }
       }
     }

@@ -688,6 +688,16 @@ interface ColumnDef<T> {
   width?: string
 }
 
+component Columns(props: ColumnsProps): JSX.Element
+
+interface ColumnsProps {
+  children: ReactNode
+  className?: string
+  density?: "compact"
+  from?: "md" | "lg" | "xl"
+  layout?: "halves" | "thirds" | "main-side" | "side-main"
+}
+
 component Combobox(props: ComboboxProps): JSX.Element
 
 interface ComboboxOption {
@@ -1393,6 +1403,16 @@ interface FileUploadProps {
 }
 
 type FileUploadStatus = "queued" | "uploading" | "processing" | "complete" | "error"
+
+component FilterBar(props: FilterBarProps): JSX.Element
+
+interface FilterBarProps {
+  align?: "center" | "end"
+  children: ReactNode
+  className?: string
+  end?: ReactNode
+  label?: string
+}
 
 component Form: ForwardRefExoticComponent<FormProps & RefAttributes<HTMLFormElement>>
 
