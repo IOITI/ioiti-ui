@@ -11,6 +11,8 @@ What is not released yet is under [Unreleased]. The versions before 0.24.0 keep 
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-11-30
+
 ### Added
 
 - `useAction`'s `invalidates` takes TanStack Query's filters beside keys (`{ queryKey, exact: true }`, `ActionInvalidates`).
@@ -1925,7 +1927,8 @@ tokens and the same shell, in both themes (`docs/fidelity.md`).
 - **`ioiti-ui/vite`**: `ioiti()`, the pre-paint script in the pages, no font as a `data:` URI, one React.
 - **The gallery** (`npm run gallery`) and **the starter template** (`templates/app`).
 
-[Unreleased]: https://github.com/IOITI/ioiti-ui/compare/v1.0.0-rc.5...main
+[Unreleased]: https://github.com/IOITI/ioiti-ui/compare/v1.0.0...main
+[1.0.0]: https://github.com/IOITI/ioiti-ui/releases/tag/v1.0.0
 [1.0.0-rc.5]: https://github.com/IOITI/ioiti-ui/releases/tag/v1.0.0-rc.5
 [1.0.0-rc.4]: https://github.com/IOITI/ioiti-ui/releases/tag/v1.0.0-rc.4
 [1.0.0-rc.3]: https://github.com/IOITI/ioiti-ui/releases/tag/v1.0.0-rc.3
