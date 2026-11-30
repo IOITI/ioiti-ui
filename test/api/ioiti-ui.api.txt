@@ -1306,6 +1306,19 @@ interface ErrorTextProps {
   error?: unknown
 }
 
+interface EventStream {
+  connected: boolean
+}
+
+type EventStreamHandlers<Events extends Record<string, unknown> = Record<string, unknown>> = {
+  [Name in keyof Events]?: (data: Events[Name], event: MessageEvent<string>) => void
+}
+
+interface EventStreamOptions {
+  onReconnect?: () => void
+  withCredentials?: boolean
+}
+
 component ExportButton<T>(props: ExportButtonProps<T>): JSX.Element
 
 interface ExportButtonProps<T> {
@@ -3367,6 +3380,8 @@ function useDataTable<T = any>(): DataTableContextValue<T>
 function useDescribeError(): (error: unknown) => string
 
 function useErrorReporter(): ErrorReporter | null
+
+function useEventStream<Events extends Record<string, unknown> = Record<string, unknown>>(url: string | null, handlers: EventStreamHandlers<Events>, {…}?: EventStreamOptions): EventStream
 
 function useFormat(): Formatters
 

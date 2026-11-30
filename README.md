@@ -197,6 +197,15 @@ const save = useAction({
 <Button pending={save.isPending} onClick={() => save.mutate(order)}>Save</Button>
 ```
 
+A server's events (`text/event-stream`) are heard with `useEventStream`: each named event handed its data parsed,
+`connected` while the stream is there, and `onReconnect` once it is back after a cut, to read again what was missed:
+
+```tsx
+const { connected } = useEventStream<{ quote: Quote }>(`/api/assets/${id}/live`, { quote: (quote) => draw(quote) }, {
+  onReconnect: () => void queryClient.invalidateQueries({ queryKey: ['bars', id] }),
+})
+```
+
 ## Code editors
 
 `ioiti-ui/code` is an entry of its own: `CodeEditor` and `DiffEditor`, on CodeMirror 6, in the design's code

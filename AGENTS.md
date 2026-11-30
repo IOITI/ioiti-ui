@@ -13,7 +13,7 @@ components, an application shell, for Tailwind CSS 4. Installed by applications 
 | `src/components/ui/` | EasyUI's components, changed (`docs/easyui-changes.md`) |
 | `src/components/` | the blocks of pages, the providers and their contexts, the recipe components |
 | `src/shell/` | the application shell, the trail, the 404, the sign-in frame |
-| `src/lib/` | helpers (`cn`, formats, theme, CSV, dates, date maths, keys, the clock), a locale's week, clock and numbers (`locale.ts`), the catalogue's kit (`messages.ts`), the two tones (`tones.ts`), what is deprecated (`deprecations.ts`, `deprecated.ts`), the placing of a layer (`anchor.ts`), a frame that scrolls (`scroll-region.ts`), the charts' scales and colours, EasyUI's chart helpers |
+| `src/lib/` | helpers (`cn`, formats, theme, CSV, dates, date maths, keys, the clock), what a page keeps in its address (`address.ts`: `param`, a table's state), a server's events (`event-stream.ts`), a locale's week, clock and numbers (`locale.ts`), the catalogue's kit (`messages.ts`), the two tones (`tones.ts`), what is deprecated (`deprecations.ts`, `deprecated.ts`), the placing of a layer (`anchor.ts`), a frame that scrolls (`scroll-region.ts`), the charts' scales and colours, EasyUI's chart helpers |
 | `src/locales/` | the words the package says: English's catalogue (`en.ts`, a file per namespace in `en/`), the one every language is typed after, and French's (`fr.ts`, `fr/`); the entries `ioiti-ui/locales/en` and `ioiti-ui/locales/fr` |
 | `src/react-router/` | the adapter for React Router, the only code that imports it |
 | `src/react-query/` | what needs TanStack Query itself (`useAction`), the only code that imports it: the core reads a query or a mutation by its shape |

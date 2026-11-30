@@ -44,6 +44,9 @@ What is not released yet is under [Unreleased]. The versions before 0.24.0 keep 
 - `Columns`: parts of a page side by side from a breakpoint (`from`: `md`, `lg` by default, `xl`), one under the other
   below it: `halves`, `thirds`, `main-side` and `side-main` (a side of 18rem); at the page's gap, or a panel's
   (`density="compact"`).
+- `useEventStream(url, handlers, { onReconnect })`: a server's events (EventSource), each named event handed its
+  data parsed (one that is no JSON passed over), `connected` while the stream is there, and `onReconnect` once it is
+  there again after a cut, to read again what was missed. Opened once for an address, closed as the component goes.
 - The doctor's drift `filter-bar` (a bar of controls in a FilterBar's classes) and `columns` (parts side by side in
   Columns'), which `--fix` writes as the components, no class moving; its advice `page-stack` (a page standing itself
   in the column the shell gives).

@@ -250,6 +250,7 @@ exports[`the package's interface > is the list of names it was 1`] = `
   "useDataTable",
   "useDescribeError",
   "useErrorReporter",
+  "useEventStream",
   "useFormat",
   "useLinkComponent",
   "useLocale",
