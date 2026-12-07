@@ -360,6 +360,7 @@
   "MATERIALS": "0.2.0",
   "Matrix": "1.0.0",
   "MatrixAxisValue": "1.0.0",
+  "MatrixCellRef": "1.2.0",
   "MatrixMark": "1.0.0",
   "MatrixProps": "1.0.0",
   "MatrixScale": "1.0.0",
