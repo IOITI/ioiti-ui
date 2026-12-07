@@ -94,7 +94,9 @@ const STRONGEST = 40
 const STRONGEST_PLAIN = 12
 
 // Its tint is a custom property of its own, which its ground reads: none, and the ground is clear.
-const CELL = 'block min-w-20 rounded-lg bg-(--matrix-tint) px-2 py-1.5 text-right tabular-nums ring-1 ring-inset ring-border/50'
+// A cell never breaks its figure nor its second line: a column is as wide as its widest cell, and the frame scrolls.
+const CELL =
+  'block min-w-20 rounded-lg bg-(--matrix-tint) px-2 py-1.5 text-right whitespace-nowrap tabular-nums ring-1 ring-inset ring-border/50'
 const MARKED = 'ring-2 ring-foreground/60'
 // A bar along its foot, as a chosen tab has: told at a glance from the ring of a cell set apart, and drawn with it.
 // An image over the tint, which is the ground's colour: the two are kept.

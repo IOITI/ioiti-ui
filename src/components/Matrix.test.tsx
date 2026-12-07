@@ -113,6 +113,8 @@ describe('a matrix of figures', () => {
     const cell = screen.getByRole('button', { name: '4, 5 of 7 up: Stop 1%, Target 2%' })
     expect(cell).toHaveTextContent('45 of 7 up')
     expect(within(cell).getByText('5 of 7 up')).toHaveClass('text-xs', 'text-muted-foreground')
+    // Neither line breaks where the table is wider than its frame: the column widens, and the frame scrolls.
+    expect(cell).toHaveClass('whitespace-nowrap')
     // A cell without one is its figure alone, as before.
     expect(screen.getByRole('button', { name: '8: Stop 2%, Target 2%' })).toHaveTextContent(/^8$/)
     // Nothing there: its word, then what the page says of it.

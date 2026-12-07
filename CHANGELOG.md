@@ -11,6 +11,12 @@ What is not released yet is under [Unreleased]. The versions before 0.24.0 keep 
 
 ## [Unreleased]
 
+### Fixed
+
+- `Matrix`: a cell's figure and its second line (`detail`) stay on one line each. In a frame narrower than the table
+  (a phone), a cell was as narrow as its longest word and its second line broke into two or three; a column is now as
+  wide as its widest cell, and the frame scrolls sideways as before.
+
 ## [1.2.0] - 2026-12-07
 
 ### Added
