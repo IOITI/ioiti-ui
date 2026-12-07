@@ -1,9 +1,10 @@
 import { useRef } from 'react'
-import type { CSSProperties, ReactNode } from 'react'
+import type { CSSProperties, ReactElement, ReactNode } from 'react'
 
 import { PRESSABLE, TABLE_FRAME } from '../lib/recipes.js'
 import { useScrollRegion } from '../lib/scroll-region.js'
 import { cn } from '../lib/utils.js'
+import { Hint } from './Hint.js'
 import { useLinkComponent } from './link-context.js'
 import { useFormat, useMessages } from './locale-context.js'
 
@@ -11,6 +12,17 @@ import { useFormat, useMessages } from './locale-context.js'
 export interface MatrixAxisValue {
   id: string
   label: string
+  /**
+   * What its heading draws in place of the label: a link to what it is, a badge, a second line. The label stays
+   * what its cells are named by.
+   */
+  header?: ReactNode
+}
+
+/** A cell of a matrix, by the ids of its row and its column. */
+export interface MatrixCellRef {
+  row: string
+  column: string
 }
 
 /** The cell a matrix sets apart, and what sets it apart, in a word a screen reader hears too ("Best"). */
@@ -47,8 +59,25 @@ export interface MatrixProps {
   scale?: MatrixScale
   /** What its rows and its columns are, in its corner: "Stop ↓ · Target →". */
   corner?: ReactNode
-  /** The cell set apart by a ring, and the word that says why. */
-  marked?: MatrixMark
+  /**
+   * A second line under a cell's figure, smaller: what the figure rests on ("5 of 7 up, 7 days"). It is part of the
+   * cell's name; a cell with nothing may have one too.
+   */
+  detail?: (row: string, column: string) => string | undefined
+  /**
+   * The cells whose figure rests on too little to be set against the others: written in the muted colour, never
+   * tinted, and left out of what the strongest tint stands for. Say why in `detail`: colour is never alone.
+   */
+  isCellMuted?: (row: string, column: string) => boolean
+  /** The cell set apart by a ring, and the word that says why; several, as a list. */
+  marked?: MatrixMark | readonly MatrixMark[]
+  /**
+   * The cell chosen, where pressing one chooses it (`onCellPress`): its button is said pressed, and ringed. `null`
+   * while none is: each button then says it is not pressed.
+   */
+  selected?: MatrixCellRef | null
+  /** What a cell means, said on hover, on focus and on a tap: a sentence the cell has no room for. */
+  cellHint?: (row: string, column: string) => ReactNode
   /** What a cell does when it is pressed: each is then a button, named by its row, its column and its figure. */
   onCellPress?: (row: string, column: string) => void
   /** Where a cell leads: each is then a link, drawn by the application's. `onCellPress` is not read with it. */
@@ -67,13 +96,15 @@ const STRONGEST_PLAIN = 12
 // Its tint is a custom property of its own, which its ground reads: none, and the ground is clear.
 const CELL = 'block min-w-20 rounded-lg bg-(--matrix-tint) px-2 py-1.5 text-right tabular-nums ring-1 ring-inset ring-border/50'
 const MARKED = 'ring-2 ring-foreground/60'
+const SELECTED = 'ring-2 ring-foreground'
 
 /**
  * Values by two dimensions, read exactly: a table whose every cell holds its figure, tinted by it. For a sweep of two
  * settings, a comparison of things by periods. Colour is never alone: the figure is always written, and the cell set
- * apart says why in a word. Its cells are buttons or links where they do or lead to something. It scrolls sideways
- * in its own frame, as a table does. Where the pattern matters more than each figure (days of a year, hours of a
- * week), an ActivityHeatmap.
+ * apart says why in a word. Its cells are buttons or links where they do or lead to something. A cell may have a second
+ * line (what its figure rests on) and a hint, and one that rests on too little is written without a tint. It scrolls
+ * sideways in its own frame, as a table does. Where the pattern matters more than each figure (days of a year, hours of
+ * a week), an ActivityHeatmap.
  */
 export function Matrix({
   rows,
@@ -82,7 +113,11 @@ export function Matrix({
   format,
   scale = 'signed',
   corner,
+  detail,
+  isCellMuted,
   marked,
+  selected,
+  cellHint,
   onCellPress,
   cellHref,
   pending = false,
@@ -96,8 +131,11 @@ export function Matrix({
   const region = useScrollRegion(frame, { label: named['aria-label'], labelledBy: named['aria-labelledby'] })
   const write = format ?? ((figure: number) => formatNumber(figure, Number.isInteger(figure) ? 0 : 2))
 
-  // The figures' reach: what the strongest tint stands for.
-  const figures = rows.flatMap((row) => columns.map((column) => value(row.id, column.id))).filter((figure): figure is number => typeof figure === 'number')
+  const marks: readonly MatrixMark[] = marked === undefined ? [] : 'row' in marked ? [marked] : marked
+  // The figures' reach: what the strongest tint stands for. A muted cell's figure is not one of them.
+  const figures = rows
+    .flatMap((row) => columns.map((column) => (isCellMuted?.(row.id, column.id) ? null : value(row.id, column.id))))
+    .filter((figure): figure is number => typeof figure === 'number')
   const most = Math.max(0, ...figures.map((figure) => Math.abs(figure)))
   const least = figures.length ? Math.min(...figures) : 0
   const span = (figures.length ? Math.max(...figures) : 0) - least
@@ -121,7 +159,7 @@ export function Matrix({
             </th>
             {columns.map((column) => (
               <th key={column.id} scope="col" className="px-2 pb-1 text-right font-medium">
-                {column.label}
+                {column.header ?? column.label}
               </th>
             ))}
           </tr>
@@ -130,52 +168,96 @@ export function Matrix({
           {rows.map((row) => (
             <tr key={row.id}>
               <th scope="row" className="px-2 text-left text-xs font-medium whitespace-nowrap text-muted-foreground">
-                {row.label}
+                {row.header ?? row.label}
               </th>
               {columns.map((column) => {
                 const figure = value(row.id, column.id)
-                const isMarked = marked?.row === row.id && marked.column === column.id
+                const mark = marks.find((one) => one.row === row.id && one.column === column.id)
+                const isSelected = selected?.row === row.id && selected.column === column.id
+                const second = detail?.(row.id, column.id)
+                const hint = cellHint?.(row.id, column.id)
+                // A hint is reached by the keyboard too: a cell that takes no focus of its own gets a stop for it.
+                const hinted = (cell: ReactElement, focusable: boolean) =>
+                  hint === undefined || hint === null || hint === false || hint === '' ? (
+                    cell
+                  ) : (
+                    <Hint content={hint} wrap={!focusable} className="flex w-full">
+                      {cell}
+                    </Hint>
+                  )
+                const under = second ? <span className="block text-xs font-normal text-muted-foreground">{second}</span> : null
                 if (typeof figure !== 'number') {
                   return (
                     <td key={column.id}>
-                      <span className={cn(CELL, 'text-muted-foreground')}>
-                        <span aria-hidden>–</span>
-                        <span className="sr-only">{words.noData}</span>
-                      </span>
+                      {hinted(
+                        <span className={cn(CELL, 'w-full text-muted-foreground')}>
+                          <span aria-hidden>–</span>
+                          <span className="sr-only">{words.noData}</span>
+                          {under}
+                        </span>,
+                        false,
+                      )}
                     </td>
                   )
                 }
                 const written = write(figure)
-                const shade = tint(figure)
-                const look = { className: cn(CELL, isMarked && MARKED), style: shade ? ({ '--matrix-tint': shade } as CSSProperties) : undefined }
+                const muted = isCellMuted?.(row.id, column.id) ?? false
+                const shade = muted ? undefined : tint(figure)
+                const look = {
+                  className: cn(CELL, muted && 'text-muted-foreground', mark && MARKED, isSelected && SELECTED),
+                  style: shade ? ({ '--matrix-tint': shade } as CSSProperties) : undefined,
+                }
                 // A cell that acts or leads is named by where it stands and what it holds; what it shows comes first.
-                const name = words.matrixCell({ row: row.label, column: column.label, value: isMarked ? `${written}, ${marked.label}` : written })
+                const said = [written, mark?.label, second].filter(Boolean).join(', ')
+                const name = words.matrixCell({ row: row.label, column: column.label, value: said })
+                const body = under ? (
+                  <>
+                    <span className="block">{written}</span>
+                    {under}
+                  </>
+                ) : (
+                  written
+                )
                 const href = cellHref?.(row.id, column.id)
                 return (
                   <td key={column.id}>
-                    {href !== undefined ? (
-                      // The application's link, held in context (LinkProvider): the same component at every render.
-                      // oxlint-disable-next-line react/static-components
-                      <Link href={href} aria-label={name} {...look} className={cn(look.className, 'cursor-pointer hover:ring-border-hover')}>
-                        {written}
-                      </Link>
-                    ) : onCellPress ? (
-                      <button
-                        type="button"
-                        disabled={pending}
-                        aria-label={name}
-                        onClick={() => onCellPress(row.id, column.id)}
-                        {...look}
-                        className={cn(look.className, 'w-full hover:ring-border-hover', PRESSABLE)}
-                      >
-                        {written}
-                      </button>
-                    ) : (
-                      <span {...look}>
-                        {written}
-                        {isMarked && <span className="sr-only">, {marked.label}</span>}
-                      </span>
-                    )}
+                    {href !== undefined
+                      ? hinted(
+                          // The application's link, held in context (LinkProvider): the same component at every render.
+                          // oxlint-disable-next-line react/static-components
+                          <Link
+                            href={href}
+                            aria-label={name}
+                            aria-current={isSelected ? 'true' : undefined}
+                            {...look}
+                            className={cn(look.className, 'w-full cursor-pointer hover:ring-border-hover')}
+                          >
+                            {body}
+                          </Link>,
+                          true,
+                        )
+                      : onCellPress
+                        ? hinted(
+                            <button
+                              type="button"
+                              disabled={pending}
+                              aria-label={name}
+                              aria-pressed={selected === undefined ? undefined : isSelected}
+                              onClick={() => onCellPress(row.id, column.id)}
+                              {...look}
+                              className={cn(look.className, 'w-full hover:ring-border-hover', PRESSABLE)}
+                            >
+                              {body}
+                            </button>,
+                            true,
+                          )
+                        : hinted(
+                            <span {...look} aria-current={isSelected ? 'true' : undefined} className={cn(look.className, 'w-full')}>
+                              {body}
+                              {mark && <span className="sr-only">, {mark.label}</span>}
+                            </span>,
+                            false,
+                          )}
                   </td>
                 )
               })}

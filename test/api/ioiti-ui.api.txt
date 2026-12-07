@@ -1820,8 +1820,14 @@ const MATERIALS: readonly ["flat", "glass"]
 component Matrix(props: MatrixProps): JSX.Element
 
 interface MatrixAxisValue {
+  header?: ReactNode
   id: string
   label: string
+}
+
+interface MatrixCellRef {
+  column: string
+  row: string
 }
 
 interface MatrixMark {
@@ -1833,16 +1839,20 @@ interface MatrixMark {
 interface MatrixProps {
   "aria-label"?: string
   "aria-labelledby"?: string
+  cellHint?: (row: string, column: string) => ReactNode
   cellHref?: (row: string, column: string) => string | undefined
   className?: string
   columns: readonly MatrixAxisValue[]
   corner?: ReactNode
+  detail?: (row: string, column: string) => string | undefined
   format?: (value: number) => string
-  marked?: MatrixMark
+  isCellMuted?: (row: string, column: string) => boolean
+  marked?: MatrixMark | readonly MatrixMark[]
   onCellPress?: (row: string, column: string) => void
   pending?: boolean
   rows: readonly MatrixAxisValue[]
   scale?: MatrixScale
+  selected?: MatrixCellRef | null
   value: (row: string, column: string) => number | null | undefined
 }
 
@@ -2589,6 +2599,7 @@ interface SheetContentProps {
   className?: string
   closeOnOutsideClick?: boolean
   closePosition?: "inside" | "outside"
+  fullWidthBelow?: number
   maxWidth?: number
   minWidth?: number
   modal?: boolean

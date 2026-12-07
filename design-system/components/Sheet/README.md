@@ -2,7 +2,7 @@
 
 A sheet that slides in from a side of the page for a record or a form: over the page, or beside it; resizable; a child sheet beside its parent.
 
-**You provide** `Sheet` around a `SheetTrigger` and a `SheetContent` (`side`, `size` `sm` · `md` · `lg`, `type="push"` to sit beside the page, `resizable`, `showCloseButton={false}` without its close button), with `SheetHeader` (`SheetTitle`, `SheetDescription`), `SheetBody` and `SheetFooter` (`SheetClose`, the primary `Button`).
+**You provide** `Sheet` around a `SheetTrigger` and a `SheetContent` (`side`, `size` `sm` · `md` · `lg`, `type="push"` to sit beside the page, `resizable`, `fullWidthBelow` for the whole of a narrow window, `showCloseButton={false}` without its close button), with `SheetHeader` (`SheetTitle`, `SheetDescription`), `SheetBody` and `SheetFooter` (`SheetClose`, the primary `Button`).
 
 ```tsx
 <Sheet>
@@ -16,6 +16,7 @@ A sheet that slides in from a side of the page for a record or a form: over the 
 ```
 
 - One dialog at a time. It slides with `springSheet` and leaves with `easeExit`.
+- A side sheet is 88 % of the window at most: a strip of the page stays, to see where it came from and to tap it away. A record that needs a phone's whole screen (a chart, a table) asks for it with `fullWidthBelow={640}`: under that width it is as wide as the window, and has no edge to resize it by.
 - Its body scrolls under the header, which stays: scrolled, the body fades out under it, the fade as tall as the body has scrolled, up to 32 px (a mask, so on any surface, glass too). At rest, no fade.
 - Formerly `Flysheet`, its parts `FlysheetTrigger`, `FlysheetContent` and the others, removed in 1.0: `npx ioiti-ui-codemod` rewrites them.
 

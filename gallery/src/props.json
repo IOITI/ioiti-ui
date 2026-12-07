@@ -5056,9 +5056,29 @@
     "description": "What its rows and its columns are, in its corner: \"Stop ↓ · Target →\"."
    },
    {
+    "name": "detail",
+    "type": "(row: string, column: string) => string | undefined",
+    "description": "A second line under a cell's figure, smaller: what the figure rests on (\"5 of 7 up, 7 days\"). It is part of the cell's name; a cell with nothing may have one too."
+   },
+   {
+    "name": "isCellMuted",
+    "type": "(row: string, column: string) => boolean",
+    "description": "The cells whose figure rests on too little to be set against the others: written in the muted colour, never tinted, and left out of what the strongest tint stands for. Say why in `detail`: colour is never alone."
+   },
+   {
     "name": "marked",
-    "type": "MatrixMark",
-    "description": "The cell set apart by a ring, and the word that says why."
+    "type": "MatrixMark | readonly MatrixMark[]",
+    "description": "The cell set apart by a ring, and the word that says why; several, as a list."
+   },
+   {
+    "name": "selected",
+    "type": "MatrixCellRef | null",
+    "description": "The cell chosen, where pressing one chooses it (`onCellPress`): its button is said pressed, and ringed. `null` while none is: each button then says it is not pressed."
+   },
+   {
+    "name": "cellHint",
+    "type": "(row: string, column: string) => ReactNode",
+    "description": "What a cell means, said on hover, on focus and on a tap: a sentence the cell has no room for."
    },
    {
     "name": "onCellPress",
@@ -7436,6 +7456,11 @@
     "name": "maxWidth",
     "type": "number",
     "description": "In pixels; 88% of the window at most in any case."
+   },
+   {
+    "name": "fullWidthBelow",
+    "type": "number",
+    "description": "The window's width under which a side sheet takes the whole of it (none): 640, say, for a record that needs a phone's whole screen. It is then neither resized nor left a strip of the page beside it."
    },
    {
     "name": "onResize",

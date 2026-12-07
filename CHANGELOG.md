@@ -11,6 +11,22 @@ What is not released yet is under [Unreleased]. The versions before 0.24.0 keep 
 
 ## [Unreleased]
 
+### Added
+
+- `Matrix`'s `detail`: a second line under a cell's figure (what it rests on: a count, a share), part of the cell's
+  name; a cell with nothing may have one too.
+- `Matrix`'s `isCellMuted`: the cells whose figure rests on too little to be set against the others, written in the
+  muted colour, never tinted, and left out of what the strongest tint stands for.
+- `Matrix`'s `selected` (`MatrixCellRef`, or `null`): the cell chosen by a press, its button said pressed and ringed;
+  a cell that is a link, or does nothing, is the current one of its table.
+- `Matrix`'s `marked` takes several marks, as a list.
+- `Matrix`'s `cellHint`: what a cell means, in a hint the keyboard reaches too.
+- `MatrixAxisValue`'s `header`: what a row's or a column's heading draws in place of its label (a link, a badge), the
+  label still what its cells are named by.
+- `SheetContent`'s `fullWidthBelow`: the window's width under which a side sheet takes the whole of it (a record that
+  needs a phone's whole screen), with no edge to resize it by. Without it, a sheet is 88 % of the window at most, as
+  before.
+
 ## [1.1.0] - 2026-11-30
 
 ### Added

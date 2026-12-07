@@ -230,7 +230,7 @@ export { ResizableHandle, ResizablePanel, ResizablePanels } from './components/R
 export type { ResizableHandleProps, ResizablePanelProps, ResizablePanelsProps } from './components/ResizablePanels.js'
 export type { RangeSliderProps, SliderLevel, SliderProps, SliderTick } from './components/Slider.js'
 export { Matrix } from './components/Matrix.js'
-export type { MatrixAxisValue, MatrixMark, MatrixProps, MatrixScale } from './components/Matrix.js'
+export type { MatrixAxisValue, MatrixCellRef, MatrixMark, MatrixProps, MatrixScale } from './components/Matrix.js'
 export { ShowMore } from './components/ShowMore.js'
 export type { ShowMoreProps } from './components/ShowMore.js'
 export { Sparkline } from './components/Sparkline.js'

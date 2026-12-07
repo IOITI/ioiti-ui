@@ -101,6 +101,7 @@ const overlays: CategoryInfo = {
         { id: 'record', title: 'A record beside the page', description: 'From the right, widened by its edge or the arrow keys on it; a child sheet beside its parent, or over it on a narrow screen.' },
         { id: 'sides', title: 'From each side', description: 'From the left for filters, the close button outside; from the top or the bottom, swiped away on a touch screen.' },
         { id: 'sizes', title: 'Its widths', description: 'sm, md (the default) and lg, or any number of pixels.' },
+        { id: 'phone', title: 'The whole of a phone', description: 'fullWidthBelow={640}: under that width it takes the whole window, with no edge to resize it by; without it, a sheet leaves a strip of the page beside it.' },
         { id: 'push', title: 'Beside the page', description: 'type="push": from a window 1024 px wide, the page makes room for it and stays in use; narrower, it covers the page.' },
         { id: 'non-modal', title: 'Without a backdrop', description: 'modal={false}: the page stays in use under it. onOpenChange says why it closed.' },
       ],

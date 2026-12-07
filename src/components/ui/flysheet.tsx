@@ -308,6 +308,11 @@ export interface SheetContentProps {
   minWidth?: number;
   /** ioiti-ui: in pixels; 88% of the window at most in any case. */
   maxWidth?: number;
+  /**
+   * ioiti-ui: the window's width under which a side sheet takes the whole of it (none): 640, say, for a record that
+   * needs a phone's whole screen. It is then neither resized nor left a strip of the page beside it.
+   */
+  fullWidthBelow?: number;
   /** ioiti-ui: the width the reader gave, in pixels. */
   onResize?: (width: number) => void;
   /** ioiti-ui: the padding of its header, body and footer (`md`, EasyUI's). */
@@ -332,6 +337,7 @@ export function SheetContent({
   resizable = false,
   minWidth = MIN_WIDTH,
   maxWidth,
+  fullWidthBelow,
   onResize,
   padding = "md",
   // ioiti-ui: `showCloseButton`, as every layer names it, where EasyUI's said `showClose`.
@@ -372,13 +378,15 @@ export function SheetContent({
   const [chosen, setChosen] = React.useState<number | null>(null);
   const base = React.useMemo(() => (mounted ? toPixels(size) : 0), [mounted, size]);
   const desired = chosen ?? base;
-  const room = Math.floor(viewport * ROOM);
+  // ioiti-ui: under `fullWidthBelow`, the whole window is its room, and its width.
+  const full = horizontal && !isChild && fullWidthBelow !== undefined && viewport > 0 && viewport < fullWidthBelow;
+  const room = full ? viewport : Math.floor(viewport * ROOM);
   const besideRoom = parent ? room - parent.edge : room;
   const wanted = Math.max(Math.min(desired, maxWidth ?? Infinity), minWidth);
   const placement: Placement = !parent ? "alone" : horizontal && wanted <= besideRoom ? "beside" : "stacked";
   const limit = Math.max(Math.min(maxWidth ?? Infinity, placement === "beside" ? besideRoom : room), 0);
   const floor = Math.min(minWidth, limit);
-  const fitted = clamp(desired, floor, limit);
+  const fitted = full ? viewport : clamp(desired, floor, limit);
   const width = placement === "stacked" && parent ? Math.min(Math.max(fitted, parent.width), room) : fitted;
   const offset = placement === "beside" && parent ? parent.edge : 0;
   const z = !parent ? 10 : placement === "beside" ? parent.z - 1 : parent.z + 1;
@@ -551,7 +559,7 @@ export function SheetContent({
   );
 
   const resizeHandle =
-    resizable && horizontal ? (
+    resizable && horizontal && !full ? (
       <div
         role="separator"
         aria-orientation="vertical"
@@ -580,7 +588,8 @@ export function SheetContent({
 
   // ioiti-ui: outside the panel when asked (Elastic's), but inside while a child is beside it, which it
   // would cover; the design's greys (EasyUI's neutral-400 was 2.5:1 on white) and its one focus ring.
-  const outside = closePosition === "outside" && child !== "beside";
+  // ioiti-ui: and inside a sheet as wide as the window, which has no outside.
+  const outside = closePosition === "outside" && child !== "beside" && !full;
   const closeButton = showCloseButton ? (
     <button
       type="button"

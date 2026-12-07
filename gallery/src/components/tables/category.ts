@@ -107,6 +107,7 @@ const tables: CategoryInfo = {
       examples: [
         { id: 'sweep', title: 'Two settings tried against each other', description: 'scale="signed", the default: what rose in the positive colour and what fell in the negative, by its size against the largest. Each cell a button named by its figure, its row and its column; the best one set apart, and said so.' },
         { id: 'counts', title: 'Counts, from the least to the most', description: 'scale="unsigned": one quiet tone, where a figure has no sign that means something. Cells that do nothing are plain cells.' },
+        { id: 'rests-on', title: 'What each figure rests on', description: 'detail: a second line under the figure. isCellMuted: a figure that rests on too little is written without a tint, and left out of the scale; its hint says why. Several cells set apart, the pressed one chosen, a heading that is a link.' },
       ],
     },
     {

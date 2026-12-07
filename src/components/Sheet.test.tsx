@@ -179,6 +179,34 @@ describe('the sheet (EasyUI’s, with Elastic’s flyout)', () => {
     expect(onResize).toHaveBeenLastCalledWith(340)
   })
 
+  it('takes the whole of a window narrower than fullWidthBelow, with no edge to resize it by, and its size on a wider one', async () => {
+    const user = userEvent.setup()
+    setWindowWidth(375)
+    render(<Order resizable size="lg" fullWidthBelow={640} closePosition="outside" />)
+
+    await user.click(opener())
+    const dialog = screen.getByRole('dialog', { name: 'Order 2026-0042' })
+    const panel = () => document.querySelector('[style*="width"]') as HTMLElement
+    // Not 88 % of it (330 px): a phone's whole screen.
+    expect(panel().style.width).toBe('375px')
+    expect(screen.queryByRole('separator', { name: 'Resize' })).not.toBeInTheDocument()
+    // Its close button has no outside to stand in.
+    expect(within(dialog).getAllByRole('button', { name: 'Close' })[0]).not.toHaveClass('right-full')
+
+    // The window widened (a phone turned): its size again, within 88 % of the window, and its edge.
+    setWindowWidth(1000)
+    expect(panel().style.width).toBe('640px')
+    expect(screen.getByRole('separator', { name: 'Resize' })).toBeInTheDocument()
+  })
+
+  it('stops at 88 % of a narrow window without fullWidthBelow, as it always did', async () => {
+    const user = userEvent.setup()
+    setWindowWidth(375)
+    render(<Order size="lg" />)
+    await user.click(opener())
+    expect((document.querySelector('[style*="width"]') as HTMLElement).style.width).toBe('330px')
+  })
+
   it('pushes the page aside from a window wide enough, and covers it on a narrower one', async () => {
     const user = userEvent.setup()
     setWindowWidth(1280)

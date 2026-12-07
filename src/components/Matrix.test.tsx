@@ -105,6 +105,96 @@ describe('a matrix of figures', () => {
     expect(screen.queryByRole('button')).not.toBeInTheDocument()
   })
 
+  it('writes a second line under a figure, part of the cell\'s name, and under a cell with nothing too', async () => {
+    const days: Record<string, string> = { 's1:t1': '5 of 7 up', 's2:t3': 'no day' }
+    render(
+      <Matrix aria-label="Result" rows={STOPS} columns={TARGETS} value={result} detail={(row, column) => days[`${row}:${column}`]} onCellPress={() => {}} />,
+    )
+    const cell = screen.getByRole('button', { name: '4, 5 of 7 up: Stop 1%, Target 2%' })
+    expect(cell).toHaveTextContent('45 of 7 up')
+    expect(within(cell).getByText('5 of 7 up')).toHaveClass('text-xs', 'text-muted-foreground')
+    // A cell without one is its figure alone, as before.
+    expect(screen.getByRole('button', { name: '8: Stop 2%, Target 2%' })).toHaveTextContent(/^8$/)
+    // Nothing there: its word, then what the page says of it.
+    expect(screen.getByRole('row', { name: /^Stop 2% .* No data\s*no day$/ })).toBeInTheDocument()
+    await expectAccessible()
+  })
+
+  it('writes a figure that rests on too little without a tint, and leaves it out of what the strongest tint stands for', () => {
+    // 8 and −8 rest on too little: 4 is then the largest figure there is to compare.
+    const few = (row: string) => row === 's2'
+    render(<Matrix aria-label="Result" rows={STOPS} columns={TARGETS} value={result} isCellMuted={few} />)
+    const cell = (text: string) => screen.getByText(text, { selector: 'span' })
+    expect(tintOf(cell('8'))).toBe('')
+    expect(cell('8')).toHaveClass('text-muted-foreground')
+    expect(tintOf(cell('−8'))).toBe('')
+    expect(tintOf(cell('4'))).toBe('color-mix(in oklab, var(--chart-positive) 40%, transparent)')
+    expect(cell('4')).not.toHaveClass('text-muted-foreground')
+    expect(tintOf(cell('−2'))).toBe('color-mix(in oklab, var(--chart-negative) 20%, transparent)')
+  })
+
+  it('sets several cells apart, each with its word', () => {
+    render(
+      <Matrix
+        aria-label="Result"
+        rows={STOPS}
+        columns={TARGETS}
+        value={result}
+        marked={[
+          { row: 's2', column: 't1', label: 'Stands apart' },
+          { row: 's2', column: 't2', label: 'Stands apart' },
+        ]}
+        onCellPress={() => {}}
+      />,
+    )
+    expect(screen.getByRole('button', { name: '8, Stands apart: Stop 2%, Target 2%' })).toHaveClass('ring-2')
+    expect(screen.getByRole('button', { name: '−8, Stands apart: Stop 2%, Target 4%' })).toHaveClass('ring-2')
+    expect(screen.getByRole('button', { name: '4: Stop 1%, Target 2%' })).not.toHaveClass('ring-2')
+  })
+
+  it('says which cell is chosen: pressed where cells are buttons, and no cell says so unless the page chooses', async () => {
+    const { rerender } = render(<Matrix aria-label="Result" rows={STOPS} columns={TARGETS} value={result} onCellPress={() => {}} />)
+    for (const button of screen.getAllByRole('button')) expect(button).not.toHaveAttribute('aria-pressed')
+
+    rerender(<Matrix aria-label="Result" rows={STOPS} columns={TARGETS} value={result} onCellPress={() => {}} selected={null} />)
+    for (const button of screen.getAllByRole('button')) expect(button).toHaveAttribute('aria-pressed', 'false')
+
+    rerender(<Matrix aria-label="Result" rows={STOPS} columns={TARGETS} value={result} onCellPress={() => {}} selected={{ row: 's1', column: 't2' }} />)
+    const chosen = screen.getByRole('button', { name: '−2: Stop 1%, Target 4%', pressed: true })
+    expect(chosen).toHaveClass('ring-2', 'ring-foreground')
+    expect(screen.getAllByRole('button', { pressed: true })).toHaveLength(1)
+    await expectAccessible()
+
+    // A cell that leads somewhere, or does nothing, is the current one of its table.
+    rerender(<Matrix aria-label="Result" rows={STOPS} columns={TARGETS} value={result} selected={{ row: 's1', column: 't2' }} />)
+    expect(screen.getByText('−2', { selector: 'span' })).toHaveAttribute('aria-current', 'true')
+    expect(screen.getByText('4', { selector: 'span' })).not.toHaveAttribute('aria-current')
+  })
+
+  it('says what a cell means in a hint, which the keyboard reaches on a cell that does nothing too', async () => {
+    const user = userEvent.setup()
+    const hint = (row: string, column: string) => (row === 's1' && column === 't1' ? 'Up on 5 of its 7 days.' : undefined)
+    const { rerender } = render(<Matrix aria-label="Result" rows={STOPS} columns={TARGETS} value={result} cellHint={hint} onCellPress={() => {}} />)
+    await user.tab()
+    expect(screen.getByRole('button', { name: /^4: Stop 1%, Target 2%/ })).toHaveFocus()
+    expect(await screen.findByRole('tooltip', { hidden: true })).toHaveTextContent('Up on 5 of its 7 days.')
+
+    rerender(<Matrix aria-label="Result" rows={STOPS} columns={TARGETS} value={result} cellHint={hint} />)
+    expect(screen.queryByRole('button')).not.toBeInTheDocument()
+    // One stop for the one cell that has something to say.
+    const stops = document.querySelectorAll('table [tabindex="0"]')
+    expect(stops).toHaveLength(1)
+    expect(stops[0]).toHaveTextContent('4')
+  })
+
+  it('draws a heading as the page gives it, its label still what its cells are named by', () => {
+    const rows = [{ id: 's1', label: 'Stop 1%', header: <a href="/stops/1">A · Stop 1%</a> }, STOPS[1]]
+    render(<Matrix aria-label="Result" rows={rows} columns={TARGETS} value={result} onCellPress={() => {}} />)
+    expect(screen.getByRole('rowheader', { name: 'A · Stop 1%' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'A · Stop 1%' })).toHaveAttribute('href', '/stops/1')
+    expect(screen.getByRole('button', { name: '4: Stop 1%, Target 2%' })).toBeInTheDocument()
+  })
+
   it('writes its figures and names its cells as French does', () => {
     render(
       <IoitiProvider locale="fr-FR" messages={fr}>
