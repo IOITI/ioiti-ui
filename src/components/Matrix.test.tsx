@@ -161,7 +161,9 @@ describe('a matrix of figures', () => {
 
     rerender(<Matrix aria-label="Result" rows={STOPS} columns={TARGETS} value={result} onCellPress={() => {}} selected={{ row: 's1', column: 't2' }} />)
     const chosen = screen.getByRole('button', { name: '−2: Stop 1%, Target 4%', pressed: true })
-    expect(chosen).toHaveClass('ring-2', 'ring-foreground')
+    // A bar along its foot, not the ring of a cell set apart.
+    expect(chosen).toHaveClass('bg-[linear-gradient(to_top,var(--foreground)_3px,transparent_3px)]', 'bg-(--matrix-tint)')
+    expect(chosen).not.toHaveClass('ring-2')
     expect(screen.getAllByRole('button', { pressed: true })).toHaveLength(1)
     await expectAccessible()
 

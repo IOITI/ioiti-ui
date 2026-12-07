@@ -17,7 +17,7 @@ What is not released yet is under [Unreleased]. The versions before 0.24.0 keep 
   name; a cell with nothing may have one too.
 - `Matrix`'s `isCellMuted`: the cells whose figure rests on too little to be set against the others, written in the
   muted colour, never tinted, and left out of what the strongest tint stands for.
-- `Matrix`'s `selected` (`MatrixCellRef`, or `null`): the cell chosen by a press, its button said pressed and ringed;
+- `Matrix`'s `selected` (`MatrixCellRef`, or `null`): the cell chosen by a press, its button said pressed and marked by a bar along its foot;
   a cell that is a link, or does nothing, is the current one of its table.
 - `Matrix`'s `marked` takes several marks, as a list.
 - `Matrix`'s `cellHint`: what a cell means, in a hint the keyboard reaches too.

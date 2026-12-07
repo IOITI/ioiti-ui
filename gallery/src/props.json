@@ -5073,7 +5073,7 @@
    {
     "name": "selected",
     "type": "MatrixCellRef | null",
-    "description": "The cell chosen, where pressing one chooses it (`onCellPress`): its button is said pressed, and ringed. `null` while none is: each button then says it is not pressed."
+    "description": "The cell chosen, where pressing one chooses it (`onCellPress`): its button is said pressed, and marked by a bar along its foot. `null` while none is: each button then says it is not pressed."
    },
    {
     "name": "cellHint",

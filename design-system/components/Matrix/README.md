@@ -13,6 +13,7 @@ Values by two dimensions, read exactly: a table whose every cell holds its figur
 - A cell is its figure in `body`, right-aligned in `tabular-nums`, on a tint of its colour: `chart-positive` above zero and `chart-negative` below, by its size against the largest, 40% at most; under `unsigned`, the text's own colour, 12% at most. Zero, and the least figure, are clear.
 - Colour is never alone: the figure is always written, with its sign; a cell with nothing says so. The cell set apart has a ring, and its word for a screen reader.
 - A figure that rests on too little (three days, six parcels) is not set against the others: `isCellMuted` writes it in the muted colour without a tint and leaves it out of what the strongest tint stands for, so that it never sets the scale. Its `detail` says on what it rests, and why it is not compared.
+- The cell a press chose has a bar of the text's colour along its foot, as a chosen tab has: it is told at a glance from the ring of a cell set apart, and a cell may be both.
 - A second line is one short fact about the figure, in `caption` and the muted colour: a count, a share. A sentence goes in `cellHint`.
 - Wider than its room, it scrolls sideways in its own frame, as a `Table`. Up to a dozen rows and columns: past that, a `DataTable`.
 - Where the pattern matters more than each figure (the days of a year, the hours of a week), use an `ActivityHeatmap`; for records, a `Table`.

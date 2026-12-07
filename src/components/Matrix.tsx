@@ -72,7 +72,7 @@ export interface MatrixProps {
   /** The cell set apart by a ring, and the word that says why; several, as a list. */
   marked?: MatrixMark | readonly MatrixMark[]
   /**
-   * The cell chosen, where pressing one chooses it (`onCellPress`): its button is said pressed, and ringed. `null`
+   * The cell chosen, where pressing one chooses it (`onCellPress`): its button is said pressed, and marked by a bar along its foot. `null`
    * while none is: each button then says it is not pressed.
    */
   selected?: MatrixCellRef | null
@@ -96,7 +96,9 @@ const STRONGEST_PLAIN = 12
 // Its tint is a custom property of its own, which its ground reads: none, and the ground is clear.
 const CELL = 'block min-w-20 rounded-lg bg-(--matrix-tint) px-2 py-1.5 text-right tabular-nums ring-1 ring-inset ring-border/50'
 const MARKED = 'ring-2 ring-foreground/60'
-const SELECTED = 'ring-2 ring-foreground'
+// A bar along its foot, as a chosen tab has: told at a glance from the ring of a cell set apart, and drawn with it.
+// An image over the tint, which is the ground's colour: the two are kept.
+const SELECTED = 'bg-[linear-gradient(to_top,var(--foreground)_3px,transparent_3px)]'
 
 /**
  * Values by two dimensions, read exactly: a table whose every cell holds its figure, tinted by it. For a sweep of two
