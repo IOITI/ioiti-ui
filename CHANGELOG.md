@@ -11,6 +11,8 @@ What is not released yet is under [Unreleased]. The versions before 0.24.0 keep 
 
 ## [Unreleased]
 
+## [1.2.1] - 2026-12-07
+
 ### Fixed
 
 - `Matrix`: a cell's figure and its second line (`detail`) stay on one line each. In a frame narrower than the table
@@ -1967,7 +1969,8 @@ tokens and the same shell, in both themes (`docs/fidelity.md`).
 - **`ioiti-ui/vite`**: `ioiti()`, the pre-paint script in the pages, no font as a `data:` URI, one React.
 - **The gallery** (`npm run gallery`) and **the starter template** (`templates/app`).
 
-[Unreleased]: https://github.com/IOITI/ioiti-ui/compare/v1.2.0...main
+[Unreleased]: https://github.com/IOITI/ioiti-ui/compare/v1.2.1...main
+[1.2.1]: https://github.com/IOITI/ioiti-ui/releases/tag/v1.2.1
 [1.2.0]: https://github.com/IOITI/ioiti-ui/releases/tag/v1.2.0
 [1.1.0]: https://github.com/IOITI/ioiti-ui/releases/tag/v1.1.0
 [1.0.0]: https://github.com/IOITI/ioiti-ui/releases/tag/v1.0.0
