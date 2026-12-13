@@ -230,6 +230,8 @@ otherwise).
 - `flysheet`: its title as large as a page's (`text-2xl`, bold) (0.13.0).
 - `flysheet`: `fullWidthBelow`, the window's width under which a side sheet takes the whole of it, past EasyUI's 88%:
   it is then not resized, and its close button stays inside (1.2.0).
+- `flysheet`, `settle-modal`: what they hold is under their title, an h2: a `Section` in them is an h3, a step above
+  the text (`SectionContext`, `src/components/section-context.ts`). Nothing they draw changes.
 - `flysheet`: EasyUI's `sheet`, renamed, with what Elastic UI's flyout (`EuiFlyout`) does, written from its
   documentation (none of Elastic UI's code). A side sheet's `size` (`sm`, 22 rem; `md`, 26 rem, EasyUI's;
   `lg`, 40 rem; or pixels), `minWidth` (280 px) and `maxWidth`, within EasyUI's 88% of the window.

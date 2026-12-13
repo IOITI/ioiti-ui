@@ -15,7 +15,7 @@ interface, as a package any application can install. React 19, Tailwind CSS 4, f
 - **Motion**: calm and the same everywhere, framer-motion's springs and the stylesheets' curves alike. A page
   changes in one cross-fade, the shell still; a look in one cross-fade of the whole page; what floats arrives and
   leaves the same way. Reduced where the system asks.
-- **192 components** (counting their parts): 49 of EasyUI's, reworked for the keyboard, screen readers,
+- **193 components** (counting their parts): 49 of EasyUI's, reworked for the keyboard, screen readers,
   phones and a light theme; the blocks pages are made of (panels, tiles, tables, fields, charts, menus, inputs,
   a range of time, a tour); and the shell (sidebar, top bar, the trail of where a page is, keyboard shortcuts).
 - **Checked**: every text colour is 4.5:1 on every surface of every look (36), one focus ring everywhere, links
@@ -28,7 +28,7 @@ code of each, its guidelines and its props; ⌘K finds a component, a part of on
 ## Start a new application
 
 ```bash
-npx degit IOITI/ioiti-ui/templates/app#v1.2.1 my-app
+npx degit IOITI/ioiti-ui/templates/app#v1.3.0 my-app
 cd my-app && npm install && npm run dev
 ```
 
@@ -39,7 +39,7 @@ action, on React Router and TanStack Query (a made-up server to replace).
 ## Add it to an application
 
 ```bash
-npm install github:IOITI/ioiti-ui#v1.2.1 react react-dom framer-motion react-router
+npm install github:IOITI/ioiti-ui#v1.3.0 react react-dom framer-motion react-router
 npm install -D tailwindcss@4.3.3 @tailwindcss/vite@4.3.3 vite @vitejs/plugin-react
 ```
 
@@ -414,7 +414,7 @@ itself is worked on with Node.js 24 (`.nvmrc`). CI checks the package on both.
 
 ## Versions and stability
 
-- **A version is a git tag**, installed as `github:IOITI/ioiti-ui#v1.2.1`. Its notes are in `CHANGELOG.md` and on
+- **A version is a git tag**, installed as `github:IOITI/ioiti-ui#v1.3.0`. Its notes are in `CHANGELOG.md` and on
   its GitHub Release: what is added, changed, deprecated, removed and fixed, and under **Upgrading** what an
   application does about it.
 - **Semantic versioning, from 1.0** (`docs/stability.md`: what is public, what is not). A patch fixes, a minor adds

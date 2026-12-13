@@ -4,6 +4,7 @@ import { cn } from '../lib/utils.js'
 import type { Crumb } from '../shell/navigation.js'
 import { usePageName, useTabTitle } from '../shell/page-trail-context.js'
 import { SECTION } from '../lib/recipes.js'
+import { SectionContext, under } from './section-context.js'
 
 /** The props of `Panel`. */
 export interface PanelProps {
@@ -45,7 +46,10 @@ export function Panel({ id, title, description, action, className, bodyClassName
           {action && <div className="flex shrink-0 items-center gap-2">{action}</div>}
         </header>
       )}
-      <div className={cn('p-5', density === 'compact' && 'pt-2', bodyClassName)}>{children}</div>
+      {/* Its parts (Sections) under its title, at its title's size: never larger than what holds them. */}
+      <SectionContext.Provider value={under(title ? 2 : 1)}>
+        <div className={cn('p-5', density === 'compact' && 'pt-2', bodyClassName)}>{children}</div>
+      </SectionContext.Provider>
     </section>
   )
 }

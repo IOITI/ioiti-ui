@@ -11,5 +11,6 @@ The box every section of a page sits in: a hairline `border` at 70%, `surface` a
 </Panel>
 ```
 
+- A panel in parts has a `Section` for each, at its title's size, a line between two.
 - What is inside a panel has no second card around it; a nested box is a `PanelInset`: `radius-xl`, a fainter border, `surface-raised` at 60%, `glass-raised` under glass.
 - Rows inside are apart by `border` at 40%. Under glass a panel is `glass-card` with an edge lit at its top.

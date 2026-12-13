@@ -20,6 +20,7 @@ have been written before the component was, and is no model to copy.
   changes and applied where the chart stands, never read from the stylesheet by hand nor the chart made again.
 - **The figures a page is about**: `KpiTile`s in a `KpiGrid`, never a grid of its own.
 - **Terms and their values**: `DescriptionList`, where one of its layouts draws it.
+- **The parts of a sheet, a dialog or a panel, each under its title**: `Section`, never a heading of its own.
 - **Two to five choices, one chosen**: `SegmentedControl`. One thing on or off: a `Switch`.
 - **What a control means, or why it is disabled**: a `Hint` (`IconButton` has its own, `hint`), never a `title`.
 - **What leads to a page**: `ButtonLink`, `TextLink`, an `href` on a tab or a menu entry. Only actions are buttons.

@@ -473,6 +473,8 @@
   "ScrollProgressNav": "0.1.0",
   "ScrollProgressNavProps": "0.1.0",
   "scrollToTop": "0.1.0",
+  "Section": "1.3.0",
+  "SectionProps": "1.3.0",
   "SegmentedControl": "0.3.0",
   "SegmentedControlOption": "0.3.0",
   "SegmentedControlProps": "0.3.0",

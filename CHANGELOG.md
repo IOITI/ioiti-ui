@@ -11,6 +11,15 @@ What is not released yet is under [Unreleased]. The versions before 0.24.0 keep 
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-13
+
+### Added
+
+- `Section`: a part of a sheet, a dialog or a panel under its title (`title`, `description`, `action`), a line between
+  two. In a sheet or a dialog its title is a step above the text it heads (16 px, semibold), where a heading written
+  by hand was the size of the text; in a panel, or in another Section, a panel's title's size. Its heading is one level
+  under the title of what holds it: an h3 in a sheet, a dialog or a titled panel, an h4 in another Section.
+
 ## [1.2.1] - 2026-12-07
 
 ### Fixed
@@ -1969,7 +1978,8 @@ tokens and the same shell, in both themes (`docs/fidelity.md`).
 - **`ioiti-ui/vite`**: `ioiti()`, the pre-paint script in the pages, no font as a `data:` URI, one React.
 - **The gallery** (`npm run gallery`) and **the starter template** (`templates/app`).
 
-[Unreleased]: https://github.com/IOITI/ioiti-ui/compare/v1.2.1...main
+[Unreleased]: https://github.com/IOITI/ioiti-ui/compare/v1.3.0...main
+[1.3.0]: https://github.com/IOITI/ioiti-ui/releases/tag/v1.3.0
 [1.2.1]: https://github.com/IOITI/ioiti-ui/releases/tag/v1.2.1
 [1.2.0]: https://github.com/IOITI/ioiti-ui/releases/tag/v1.2.0
 [1.1.0]: https://github.com/IOITI/ioiti-ui/releases/tag/v1.1.0

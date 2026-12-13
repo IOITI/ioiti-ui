@@ -7085,6 +7085,43 @@
    }
   ]
  },
+ "Section": {
+  "entry": "ioiti-ui",
+  "file": "src/components/Section.tsx",
+  "props": [
+   {
+    "name": "id",
+    "type": "string",
+    "description": "An anchor a link can lead to (`#changes`)."
+   },
+   {
+    "name": "title",
+    "type": "ReactNode",
+    "required": true,
+    "description": "Its title: a heading one level under the title of what holds it."
+   },
+   {
+    "name": "description",
+    "type": "ReactNode",
+    "description": "A line under its title: what it holds, where it comes from."
+   },
+   {
+    "name": "action",
+    "type": "ReactNode",
+    "description": "At the end of its title's line: a quiet link, a small outline button."
+   },
+   {
+    "name": "className",
+    "type": "string",
+    "description": "The classes of its `<section>`."
+   },
+   {
+    "name": "children",
+    "type": "ReactNode",
+    "description": "What it holds."
+   }
+  ]
+ },
  "SegmentedControl": {
   "entry": "ioiti-ui",
   "file": "src/components/SegmentedControl.tsx",
