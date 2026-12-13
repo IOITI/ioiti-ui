@@ -1,6 +1,6 @@
 # Section
 
-A part of a sheet, a dialog or a panel under its title: `part-title` in a sheet or a dialog, a step above the text, a line between two parts.
+A part of a sheet, a dialog or a panel under its title: `part-title` and a bar beside it in a sheet, well above the text, a line between two parts.
 
 **You provide** `title`, `description`, an `action` at the end of the title's line (a quiet `TextLink`, a small outline button), what it holds as `children`; `id` makes it a target. Put them one after the other in a `SheetBody`, a `Dialog` or a `Panel`: they space themselves.
 
@@ -13,6 +13,8 @@ A part of a sheet, a dialog or a panel under its title: `part-title` in a sheet 
 
 - A page's sections are `Panel`s. A Section is a part of what holds it: a sheet, a dialog, a panel.
 - Its heading is one level under the title of what holds it: an h3 in a sheet or a dialog (their title is an h2), an h3 in a panel with a title, one level deeper in another Section. It is no landmark: a screen reader moves through the parts by their headings.
-- In a sheet or a dialog its title is `part-title` (16 px, semibold), over a `body` description in `muted-foreground`. In a panel, and in another Section, it is `section-title`, a panel's title's size, over a `small` description: a part is never larger than what holds it.
-- A Section that follows another has a line above it, `border` at 70 % (the glass's hairline under glass), with 24 px on each side. The first has none.
-- What it holds is 12 px under its header; what it holds has no second card around it.
+- **Its size follows what holds it**, never larger than it. In a sheet its title is `part-title` (20 px, semibold); in a dialog, whose own title is smaller, 18 px (16 px on a phone); in another Section of either, `subpart-title` (16 px); in a panel, or deeper, `section-title`, a panel's title's size. Its description is `body` in `muted-foreground`, `small` in a panel.
+- **A bar beside the title and its description** marks a part of a sheet or a dialog: 3 px, `foreground`, the accent's `brand` with one. A part of a part has none, nor a part of a panel: one mark for one level. What it holds starts at the sheet's edge, under the bar.
+- A Section that follows another has a line above it, `border` at 70 % (the glass's hairline under glass), with 32 px on each side in a sheet or a dialog, 24 px in a panel or another Section. The first has none.
+- What it holds is 16 px under its header in a sheet or a dialog, 12 px elsewhere; what it holds has no second card around it.
+- Its action is centred on its title's line.

@@ -409,12 +409,21 @@
         },
         {
           "name": "part-title",
+          "fontSize": "20px",
+          "lineHeight": "28px",
+          "fontWeight": 600,
+          "letterSpacing": "-0.02em",
+          "sample": "What changed",
+          "usage": "A Section's title in a sheet (text-xl font-semibold), a bar beside it. In a dialog, whose own title is smaller, text-base and sm:text-lg."
+        },
+        {
+          "name": "subpart-title",
           "fontSize": "16px",
           "lineHeight": "24px",
           "fontWeight": 600,
           "letterSpacing": "-0.02em",
-          "sample": "What changed",
-          "usage": "A Section's title in a sheet or a dialog (text-base font-semibold): a step above the text it heads."
+          "sample": "9.5.0",
+          "usage": "The title of a Section in another, in a sheet or a dialog (text-base font-semibold): a step above the text it heads, without a bar."
         },
         {
           "name": "section-title",
@@ -423,7 +432,7 @@
           "fontWeight": 600,
           "letterSpacing": "-0.028em",
           "sample": "Latest orders",
-          "usage": "A Panel's h2 (text-sm font-semibold), and a Section's title in a panel or in another Section."
+          "usage": "A Panel's h2 (text-sm font-semibold), and a Section's title in a panel."
         }
       ]
     },

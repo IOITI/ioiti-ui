@@ -47,7 +47,7 @@ export function Panel({ id, title, description, action, className, bodyClassName
         </header>
       )}
       {/* Its parts (Sections) under its title, at its title's size: never larger than what holds them. */}
-      <SectionContext.Provider value={under(title ? 2 : 1)}>
+      <SectionContext.Provider value={under(title ? 2 : 1, 'panel')}>
         <div className={cn('p-5', density === 'compact' && 'pt-2', bodyClassName)}>{children}</div>
       </SectionContext.Provider>
     </section>

@@ -19,6 +19,9 @@ function Upgrade() {
           <Section title="What changed" description="1 change in 1 version." action={<button type="button">All the changes</button>}>
             <Section title="9.5.0">
               <p>Lowercase process names.</p>
+              <Section title="On Windows">
+                <p>Their extension too.</p>
+              </Section>
             </Section>
           </Section>
           <Section title="What it reaches">
@@ -30,25 +33,36 @@ function Upgrade() {
   )
 }
 
+/** What draws the bar beside a title and its description: the box they are in. */
+const BAR = 'before:w-0.75'
+
 describe('a section', () => {
-  it('is a part under its title, an h3 in a sheet, a step above the text', async () => {
+  it('is a part under its title, an h3 in a sheet, larger than the text, a bar beside it', async () => {
     render(<Upgrade />)
 
     const title = await screen.findByRole('heading', { level: 3, name: 'What changed' })
-    expect(title).toHaveClass('text-base', 'font-semibold', 'text-foreground')
-    expect(screen.getByText('1 change in 1 version.')).toHaveClass('text-sm', 'text-muted-foreground')
+    expect(title).toHaveClass('text-xl', 'font-semibold', 'text-foreground')
+    const description = screen.getByText('1 change in 1 version.')
+    expect(description).toHaveClass('text-sm', 'text-muted-foreground')
+    // The bar is as tall as both: ink, the accent's colour with one.
+    expect(title.parentElement).toContainElement(description)
+    expect(title.parentElement).toHaveClass(BAR, 'before:bg-foreground', 'accent:before:bg-brand')
     // Its action at the end of its title's line, in its header.
     expect(screen.getByRole('button', { name: 'All the changes' }).closest('header')).toContainElement(title)
     // A section is no landmark: a sheet's parts are not regions to jump to.
     expect(screen.queryByRole('region', { name: 'What changed' })).not.toBeInTheDocument()
   })
 
-  it('makes a part of a part one level deeper, at a panel title’s size', async () => {
+  it('makes a part of a part one level deeper and a step smaller, without a bar', async () => {
     render(<Upgrade />)
 
     const part = await screen.findByRole('heading', { level: 4, name: '9.5.0' })
-    expect(part).toHaveClass('text-sm', 'font-semibold')
-    expect(part).not.toHaveClass('text-base')
+    expect(part).toHaveClass('text-base', 'font-semibold')
+    expect(part.parentElement).not.toHaveClass(BAR)
+    // Deeper still, a panel's title's size.
+    const deeper = screen.getByRole('heading', { level: 5, name: 'On Windows' })
+    expect(deeper).toHaveClass('text-sm', 'font-semibold')
+    expect(deeper.parentElement).not.toHaveClass(BAR)
   })
 
   it('draws a line above a section that follows another, none above the first', async () => {
@@ -63,7 +77,7 @@ describe('a section', () => {
     expect(first?.previousElementSibling).toBeNull()
   })
 
-  it('is an h3 in a dialog, under its title', () => {
+  it('is an h3 in a dialog, a step smaller than in a sheet: never larger than the dialog’s title', () => {
     render(
       <Dialog defaultOpen title="Archive the list">
         <Section title="What goes with it">
@@ -72,7 +86,10 @@ describe('a section', () => {
       </Dialog>,
     )
 
-    expect(screen.getByRole('heading', { level: 3, name: 'What goes with it' })).toHaveClass('text-base')
+    expect(screen.getByRole('heading', { level: 2, name: 'Archive the list' })).toHaveClass('text-lg', 'sm:text-xl')
+    const part = screen.getByRole('heading', { level: 3, name: 'What goes with it' })
+    expect(part).toHaveClass('text-base', 'sm:text-lg')
+    expect(part.parentElement).toHaveClass(BAR)
   })
 
   it('is an h3 in a panel with a title, at its title’s size; an h2 in one without', () => {
@@ -93,14 +110,15 @@ describe('a section', () => {
 
     const part = screen.getByRole('heading', { level: 3, name: 'This week' })
     expect(part).toHaveClass('text-sm', 'font-semibold')
+    expect(part.parentElement).not.toHaveClass(BAR)
     expect(screen.getByText('12 orders.')).toHaveClass('text-xs')
     expect(screen.getByRole('heading', { level: 2, name: 'Untitled panel’s part' })).toBeInTheDocument()
   })
 
-  it('is an h2 on a page, under its h1', () => {
+  it('is an h2 on a page, under its h1, as large as in a sheet', () => {
     render(<Section title="Alone" />)
 
-    expect(screen.getByRole('heading', { level: 2, name: 'Alone' })).toHaveClass('text-base')
+    expect(screen.getByRole('heading', { level: 2, name: 'Alone' })).toHaveClass('text-xl')
   })
 
   it('is accessible in a sheet', async () => {

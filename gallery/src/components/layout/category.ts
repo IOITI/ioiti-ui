@@ -36,8 +36,8 @@ const layout: CategoryInfo = {
       names: ['Section'],
       keywords: ['heading', 'title', 'part', 'subsection', 'h3', 'divider'],
       examples: [
-        { id: 'in-a-sheet', title: 'In a sheet', description: 'Each part of a record under its title, a step above the text, a line between two: an h3 under the sheet’s title, a part of a part an h4 at a panel title’s size.' },
-        { id: 'in-a-panel', title: 'In a panel', description: 'Its parts at the panel title’s size, never larger than what holds them; an action at the end of a title’s line.' },
+        { id: 'in-a-sheet', title: 'In a sheet', description: 'Each part of a record under its title, well above the text, a bar beside it and a line between two: an h3 under the sheet’s title, a part of a part an h4, a step smaller, without a bar.' },
+        { id: 'in-a-panel', title: 'In a panel', description: 'Its parts at the panel title’s size, never larger than what holds them, without a bar; an action at the end of a title’s line.' },
       ],
     },
     {

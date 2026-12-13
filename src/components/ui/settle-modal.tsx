@@ -15,7 +15,7 @@ import { useFocusScope } from '../../lib/focus-scope.js';
 // ioiti-ui: its close button named in the provider's language.
 import { useMessages } from '../locale-context.js';
 // ioiti-ui: its parts (Section) are h3s, under its title.
-import { IN_A_LAYER, SectionContext } from '../section-context.js';
+import { IN_A_DIALOG, SectionContext } from '../section-context.js';
 
 // ioiti-ui: named after its role, `Dialog` (EasyUI's `SettleModal`, its former name, removed in 1.0).
 export interface DialogProps {
@@ -217,10 +217,10 @@ export const Dialog: React.FC<DialogProps> = ({
                 <p id={`${titleId}-description`} className="text-sm text-muted-foreground mt-1.5 leading-relaxed text-pretty">{description}</p>
               )}
 
-              {/* ioiti-ui: its parts (Section) are h3s, under its title (an h2), a step above its text. */}
+              {/* ioiti-ui: its parts (Section) are h3s, under its title (an h2), never larger than it. */}
               {children && (
                 <div className="mt-5">
-                  <SectionContext.Provider value={IN_A_LAYER}>{children}</SectionContext.Provider>
+                  <SectionContext.Provider value={IN_A_DIALOG}>{children}</SectionContext.Provider>
                 </div>
               )}
 

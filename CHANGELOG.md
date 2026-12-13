@@ -11,6 +11,20 @@ What is not released yet is under [Unreleased]. The versions before 0.24.0 keep 
 
 ## [Unreleased]
 
+### Changed
+
+- `Section`: its title stands out from what it heads. In a sheet it is 20 px (16 before), with a bar beside it and its
+  description, in ink or in the accent's colour; the line between two parts has 32 px on each side (24 before), and what
+  a part holds is 16 px under its header (12 before). In a dialog, whose own title is smaller, the same at 18 px, 16 px
+  on a phone. A Section in another, in a sheet or a dialog, is 16 px (14 before), its description 14 px (12 before),
+  without a bar. In a panel, nothing changes.
+- `Section`'s `action` is centred on its title's line in a sheet or a dialog, where it stood at its top.
+
+### Upgrading
+
+- Nothing is required: every `Section` in a sheet or a dialog draws so. A sheet that made its titles larger by hand
+  takes its own classes off.
+
 ## [1.3.0] - 2026-12-13
 
 ### Added

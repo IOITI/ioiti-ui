@@ -8,21 +8,78 @@ export const SECTION_FRAME = 'rounded-2xl border border-border/70 bg-surface/50 
 /** A section of a page, and every card that stands as one: a Panel, a data table's frame, a timeline, a ledger. */
 export const SECTION = `${SECTION_FRAME} glass-card`
 
+/** Where a Section stands, which its size follows: a part is never larger than what holds it. */
+export type SectionSize = 'sheet' | 'dialog' | 'part' | 'panel'
+
+/** What each part of a Section takes in a size. */
+export interface SectionRecipe {
+  /** The line above a part that follows another, with the space on each side of it. */
+  rule: string
+  /** Its title and its description, with the bar beside them where it has one. */
+  head: string
+  title: string
+  description: string
+  /** What is at the end of its title's line, as tall as that line at least: centred on it. */
+  action: string
+  /** What it holds, under its header. */
+  body: string
+}
+
 /**
- * The title of a part of a sheet, a dialog or a panel (a Section): a step above the text in a sheet or a dialog, the
- * h3's tracking at any level; a panel's title's size in a panel or in another part, never larger than what holds it.
+ * The bar beside the title of a part of a sheet or a dialog, as tall as the title and its description: ink, the accent's
+ * colour with one. Drawn, not said: the heading is what a screen reader hears.
  */
-export const SECTION_TITLE = {
-  regular: 'text-balance break-words text-base font-semibold tracking-(--tracking-snug) text-foreground',
-  compact: 'text-balance break-words text-sm font-semibold text-foreground',
-} as const
+const SECTION_BAR =
+  'relative pl-3 before:absolute before:inset-y-1 before:left-0 before:w-0.75 before:rounded-full before:bg-foreground accent:before:bg-brand'
 
 /**
  * The line between two parts (Section), drawn by the second, with the space on each side of it: a parent's `space-y-*`
  * collapses into its margin. Under glass, the material's hairline, as a PanelInset's.
  */
-export const SECTION_RULE =
-  '[[data-slot=section]+&]:mt-6 [[data-slot=section]+&]:border-t [[data-slot=section]+&]:border-border/70 [[data-slot=section]+&]:pt-6 glass:[[data-slot=section]+&]:border-[var(--glass-hairline)]'
+const SECTION_RULE =
+  '[[data-slot=section]+&]:border-t [[data-slot=section]+&]:border-border/70 glass:[[data-slot=section]+&]:border-[var(--glass-hairline)]'
+const SECTION_RULE_WIDE = `${SECTION_RULE} [[data-slot=section]+&]:mt-8 [[data-slot=section]+&]:pt-8`
+const SECTION_RULE_CLOSE = `${SECTION_RULE} [[data-slot=section]+&]:mt-6 [[data-slot=section]+&]:pt-6`
+
+/**
+ * A part of a sheet, a dialog or a panel (a Section), by where it stands: in a `sheet`, two steps above the text it
+ * heads and a bar beside it; in a `dialog`, whose own title is smaller, a step less; a `part` of one of these, a step
+ * above the text, without a bar; in a `panel`, or deeper, a panel's title's size. The h3's tracking at any level.
+ */
+export const SECTION_SIZE: Record<SectionSize, SectionRecipe> = {
+  sheet: {
+    rule: SECTION_RULE_WIDE,
+    head: SECTION_BAR,
+    title: 'text-xl tracking-(--tracking-snug)',
+    description: 'mt-0.5 text-sm',
+    action: 'min-h-7',
+    body: 'mt-4',
+  },
+  dialog: {
+    rule: SECTION_RULE_WIDE,
+    head: SECTION_BAR,
+    title: 'text-base tracking-(--tracking-snug) sm:text-lg',
+    description: 'mt-0.5 text-sm',
+    action: 'min-h-6 sm:min-h-7',
+    body: 'mt-4',
+  },
+  part: {
+    rule: SECTION_RULE_CLOSE,
+    head: '',
+    title: 'text-base tracking-(--tracking-snug)',
+    description: 'mt-1 text-sm',
+    action: 'min-h-6',
+    body: 'mt-3',
+  },
+  panel: {
+    rule: SECTION_RULE_CLOSE,
+    head: '',
+    title: 'text-sm',
+    description: 'mt-1 text-xs',
+    action: '',
+    body: 'mt-3',
+  },
+}
 
 /** What floats beside its trigger: a popover, a menu, a list of options, a date picker, a panel of notifications. */
 export const FLOATING = 'rounded-xl border border-border bg-surface text-foreground shadow-elevated glass-float'

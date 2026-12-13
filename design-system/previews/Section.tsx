@@ -4,7 +4,7 @@ import { createRoot } from 'react-dom/client'
 function Preview() {
   return (
     <div className="grid items-start gap-4 p-5 md:grid-cols-2">
-      {/* As in a sheet's body: a step above the text, a line between two parts. */}
+      {/* As in a sheet's body: a title well above the text, its bar, a line between two parts. */}
       <div className="rounded-2xl border border-border bg-surface p-5">
         <Section title="What changed" description="2 changes in 1 version." action={<TextLink href="#notes" variant="quiet">Notes</TextLink>}>
           <p className="flex flex-wrap items-baseline gap-2 text-sm">

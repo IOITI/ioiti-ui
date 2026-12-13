@@ -45,7 +45,7 @@ export default function SectionInASheet() {
             <p className="text-sm">Endpoint 9.5.0: the rules to change before the upgrade.</p>
           </Section>
           <Section title="What changed" description="2 changes in 1 version, from the vendor’s notes.">
-            {/* A part of a part: an h4, at a panel title’s size. */}
+            {/* A part of a part: an h4, a step smaller, without a bar. */}
             <Section title="9.5.0">
               <ul className="space-y-2 text-sm">
                 {CHANGES.map((change) => (
