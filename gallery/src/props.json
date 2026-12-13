@@ -5858,6 +5858,12 @@
     "type": "ReactNode"
    },
    {
+    "name": "bar",
+    "type": "boolean",
+    "default": "false",
+    "description": "A bar beside its title and its description, as beside a Section's in a sheet: in ink, or in the accent's colour. For the panel a page is about, or for every panel of it."
+   },
+   {
     "name": "className",
     "type": "string"
    },

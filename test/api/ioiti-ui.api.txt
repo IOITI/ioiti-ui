@@ -2151,6 +2151,7 @@ interface PanelInsetProps {
 
 interface PanelProps {
   action?: ReactNode
+  bar?: boolean
   bodyClassName?: string
   children: ReactNode
   className?: string

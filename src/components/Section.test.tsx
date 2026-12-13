@@ -41,7 +41,7 @@ describe('a section', () => {
     render(<Upgrade />)
 
     const title = await screen.findByRole('heading', { level: 3, name: 'What changed' })
-    expect(title).toHaveClass('text-xl', 'font-semibold', 'text-foreground')
+    expect(title).toHaveClass('text-lg', 'font-semibold', 'text-foreground')
     const description = screen.getByText('1 change in 1 version.')
     expect(description).toHaveClass('text-sm', 'text-muted-foreground')
     // The bar is as tall as both: ink, the accent's colour with one.
@@ -59,7 +59,7 @@ describe('a section', () => {
     const part = await screen.findByRole('heading', { level: 4, name: '9.5.0' })
     expect(part).toHaveClass('text-base', 'font-semibold')
     expect(part.parentElement).not.toHaveClass(BAR)
-    // Deeper still, a panel's title's size.
+    // Deeper still, the size of the text.
     const deeper = screen.getByRole('heading', { level: 5, name: 'On Windows' })
     expect(deeper).toHaveClass('text-sm', 'font-semibold')
     expect(deeper.parentElement).not.toHaveClass(BAR)
@@ -77,7 +77,7 @@ describe('a section', () => {
     expect(first?.previousElementSibling).toBeNull()
   })
 
-  it('is an h3 in a dialog, a step smaller than in a sheet: never larger than the dialog’s title', () => {
+  it('is an h3 in a dialog, as large as in a sheet, a step smaller on a phone: never larger than the dialog’s title', () => {
     render(
       <Dialog defaultOpen title="Archive the list">
         <Section title="What goes with it">
@@ -92,12 +92,12 @@ describe('a section', () => {
     expect(part.parentElement).toHaveClass(BAR)
   })
 
-  it('is an h3 in a panel with a title, at its title’s size; an h2 in one without', () => {
+  it('is an h3 in a panel with a title, a step smaller than it; an h2 in one without', () => {
     render(
       <>
         <Panel title="Latest orders">
           <Section title="This week" description="12 orders.">
-            <p>…</p>
+            <Section title="On Monday" description="2 of them." />
           </Section>
         </Panel>
         <Panel>
@@ -109,9 +109,11 @@ describe('a section', () => {
     )
 
     const part = screen.getByRole('heading', { level: 3, name: 'This week' })
-    expect(part).toHaveClass('text-sm', 'font-semibold')
+    expect(part).toHaveClass('text-base', 'font-semibold')
     expect(part.parentElement).not.toHaveClass(BAR)
-    expect(screen.getByText('12 orders.')).toHaveClass('text-xs')
+    expect(screen.getByText('12 orders.')).toHaveClass('text-sm')
+    expect(screen.getByRole('heading', { level: 4, name: 'On Monday' })).toHaveClass('text-sm')
+    expect(screen.getByText('2 of them.')).toHaveClass('text-xs')
     expect(screen.getByRole('heading', { level: 2, name: 'Untitled panel’s part' })).toBeInTheDocument()
   })
 
@@ -132,7 +134,6 @@ describe('a section', () => {
     // Its name is its title alone.
     const title = await screen.findByRole('heading', { level: 3, name: 'What it reaches' })
     expect(title).toHaveClass('text-lg/6')
-    expect(title).not.toHaveClass('text-xl')
     expect(title.closest('header')?.innerHTML).not.toContain(BAR)
     const tile = screen.getByTestId('shield').parentElement
     expect(tile).toHaveAttribute('aria-hidden', 'true')
@@ -159,7 +160,7 @@ describe('a section', () => {
   it('is an h2 on a page, under its h1, as large as in a sheet', () => {
     render(<Section title="Alone" />)
 
-    expect(screen.getByRole('heading', { level: 2, name: 'Alone' })).toHaveClass('text-xl')
+    expect(screen.getByRole('heading', { level: 2, name: 'Alone' })).toHaveClass('text-lg')
   })
 
   it('is accessible in a sheet', async () => {

@@ -28,12 +28,12 @@ export function useSectionPlace(): SectionPlace {
   return useContext(SectionContext)
 }
 
-/** The size of what a part holds: a step smaller in a sheet or a dialog, what is deeper a panel's title's size. */
-export function sizeWithin(size: SectionSize): 'part' | 'panel' {
-  return size === 'sheet' || size === 'dialog' ? 'part' : 'panel'
+/** The size of what a part holds: a step smaller in a sheet or a dialog, what is deeper the size of the text. */
+export function sizeWithin(size: SectionSize): 'part' | 'deep' {
+  return size === 'sheet' || size === 'dialog' ? 'part' : 'deep'
 }
 
 /** The place of what is under a heading of this level, at this size. */
-export function under(level: number, size: 'part' | 'panel'): SectionPlace {
+export function under(level: number, size: 'part' | 'deep'): SectionPlace {
   return { level: Math.min(level + 1, 6) as SectionPlace['level'], size }
 }

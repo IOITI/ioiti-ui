@@ -20,7 +20,7 @@ function Preview() {
           </ul>
         </Section>
       </div>
-      <Panel title="Delivery" description="In a panel, at its title’s size, with icons.">
+      <Panel title="Delivery" description="In a panel, a step smaller, with icons.">
         <Section icon={<Warehouse />} title="Where">
           <DescriptionList items={[{ term: 'Warehouse', details: 'Lyon, dock 4' }]} />
         </Section>

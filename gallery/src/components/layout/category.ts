@@ -25,7 +25,8 @@ const layout: CategoryInfo = {
       names: ['Panel', 'PanelInset'],
       keywords: ['card', 'section', 'box', 'container', 'surface'],
       examples: [
-        { id: 'parts', title: 'Title, description, action', description: 'Every section of a page sits in one: a hairline border, the surface at half its strength, soft corners. Its title is a section’s; its action, on the right, a small outline button or a quiet link.' },
+        { id: 'parts', title: 'Title, description, action', description: 'Every section of a page sits in one: a hairline border, the surface at half its strength, soft corners. Its title is well above the text it heads; its action, on the right, a small outline button or a quiet link.' },
+        { id: 'with-a-bar', title: 'With a bar', description: 'bar: the mark a Section has in a sheet, in ink or in the accent’s colour. Optional: the panel’s frame sets it apart already. For the panel a page is about, or for every panel of it.' },
         { id: 'set-apart', title: 'A box set apart', description: 'PanelInset: a figure’s detail, a note, a shade off the panel (a faint tint of it under glass), never a second card.' },
         { id: 'dense', title: 'Compact, holding a table', description: 'density="compact" brings the body close under the title: for a list or a table whose first row is the content.' },
       ],
@@ -37,7 +38,7 @@ const layout: CategoryInfo = {
       keywords: ['heading', 'title', 'part', 'subsection', 'h3', 'divider', 'icon'],
       examples: [
         { id: 'in-a-sheet', title: 'In a sheet', description: 'Each part of a record under its title, well above the text, a bar beside it and a line between two: an h3 under the sheet’s title, a part of a part an h4, a step smaller, without a bar.' },
-        { id: 'in-a-panel', title: 'In a panel', description: 'Its parts at the panel title’s size, never larger than what holds them, without a bar; an action at the end of a title’s line. Then with icons, in smaller tiles.' },
+        { id: 'in-a-panel', title: 'In a panel', description: 'Its parts a step smaller than the panel’s title, never larger than what holds them, without a bar; an action at the end of a title’s line. Then with icons, in smaller tiles.' },
         { id: 'with-icons', title: 'With icons', description: 'icon: a tile in the bar’s place, in the accent’s tint with one. Optional: every part of a sheet has one, or none.' },
       ],
     },

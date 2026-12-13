@@ -23,9 +23,9 @@ export interface SectionProps {
 }
 
 /**
- * A part of a sheet, a dialog or a panel, under its title: larger than the text in a sheet or a dialog, with a bar
- * beside it, or its icon; a panel's title's size in a panel; a line between two parts. Its heading is one level under the title of
- * what holds it (an h3 in a sheet, an h4 in a part of one). A page's sections are Panels.
+ * A part of a sheet, a dialog or a panel, under its title: larger than the text, in a sheet or a dialog with a bar
+ * beside it, or its icon; a step smaller than a panel's title in a panel; a line between two parts. Its heading is one
+ * level under the title of what holds it (an h3 in a sheet, an h4 in a part of one). A page's sections are Panels.
  */
 export function Section({ id, title, description, icon, action, className, children }: SectionProps) {
   const { level, size } = useSectionPlace()

@@ -5,7 +5,7 @@ export default function SectionInAPanel() {
   return (
     <div className="grid gap-6">
       <Panel title="Delivery" description="Where and when an order leaves.">
-        {/* In a panel, its parts are h3s at the panel title's size: never larger than what holds them. */}
+        {/* In a panel, its parts are h3s a step smaller than the panel's title: never larger than what holds them. */}
         <Section title="Where" action={<TextLink href="/components/layout" variant="quiet">Change</TextLink>}>
           <DescriptionList
             items={[

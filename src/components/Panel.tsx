@@ -3,7 +3,7 @@ import type { ReactNode } from 'react'
 import { cn } from '../lib/utils.js'
 import type { Crumb } from '../shell/navigation.js'
 import { usePageName, useTabTitle } from '../shell/page-trail-context.js'
-import { SECTION } from '../lib/recipes.js'
+import { SECTION, SECTION_SIZE } from '../lib/recipes.js'
 import { SectionContext, under } from './section-context.js'
 
 /** The props of `Panel`. */
@@ -13,6 +13,12 @@ export interface PanelProps {
   title?: ReactNode
   description?: ReactNode
   action?: ReactNode
+  /**
+   * A bar beside its title and its description, as beside a Section's in a sheet: in ink, or in the accent's colour. For
+   * the panel a page is about, or for every panel of it.
+   * @default false
+   */
+  bar?: boolean
   className?: string
   bodyClassName?: string
   /**
@@ -23,12 +29,16 @@ export interface PanelProps {
   children: ReactNode
 }
 
+/** A panel stands on the page as a Section does in a sheet: the same title, description and action. */
+const HEADER = SECTION_SIZE.sheet
+
 /**
- * The card every section of a page sits in. Same surface as the EasyUI data table. Never wider than the
+ * The card every section of a page sits in. Same surface as the EasyUI data table. Its title is a Section's in a sheet,
+ * well above the text it heads; the frame sets it apart, a `bar` beside its title if asked for. Never wider than the
  * place it is given: in a grid's column or a row, what it holds (a line that does not wrap, a wide table)
  * is laid out in its width, cut short or scrolled in its own frame, rather than widening the column.
  */
-export function Panel({ id, title, description, action, className, bodyClassName, density = 'regular', children }: PanelProps) {
+export function Panel({ id, title, description, action, bar = false, className, bodyClassName, density = 'regular', children }: PanelProps) {
   return (
     <section
       id={id}
@@ -39,15 +49,15 @@ export function Panel({ id, title, description, action, className, bodyClassName
     >
       {(title || action) && (
         <header className="flex flex-wrap items-start justify-between gap-3 px-5 pt-5">
-          <div className="min-w-0">
-            {title && <h2 className="text-balance break-words text-sm font-semibold">{title}</h2>}
-            {description && <p className="mt-1 text-pretty text-xs text-muted-foreground">{description}</p>}
+          <div className={cn('min-w-0', bar && title && HEADER.head)}>
+            {title && <h2 className={cn('text-balance break-words font-semibold', HEADER.title)}>{title}</h2>}
+            {description && <p className={cn('text-pretty text-muted-foreground', HEADER.description)}>{description}</p>}
           </div>
-          {action && <div className="flex shrink-0 items-center gap-2">{action}</div>}
+          {action && <div className={cn('flex shrink-0 items-center gap-2', HEADER.action)}>{action}</div>}
         </header>
       )}
-      {/* Its parts (Sections) under its title, at its title's size: never larger than what holds them. */}
-      <SectionContext.Provider value={under(title ? 2 : 1, 'panel')}>
+      {/* Its parts (Sections) under its title, a step smaller: never larger than what holds them. */}
+      <SectionContext.Provider value={under(title ? 2 : 1, 'part')}>
         <div className={cn('p-5', density === 'compact' && 'pt-2', bodyClassName)}>{children}</div>
       </SectionContext.Provider>
     </section>

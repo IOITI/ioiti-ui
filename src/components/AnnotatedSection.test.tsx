@@ -58,7 +58,7 @@ describe('an annotated section', () => {
     expect(next).toHaveClass('[[data-slot=section]+&]:border-t')
   })
 
-  it('is an h3 at the panel title’s size in a panel, an h2 on a page', () => {
+  it('is an h3 in a panel, a step smaller than its title; an h2 on a page', () => {
     render(
       <>
         <Panel title="Settings">
@@ -70,8 +70,8 @@ describe('an annotated section', () => {
       </>,
     )
 
-    expect(screen.getByRole('heading', { level: 3, name: 'The shop' })).toHaveClass('text-sm', 'font-semibold')
-    expect(screen.getByText('What customers see.')).toHaveClass('text-xs')
+    expect(screen.getByRole('heading', { level: 3, name: 'The shop' })).toHaveClass('text-base', 'font-semibold')
+    expect(screen.getByText('What customers see.')).toHaveClass('text-sm')
     const alone = screen.getByRole('heading', { level: 2, name: 'Alone' })
     expect(alone).toHaveClass('text-base')
     // Nothing to hold: no empty column.

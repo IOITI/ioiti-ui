@@ -4,7 +4,7 @@ import { createRoot } from 'react-dom/client'
 function Preview() {
   return (
     <div className="grid gap-4 p-5 md:grid-cols-2">
-      <Panel title="Latest orders" description="The five sent last." action={<Button size="sm" variant="outline">View all</Button>}>
+      <Panel bar title="Latest orders" description="The five sent last, with a bar." action={<Button size="sm" variant="outline">View all</Button>}>
         <p className="text-sm text-muted-foreground">A panel with a title, a description and an action.</p>
       </Panel>
       <Panel title="With a box in it" description="A figure's detail, set apart.">

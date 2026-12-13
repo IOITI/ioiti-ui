@@ -3,7 +3,7 @@ import { AnnotatedSection, Field, Input, Panel, Switch, TextLink } from 'ioiti-u
 export default function AnnotatedSettings() {
   return (
     <Panel title="Settings" description="What the shop says, and whom it tells.">
-      {/* Each group beside what it does; under it on a phone. In a panel, an h3 at the panel title's size. */}
+      {/* Each group beside what it does; under it on a phone. In a panel, an h3 a step smaller than its title. */}
       <AnnotatedSection title="The shop" description="Its name and its address, as customers read them on an order.">
         <div className="grid max-w-md gap-4">
           <Field label="Name" htmlFor="annotated-name">

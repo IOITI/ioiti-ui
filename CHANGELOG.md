@@ -11,6 +11,27 @@ What is not released yet is under [Unreleased]. The versions before 0.24.0 keep 
 
 ## [Unreleased]
 
+### Added
+
+- `Panel`'s `bar`: a bar beside its title and its description, as beside a `Section`'s in a sheet, in ink or in the
+  accent's colour. For the panel a page is about, or for every panel of it.
+
+### Changed
+
+- `Panel`: its title is 18 px (14 before) and its description 14 px (12 before), as a `Section`'s in a sheet; its
+  `action` is centred on the title's line.
+- `Section` in a sheet or on a page: its title is 18 px (20 before), one size with a `Panel`'s, a dialog's part's and the
+  one it has beside an `icon`.
+- `Section` and `AnnotatedSection` in a `Panel`: their title is 16 px (14 before) and their description 14 px (12
+  before), a step smaller than the panel's. A Section in one of these is 14 px, as it was.
+
+### Upgrading
+
+- Nothing is required: every `Panel` and `Section` draws so. A long title wraps sooner in a narrow column: shorten it, or leave what
+  it says to the description. A panel whose title was made larger by hand takes its own classes off, and an
+  application's screenshots are taken again.
+- A heading written by hand in a `Panel` (`text-sm font-semibold`) is a `Section`, which is 16 px there.
+
 ## [1.5.0] - 2026-12-13
 
 ### Added

@@ -9,7 +9,7 @@ export const SECTION_FRAME = 'rounded-2xl border border-border/70 bg-surface/50 
 export const SECTION = `${SECTION_FRAME} glass-card`
 
 /** Where a Section stands, which its size follows: a part is never larger than what holds it. */
-export type SectionSize = 'sheet' | 'dialog' | 'part' | 'panel'
+export type SectionSize = 'sheet' | 'dialog' | 'part' | 'deep'
 
 /** What each part of a Section takes in a size. */
 export interface SectionRecipe {
@@ -62,15 +62,16 @@ const SECTION_RULE_CLOSE = `${SECTION_RULE} [[data-slot=section]+&]:mt-6 [[data-
 
 /**
  * A part of a sheet, a dialog or a panel (a Section), by where it stands: in a `sheet`, two steps above the text it
- * heads and a bar beside it; in a `dialog`, whose own title is smaller, a step less; a `part` of one of these, a step
- * above the text, without a bar; in a `panel`, or deeper, a panel's title's size. The h3's tracking at any level. With
- * an icon, its tile stands in the bar's place and a sheet's title is a step less: the tile marks it already.
+ * heads and a bar beside it; in a `dialog`, the same, a step less on a phone, where its own title is smaller; a `part`
+ * of one of these, or of a panel, a step above the text, without a bar; `deep`er, the size of the text. The h3's
+ * tracking at any level. With an icon, its tile stands in the bar's place. A Panel's own header is a sheet's part's, its
+ * bar if asked for.
  */
 export const SECTION_SIZE: Record<SectionSize, SectionRecipe> = {
   sheet: {
     rule: SECTION_RULE_WIDE,
     head: SECTION_BAR,
-    title: 'text-xl tracking-(--tracking-snug)',
+    title: 'text-lg tracking-(--tracking-snug)',
     description: 'mt-0.5 text-sm',
     action: 'min-h-7',
     body: 'mt-4',
@@ -115,7 +116,7 @@ export const SECTION_SIZE: Record<SectionSize, SectionRecipe> = {
       actionAlone: 'min-h-8',
     },
   },
-  panel: {
+  deep: {
     rule: SECTION_RULE_CLOSE,
     head: '',
     title: 'text-sm',
@@ -143,7 +144,7 @@ export const SECTION_BESIDE = {
   root: 'flex flex-wrap gap-x-7 gap-y-4',
   head: 'min-w-0 grow basis-[clamp(11rem,28%,18rem)]',
   body: 'min-w-0 grow-999 basis-80',
-  /** Over what it holds, but in a panel, whose titles are as tall as the text. */
+  /** Over what it holds, but where its title is as tall as the text (`deep`). */
   line: 'pt-0.5',
 } as const
 

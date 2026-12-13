@@ -22,7 +22,7 @@
  {
   "name": "Panel",
   "group": "Shell",
-  "height": 404
+  "height": 416
  },
  {
   "name": "Section",
@@ -32,7 +32,7 @@
  {
   "name": "AnnotatedSection",
   "group": "Shell",
-  "height": 350
+  "height": 365
  },
  {
   "name": "FilterBar",

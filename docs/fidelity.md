@@ -117,6 +117,12 @@ entries, its sections, the top bar, the trail, the page's title and description 
 were. A form's fields and a table's rows (`Table`'s default density is `regular`, 14 px; `compact`, WATA's 12 px, is
 asked for) read larger than WATA's pages did.
 
+## A panel's title
+
+A change of the design made on purpose, after 1.5.0: a `Panel`'s title is 18 px and its description 14 px (14 px
+and 12 px in WATA), and a `Section` in a panel a step smaller, 16 px. It changes no token and no block of the reference,
+only the classes of `Panel`.
+
 ## One recipe per role
 
 A change made on purpose, in 0.22.0, with no token, base rule or block of the reference changed: the EasyUI copies take

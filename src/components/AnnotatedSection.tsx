@@ -27,8 +27,8 @@ export interface AnnotatedSectionProps {
  */
 export function AnnotatedSection({ id, title, description, action, className, children }: AnnotatedSectionProps) {
   const { level, size } = useSectionPlace()
-  // Beside what it holds, its title needs no more than a step above the text; in a panel, the panel's title's size.
-  const recipe = SECTION_SIZE[size === 'panel' ? 'panel' : 'part']
+  // Beside what it holds, its title needs no more than a step above the text.
+  const recipe = SECTION_SIZE[size === 'deep' ? 'deep' : 'part']
   const Heading = `h${level}` as const
   return (
     <section id={id} data-slot="section" className={cn('min-w-0', SECTION_BESIDE.root, SECTION_SIZE[size].rule, className)}>
@@ -38,7 +38,7 @@ export function AnnotatedSection({ id, title, description, action, className, ch
         {action && <div className="mt-2 flex flex-wrap items-center gap-2">{action}</div>}
       </header>
       {children !== undefined && children !== null && (
-        <div className={cn(SECTION_BESIDE.body, size !== 'panel' && SECTION_BESIDE.line)}>
+        <div className={cn(SECTION_BESIDE.body, size !== 'deep' && SECTION_BESIDE.line)}>
           <SectionContext.Provider value={under(level, sizeWithin(size))}>{children}</SectionContext.Provider>
         </div>
       )}

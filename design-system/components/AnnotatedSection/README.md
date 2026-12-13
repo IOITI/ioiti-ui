@@ -13,6 +13,6 @@ A part whose title stands beside what it holds: settings and what each group of 
 
 - **Side by side by the room there is**, not by the window: what it holds needs 320 px beside its title, or goes under it (a phone, a sheet of size `sm` or `md`, a dialog). The title's column is 11rem in a sheet, up to 18rem on a page, the same in every part of one place; what it holds takes the rest.
 - Choose it where the description says what is set or read beside it, and each part is short. Where a part is wide (a table, a chart), or its title must be found while scrolling, a `Section`, whose title stands over it. A column of panels beside another is `Columns`.
-- Its title is `subpart-title` (16 px), over a `body` description in `muted-foreground`; in a panel `section-title`, over a `small` one. Beside its content it needs no bar and no larger size.
+- Its title is `subpart-title` (16 px), over a `body` description in `muted-foreground`, in a panel as in a sheet. Beside its content it needs no bar and no larger size.
 - Its heading is one level under the title of what holds it, and a line of `border` at 70 % stands between two parts, as a `Section`'s: the two go together in one place. It is no landmark: a screen reader moves through the parts by their headings, then through what they hold, in that order on every screen.
 - A form's fields keep a width to be read at (`max-w-md`): the column may be wider.

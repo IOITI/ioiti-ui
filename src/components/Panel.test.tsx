@@ -57,6 +57,37 @@ describe('a panel', () => {
     expect(screen.getByRole('heading', { level: 2, name: 'Latest' })).toBeInTheDocument()
     expect(screen.getByText('first row').parentElement).toHaveClass('p-5', 'pt-2')
   })
+
+  it('has its title and its description at a Section’s size in a sheet, its frame setting it apart without a bar', () => {
+    render(
+      <Panel title="Latest orders" description="The five sent last." action={<a href="#all">View all</a>}>
+        <p>…</p>
+      </Panel>,
+    )
+
+    const title = screen.getByRole('heading', { level: 2, name: 'Latest orders' })
+    expect(title).toHaveClass('text-lg', 'font-semibold')
+    expect(screen.getByText('The five sent last.')).toHaveClass('text-sm')
+    // The action on the title's line.
+    expect(screen.getByRole('link', { name: 'View all' }).parentElement).toHaveClass('min-h-7')
+    expect(title.parentElement).not.toHaveClass('before:w-0.75')
+  })
+
+  it('takes a bar beside its title, in ink or in the accent’s colour; none without a title', () => {
+    render(
+      <>
+        <Panel title="Latest orders" bar>
+          <p>…</p>
+        </Panel>
+        <Panel bar action={<a href="#all">View all</a>}>
+          <p>…</p>
+        </Panel>
+      </>,
+    )
+
+    expect(screen.getByRole('heading', { name: 'Latest orders' }).parentElement).toHaveClass('before:w-0.75', 'before:bg-foreground', 'accent:before:bg-brand')
+    expect(screen.getByRole('link', { name: 'View all' }).closest('header')?.innerHTML).not.toContain('before:')
+  })
 })
 
 describe('a box in a panel', () => {
