@@ -11,6 +11,13 @@ What is not released yet is under [Unreleased]. The versions before 0.24.0 keep 
 
 ## [Unreleased]
 
+### Added
+
+- `Section`: a part of a sheet, a dialog or a panel under its title (`title`, `description`, `action`), a line between
+  two. In a sheet or a dialog its title is a step above the text it heads (16 px, semibold), where a heading written
+  by hand was the size of the text; in a panel, or in another Section, a panel's title's size. Its heading is one level
+  under the title of what holds it: an h3 in a sheet, a dialog or a titled panel, an h4 in another Section.
+
 ## [1.2.1] - 2026-12-07
 
 ### Fixed

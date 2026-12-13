@@ -42,6 +42,7 @@ have been written before the component was, and is no model to copy.
   changes and applied where the chart stands, never read from the stylesheet by hand nor the chart made again.
 - **The figures a page is about**: `KpiTile`s in a `KpiGrid`, never a grid of its own.
 - **Terms and their values**: `DescriptionList`, where one of its layouts draws it.
+- **The parts of a sheet, a dialog or a panel, each under its title**: `Section`, never a heading of its own.
 - **Two to five choices, one chosen**: `SegmentedControl`. One thing on or off: a `Switch`.
 - **What a control means, or why it is disabled**: a `Hint` (`IconButton` has its own, `hint`), never a `title`.
 - **What leads to a page**: `ButtonLink`, `TextLink`, an `href` on a tab or a menu entry. Only actions are buttons.
@@ -100,6 +101,7 @@ Each is imported from `ioiti-ui` unless its line says otherwise.
 
 - `PageHeader`: The title of a page and what it does, with its actions on the right; it names the browser tab and ends the top bar's trail.
 - `Panel`: The box every section of a page sits in.
+- `Section`: A part of a sheet, a dialog or a panel under its title.
 - `FilterBar`: The controls that govern what is under them, in one row that wraps.
 - `Columns`: Parts of a page side by side from a wide screen, one under the other below it.
 - `ResizablePanels`, `ResizablePanel`, `ResizableHandle`: Panels side by side or one over the other, each sized by the handle between them.

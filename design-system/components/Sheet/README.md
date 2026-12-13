@@ -2,14 +2,17 @@
 
 A sheet that slides in from a side of the page for a record or a form: over the page, or beside it; resizable; a child sheet beside its parent.
 
-**You provide** `Sheet` around a `SheetTrigger` and a `SheetContent` (`side`, `size` `sm` · `md` · `lg`, `type="push"` to sit beside the page, `resizable`, `fullWidthBelow` for the whole of a narrow window, `showCloseButton={false}` without its close button), with `SheetHeader` (`SheetTitle`, `SheetDescription`), `SheetBody` and `SheetFooter` (`SheetClose`, the primary `Button`).
+**You provide** `Sheet` around a `SheetTrigger` and a `SheetContent` (`side`, `size` `sm` · `md` · `lg`, `type="push"` to sit beside the page, `resizable`, `fullWidthBelow` for the whole of a narrow window, `showCloseButton={false}` without its close button), with `SheetHeader` (`SheetTitle`, `SheetDescription`), `SheetBody` (its parts each a `Section`, under its title) and `SheetFooter` (`SheetClose`, the primary `Button`).
 
 ```tsx
 <Sheet>
   <SheetTrigger className={buttonClassName({ variant: 'outline', size: 'sm' })}>An order</SheetTrigger>
   <SheetContent resizable>
     <SheetHeader><SheetTitle>Order 2026-0042</SheetTitle></SheetHeader>
-    <SheetBody>…</SheetBody>
+    <SheetBody>
+      <Section title="Lines">…</Section>
+      <Section title="Delivery">…</Section>
+    </SheetBody>
     <SheetFooter><SheetClose>Cancel</SheetClose><Button size="sm">Send the invoice</Button></SheetFooter>
   </SheetContent>
 </Sheet>

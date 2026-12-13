@@ -62,7 +62,7 @@ An accent colours what is **chosen, current or primary**: a filled primary butto
 ## Type
 
 - **Geist** (`sans`) for everything read; **JetBrains Mono** (`mono`) for what is typed exactly: ids (IT-1042), keys, code, logs, without ligatures or tracking (`->` stays two characters). Both are variable fonts served with the application, nothing from another origin.
-- A few sizes, each for a role, the same on every page: `page-title` once a page (PageHeader); `section-title` for a panel; `figure` for a tile's number.
+- A few sizes, each for a role, the same on every page: `page-title` once a page (PageHeader); `section-title` for a panel; `part-title` for a part of a sheet or a dialog (Section), a step above the text it heads; `figure` for a tile's number.
 - **What a user reads or acts on is `body` (14px)**: running text, a row's content, an option of a list or a menu, a tab, a button from `sm` up, a toast's or a notification's words. What is typed in a field is `field-value`: 16px on a phone (a smaller field zooms the page in when it takes the focus), 14px from 640px.
 - `small` (12px, in `muted-foreground`) only for what supports it: a caption, a description under a title, a table's head, a tile's label, the help and the error under a field, a timestamp, an inline button (`xs`); `field-label` in `text-secondary`; `badge`; `code` for ids, `code-block` (13px) for code and logs. A screen of data may ask for `small` rows (a `compact` table, a `compressed` list); nothing else is small by default.
 - **Nothing under 11px** (`micro`: a count, a key, a chart's tick, an avatar's initials). A size written by hand is 11px, 13px for code, or a display figure of 18px and more: `check-source` refuses any other.
@@ -75,6 +75,7 @@ An accent colours what is **chosen, current or primary**: a filled primary butto
 - Every padding and gap is a step of `spacing` (4px); inside a small control, a half step (2px) may align what the eye sees. A page is padded `page-padding` (16px) on a phone and `page-padding-wide` (24px) from 640px; its column stops at `page-max-width` (80rem) unless the page asks the shell to be wide.
 - The shell puts `page-gap` (24px) between a page's blocks: a page returns its blocks side by side, with no margins of its own.
 - **Every section sits in a `Panel`**: `radius-2xl` corners, a `border` at 70%, `surface` at 50% (25% in dark) over `background`, its body padded `panel-padding` (20px). What is inside a panel has no second card around it; a nested box is a `PanelInset`: `radius-xl`, a fainter border, `surface-raised` at 60% (`glass-raised` under glass).
+- A part of a sheet, a dialog or a panel is a `Section`: its title, then what it holds, a line of `border` at 70% between two parts.
 - Rows of a list or a table are apart by `border` at 40%.
 - The top bar is `topbar-height` (56px). Controls are `control-height` (40px) at size md, 32px at sm, 24px at xs (inline on a line of text or a row).
 

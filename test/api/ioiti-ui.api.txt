@@ -2483,6 +2483,17 @@ interface ScrollProgressNavProps {
 
 function scrollToTop(behavior?: ScrollBehavior): void
 
+component Section(props: SectionProps): JSX.Element
+
+interface SectionProps {
+  action?: ReactNode
+  children?: ReactNode
+  className?: string
+  description?: ReactNode
+  id?: string
+  title: ReactNode
+}
+
 component SegmentedControl<T extends string = string>(props: SegmentedControlProps<T>): JSX.Element
 
 interface SegmentedControlOption<T extends string = string> {

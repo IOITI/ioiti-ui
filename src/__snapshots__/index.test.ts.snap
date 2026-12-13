@@ -133,6 +133,7 @@ exports[`the package's interface > is the list of names it was 1`] = `
   "ResizablePanels",
   "SaveBar",
   "ScrollProgressNav",
+  "Section",
   "SegmentedControl",
   "Select",
   "SelectMenu",

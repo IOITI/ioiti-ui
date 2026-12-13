@@ -12,9 +12,10 @@ import { describe, expect, it } from 'vitest'
 
 import { expectAccessible } from '../../test/a11y'
 
-// The groups whose examples open layers: menus, popovers, sheets, dialogs, lists of options, pickers.
+// The groups whose examples open layers: menus, popovers, sheets (a Section's, in the layout), dialogs, lists of
+// options, pickers.
 const modules = import.meta.glob<{ default: ComponentType }>(
-  ['./components/{overlays,choices,forms,dates,top-bar,actions,tables,feedback}/*/*.tsx'],
+  ['./components/{overlays,choices,forms,dates,top-bar,actions,tables,feedback,layout}/*/*.tsx'],
   { eager: true },
 )
 

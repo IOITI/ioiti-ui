@@ -25,6 +25,11 @@
   "height": 404
  },
  {
+  "name": "Section",
+  "group": "Shell",
+  "height": 340
+ },
+ {
   "name": "FilterBar",
   "group": "Shell",
   "height": 200
