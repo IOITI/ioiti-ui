@@ -11,6 +11,8 @@ What is not released yet is under [Unreleased]. The versions before 0.24.0 keep 
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-12-13
+
 ### Changed
 
 - `Section`: its title stands out from what it heads. In a sheet it is 20 px (16 before), with a bar beside it and its
@@ -1992,7 +1994,8 @@ tokens and the same shell, in both themes (`docs/fidelity.md`).
 - **`ioiti-ui/vite`**: `ioiti()`, the pre-paint script in the pages, no font as a `data:` URI, one React.
 - **The gallery** (`npm run gallery`) and **the starter template** (`templates/app`).
 
-[Unreleased]: https://github.com/IOITI/ioiti-ui/compare/v1.3.0...main
+[Unreleased]: https://github.com/IOITI/ioiti-ui/compare/v1.4.0...main
+[1.4.0]: https://github.com/IOITI/ioiti-ui/releases/tag/v1.4.0
 [1.3.0]: https://github.com/IOITI/ioiti-ui/releases/tag/v1.3.0
 [1.2.1]: https://github.com/IOITI/ioiti-ui/releases/tag/v1.2.1
 [1.2.0]: https://github.com/IOITI/ioiti-ui/releases/tag/v1.2.0
