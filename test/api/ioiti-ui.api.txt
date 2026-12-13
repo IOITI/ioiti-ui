@@ -290,6 +290,17 @@ interface AnimatedNumberProps {
   value: number
 }
 
+component AnnotatedSection(props: AnnotatedSectionProps): JSX.Element
+
+interface AnnotatedSectionProps {
+  action?: ReactNode
+  children?: ReactNode
+  className?: string
+  description?: ReactNode
+  id?: string
+  title: ReactNode
+}
+
 function announce(message: string, politeness?: Politeness): void
 
 component AppBrand(props: AppBrandProps): JSX.Element
@@ -2490,6 +2501,7 @@ interface SectionProps {
   children?: ReactNode
   className?: string
   description?: ReactNode
+  icon?: ReactNode
   id?: string
   title: ReactNode
 }

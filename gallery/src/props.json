@@ -839,6 +839,43 @@
    }
   ]
  },
+ "AnnotatedSection": {
+  "entry": "ioiti-ui",
+  "file": "src/components/AnnotatedSection.tsx",
+  "props": [
+   {
+    "name": "id",
+    "type": "string",
+    "description": "An anchor a link can lead to (`#notifications`)."
+   },
+   {
+    "name": "title",
+    "type": "ReactNode",
+    "required": true,
+    "description": "Its title: a heading one level under the title of what holds it."
+   },
+   {
+    "name": "description",
+    "type": "ReactNode",
+    "description": "Under its title: what is set or read beside it, and why."
+   },
+   {
+    "name": "action",
+    "type": "ReactNode",
+    "description": "Under its description: a quiet link, a small outline button."
+   },
+   {
+    "name": "className",
+    "type": "string",
+    "description": "The classes of its `<section>`."
+   },
+   {
+    "name": "children",
+    "type": "ReactNode",
+    "description": "What it holds, beside its title."
+   }
+  ]
+ },
  "AppBrand": {
   "entry": "ioiti-ui",
   "file": "src/shell/AppShell.tsx",
@@ -7104,6 +7141,11 @@
     "name": "description",
     "type": "ReactNode",
     "description": "A line under its title: what it holds, where it comes from."
+   },
+   {
+    "name": "icon",
+    "type": "ReactNode",
+    "description": "What it is about, as an icon of lucide-react (`<ShieldCheck />`), beside its title: every part of a place, or none."
    },
    {
     "name": "action",

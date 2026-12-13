@@ -27,7 +27,12 @@
  {
   "name": "Section",
   "group": "Shell",
-  "height": 340
+  "height": 380
+ },
+ {
+  "name": "AnnotatedSection",
+  "group": "Shell",
+  "height": 350
  },
  {
   "name": "FilterBar",

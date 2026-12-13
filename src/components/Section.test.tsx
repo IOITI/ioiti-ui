@@ -115,6 +115,47 @@ describe('a section', () => {
     expect(screen.getByRole('heading', { level: 2, name: 'Untitled panel’s part' })).toBeInTheDocument()
   })
 
+  it('takes an icon, drawn in the bar’s place and not said', async () => {
+    render(
+      <Sheet defaultOpen>
+        <SheetContent>
+          <SheetTitle>Upgrade 9.4.0 → 9.5.0</SheetTitle>
+          <SheetBody>
+            <Section title="What it reaches" description="5 rules." icon={<svg data-testid="shield" />} action={<a href="#rules">All</a>}>
+              <Section title="In production" icon={<svg data-testid="server" />} action={<a href="#production">Its rules</a>} />
+            </Section>
+          </SheetBody>
+        </SheetContent>
+      </Sheet>,
+    )
+
+    // Its name is its title alone.
+    const title = await screen.findByRole('heading', { level: 3, name: 'What it reaches' })
+    expect(title).toHaveClass('text-lg/6')
+    expect(title).not.toHaveClass('text-xl')
+    expect(title.closest('header')?.innerHTML).not.toContain(BAR)
+    const tile = screen.getByTestId('shield').parentElement
+    expect(tile).toHaveAttribute('aria-hidden', 'true')
+    expect(tile).toHaveClass('size-10', 'bg-surface-raised', 'accent:bg-brand-soft')
+    // At the top of its words, which may wrap, its action on the title's line.
+    expect(tile?.parentElement).toHaveClass('items-start')
+    expect(screen.getByRole('link', { name: 'All' }).parentElement).toHaveClass('min-h-6')
+
+    // A part of a part: a smaller tile, centred on a title without a description.
+    const small = screen.getByTestId('server').parentElement
+    expect(small).toHaveClass('size-8')
+    expect(small?.parentElement).toHaveClass('items-center')
+    expect(screen.getByRole('link', { name: 'Its rules' }).parentElement).toHaveClass('min-h-8')
+    await expectAccessible()
+  })
+
+  it('draws its line under glass as elsewhere: the material’s dark hairline does not show in a dark sheet', () => {
+    const { container } = render(<Section title="Alone" />)
+
+    expect(container.querySelector('section')).toHaveClass('[[data-slot=section]+&]:border-border/70')
+    expect(container.innerHTML).not.toContain('glass-hairline')
+  })
+
   it('is an h2 on a page, under its h1, as large as in a sheet', () => {
     render(<Section title="Alone" />)
 

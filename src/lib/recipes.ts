@@ -23,7 +23,26 @@ export interface SectionRecipe {
   action: string
   /** What it holds, under its header. */
   body: string
+  /** What it takes with an icon, which stands in the bar's place. */
+  icon: {
+    /** The icon's tile (SECTION_ICON), and where it stands beside a title and its description. */
+    tile: string
+    beside: string
+    /** Over the title's and the description's own. */
+    title: string
+    description: string
+    /** In place of `action`: centred on its title's line, or on the tile where there is no description. */
+    action: string
+    actionAlone: string
+  }
 }
+
+/**
+ * The tile a Section's icon stands in: an EmptyState's colours in the neutral look, the accent's tint and its text with one.
+ * Drawn, not said, as the bar.
+ */
+export const SECTION_ICON =
+  'grid shrink-0 place-items-center border border-border bg-surface-raised text-muted-foreground accent:border-transparent accent:bg-brand-soft accent:text-brand-text'
 
 /**
  * The bar beside the title of a part of a sheet or a dialog, as tall as the title and its description: ink, the accent's
@@ -34,17 +53,18 @@ const SECTION_BAR =
 
 /**
  * The line between two parts (Section), drawn by the second, with the space on each side of it: a parent's `space-y-*`
- * collapses into its margin. Under glass, the material's hairline, as a PanelInset's.
+ * collapses into its margin. The same under glass, as the rows of a list: the material's hairline is the dark edge of a
+ * box, which nothing shows in the middle of a dark sheet.
  */
-const SECTION_RULE =
-  '[[data-slot=section]+&]:border-t [[data-slot=section]+&]:border-border/70 glass:[[data-slot=section]+&]:border-[var(--glass-hairline)]'
+const SECTION_RULE = '[[data-slot=section]+&]:border-t [[data-slot=section]+&]:border-border/70'
 const SECTION_RULE_WIDE = `${SECTION_RULE} [[data-slot=section]+&]:mt-8 [[data-slot=section]+&]:pt-8`
 const SECTION_RULE_CLOSE = `${SECTION_RULE} [[data-slot=section]+&]:mt-6 [[data-slot=section]+&]:pt-6`
 
 /**
  * A part of a sheet, a dialog or a panel (a Section), by where it stands: in a `sheet`, two steps above the text it
  * heads and a bar beside it; in a `dialog`, whose own title is smaller, a step less; a `part` of one of these, a step
- * above the text, without a bar; in a `panel`, or deeper, a panel's title's size. The h3's tracking at any level.
+ * above the text, without a bar; in a `panel`, or deeper, a panel's title's size. The h3's tracking at any level. With
+ * an icon, its tile stands in the bar's place and a sheet's title is a step less: the tile marks it already.
  */
 export const SECTION_SIZE: Record<SectionSize, SectionRecipe> = {
   sheet: {
@@ -54,6 +74,14 @@ export const SECTION_SIZE: Record<SectionSize, SectionRecipe> = {
     description: 'mt-0.5 text-sm',
     action: 'min-h-7',
     body: 'mt-4',
+    icon: {
+      tile: 'size-10 rounded-lg [&>svg]:size-5',
+      beside: 'mt-0.5',
+      title: 'text-lg/6',
+      description: 'mt-0',
+      action: 'min-h-6',
+      actionAlone: 'min-h-10',
+    },
   },
   dialog: {
     rule: SECTION_RULE_WIDE,
@@ -62,6 +90,14 @@ export const SECTION_SIZE: Record<SectionSize, SectionRecipe> = {
     description: 'mt-0.5 text-sm',
     action: 'min-h-6 sm:min-h-7',
     body: 'mt-4',
+    icon: {
+      tile: 'size-10 rounded-lg [&>svg]:size-5',
+      beside: 'mt-0.5',
+      title: 'sm:text-lg/6',
+      description: 'mt-0',
+      action: 'min-h-6',
+      actionAlone: 'min-h-10',
+    },
   },
   part: {
     rule: SECTION_RULE_CLOSE,
@@ -70,6 +106,14 @@ export const SECTION_SIZE: Record<SectionSize, SectionRecipe> = {
     description: 'mt-1 text-sm',
     action: 'min-h-6',
     body: 'mt-3',
+    icon: {
+      tile: 'size-8 rounded-md [&>svg]:size-4',
+      beside: 'mt-1.5',
+      title: '',
+      description: 'mt-0',
+      action: 'min-h-6',
+      actionAlone: 'min-h-8',
+    },
   },
   panel: {
     rule: SECTION_RULE_CLOSE,
@@ -78,8 +122,30 @@ export const SECTION_SIZE: Record<SectionSize, SectionRecipe> = {
     description: 'mt-1 text-xs',
     action: '',
     body: 'mt-3',
+    icon: {
+      tile: 'size-8 rounded-md [&>svg]:size-4',
+      beside: 'mt-0.5',
+      title: '',
+      description: 'mt-0',
+      action: 'min-h-5',
+      actionAlone: 'min-h-8',
+    },
   },
 }
+
+/**
+ * The title of a part beside what it holds (AnnotatedSection): side by side where what it holds has 20rem at least, one
+ * under the other otherwise, by the room there is and not the window's (a sheet, a dialog, a panel). The title's column
+ * is 11rem in a sheet and follows its room up to 18rem, a side's width (Columns): the same in every part of one place,
+ * what they hold taking the rest, its first line (`text-sm`) on the title's where that is a step above the text.
+ */
+export const SECTION_BESIDE = {
+  root: 'flex flex-wrap gap-x-7 gap-y-4',
+  head: 'min-w-0 grow basis-[clamp(11rem,28%,18rem)]',
+  body: 'min-w-0 grow-999 basis-80',
+  /** Over what it holds, but in a panel, whose titles are as tall as the text. */
+  line: 'pt-0.5',
+} as const
 
 /** What floats beside its trigger: a popover, a menu, a list of options, a date picker, a panel of notifications. */
 export const FLOATING = 'rounded-xl border border-border bg-surface text-foreground shadow-elevated glass-float'

@@ -102,6 +102,7 @@ Each is imported from `ioiti-ui` unless its line says otherwise.
 - `PageHeader`: The title of a page and what it does, with its actions on the right; it names the browser tab and ends the top bar's trail.
 - `Panel`: The box every section of a page sits in.
 - `Section`: A part of a sheet, a dialog or a panel under its title.
+- `AnnotatedSection`: A part whose title stands beside what it holds.
 - `FilterBar`: The controls that govern what is under them, in one row that wraps.
 - `Columns`: Parts of a page side by side from a wide screen, one under the other below it.
 - `ResizablePanels`, `ResizablePanel`, `ResizableHandle`: Panels side by side or one over the other, each sized by the handle between them.

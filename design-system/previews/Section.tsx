@@ -1,4 +1,5 @@
 import { Badge, DescriptionList, Panel, Section, TextLink } from 'ioiti-ui'
+import { Clock, Warehouse } from 'lucide-react'
 import { createRoot } from 'react-dom/client'
 
 function Preview() {
@@ -19,11 +20,11 @@ function Preview() {
           </ul>
         </Section>
       </div>
-      <Panel title="Delivery" description="In a panel, at its title’s size.">
-        <Section title="Where">
+      <Panel title="Delivery" description="In a panel, at its title’s size, with icons.">
+        <Section icon={<Warehouse />} title="Where">
           <DescriptionList items={[{ term: 'Warehouse', details: 'Lyon, dock 4' }]} />
         </Section>
-        <Section title="When">
+        <Section icon={<Clock />} title="When">
           <DescriptionList items={[{ term: 'Cut-off', details: 'Noon' }]} />
         </Section>
       </Panel>

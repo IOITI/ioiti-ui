@@ -11,6 +11,20 @@ What is not released yet is under [Unreleased]. The versions before 0.24.0 keep 
 
 ## [Unreleased]
 
+### Added
+
+- `Section`'s `icon`: what a part is about, as an icon beside its title (`icon={<ShieldCheck />}`), in a tile that stands
+  in the bar's place, in the accent's tint with one. Optional: without it, a part is drawn as before. Give every part of
+  a sheet one, or none.
+- `AnnotatedSection`: a part whose title, description and `action` stand in a column beside what it holds: groups of
+  settings, the parts of a wide sheet. One over the other where there is no room for both (a phone, a narrow sheet), by
+  the room there is and not the window's width. Its heading's level and the line between two parts are a `Section`'s,
+  which it goes with.
+
+### Fixed
+
+- `Section`: the line between two parts shows in dark under glass, where it was black on near black.
+
 ## [1.4.0] - 2026-12-13
 
 ### Changed

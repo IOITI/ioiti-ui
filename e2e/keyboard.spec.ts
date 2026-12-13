@@ -705,4 +705,31 @@ test.describe('what scrolls in a frame of its own', () => {
     expect((await box(phoneWorkers)).y).toBeGreaterThanOrEqual((await box(phoneQueues)).y + (await box(phoneQueues)).height)
     expect(Math.round((await box(phoneWorkers)).x)).toBe(Math.round((await box(phoneQueues)).x))
   })
+
+  test('AnnotatedSection: its title beside what it holds where there is room, over it on a phone', { tag: ['@smoke'] }, async ({ page }) => {
+    const box = async (locator: Locator) => {
+      const found = await locator.boundingBox()
+      if (!found) throw new Error('not drawn')
+      return found
+    }
+    const parts = async () => {
+      const settings = example(page, 'settings')
+      const head = (name: string) => settings.locator('section[data-slot=section]', { has: page.getByRole('heading', { name }) }).locator('> header')
+      const body = (name: string) => head(name).locator('+ div')
+      return { shop: await box(head('The shop')), fields: await box(body('The shop')), news: await box(head('Notifications')), switches: await box(body('Notifications')) }
+    }
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await visit(page, '/components/layout/annotated-section')
+    const wide = await parts()
+    // Side by side, the columns of one part standing under those of the other.
+    expect(wide.fields.x).toBeGreaterThan(wide.shop.x + wide.shop.width)
+    expect(wide.fields.y).toBe(wide.shop.y)
+    expect(wide.switches.x).toBe(wide.fields.x)
+
+    await page.setViewportSize({ width: 390, height: 844 })
+    await expect.poll(async () => (await parts()).fields.x).toBe((await parts()).shop.x)
+    const phone = await parts()
+    expect(phone.fields.y).toBeGreaterThanOrEqual(phone.shop.y + phone.shop.height)
+    expect(phone.fields.width).toBe(phone.shop.width)
+  })
 })

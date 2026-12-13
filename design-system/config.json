@@ -414,7 +414,7 @@
           "fontWeight": 600,
           "letterSpacing": "-0.02em",
           "sample": "What changed",
-          "usage": "A Section's title in a sheet (text-xl font-semibold), a bar beside it. In a dialog, whose own title is smaller, text-base and sm:text-lg."
+          "usage": "A Section's title in a sheet (text-xl font-semibold), a bar beside it; text-lg beside an icon. In a dialog, whose own title is smaller, text-base and sm:text-lg."
         },
         {
           "name": "subpart-title",
@@ -423,7 +423,7 @@
           "fontWeight": 600,
           "letterSpacing": "-0.02em",
           "sample": "9.5.0",
-          "usage": "The title of a Section in another, in a sheet or a dialog (text-base font-semibold): a step above the text it heads, without a bar."
+          "usage": "The title of a Section in another, in a sheet or a dialog (text-base font-semibold): a step above the text it heads, without a bar. Also an AnnotatedSection's, beside what it holds."
         },
         {
           "name": "section-title",

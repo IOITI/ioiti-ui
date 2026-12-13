@@ -34,10 +34,21 @@ const layout: CategoryInfo = {
       slug: 'section',
       name: 'Section',
       names: ['Section'],
-      keywords: ['heading', 'title', 'part', 'subsection', 'h3', 'divider'],
+      keywords: ['heading', 'title', 'part', 'subsection', 'h3', 'divider', 'icon'],
       examples: [
         { id: 'in-a-sheet', title: 'In a sheet', description: 'Each part of a record under its title, well above the text, a bar beside it and a line between two: an h3 under the sheet’s title, a part of a part an h4, a step smaller, without a bar.' },
         { id: 'in-a-panel', title: 'In a panel', description: 'Its parts at the panel title’s size, never larger than what holds them, without a bar; an action at the end of a title’s line.' },
+        { id: 'with-icons', title: 'With icons', description: 'icon: a tile in the bar’s place, in the accent’s tint with one. Optional: every part of a sheet has one, or none.' },
+      ],
+    },
+    {
+      slug: 'annotated-section',
+      name: 'AnnotatedSection',
+      names: ['AnnotatedSection'],
+      keywords: ['settings', 'two columns', 'side by side', 'form', 'description', 'title', 'group'],
+      examples: [
+        { id: 'settings', title: 'Settings in a panel', description: 'Each group of settings beside its title and what it does, a line between two. Without the room for both, as on a phone, its title stands over it.' },
+        { id: 'in-a-sheet', title: 'In a wide sheet', description: 'The parts of a record, their titles in a column: an h3 under the sheet’s title, its action under its description.' },
       ],
     },
     {
