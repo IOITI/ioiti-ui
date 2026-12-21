@@ -2,6 +2,7 @@
 // noms (fr/). Donné à IoitiProvider avec une locale française : <IoitiProvider locale="fr-FR" messages={fr}>.
 import type { Messages } from './en.js'
 import { ai } from './fr/ai.js'
+import { candles } from './fr/candles.js'
 import { chart } from './fr/chart.js'
 import { clock } from './fr/clock.js'
 import { code } from './fr/code.js'
@@ -31,4 +32,4 @@ import { toast } from './fr/toast.js'
 import { tour } from './fr/tour.js'
 import { upload } from './fr/upload.js'
 
-export const fr: Messages = { format, date, heatmap, timeRange, chart, clock, ledger, log, numberInput, table, select, field, status, layout, shell, look, error, notFound, router, shortcuts, keys, code, ai, upload, notification, search, tour, toast, dialog }
+export const fr: Messages = { format, date, heatmap, timeRange, chart, clock, ledger, log, numberInput, table, select, field, status, layout, shell, look, error, notFound, router, shortcuts, keys, code, candles, ai, upload, notification, search, tour, toast, dialog }

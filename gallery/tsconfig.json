@@ -21,6 +21,9 @@
       "ioiti-ui/code": [
         "../src/code/index.ts"
       ],
+      "ioiti-ui/candles": [
+        "../src/candles/index.ts"
+      ],
       "ioiti-ui/locales/en": [
         "../src/locales/en.ts"
       ],

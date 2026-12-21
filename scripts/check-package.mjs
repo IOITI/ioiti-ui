@@ -287,6 +287,8 @@ const FILES = [
   'dist/react-router/index.d.ts',
   'dist/code/index.js',
   'dist/code/index.d.ts',
+  'dist/candles/index.js',
+  'dist/candles/index.d.ts',
   'dist/react-query/index.js',
   'dist/react-query/index.d.ts',
   'dist/locales/en.js',
@@ -296,17 +298,18 @@ const FILES = [
 ]
 
 // What is weighed: one component alone (tree-shaking holds: it bundles what it uses, not the package), then each
-// entry whole. The peers (React, framer-motion, the router, CodeMirror, TanStack Query) are the application's own: left out here,
+// entry whole. The peers (React, framer-motion, the router, CodeMirror, TanStack Query, Lightweight Charts) are the application's own: left out here,
 // counted in the template, which has them all.
 const WEIGHED = {
   'Button, alone': "export { Button } from 'ioiti-ui'",
   'ioiti-ui, whole': "export * from 'ioiti-ui'",
   'ioiti-ui/react-router, whole': "export * from 'ioiti-ui/react-router'",
   'ioiti-ui/code, whole (its languages included)': "export * from 'ioiti-ui/code'",
+  'ioiti-ui/candles, whole': "export * from 'ioiti-ui/candles'",
   'ioiti-ui/react-query, whole': "export * from 'ioiti-ui/react-query'",
   'ioiti-ui/locales/fr, whole': "export * from 'ioiti-ui/locales/fr'",
 }
-const PEERS = /^(?:react|react-dom|framer-motion|react-router)(?:\/|$)|^@(?:codemirror|lezer)\/|^@tanstack\//
+const PEERS = /^(?:react|react-dom|framer-motion|react-router|lightweight-charts)(?:\/|$)|^@(?:codemirror|lezer)\/|^@tanstack\//
 const BUDGET = join(root, 'test/size-budget.json')
 
 /**
@@ -578,6 +581,7 @@ try {
   }
   check(!/url\(\s*["']?data:/.test(css) && !`${css}${js}`.includes('data:font'), 'nothing is inlined as a data: URI (font-src and img-src stay at self)')
   check(!js.includes('cm-editor') && !js.includes('@codemirror'), 'CodeMirror stays out of an application that does not import ioiti-ui/code')
+  check(!js.includes('tv-attr-logo') && !js.includes('lightweight-charts'), 'Lightweight Charts stays out of an application that does not import ioiti-ui/candles')
 
   const html = readFileSync(join(dist, 'index.html'), 'utf8')
   const key = readFileSync(join(root, 'templates/app/vite.config.ts'), 'utf8').match(/themeStorageKey:\s*'([^']+)'/)?.[1]

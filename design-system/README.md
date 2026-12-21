@@ -43,7 +43,7 @@ types), build, check, publish. A preview imports only from `ioiti-ui`, `lucide-r
 router).
 
 A component that draws nothing of its own (a provider), or that the bundle does not hold (`ioiti-ui/code`,
-`ioiti-ui/react-router`), has no card: `no-card.json` says why. `scripts/check-docs.mjs` (`npm run lint`) holds every
+`ioiti-ui/candles`, `ioiti-ui/react-router`), has no card: `no-card.json` says why. `scripts/check-docs.mjs` (`npm run lint`) holds every
 folder of `components/` to a card and its preview, or to that reason.
 
 ## The gallery's guidelines

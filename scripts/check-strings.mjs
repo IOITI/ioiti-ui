@@ -1,6 +1,6 @@
 // The words the package says come from its catalogue (src/locales/), never written in a component: a word written in the
 // code is English whatever the application's language. This finds them in what an application draws (src/components,
-// src/shell, src/react-router, src/code; not the tests): JSX text and the words in a JSX element's expressions
+// src/shell, src/react-router, src/code, src/candles; not the tests): JSX text and the words in a JSX element's expressions
 // (`{found ? … : 'No match'}`), the words of an attribute a person reads or hears (aria-label, placeholder, title, alt, a
 // Hint's content, `label`, `emptyText`…), and the words such a prop takes by default (`title = 'Recovery ledger'`,
 // `rowLabels`). And a template literal, wherever it is, that says words around what it puts in (`More ${label} options`,
@@ -18,7 +18,7 @@ import { fileURLToPath } from 'node:url'
 import ts from 'typescript'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
-const FOLDERS = ['src/components', 'src/shell', 'src/react-router', 'src/code', 'src/react-query']
+const FOLDERS = ['src/components', 'src/shell', 'src/react-router', 'src/code', 'src/candles', 'src/react-query']
 
 /** The attributes whose words a person reads or hears. */
 const SAID = new Set(['aria-label', 'aria-valuetext', 'aria-roledescription', 'aria-description', 'placeholder', 'alt', 'content', 'hint', 'summary'])

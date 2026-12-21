@@ -17,6 +17,7 @@ components, an application shell, for Tailwind CSS 4. Installed by applications 
 | `src/locales/` | the words the package says: English's catalogue (`en.ts`, a file per namespace in `en/`), the one every language is typed after, and French's (`fr.ts`, `fr/`); the entries `ioiti-ui/locales/en` and `ioiti-ui/locales/fr` |
 | `src/react-router/` | the adapter for React Router, the only code that imports it |
 | `src/react-query/` | what needs TanStack Query itself (`useAction`), the only code that imports it: the core reads a query or a mutation by its shape |
+| `src/candles/` | the candlestick chart (`ioiti-ui/candles`, on Lightweight Charts, an optional peer), the only code that imports the library: its bars prepared (`bars.ts`, pure), its picture (`picture.ts`) |
 | `src/vite/` | the Vite plugin (Node: no DOM types there) |
 | `src/codemod/` | the codemod, `npx ioiti-ui-codemod` (Node, its own build: `tsconfig.codemod.json`): an application's code given today's names, from `src/lib/deprecations.ts`, read with the application's TypeScript |
 | `src/doctor/` | the command an application runs, `npx ioiti-ui` (Node, built with the codemod: `tsconfig.codemod.json`): `guide`, which writes the guide's block into an application's `AGENTS.md` (`block.ts`: its marks, how it is written); `doctor`, which reads an application's code for what it wrote by hand that the package has (`find.ts`: its rules; `table.ts`: a hand-written table against the Table's densities; `patterns.ts`: the colours a class may not name alone; `baseline.ts`), `layout.ts`: a bar of controls, columns, a page's own column), and with `--fix` writes a table, a grid of tiles, a bar of controls or columns as the component (`fix.ts`, its edits the codemod's: `src/codemod/edits.ts`) |
@@ -280,6 +281,9 @@ E2E_SOURCE=1 E2E_PORT=4181 npm run e2e -- a11y.spec   # on the source (vite's de
 - **A stylesheet imported in a test is empty** (`css: false`), `?raw` included: read it from disk
   (`gallery/src/tokens.test.ts`), or compile it with Tailwind's `compile` (`src/styles/styles.test.ts`, which holds
   the variants' order and every block of the design). A gallery page reading one gets an empty string.
+- **Lightweight Charts is a stand-in in every test** (`test/fake-charts.ts`, mocked by `src/test/setup.ts`): jsdom has no
+  canvas. It records what was asked of the library (each series' data and options, the calls in order) and holds a time
+  scale of logical indexes, as the library's; a real browser draws the real one (`e2e/`).
 - jsdom has no `matchMedia`, `ResizeObserver` or `IntersectionObserver`: the components guard their use;
   `src/test/systemTheme.ts` stands in for the system's theme.
 - The gallery's tests render every page through its router: a page that throws fails them, and so does a link

@@ -3,6 +3,7 @@
 // values is a function of them and of the locale's kit (its plurals, its numbers, its lists), called with the values
 // alone once bound (`useMessages()`).
 import { ai } from './en/ai.js'
+import { candles } from './en/candles.js'
 import { chart } from './en/chart.js'
 import { clock } from './en/clock.js'
 import { code } from './en/code.js'
@@ -32,7 +33,7 @@ import { toast } from './en/toast.js'
 import { tour } from './en/tour.js'
 import { upload } from './en/upload.js'
 
-export const en = { format, date, heatmap, timeRange, chart, clock, ledger, log, numberInput, table, select, field, status, layout, shell, look, error, notFound, router, shortcuts, keys, code, ai, upload, notification, search, tour, toast, dialog }
+export const en = { format, date, heatmap, timeRange, chart, clock, ledger, log, numberInput, table, select, field, status, layout, shell, look, error, notFound, router, shortcuts, keys, code, candles, ai, upload, notification, search, tour, toast, dialog }
 
 /** The package's words, by namespace: English's, which every language's catalogue gives in full. */
 export type Messages = typeof en

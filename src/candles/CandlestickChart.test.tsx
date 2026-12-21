@@ -1,0 +1,406 @@
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { createRef } from 'react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
+import { expectAccessible } from '../../test/a11y.js'
+import { allSeriesOf, resetCharts, seriesOf, theChart } from '../../test/fake-charts.js'
+import { IoitiProvider } from '../components/IoitiProvider.js'
+import { fr } from '../locales/fr.js'
+import { CandlestickChart } from './CandlestickChart.js'
+import type { Candle, CandleGap, CandleLive, CandlePicture } from './types.js'
+
+const at = (iso: string) => new Date(iso).getTime()
+/** A wall clock's moment as the chart is given it: seconds, as if it were UTC's. */
+const wall = (iso: string) => at(`${iso}Z`) / 1000
+
+// Five minutes of a market in New York, from its opening: 09:30 there is 14:30 in UTC. Nothing traded at 09:33.
+const DAY: (Candle | CandleGap)[] = [
+  { t: '2026-12-21T14:30:00Z', open: 100, high: 101, low: 99.5, close: 100.5, volume: 1200 },
+  { t: '2026-12-21T14:31:00Z', open: 100.5, high: 102, low: 100, close: 101.5, volume: 1500 },
+  { t: '2026-12-21T14:32:00Z', open: 101.5, high: 101.8, low: 100.8, close: 101, volume: 900 },
+  { t: '2026-12-21T14:33:00Z' },
+  { t: '2026-12-21T14:34:00Z', open: 101, high: 101.2, low: 100, close: 100.2, volume: 700 },
+]
+
+/** `count` bars of a minute from 14:30 UTC, each a little higher. */
+function minutes(count: number): Candle[] {
+  return Array.from({ length: count }, (_, index) => {
+    const open = 100 + index / 10
+    return { t: at('2026-12-21T14:30:00Z') + index * 60_000, open, high: open + 0.5, low: open - 0.5, close: open + 0.1 }
+  })
+}
+
+const readout = () => document.querySelector('dl') as HTMLElement
+const plot = () => screen.getByRole('application', { name: 'Candlestick chart' })
+const said = () => document.querySelector('[data-ioiti-announcer="polite"]')
+const spaced = (text: string | null | undefined) => (text ?? '').replace(/[\u00a0\u202f]/g, ' ')
+
+beforeEach(resetCharts)
+afterEach(() => vi.useRealTimers())
+
+describe('CandlestickChart', () => {
+  it('draws the bars on the wall clock of their time zone, a moment with none a gap', () => {
+    render(<CandlestickChart data={DAY} timeZone="America/New_York" />)
+    const candles = seriesOf(theChart(), 'Candlestick')!
+    expect(candles.data).toEqual([
+      { time: wall('2026-12-21T09:30:00'), open: 100, high: 101, low: 99.5, close: 100.5 },
+      { time: wall('2026-12-21T09:31:00'), open: 100.5, high: 102, low: 100, close: 101.5 },
+      { time: wall('2026-12-21T09:32:00'), open: 101.5, high: 101.8, low: 100.8, close: 101 },
+      { time: wall('2026-12-21T09:33:00') },
+      { time: wall('2026-12-21T09:34:00'), open: 101, high: 101.2, low: 100, close: 100.2 },
+    ])
+    // Up hollow, down filled: the way a bar went is not its colour alone.
+    expect(candles.options.upColor).toMatch(/^rgba\(.*, 0\.25\)$/)
+    expect(candles.options.downColor).toBe(candles.options.borderDownColor)
+    // The library's licence asks for its link on the page.
+    expect(theChart().options.layout.attributionLogo).toBe(true)
+  })
+
+  it('reads the last bar, and its change since the close before', () => {
+    render(<CandlestickChart data={DAY} timeZone="America/New_York" />)
+    const text = readout().textContent
+    expect(text).toContain('Last bar')
+    expect(text).toContain('21 Dec, 09:34')
+    expect(text).toContain('101.00')
+    expect(text).toContain('101.20')
+    expect(text).toContain('100.00')
+    expect(text).toContain('100.20')
+    expect(text).toContain('\u22120.80')
+    expect(text).toContain('\u22120.79%')
+    expect(text).toContain('700')
+    // The letters are for the eye; a screen reader hears the words.
+    expect(within(readout()).getByText('Open')).toHaveClass('sr-only')
+  })
+
+  it('reads the bar under the pointer, and tells its moment, in milliseconds', () => {
+    const onRead = vi.fn()
+    render(<CandlestickChart data={DAY} timeZone="America/New_York" onRead={onRead} />)
+    act(() => theChart().hover(wall('2026-12-21T09:31:00')))
+    expect(readout().textContent).toContain('21 Dec, 09:31')
+    expect(readout().textContent).toContain('102.00')
+    expect(onRead).toHaveBeenLastCalledWith(at('2026-12-21T14:31:00Z'))
+
+    // A moment with no bar says so.
+    act(() => theChart().hover(wall('2026-12-21T09:33:00')))
+    expect(readout().textContent).toContain('No bar here.')
+    expect(onRead).toHaveBeenLastCalledWith(at('2026-12-21T14:33:00Z'))
+
+    act(() => theChart().hover())
+    expect(readout().textContent).toContain('Last bar')
+    expect(onRead).toHaveBeenLastCalledWith(null)
+  })
+
+  it('is one stop of the keyboard, whose arrows read the bars in view and say each', async () => {
+    const user = userEvent.setup()
+    const onRead = vi.fn()
+    render(<CandlestickChart data={DAY} timeZone="America/New_York" onRead={onRead} />)
+    await user.tab()
+    expect(plot()).toHaveFocus()
+    expect(plot()).toHaveAccessibleDescription(/Arrows go from bar to bar/)
+
+    // From the right: the latest bar first.
+    await user.keyboard('{ArrowLeft}')
+    expect(theChart().crosshair).toEqual({ price: 100.2, time: wall('2026-12-21T09:34:00') })
+    expect(readout().textContent).toContain('21 Dec, 09:34')
+    await waitFor(() =>
+      expect(said()).toHaveTextContent('21 Dec, 09:34: open 101.00, high 101.20, low 100.00, close 100.20, down 0.79%'),
+    )
+    expect(onRead).toHaveBeenLastCalledWith(at('2026-12-21T14:34:00Z'))
+
+    // The gap is no bar to reach.
+    await user.keyboard('{ArrowLeft}')
+    expect(readout().textContent).toContain('21 Dec, 09:32')
+    await user.keyboard('{Home}')
+    expect(readout().textContent).toContain('21 Dec, 09:30')
+    await waitFor(() => expect(said()).toHaveTextContent('21 Dec, 09:30: open 100.00, high 101.00, low 99.50, close 100.50'))
+    await user.keyboard('{End}')
+    expect(readout().textContent).toContain('21 Dec, 09:34')
+
+    // A pointer moved over the chart takes over from the keys.
+    act(() => theChart().hover(wall('2026-12-21T09:31:00')))
+    expect(readout().textContent).toContain('21 Dec, 09:31')
+    act(() => theChart().hover())
+    expect(readout().textContent).toContain('Last bar')
+  })
+
+  it('lets go at Escape, then leaves Escape to what is around it', async () => {
+    const user = userEvent.setup()
+    render(<CandlestickChart data={DAY} />)
+    await user.tab()
+    await user.keyboard('{ArrowRight}')
+    expect(readout().textContent).toContain('Bar')
+    expect(fireEvent.keyDown(plot(), { key: 'Escape' })).toBe(false)
+    expect(readout().textContent).toContain('Last bar')
+    expect(theChart().crosshair).toBeNull()
+    expect(fireEvent.keyDown(plot(), { key: 'Escape' })).toBe(true)
+  })
+
+  it('lets go once the focus leaves it', async () => {
+    const user = userEvent.setup()
+    render(
+      <>
+        <CandlestickChart data={DAY} />
+        <button type="button">After</button>
+      </>,
+    )
+    await user.tab()
+    await user.keyboard('{ArrowRight}')
+    await user.tab()
+    expect(readout().textContent).toContain('Last bar')
+  })
+
+  it('zooms by plus and minus, about the bar read, never to fewer than five bars', async () => {
+    const user = userEvent.setup()
+    render(<CandlestickChart data={minutes(40)} />)
+    expect(theChart().logical).toEqual({ from: -0.5, to: 39.5 })
+    await user.tab()
+    await user.keyboard('{+}')
+    expect(theChart().logical!.to - theChart().logical!.from).toBeCloseTo(40 * 0.8)
+    await user.keyboard('{-}{-}')
+    expect(theChart().logical!.to - theChart().logical!.from).toBeCloseTo(40 * 0.8 * 1.25 * 1.25)
+    for (let press = 0; press < 20; press += 1) fireEvent.keyDown(plot(), { key: '+' })
+    expect(theChart().logical!.to - theChart().logical!.from).toBeGreaterThanOrEqual(5)
+  })
+
+  it('keeps the bar the keys reach in view, its zoom kept', async () => {
+    const user = userEvent.setup()
+    render(<CandlestickChart data={minutes(40)} focus={{ from: at('2026-12-21T14:50:00Z'), to: at('2026-12-21T14:59:00Z') }} />)
+    expect(theChart().logical).toEqual({ from: 20, to: 29 })
+    await user.tab()
+    await user.keyboard('{ArrowRight}')
+    expect(readout().textContent).toContain('21 Dec, 14:50')
+    await user.keyboard('{Home}{ArrowLeft}')
+    expect(readout().textContent).toContain('21 Dec, 14:49')
+    expect(theChart().logical).toEqual({ from: 18.5, to: 27.5 })
+  })
+
+  it('gives a screen reader a table of the bars in view, the last hundred of them', () => {
+    render(<CandlestickChart data={minutes(150)} />)
+    const table = screen.getByRole('table', { name: 'Candlestick chart: the last 100 of the 150 bars in view' })
+    expect(within(table).getAllByRole('row')).toHaveLength(101)
+    expect(within(table).getAllByRole('rowheader')[99]).toHaveTextContent('21 Dec, 16:59')
+  })
+
+  it('leaves out a bar it cannot draw, and says so to its developer', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    render(<CandlestickChart data={[...DAY, { t: '2026-12-21T14:35:00Z', open: 1, high: 0.5, low: 0.8, close: 1 }]} />)
+    expect(seriesOf(theChart(), 'Candlestick')!.data).toHaveLength(5)
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('a CandlestickChart was given bars it cannot draw'))
+    warn.mockRestore()
+  })
+
+  it('draws the volume along the bottom of the prices, on a scale of its own, or none', () => {
+    const { rerender } = render(<CandlestickChart data={DAY} />)
+    const volume = seriesOf(theChart(), 'Histogram')!
+    expect(volume.options.priceScaleId).toBe('volume')
+    expect(volume.scaleOptions).toEqual({ scaleMargins: { top: 0.8, bottom: 0 } })
+    expect(volume.data.map((point) => point.value)).toEqual([1200, 1500, 900, 700])
+    expect((volume.options.priceFormat as { formatter: (value: number) => string }).formatter(12_000)).toBe('12k')
+    // The prices keep above it: no candle over a bar of the volume.
+    expect(seriesOf(theChart(), 'Candlestick')!.scaleOptions).toEqual({ scaleMargins: { top: 0.1, bottom: 0.25 } })
+
+    rerender(<CandlestickChart data={DAY} showVolume={false} />)
+    expect(seriesOf(theChart(), 'Histogram')).toBeUndefined()
+    expect(seriesOf(theChart(), 'Candlestick')!.scaleOptions).toEqual({ scaleMargins: { top: 0.1, bottom: 0.1 } })
+    expect(readout().textContent).not.toContain('Volume')
+  })
+
+  it('draws its lines over the prices: compared in their colours, a trend by its direction, a band dashed', () => {
+    const points = (values: number[]) => values.map((value, index) => ({ t: at('2026-12-21T14:30:00Z') + index * 60_000, value }))
+    render(
+      <CandlestickChart
+        data={DAY}
+        lines={[
+          { key: 'vwap', label: 'VWAP', points: points([100.2, 100.6, 100.8]) },
+          { key: 'trend', label: 'Trend', kind: 'trend', points: points([100, 101, 100.5]) },
+          { key: 'upper', label: 'Upper band', kind: 'band', points: points([102, 102.5, 102.4]) },
+        ]}
+      />,
+    )
+    const [vwap, trend, band] = allSeriesOf(theChart(), 'Line')
+    expect(vwap.options.lineStyle).toBeUndefined()
+    expect(band.options.lineStyle).toBe(2)
+    const colours = trend.data.map((point) => point.color)
+    expect(colours[0]).toBe(colours[1])
+    expect(colours[2]).not.toBe(colours[1])
+    act(() => theChart().hover(wall('2026-12-21T14:31:00')))
+    expect(readout().textContent).toContain('VWAP100.60')
+  })
+
+  it('draws a line under the prices in a panel of its own, with its markers and its decimals', () => {
+    render(
+      <CandlestickChart
+        data={DAY}
+        pane={{
+          label: 'Index',
+          decimals: 1,
+          points: DAY.map((bar, index) => ({ t: bar.t, value: 18_000 + index })),
+          markers: [{ t: '2026-12-21T14:31:00Z', label: 'Crossed' }],
+        }}
+      />,
+    )
+    const index = seriesOf(theChart(), 'Line', 1)!
+    expect(index.data).toHaveLength(5)
+    expect(index.markers).toEqual([expect.objectContaining({ text: 'Crossed', time: wall('2026-12-21T14:31:00') })])
+    expect((index.options.priceFormat as { formatter: (value: number) => string }).formatter(18_004)).toBe('18,004.0')
+    expect(readout().textContent).toContain('Index18,004.0')
+  })
+
+  it('empties the prices before a second series joins them (Lightweight Charts 5.2.1)', () => {
+    const { rerender } = render(<CandlestickChart data={DAY} showVolume={false} />)
+    rerender(<CandlestickChart data={[...DAY]} showVolume={false} />)
+    const chart = theChart()
+    chart.calls.length = 0
+    rerender(<CandlestickChart data={[...DAY]} showVolume={false} lines={[{ key: 'vwap', label: 'VWAP', points: [{ t: DAY[0].t, value: 100 }] }]} />)
+    expect(chart.calls.slice(0, 2)).toEqual(['Candlestick data 0', 'add Line'])
+    expect(seriesOf(chart, 'Candlestick')!.data).toHaveLength(5)
+  })
+
+  it('marks the bars it is told of, in their tones', () => {
+    render(
+      <CandlestickChart
+        data={DAY}
+        markers={[
+          { t: '2026-12-21T14:31:20Z', label: 'Bought', position: 'below', shape: 'arrowUp', tone: 'success' },
+          { t: '2026-12-21T14:34:00Z', label: 'Sold', price: 101.1, tone: 'danger' },
+        ]}
+      />,
+    )
+    const markers = seriesOf(theChart(), 'Candlestick')!.markers
+    expect(markers.map(({ text, position, shape, time }) => ({ text, position, shape, time }))).toEqual([
+      { text: 'Bought', position: 'belowBar', shape: 'arrowUp', time: wall('2026-12-21T14:31:00') },
+      { text: 'Sold', position: 'atPriceTop', shape: 'circle', time: wall('2026-12-21T14:34:00') },
+    ])
+    expect(markers[0].color).not.toBe(markers[1].color)
+  })
+
+  it('draws the last bars as they move, and the readout with them', () => {
+    const listeners = new Set<(bars: Candle[]) => void>()
+    const live: CandleLive = {
+      current: () => null,
+      subscribe: (listener) => {
+        listeners.add(listener)
+        return () => listeners.delete(listener)
+      },
+    }
+    const { unmount } = render(<CandlestickChart data={DAY} live={live} />)
+    const candles = seriesOf(theChart(), 'Candlestick')!
+    act(() => listeners.forEach((listener) => listener([{ t: '2026-12-21T14:34:00Z', open: 101, high: 101.2, low: 100, close: 100.6 }])))
+    expect(candles.updates.at(-1)).toMatchObject({ close: 100.6 })
+    expect(readout().textContent).toContain('100.60')
+    act(() => listeners.forEach((listener) => listener([{ t: '2026-12-21T14:35:00Z', open: 100.6, high: 100.9, low: 100.5, close: 100.8 }])))
+    expect(readout().textContent).toContain('21 Dec, 14:35')
+    // One before the last drawn is refused by the library, and left to the next data.
+    expect(() =>
+      act(() => listeners.forEach((listener) => listener([{ t: '2026-12-21T14:30:00Z', open: 100, high: 101, low: 99, close: 100 }]))),
+    ).not.toThrow()
+    unmount()
+    expect(listeners.size).toBe(0)
+  })
+
+  it('shows the period chosen above it, the whole of it by default', async () => {
+    const user = userEvent.setup()
+    const onRangeChange = vi.fn()
+    const data = minutes(40)
+    render(
+      <CandlestickChart
+        data={data}
+        ranges={[
+          { value: '15m', label: '15m', span: 15 * 60_000 },
+          { value: 'all', label: 'All' },
+        ]}
+        onRangeChange={onRangeChange}
+      />,
+    )
+    expect(screen.getByRole('radio', { name: 'All' })).toBeChecked()
+    expect(theChart().fits).toBe(1)
+    await user.click(screen.getByRole('radio', { name: '15m' }))
+    expect(onRangeChange).toHaveBeenCalledWith('15m')
+    expect(theChart().range).toEqual({ from: (at('2026-12-21T15:09:00Z') - 15 * 60_000) / 1000, to: at('2026-12-21T15:09:00Z') / 1000 })
+  })
+
+  it('brings a new view whole into view, and keeps the zoom of a refresh', () => {
+    const { rerender } = render(<CandlestickChart data={DAY} view="a" />)
+    expect(theChart().fits).toBe(1)
+    rerender(<CandlestickChart data={[...DAY, { t: '2026-12-21T14:35:00Z', open: 100, high: 100, low: 100, close: 100 }]} view="a" />)
+    expect(theChart().fits).toBe(1)
+    rerender(<CandlestickChart data={DAY} view="b" />)
+    expect(theChart().fits).toBe(2)
+  })
+
+  it('frames the first bars of a view that had none', () => {
+    const { rerender } = render(<CandlestickChart data={[]} />)
+    expect(theChart().fits).toBe(0)
+    rerender(<CandlestickChart data={DAY} />)
+    expect(theChart().fits).toBe(1)
+  })
+
+  it('brings the moments asked for into view, on the wall clock of the time zone', () => {
+    render(<CandlestickChart data={DAY} timeZone="America/New_York" focus={{ from: '2026-12-21T14:31:00Z', to: '2026-12-21T14:32:00Z' }} />)
+    expect(theChart().range).toEqual({ from: wall('2026-12-21T09:31:00'), to: wall('2026-12-21T09:32:00') })
+  })
+
+  it('gives its picture, its markers on it', () => {
+    const pictureRef = createRef<CandlePicture>()
+    const { unmount } = render(<CandlestickChart data={DAY} pictureRef={pictureRef} />)
+    expect(pictureRef.current?.()).toMatchObject({ width: 1200, height: 448 })
+    expect(theChart().calls).toContain('screenshot with markers')
+    unmount()
+    expect(pictureRef.current).toBeNull()
+  })
+
+  it('shows candles of a skeleton while the bars are on their way, and says when there are none', () => {
+    const { rerender } = render(<CandlestickChart data={[]} loading />)
+    expect(plot()).toHaveAttribute('aria-busy', 'true')
+    expect(screen.queryByText('No bars to show.')).not.toBeInTheDocument()
+    rerender(<CandlestickChart data={[]} />)
+    expect(screen.getByText('No bars to show.')).toBeInTheDocument()
+  })
+
+  it("names the library's link in the interface's language", async () => {
+    render(<CandlestickChart data={DAY} />)
+    const link = document.createElement('a')
+    link.href = 'https://www.tradingview.com/'
+    link.title = 'Charting by TradingView'
+    plot().append(link)
+    await waitFor(() => expect(link).toHaveAccessibleName('TradingView, whose Lightweight Charts draw this chart'))
+    expect(link).not.toHaveAttribute('title')
+  })
+
+  it('says more of a bar where it is told to', () => {
+    render(<CandlestickChart data={DAY} details={(bar) => [{ label: 'Spread', value: String(bar.high - bar.low) }]} />)
+    expect(readout().textContent).toContain('Spread1.2')
+    expect(screen.getByRole('columnheader', { name: 'Details' })).toBeInTheDocument()
+  })
+
+  it('speaks French', async () => {
+    const user = userEvent.setup()
+    render(
+      <IoitiProvider locale="fr-FR" messages={fr}>
+        <CandlestickChart data={DAY} timeZone="America/New_York" />
+      </IoitiProvider>,
+    )
+    const text = spaced(readout().textContent)
+    expect(text).toContain('Dernière barre')
+    expect(text).toContain('21 déc., 09:34')
+    expect(text).toContain('101,20')
+    expect(text).toContain('\u22120,79 %')
+    expect(screen.getByRole('table', { name: 'Graphique en chandeliers\u00a0: les barres affichées' })).toBeInTheDocument()
+    await user.tab()
+    await user.keyboard('{ArrowLeft}')
+    await waitFor(() =>
+      expect(spaced(said()?.textContent)).toBe('21 déc., 09:34 : ouverture 101,00, plus haut 101,20, plus bas 100,00, clôture 100,20, en baisse de 0,79 %'),
+    )
+  })
+
+  it('is accessible, at rest and read by the keys', async () => {
+    const user = userEvent.setup()
+    const { container } = render(<CandlestickChart data={DAY} ranges={[{ value: 'all', label: 'All' }]} />)
+    await expectAccessible(container)
+    await user.tab()
+    await user.tab()
+    await user.keyboard('{ArrowLeft}')
+    await expectAccessible(container)
+  })
+})

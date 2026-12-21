@@ -15,7 +15,7 @@ interface, as a package any application can install. React 19, Tailwind CSS 4, f
 - **Motion**: calm and the same everywhere, framer-motion's springs and the stylesheets' curves alike. A page
   changes in one cross-fade, the shell still; a look in one cross-fade of the whole page; what floats arrives and
   leaves the same way. Reduced where the system asks.
-- **195 components** (counting their parts): 49 of EasyUI's, reworked for the keyboard, screen readers,
+- **196 components** (counting their parts): 49 of EasyUI's, reworked for the keyboard, screen readers,
   phones and a light theme; the blocks pages are made of (panels, tiles, tables, fields, charts, menus, inputs,
   a range of time, a tour); and the shell (sidebar, top bar, the trail of where a page is, keyboard shortcuts).
 - **Checked**: every text colour is 4.5:1 on every surface of every look (72), one focus ring everywhere, links
@@ -230,6 +230,26 @@ import { CodeEditor, DiffEditor } from 'ioiti-ui/code'
 Each language (`toml`, `yaml`, `json`, `markdown`, `python`) is loaded the first time an editor shows it: a
 chunk of its own. Load the entry itself lazily (`React.lazy`) to keep it out of the first page. Code to read
 only stays a `CodeBlock` (toml, yaml, python and diffs too); a process's output, a `LogViewer`.
+
+## Candlestick charts
+
+`ioiti-ui/candles` is an entry of its own: `CandlestickChart`, prices over time a candle a bar, drawn by
+Lightweight Charts 5 in the design's chart colours. An application that never imports it never bundles the
+library, nor installs it: it is an optional peer of ioiti-ui, installed by the application that uses the entry:
+
+```bash
+npm install lightweight-charts
+```
+
+```tsx
+import { CandlestickChart } from 'ioiti-ui/candles'
+
+<CandlestickChart aria-label="Acme shares" data={bars} timeZone="America/New_York" markers={trades} live={quotes} />
+```
+
+The moments are written on the clock of the data's time zone (`timeZone`, the market's), wherever the page is read. The
+bars that move (`live`) are drawn as they come, without the page being drawn again. The library's logo, a link to
+TradingView, stays on the chart: its licence asks for it.
 
 ## Themes
 

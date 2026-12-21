@@ -42,6 +42,11 @@ const SAME_IN_FRENCH = new Set([
   'keys.option',
   'keys.tab',
   'code.original',
+  // A bar's letters, « O » (ouverture), « H » (plus haut), « C » (clôture), and « Volume ».
+  'candles.openShort',
+  'candles.highShort',
+  'candles.closeShort',
+  'candles.volume',
 ])
 
 describe('the English catalogue', () => {

@@ -11,6 +11,46 @@ What is not released yet is under [Unreleased]. The versions before 0.24.0 keep 
 
 ## [Unreleased]
 
+### Added
+
+- `ioiti-ui/candles`: an entry of its own, for prices over time, on Lightweight Charts 5 (`lightweight-charts` 5.2.1 and
+  later 5), an optional peer that an application installs only if it imports the entry.
+- `CandlestickChart` (`Candle`, `CandleGap`, `CandleMarker`, `CandleLine`, `CandleLinePoint`, `CandlePane`, `CandleRange`,
+  `CandleLive`, `CandlePicture`), in `ioiti-ui/candles`: a candle a bar, up hollow and down filled, in the design's chart
+  colours of the look shown. Its moments are written on the clock of its `timeZone`, the data's, on the axis, in the
+  readout and in the table. The bars are sorted and each moment kept once; a bar that cannot be drawn is left out and
+  said once in development; a moment with no bar (`{ t }`) is a gap. `volume` along the bottom of the prices; `markers`
+  in their tones, at their price where they have one; `lines` over the prices (compared, a trend, a level, a band) and
+  a `pane` under them; `live`, the last bars drawn as they move without the page being drawn again; `ranges`, periods
+  to choose above it (`range`, `defaultRange`, `onRangeChange`); `view`, `focus`, `pictureRef`, `onRead`, `details`,
+  `loading`. The readout says the bar read, else the last: its four prices, its change since the close before, its
+  volume, its lines. The plot is one stop of the keyboard: ← and → go from bar to bar, Page Up and Page Down a tenth
+  of them, Home and End to the first and last in view, + and − zoom, Escape lets go; each bar reached is said. A table
+  out of sight gives screen readers the bars in view, the last hundred at most. The wheel scrolls the page: ⌘ or Ctrl
+  with it, or a pinch, zooms.
+- The catalogue's words for it, a namespace of their own: `candles.chartName`, `candles.open`, `candles.high`,
+  `candles.low`, `candles.close`, `candles.openShort`, `candles.highShort`, `candles.lowShort`, `candles.closeShort`,
+  `candles.volume`, `candles.change`, `candles.time`, `candles.lastBar`, `candles.bar`, `candles.noBars`,
+  `candles.period`, `candles.unchanged`, `candles.changeSaid`, `candles.barSaid`, `candles.noBarSaid`,
+  `candles.keysHint`, `candles.tableCaption`, `candles.tableCapped`, `candles.attribution`; in French too.
+
+### Changed
+
+- The gallery and the guide: `Sparkline` is among the Figures, beside the tiles it draws the trend of
+  (`/components/figures/sparkline`, its former address leading there); `CandlestickChart` takes its place among the
+  Charts.
+- What an application bundles, recorded again on purpose (`test/size-budget.json`): English's words for the candlestick
+  chart, in the catalogue a component bundles once it says a word, 0.3 kB gzipped more (`ioiti-ui/react-query` 9.8 kB);
+  French's catalogue as much (9.9 kB). `ioiti-ui/candles` weighs 33.8 kB, Lightweight Charts left out: the
+  application's own.
+
+### Upgrading
+
+- An application that gives a whole catalogue of another language (typed `Messages`) adds the namespace `candles`; one
+  that gives some words (`MessagesOverride`) has nothing to do.
+- A price chart drawn on Lightweight Charts by hand may become a `CandlestickChart`: `npm install lightweight-charts`,
+  its bars given with their moments as they are and the market's `timeZone`, in place of times shifted by hand.
+
 ## [1.8.0] - 2026-12-21
 
 ### Added

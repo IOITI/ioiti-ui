@@ -13,6 +13,7 @@ const figures: CategoryInfo = {
       { family: 'kpi-tile', when: 'The figures a page is about, in tiles, the lead one twice as wide.' },
       { family: 'kpi-strip', when: 'Figures that come second, side by side in one panel.' },
       { family: 'stat-card', when: 'A figure and its line over time, read point by point.' },
+      { family: 'sparkline', when: 'A figure’s trend, small and without axes, in a tile or a cell.' },
       { family: 'meter', when: 'A ratio against a limit, as a bar: a disk filled, a quota used.' },
       { family: 'signed-value', when: 'A change with its sign and its tone, in a sentence or a cell.' },
       { family: 'animated-number', when: 'A figure whose digits roll to each new value.' },
@@ -54,6 +55,17 @@ const figures: CategoryInfo = {
         { id: 'trend', title: 'A figure and its line', description: 'Scrub the line, with the pointer or the arrows, to read a day. The change is shown only against what it is told it changes from: previous, or delta.' },
         { id: 'tone', title: 'A tone by value', description: 'toneOf gives the headline a tone by the value shown, the scrubbed point’s too: a result green above zero, red below.' },
         { id: 'among-tiles', title: 'Among tiles', description: 'A StatCard sits in a KpiGrid beside KpiTiles, where its line says more than a figure alone.' },
+      ],
+    },
+    {
+      slug: 'sparkline',
+      name: 'Sparkline',
+      names: ['Sparkline'],
+      keywords: ['trend', 'mini chart', 'kpi'],
+      examples: [
+        { id: 'in-tiles', title: 'In a KPI tile', description: 'The trend of a figure, small and without axes, under the figure it is the trend of. Where down is good (a delay), it is given its tone.' },
+        { id: 'in-a-table', title: 'In a table’s row', description: 'A week in a cell, at its default size; its tone set by what is good for that column.' },
+        { id: 'tones-and-bars', title: 'Tones and bars', description: 'Its colour says the direction (its last value against its first), or the tone given. Bars start at zero, a loss below.' },
       ],
     },
     {

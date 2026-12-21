@@ -6,8 +6,9 @@
     "ioiti-ui, whole": 208844,
     "ioiti-ui/react-router, whole": 55935,
     "ioiti-ui/code, whole (its languages included)": 28957,
-    "ioiti-ui/react-query, whole": 9474,
-    "ioiti-ui/locales/fr, whole": 9491,
+    "ioiti-ui/candles, whole": 34624,
+    "ioiti-ui/react-query, whole": 9994,
+    "ioiti-ui/locales/fr, whole": 10099,
     "the template: its JavaScript": 228260,
     "the template: its CSS": 28037
   }

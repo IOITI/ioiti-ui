@@ -43,6 +43,7 @@ export const KEYBOARD_FAMILIES = [
   'DataTable',
   'StatCard',
   'LineChart',
+  'CandlestickChart',
   'BarChart',
   'FunnelChart',
   'ActivityHeatmap',

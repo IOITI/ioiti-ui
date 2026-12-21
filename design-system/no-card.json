@@ -1,4 +1,5 @@
 {
+ "CandlestickChart": "In ioiti-ui/candles (Lightweight Charts, an optional peer), an entry the bundle does not hold: build.mjs bundles src/index.ts alone (window.IoitiUI) and leaves src/candles out of bundle.css, and a preview imports from ioiti-ui only.",
  "CodeEditor": "In ioiti-ui/code (CodeMirror), an entry the bundle does not hold: build.mjs bundles src/index.ts alone (window.IoitiUI) and leaves src/code out of bundle.css, and a preview imports from ioiti-ui only.",
  "DiffEditor": "In ioiti-ui/code (CodeMirror), an entry the bundle does not hold: build.mjs bundles src/index.ts alone (window.IoitiUI) and leaves src/code out of bundle.css, and a preview imports from ioiti-ui only.",
  "IoitiProvider": "A provider: it draws nothing of its own, only its children, under the theme, the language, the links and the motion it holds.",

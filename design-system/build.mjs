@@ -313,7 +313,10 @@ write(
   withoutValues('design.css')
     .replace(/@import "@fontsource[^"]*";\n?/g, '')
     .replace('@source "../";', `@source "${relative(COPY, join(ROOT, 'src'))}";\n@source "${previewsOut}/**/*.html";`)
-    .replace('@source not "../vite";', `@source not "${relative(COPY, join(ROOT, 'src/vite'))}";\n@source not "${relative(COPY, join(ROOT, 'src/code'))}";`)
+    .replace(
+      '@source not "../vite";',
+      `@source not "${relative(COPY, join(ROOT, 'src/vite'))}";\n@source not "${relative(COPY, join(ROOT, 'src/code'))}";\n@source not "${relative(COPY, join(ROOT, 'src/candles'))}";`,
+    )
     .replace('@source not "../**/*.d.ts";', `@source not "${relative(COPY, join(ROOT, 'src'))}/**/*.d.ts";`),
 )
 

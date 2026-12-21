@@ -225,6 +225,7 @@ Each is imported from `ioiti-ui` unless its line says otherwise.
 - `KpiTile`, `KpiGrid`: The figures a page is about, in tiles, the lead one twice as wide.
 - `KpiStrip`: Figures that come second, side by side in one panel.
 - `StatCard`, `StatGrid`: A figure and its line over time, read point by point.
+- `Sparkline`: A figure’s trend, small and without axes, in a tile or a cell.
 - `Meter`: A ratio against a limit, as a bar: a disk filled, a quota used.
 - `SignedValue`: A change with its sign and its tone, in a sentence or a cell.
 - `AnimatedNumber`: A figure whose digits roll to each new value.
@@ -234,13 +235,13 @@ Each is imported from `ioiti-ui` unless its line says otherwise.
 **Charts**
 
 - `LineChart`, `FanChart`: Values over time, up to four series; ranges that widen as they go, a `FanChart`.
+- `CandlestickChart` (from `ioiti-ui/candles`): Prices over time, a candle a bar: what traded, trades marked, the last bars as they move.
 - `LiveLineChart`: A value as it arrives, over the last minutes.
 - `BarChart`: Values by category, side by side or stacked.
 - `BarList`: Things ranked by a figure, a row each, their labels whole.
 - `DonutChart`: Parts of a whole, or one value against its limit.
 - `FunnelChart`: Where things went, stage after stage, and what each lost.
 - `ActivityHeatmap`: Days on a calendar, or weekdays by the hour.
-- `Sparkline`: A figure’s trend, small and without axes, in a tile or a cell.
 - `ChartLegend`: What a chart's colours stand for, each swatch drawn as the chart draws its series (a bar, a line, a dashed line, a point, a moment marked); its items can show and hide their series.
 - `DependencyTrace`: What calls what, and the health of each.
 

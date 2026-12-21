@@ -22,6 +22,7 @@ ioiti-ui is the design of the admin interface of WATA (IOITI's trading assistant
 | The components of 0.3.0 in `src/components/` (`Kbd`, `CopyButton`, `SegmentedControl`, `Sparkline`, `ChartLegend`, `LineChart`, `ProgressBar`, `BarList`, `DescriptionList`, `CodeBlock`, `ChangeList`, `Disclosure`, `Popover`, `DropdownMenu`, `NumberInput`, `Slider`, `MultiSelect`, `InlineEdit`, `TimeRangePicker`, `SaveBar`, `ShortcutsDialog`, `ResizablePanels`, `Avatar`, `LiveValue`, `RelativeTime`, `CopyChip`…), `src/react-router/RouterLeaveGuard.tsx`, and `src/lib/{anchor,keys,now,announce,controllable,refs,chart-colours,chart-scale,highlight,date-math}.ts` | nothing: ioiti-ui's own; several do what Elastic UI's components do, as its documentation describes them (none of its code); some are what WATA's pages wrote by hand |
 | What 0.4.0 added: `src/lib/chart-details.ts`, the options of `SaveBar`, `RouterLeaveGuard`, `SignedValue`, `RelativeTime`, `LineChart`, `ChartLegend` and `bar-chart` | nothing: ioiti-ui's own, for what WATA's pages still did by hand (the configuration page's bar and guard, an open position's live value, its Recharts charts) |
 | What 1.8.0 added: `ContextMeter` (`src/components/ContextMeter.tsx`), `Meter`'s `parts` (`src/components/meter-parts.ts`), `LineChart`'s `stacked` | nothing: ioiti-ui's own, for WATA's context window (`features/agent/ContextWindow.tsx`, a `Meter` and a `BarList` in a popover). They do what EasyUI's ContextMeter (`1eb8e8e`, 2026-12-16) and StackedAreaChart (`9c8e0fc`, 2026-12-17) do, read at those commits: none of their code |
+| What 1.9.0 added: `ioiti-ui/candles` (`src/candles/`: `CandlestickChart`, the preparation of its bars, its picture) and its tests' stand-in for the library (`test/fake-charts.ts`) | WATA's price chart (`features/prices/PriceChart.tsx`, `chartData.ts`, `chartSnapshot.ts`, `test/fakeCharts.ts`), made generic: the chart made once and its options applied in place, the order of its effects, the shift to the market's clock, the fix for Lightweight Charts 5.2.1's single series, the stand-in. Its readout, its keys and its table do what EasyUI's CandlestickChart (`50a1e59`, 2026-12-07) does, read at that commit: none of its code |
 
 The name of the application and of its broker appear nowhere in the package's code, its gallery or its template
 (`scripts/check-source.mjs`): only in these documents, which say where it comes from.
@@ -43,7 +44,7 @@ The name of the application and of its broker appear nowhere in the package's co
 
 What only means something for trading or for WATA's server: the command palette's entries
 (`CommandPalette`, `commandItems`), the menu (`MENU`), the brands' marks (`BrandMark`), the Recharts charts
-on WATA's types (`components/charts/*`), the price chart (Lightweight Charts), `ActionBadge`, `ClaudeBadge`,
+on WATA's types (`components/charts/*`), the price chart (Lightweight Charts: `ioiti-ui/candles` is the same chart made generic, since 1.9.0), `ActionBadge`, `ClaudeBadge`,
 `PeekRouterLink`, `labels`, `types`, `api`, `formatWallTime`, and every page.
 
 ## WATA on the package

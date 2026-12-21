@@ -5,6 +5,8 @@ export const DEV_MESSAGES = {
     'a dialog has neither a title nor an aria-label or aria-labelledby: a screen reader says "dialog" and nothing else. Give it a title, or name it.',
   'chart-series-beyond-four':
     'more series on one chart than the four the design compares: the fifth and those after it are grey unless given a colour.',
+  'candlestick-dropped-bars':
+    'a CandlestickChart was given bars it cannot draw (a moment that is none, a price that is no number, a high under a low): they are left out.',
   'line-chart-stacked-dashed':
     'a stacked LineChart has a series drawn dashed: a band of a stack has no dashes, and it is drawn as the others are. Leave dashed out, or draw that series in a chart of its own.',
   'locale-unknown':

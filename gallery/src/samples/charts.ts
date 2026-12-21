@@ -1,6 +1,7 @@
 // The charts' sample data: numbers that look random and are the same at every load (no Math.random, no clock).
 
 import type { HeatDay, LinePoint } from 'ioiti-ui'
+import type { Candle, CandleGap, CandleLinePoint, CandleMarker } from 'ioiti-ui/candles'
 
 const DAY = 86_400_000
 const HOUR = 3_600_000
@@ -78,4 +79,58 @@ export const MARGIN_BY_DAY: HeatDay[] = (() => {
 export const ORDERS_BY_HOUR: (number | null)[][] = (() => {
   const random = seeded(11)
   return Array.from({ length: 5 }, () => Array.from({ length: 9 }, (_, hour) => (hour === 4 ? null : Math.round(random() * 40))))
+})()
+
+const MINUTE = 60_000
+const cents = (value: number) => Math.round(value * 100) / 100
+
+/** Bars of a share from `start`, `count` of them `minutes` long, each opening where the one before closed. */
+function shareBars(seed: number, start: number, count: number, minutes: number, from: number): Candle[] {
+  const random = seeded(seed)
+  let close = from
+  return Array.from({ length: count }, (_, index) => {
+    const open = close
+    close = cents(open + Math.sin(index / 11) * 0.12 + (random() - 0.5) * 0.8)
+    const high = cents(Math.max(open, close) + random() * 0.3)
+    const low = cents(Math.min(open, close) - random() * 0.3)
+    // More is traded at the open and at the close than at noon.
+    const busy = 1 + (1.6 * Math.abs(index % 78 - 39)) / 39
+    return { t: start + index * minutes * MINUTE, open, high, low, close, volume: Math.round((14_000 + random() * 8_000) * busy) }
+  })
+}
+
+/** A day of a share traded in New York, a bar every five minutes from 09:30 to 16:00 (14:30 to 21:00 in UTC). */
+export const SHARE_DAY: Candle[] = shareBars(5, Date.UTC(2026, 11, 18, 14, 30), 78, 5, 182.4)
+
+/** The price the day's shares were traded at on average, each weighted by what traded (VWAP), bar by bar. */
+export const SHARE_VWAP: CandleLinePoint[] = (() => {
+  let paid = 0
+  let traded = 0
+  return SHARE_DAY.map((bar) => {
+    paid += ((bar.high + bar.low + bar.close) / 3) * (bar.volume ?? 0)
+    traded += bar.volume ?? 0
+    return { t: bar.t, value: cents(paid / traded) }
+  })
+})()
+
+/** The market's index over the same day: the share follows it, loosely. */
+export const INDEX_DAY: CandleLinePoint[] = SHARE_DAY.map((bar, index) => ({
+  t: bar.t,
+  value: Math.round((21_480 + (bar.close - 182.4) * 34 + Math.sin(index / 4) * 5) * 10) / 10,
+}))
+
+/** Two trades of the day: forty shares bought at 10:15, sold at 12:10, each at its price. */
+export const SHARE_TRADES: CandleMarker[] = [
+  { t: SHARE_DAY[9].t, label: 'Bought 40', position: 'below', shape: 'arrowUp', tone: 'success', price: SHARE_DAY[9].low },
+  { t: SHARE_DAY[32].t, label: 'Sold 40', position: 'above', shape: 'arrowDown', tone: 'danger', price: SHARE_DAY[32].high },
+]
+
+/**
+ * A week of the same share, a bar every quarter of an hour, Monday 14 to Friday 18 December: on Wednesday, trading
+ * stopped from 11:00 to 12:00 (four moments with no bar).
+ */
+export const SHARE_WEEK: (Candle | CandleGap)[] = (() => {
+  const days = [14, 15, 16, 17, 18].map((day, index) => shareBars(20 + index, Date.UTC(2026, 11, day, 14, 30), 26, 15, 176 + index * 1.6))
+  const halt = { from: Date.UTC(2026, 11, 16, 16), to: Date.UTC(2026, 11, 16, 17) }
+  return days.flat().map((bar) => (Number(bar.t) >= halt.from && Number(bar.t) < halt.to ? { t: bar.t } : bar))
 })()

@@ -42,6 +42,7 @@ const IMPORT = /(?:\bfrom\s*|\bimport\s*\(?\s*)(['"])(\.{1,2}\/[^'"]*)\1/g
 const ROUTER = /(?:\bfrom\s*|\bimport\s*\(?\s*)['"]react-router(?:\/[^'"]*)?['"]/
 const CODEMIRROR = /(?:\bfrom\s*|\bimport\s*\(?\s*)['"]@(?:codemirror|lezer)\/[^'"]*['"]/
 const TANSTACK = /(?:\bfrom\s*|\bimport\s*\(?\s*)['"]@tanstack\/react-query['"]/
+const LIGHTWEIGHT = /(?:\bfrom\s*|\bimport\s*\(?\s*)['"]lightweight-charts['"]/
 const ORIGIN = /\b(wata|saxo)\b/i
 
 for (const file of filesUnder('src')) {
@@ -60,6 +61,10 @@ for (const file of filesUnder('src')) {
   // What reads a query by its shape needs no TanStack Query: only the entry that runs one imports it.
   if (TANSTACK.test(text) && !file.startsWith(join('src', 'react-query')) && !isTest) {
     problems.push(`${file}: imports TanStack Query, which only src/react-query/ may (the core reads a query by its shape)`)
+  }
+  // The library is an optional peer: an application that never draws a candle never installs it.
+  if (LIGHTWEIGHT.test(text) && !file.startsWith(join('src', 'candles')) && !isTest) {
+    problems.push(`${file}: imports Lightweight Charts, which only src/candles/ may (an optional peer, for ioiti-ui/candles)`)
   }
 }
 
@@ -202,7 +207,7 @@ for (const file of filesUnder(EXAMPLES)) {
   for (const match of readFileSync(join(root, file), 'utf8').matchAll(SPECIFIER)) {
     const specifier = match[2] ?? match[4] ?? match[6]
     const allowed =
-      /^(ioiti-ui|ioiti-ui\/react-router|ioiti-ui\/code|ioiti-ui\/locales\/(?:en|fr)|react|react-dom|lucide-react)$/.test(specifier) ||
+      /^(ioiti-ui|ioiti-ui\/react-router|ioiti-ui\/code|ioiti-ui\/candles|ioiti-ui\/locales\/(?:en|fr)|react|react-dom|lucide-react)$/.test(specifier) ||
       /^(\.\.\/)+samples\/[\w-]+$/.test(specifier) ||
       (router && specifier === 'react-router')
     if (!allowed) problems.push(`${file}: an example imports "${specifier}": the package's entries, react, lucide-react or the samples only`)
@@ -228,4 +233,4 @@ if (problems.length) {
   console.error(`\ncheck-source: ${problems.length} problem${problems.length === 1 ? '' : 's'}`)
   process.exit(1)
 }
-console.log('check-source: imports end in .js, react-router only in its adapter, CodeMirror only in src/code, TanStack Query only in src/react-query, one focus ring, hints not titles, text sizes on the scale, one recipe per role (colours, shadows, radii, curves, disabled), no HTML written raw, the console through devWarn only, examples import what an application would, no name of the original application')
+console.log('check-source: imports end in .js, react-router only in its adapter, CodeMirror only in src/code, TanStack Query only in src/react-query, Lightweight Charts only in src/candles, one focus ring, hints not titles, text sizes on the scale, one recipe per role (colours, shadows, radii, curves, disabled), no HTML written raw, the console through devWarn only, examples import what an application would, no name of the original application')

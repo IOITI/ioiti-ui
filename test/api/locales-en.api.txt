@@ -685,6 +685,46 @@ const en: {
     reject: string
     revertChunk: string
   }
+  candles: {
+    chartName: string
+    open: string
+    high: string
+    low: string
+    close: string
+    openShort: string
+    highShort: string
+    lowShort: string
+    closeShort: string
+    volume: string
+    change: string
+    time: string
+    lastBar: string
+    bar: string
+    noBars: string
+    period: string
+    unchanged: string
+    changeSaid: ({…}: {
+      direction: "up" | "down"
+      change: string
+    }) => string
+    barSaid: ({…}: {
+      time: string
+      open: string
+      high: string
+      low: string
+      close: string
+      change?: string
+    }) => string
+    noBarSaid: string
+    keysHint: string
+    tableCaption: (name: string) => string
+    tableCapped: ({…}: {
+      name: string
+      shown: number
+      total: number
+    }, {…}: MessageKit) => string
+    attribution: string
+  }
   ai: {
     linkBlocked: string
     emailHost: string

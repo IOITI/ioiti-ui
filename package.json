@@ -24,6 +24,10 @@
       "types": "./dist/code/index.d.ts",
       "default": "./dist/code/index.js"
     },
+    "./candles": {
+      "types": "./dist/candles/index.d.ts",
+      "default": "./dist/candles/index.js"
+    },
     "./react-query": {
       "types": "./dist/react-query/index.d.ts",
       "default": "./dist/react-query/index.js"
@@ -100,6 +104,7 @@
     "@lezer/highlight": "^1.2.5",
     "@tanstack/react-query": "^5.90.0",
     "framer-motion": "^13.5.0",
+    "lightweight-charts": "^5.2.1",
     "react": "^19.3.0",
     "react-dom": "^19.3.0",
     "react-router": "^8.0.0",
@@ -141,6 +146,9 @@
       "optional": true
     },
     "@lezer/highlight": {
+      "optional": true
+    },
+    "lightweight-charts": {
       "optional": true
     },
     "@tanstack/react-query": {
@@ -188,6 +196,7 @@
     "axe-core": "^4.14.1",
     "framer-motion": "^13.5.1",
     "jsdom": "^30.1.2",
+    "lightweight-charts": "^5.4.0",
     "oxlint": "^1.81.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",

@@ -1,0 +1,100 @@
+ioiti-ui/candles (src/candles/index.ts): what it exports, and its types, as the type checker reads them.
+Made by npm run api (scripts/api-report.mjs); npm run lint holds it.
+
+interface Candle {
+  close: number
+  high: number
+  low: number
+  open: number
+  t: Moment
+  volume?: number | null
+}
+
+interface CandleGap {
+  t: Moment
+}
+
+interface CandleLine {
+  key: string
+  kind?: "compare" | "trend" | "level" | "band"
+  label: string
+  points: CandleLinePoint[]
+}
+
+interface CandleLinePoint {
+  t: Moment
+  value: number | null
+}
+
+interface CandleLive {
+  current(): Candle[] | null
+  subscribe(listener: (bars: Candle[]) => void): () => void
+}
+
+interface CandleMarker {
+  label?: string
+  position?: "above" | "below"
+  price?: number
+  shape?: "circle" | "arrowUp" | "arrowDown"
+  t: Moment
+  tone?: StatusTone
+}
+
+interface CandlePane {
+  decimals?: number
+  label: string
+  markers?: CandleMarker[]
+  points: CandleLinePoint[]
+}
+
+type CandlePicture = () => HTMLCanvasElement | null
+
+interface CandleRange {
+  label: string
+  span?: number
+  value: string
+}
+
+component CandlestickChart(props: CandlestickChartProps): JSX.Element
+
+interface CandlestickChartProps {
+  "aria-label"?: string
+  className?: string
+  data: (Candle | CandleGap)[]
+  decimals?: number
+  defaultRange?: string
+  details?: (bar: Candle) => ChartDetail[]
+  focus?: {
+    from: Moment
+    to: Moment
+  } | null
+  formatPrice?: (value: number) => string
+  height?: number
+  lines?: CandleLine[]
+  live?: CandleLive | null
+  loading?: boolean
+  markers?: CandleMarker[]
+  onRangeChange?: (range: string) => void
+  onRead?: (t: number | null) => void
+  pane?: CandlePane
+  pictureRef?: RefObject<CandlePicture | null>
+  range?: string
+  ranges?: CandleRange[]
+  showVolume?: boolean
+  timeZone?: string
+  view?: string
+  volumeLabel?: string
+}
+
+
+// The names the types above use that ioiti-ui/candles does not export, or not by that name.
+
+ChartDetail: exported by ioiti-ui
+
+// src/candles/CandlestickChart.tsx
+type Moment = number | string | Date
+
+// src/candles/types.ts
+type Moment = number | string | Date
+
+StatusTone: exported by ioiti-ui

@@ -2,6 +2,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 import * as core from 'ioiti-ui'
+import * as candles from 'ioiti-ui/candles'
 import * as code from 'ioiti-ui/code'
 import * as adapter from 'ioiti-ui/react-router'
 import ts from 'typescript'
@@ -14,7 +15,12 @@ import { blocks, summaryOf, type Block } from './markdown-blocks'
 import { COMPONENT_PROPS } from './props'
 import type { Entry, Examples } from './types'
 
-const ENTRIES: Record<Entry, Record<string, unknown>> = { 'ioiti-ui': core, 'ioiti-ui/react-router': adapter, 'ioiti-ui/code': code }
+const ENTRIES: Record<Entry, Record<string, unknown>> = {
+  'ioiti-ui': core,
+  'ioiti-ui/react-router': adapter,
+  'ioiti-ui/code': code,
+  'ioiti-ui/candles': candles,
+}
 
 /**
  * What 1.0 removed (src/codemod/table.ts, which the codemod rewrites), read as the package's scripts read it: data, not

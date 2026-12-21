@@ -2,7 +2,7 @@ import type { LucideIcon } from 'lucide-react'
 import type { ComponentType } from 'react'
 
 /** The entry of the package a component is imported from. */
-export type Entry = 'ioiti-ui' | 'ioiti-ui/react-router' | 'ioiti-ui/code'
+export type Entry = 'ioiti-ui' | 'ioiti-ui/react-router' | 'ioiti-ui/code' | 'ioiti-ui/candles'
 
 /** An example of a family: a file of its own (`<family>/<id>.tsx`), whose source the page shows under it. */
 export interface ExampleInfo {

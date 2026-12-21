@@ -638,6 +638,49 @@ test.describe('a part read at a time', () => {
     await expect(popover).toBeHidden()
     await expect(opener).toBeFocused()
   })
+
+  test('CandlestickChart: one stop, ringed; the arrows, Home and End read a bar and say it, plus zooms, Escape lets go; Tab reaches the library’s link', async ({ page }) => {
+    await visit(page, '/components/charts/candlestick-chart')
+    const day = example(page, 'a-day')
+    const plot = day.getByRole('application', { name: 'Acme shares, 18 December' })
+    const readout = day.locator('dl')
+    const said = page.locator('[data-ioiti-announcer="polite"]')
+    const rows = day.getByRole('table', { name: 'Acme shares, 18 December: the bars in view' }).getByRole('row')
+    await expect(readout).toContainText('Last bar')
+    await expect(rows).toHaveCount(79)
+
+    await plot.focus()
+    await expect.poll(() => plot.evaluate((element) => getComputedStyle(element).outlineStyle)).toBe('solid')
+    // From the right, the latest bar first: on the market's clock, said to a screen reader.
+    await page.keyboard.press('ArrowLeft')
+    await expect(readout).toContainText('18 Dec, 15:55')
+    await expect(said).toContainText('18 Dec, 15:55: open')
+    await page.keyboard.press('Home')
+    await expect(readout).toContainText('18 Dec, 09:30')
+    await page.keyboard.press('End')
+    await expect(readout).toContainText('18 Dec, 15:55')
+
+    // Fewer bars in view: the table follows, once the view settled.
+    await page.keyboard.press('+')
+    await page.keyboard.press('+')
+    await expect.poll(() => rows.count()).toBeLessThan(79)
+
+    // The first Escape lets the bar go; the second is left to the page.
+    await page.keyboard.press('Escape')
+    await expect(readout).toContainText('Last bar')
+    await expect(plot).toBeFocused()
+
+    // The library's logo, a link its licence asks for, is the next stop, named in the interface's language.
+    await page.keyboard.press('Tab')
+    const logo = plot.getByRole('link', { name: 'TradingView, whose Lightweight Charts draw this chart' })
+    await expect(logo).toBeFocused()
+    await expect(logo).not.toHaveAttribute('title')
+
+    // While the bars are on their way, the library's drawing is hidden under the skeleton: its link is no stop.
+    const waiting = example(page, 'loading-and-empty').getByRole('application', { name: 'Acme shares, on their way' })
+    await expect(waiting).toHaveAttribute('aria-busy', 'true')
+    await expect(waiting.getByRole('link')).toHaveCount(0)
+  })
 })
 
 test.describe('what scrolls in a frame of its own', () => {

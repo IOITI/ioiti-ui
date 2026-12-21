@@ -10,7 +10,7 @@
 //                                            that it lists still (`Button`, `Button.variant`). The list only shrinks: it
 //                                            takes none in, but where there is no list yet
 //
-// A component is a PascalCase export of `ioiti-ui`, `ioiti-ui/react-router` or `ioiti-ui/code` that can be
+// A component is a PascalCase export of `ioiti-ui`, `ioiti-ui/react-router`, `ioiti-ui/code` or `ioiti-ui/candles` that can be
 // called, or a class constructed with its props. Its props are the properties of its first parameter's type, those declared in src/ (its own) one by
 // one: the type as written (an alias such as `ButtonVariant` kept), the values of a union of literals, whether
 // it is required, its JSDoc, and its default (a `@default` tag, else the default of its destructuring). Those it
@@ -28,6 +28,7 @@ const ENTRIES = [
   ['ioiti-ui', 'src/index.ts'],
   ['ioiti-ui/react-router', 'src/react-router/index.ts'],
   ['ioiti-ui/code', 'src/code/index.ts'],
+  ['ioiti-ui/candles', 'src/candles/index.ts'],
 ]
 const SRC = join(root, 'src') + sep
 

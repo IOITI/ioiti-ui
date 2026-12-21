@@ -106,7 +106,7 @@ const MOVED: Record<string, Record<string, string>> = {
     clock: 'dates/world-clock',
   },
   charts: {
-    sparkline: 'charts/sparkline',
+    sparkline: 'figures/sparkline',
     legend: 'charts/chart-legend',
     bar: 'charts/bar-chart',
     line: 'charts/line-chart',
@@ -151,8 +151,16 @@ const REPLACED: Record<string, string> = {
   'choices/stretch-switch': 'choices/switch',
 }
 
-/** Each former address of a component renamed or replaced, a route of its own (router.tsx), and where it leads. */
-export const FORMER_ADDRESSES: { from: string; to: string }[] = Object.entries({ ...RENAMED, ...REPLACED }).map(([from, to]) => ({
+/**
+ * The families moved to another category: a page's former address, and its address now. In 1.9.0 Sparkline went to
+ * Figures, beside the tiles it draws the trend of, and the candlestick chart took its place in Charts.
+ */
+const RECATEGORISED: Record<string, string> = {
+  'charts/sparkline': 'figures/sparkline',
+}
+
+/** Each former address of a component renamed, replaced or moved, a route of its own (router.tsx), and where it leads. */
+export const FORMER_ADDRESSES: { from: string; to: string }[] = Object.entries({ ...RENAMED, ...REPLACED, ...RECATEGORISED }).map(([from, to]) => ({
   from: `/components/${from}`,
   to: `/components/${to}`,
 }))
@@ -161,13 +169,14 @@ export const FORMER_ADDRESSES: { from: string; to: string }[] = Object.entries({
  * Where a link to a former page's part leads now (`/components/data#kpi`), when it is one: a category kept its
  * former page's address, and a part of it that is one of its components stays where it is. A component's former
  * address leads to its page, at the same example (`/components/overlays/settle-modal#form`); that of a component 1.0
- * removed, to the page of the one that replaced it.
+ * removed, to the page of the one that replaced it; that of a family moved, to its page in its category now.
  */
 export function movedTo(pathname: string, hash: string): string | undefined {
   const path = pathname.replace(/\/+$/, '')
   const family = path.match(/^\/components\/([^/]+\/[^/]+)$/)?.[1]
   if (family && RENAMED[family]) return `/components/${RENAMED[family]}${hash}`
   if (family && REPLACED[family]) return `/components/${REPLACED[family]}${hash}`
+  if (family && RECATEGORISED[family]) return `/components/${RECATEGORISED[family]}${hash}`
   const page = path.match(/^\/components\/([^/]+)$/)?.[1]
   const part = decodeURIComponent(hash.replace(/^#/, ''))
   if (!page) return undefined

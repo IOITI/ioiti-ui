@@ -1696,6 +1696,132 @@
    }
   ]
  },
+ "CandlestickChart": {
+  "entry": "ioiti-ui/candles",
+  "file": "src/candles/CandlestickChart.tsx",
+  "props": [
+   {
+    "name": "data",
+    "type": "(Candle | CandleGap)[]",
+    "required": true,
+    "description": "The bars, and the moments with none (`{ t }`), in any order: sorted, a moment given twice kept once (the last)."
+   },
+   {
+    "name": "timeZone",
+    "type": "string",
+    "default": "'UTC'",
+    "description": "The time zone of the moments (the market's): its wall clock on the axis, in the readout and the table. UTC by default."
+   },
+   {
+    "name": "decimals",
+    "type": "number",
+    "description": "Decimals the prices are written with: as many as the bars have, from 2 to 5, by default."
+   },
+   {
+    "name": "formatPrice",
+    "type": "(value: number) => string",
+    "description": "A price, in the readout, the table and on its scale: in the interface's locale, to `decimals`, by default."
+   },
+   {
+    "name": "showVolume",
+    "type": "boolean",
+    "default": "true",
+    "description": "The bars' volume along the bottom of the prices, where they have one. On by default."
+   },
+   {
+    "name": "volumeLabel",
+    "type": "string",
+    "description": "What the volume stands for, in the readout and the table: \"Volume\" in the interface's language by default."
+   },
+   {
+    "name": "markers",
+    "type": "CandleMarker[]",
+    "description": "Bars marked: a trade, an alert."
+   },
+   {
+    "name": "lines",
+    "type": "CandleLine[]",
+    "description": "Lines over the prices, on their scale: what was measured on them."
+   },
+   {
+    "name": "pane",
+    "type": "CandlePane",
+    "description": "A line under the prices, in a panel of its own: an index under what follows it."
+   },
+   {
+    "name": "live",
+    "type": "CandleLive | null",
+    "description": "The last bars as they move, drawn as they come without the page being drawn again."
+   },
+   {
+    "name": "ranges",
+    "type": "CandleRange[]",
+    "description": "The periods it shows, as choices above it (\"1D\", \"1W\", \"All\"): each the end of the data, or all of it."
+   },
+   {
+    "name": "range",
+    "type": "string",
+    "description": "The period shown (a range's `value`), held by the caller."
+   },
+   {
+    "name": "defaultRange",
+    "type": "string",
+    "description": "The period shown first; the last of `ranges` by default."
+   },
+   {
+    "name": "onRangeChange",
+    "type": "(range: string) => void",
+    "description": "Told of the period chosen."
+   },
+   {
+    "name": "view",
+    "type": "string",
+    "description": "Changes when another view is shown (another instrument, another day): the whole period, or the range chosen, comes back into view. The same view refreshed keeps its zoom."
+   },
+   {
+    "name": "focus",
+    "type": "{ from: Moment; to: Moment } | null",
+    "description": "Moments to bring into view in place of the whole period: one trade of a day."
+   },
+   {
+    "name": "pictureRef",
+    "type": "RefObject<CandlePicture | null>",
+    "description": "Given, while the chart is on screen, what draws its picture: a canvas of what it shows, its markers included."
+   },
+   {
+    "name": "onRead",
+    "type": "(t: number | null) => void",
+    "description": "Told of the moment read (under the pointer, or reached by the keys), in milliseconds; `null` once none is."
+   },
+   {
+    "name": "details",
+    "type": "(bar: Candle) => ChartDetail[]",
+    "description": "More to say of a bar, in the readout and the table: \"Spread 0.02\"."
+   },
+   {
+    "name": "height",
+    "type": "number",
+    "default": "320",
+    "description": "The height of its plot, in pixels; 320 by default."
+   },
+   {
+    "name": "loading",
+    "type": "boolean",
+    "default": "false",
+    "description": "The bars are on their way: a skeleton of candles in their place."
+   },
+   {
+    "name": "aria-label",
+    "type": "string",
+    "description": "Its name for a screen reader, and its table's caption: \"Candlestick chart\" in the interface's language by default."
+   },
+   {
+    "name": "className",
+    "type": "string",
+    "description": "The classes of its outermost element."
+   }
+  ]
+ },
  "ChangeList": {
   "entry": "ioiti-ui",
   "file": "src/components/ChangeList.tsx",

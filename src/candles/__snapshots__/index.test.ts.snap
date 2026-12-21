@@ -1,0 +1,7 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`the candlestick chart's interface (ioiti-ui/candles) > is the list of names it was 1`] = `
+[
+  "CandlestickChart",
+]
+`;
