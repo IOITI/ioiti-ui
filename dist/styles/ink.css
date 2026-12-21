@@ -1,0 +1,356 @@
+/* -----------------------------------------------------------------------------
+   The ink materials: a printed sticker. Ink outlines, a soft relief falling
+   down and to the left, a die-cut edge round what stands out, on graph paper.
+   ioiti-ui's own, not the design it was taken from.
+
+   - sticker  the whole of it: outlines of ink, the relief under the panels,
+              the tiles, what floats and the controls, the die-cut edge round
+              the tiles and what floats
+   - print    its quiet form: hairline outlines, a relief under what floats and
+              under a filled control only, no die-cut edge
+
+   Both write `data-material` on <html>, and turn the surfaces the glass hooks
+   mark (glass.css), which do nothing otherwise:
+
+   - glass-bar    the sidebar and the top bar: the bar's paper, its line
+   - glass-card   a panel, a card: opaque, outlined, its relief
+   - glass-tile   a figure's tile (KpiTile): outlined, its die-cut edge, a
+                  deeper relief
+   - glass-float  what floats over the page: as a tile, the deepest relief
+
+   glass-edge does nothing here. A control marks itself with `inked:` classes
+   after its own (design.css): its outline, its relief (--ink-control-shadow,
+   --ink-fill-shadow under a filled one), and a press that sinks it into its
+   relief where motion is allowed (motion-safe:), the relief gone and nothing
+   moved where it is not.
+
+   The page is paper with a grid of ink on it (--ink-grid every --ink-grid-size),
+   fixed to the window as glass's backdrop is, and the accent's washes over it
+   (--brand-wash, -2, -3, as glass paints them) at --ink-wash-opacity: neutral
+   is plain paper. No backdrop blur and no grain of their own; an accent's grain
+   stays on its gradient's fill. In dark, the paper is a night blue and the text
+   cream.
+
+   Light values under :root[data-material="…"]:not(.dark), dark ones under
+   :root[data-material="…"].dark, what both share under :root[data-material="…"]:
+   one selector per block, as in accents.css and glass.css, and no rule of a
+   layer. Every token of the design a material sets again, it sets in its
+   theme's block: (0,3,0), more specific than the design's :root:not(.dark),
+   which design.css writes after this file. Never a token an accent sets.
+
+   Text keeps 4.5:1 on every surface, and on the paper under the strongest
+   wash and a line of its grid (gallery/src/tokens.test.ts).
+   --------------------------------------------------------------------------- */
+
+:root[data-material="sticker"] {
+  --ink: #000b24;
+  --ink-grid-size: 24px;
+  /* The outline is the border and half a pixel more round it: 1.5 px, with no change of layout. */
+  --ink-card-shadow: 0 0 0 0.5px var(--ink-panel-line), -3px 4px 10px -2px var(--ink-relief);
+  --ink-tile-shadow: 0 0 0 0.5px var(--ink-line), 0 0 0 3.5px var(--ink-ring), -4px 6px 14px -1px var(--ink-relief);
+  --ink-float-shadow: 0 0 0 0.5px var(--ink-line), 0 0 0 3.5px var(--ink-ring), -6px 8px 20px -2px var(--ink-relief);
+  --ink-control-shadow: 0 0 0 0.5px var(--ink-line), -2px 3px 5px -1px var(--ink-relief);
+  --ink-control-pressed: 0 0 0 0.5px var(--ink-line);
+  --ink-control-press: -2px 2px;
+  --ink-fill-shadow: 0 0 0 0.5px var(--ink), -2px 3px 5px -1px var(--ink-relief);
+  --ink-fill-pressed: 0 0 0 0.5px var(--ink);
+  --ink-fill-press: -2px 2px;
+}
+
+:root[data-material="sticker"]:not(.dark) {
+  --ink-paper: #f6f4ee;
+  --ink-grid: rgb(0 11 36 / 0.04);
+  --ink-wash-opacity: 0.35;
+  --ink-bar: #fbfaf6;
+  --ink-card: #fffefa;
+  --ink-float: #fffefa;
+  --ink-line: #000b24;
+  --ink-panel-line: #000b24;
+  --ink-bar-line: #000b24;
+  --ink-ring: #fffefa;
+  --ink-relief: rgb(0 11 36 / 0.28);
+  --ink-scrim: rgb(0 11 36 / 0.32);
+  --background: var(--ink-paper);
+  --bg: var(--ink-paper);
+  --surface: var(--ink-card);
+  --card: var(--ink-card);
+  --popover: var(--ink-float);
+  --surface-hover: #f2f0e9;
+  --surface-raised: #efede5;
+  --muted: #f1efe7;
+  --secondary: #f1efe7;
+  --accent: #f1efe7;
+  --border: rgb(0 11 36 / 0.13);
+  --border-hover: rgb(0 11 36 / 0.24);
+  --border-subtle: rgb(0 11 36 / 0.08);
+  --input: rgb(0 11 36 / 0.16);
+  --foreground: #0a0f1f;
+  --card-foreground: #0a0f1f;
+  --popover-foreground: #0a0f1f;
+  --secondary-foreground: #0a0f1f;
+  --accent-foreground: #0a0f1f;
+  --text-primary: #0a0f1f;
+  --text-secondary: #464b5c;
+  --muted-foreground: #4f5464;
+  --text-muted: #4f5464;
+  --text-subtle: #545969;
+  --positive: #036548;
+  --negative: #a51919;
+  --warning: #8f4207;
+  --info: #035d8f;
+  /* Theme.css's amber, a step darker: 4.5:1 on a line marked (--surface-hover), a step darker than the paper. */
+  --code-number: #9c4d09;
+  --chart-muted: #9a9ca6;
+  --chart-grid: #e3e1d9;
+  --chart-axis: #cfcdc4;
+  --shadow-subtle: -1px 1px 0 0 rgb(0 11 36 / 0.22), 0 0 0 1px rgb(0 11 36 / 0.06);
+  --shadow-elevated: -4px 6px 14px -2px var(--ink-relief);
+}
+
+:root[data-material="sticker"].dark {
+  --ink-paper: #030a1f;
+  --ink-grid: rgb(239 238 233 / 0.055);
+  --ink-wash-opacity: 1;
+  --ink-bar: #061029;
+  --ink-card: #0b1530;
+  --ink-float: #0e1a38;
+  --ink-line: #000b24;
+  --ink-panel-line: rgb(239 238 233 / 0.16);
+  --ink-bar-line: rgb(239 238 233 / 0.16);
+  --ink-ring: #efeee9;
+  --ink-relief: rgb(0 0 0 / 0.6);
+  --ink-scrim: rgb(0 0 0 / 0.6);
+  --background: var(--ink-paper);
+  --bg: var(--ink-paper);
+  --surface: var(--ink-card);
+  --card: var(--ink-card);
+  --popover: var(--ink-float);
+  --surface-hover: #12203f;
+  --surface-raised: #08112a;
+  --muted: #16244a;
+  --secondary: #16244a;
+  --accent: #16244a;
+  --border: rgb(239 238 233 / 0.11);
+  --border-hover: rgb(239 238 233 / 0.2);
+  --border-subtle: rgb(239 238 233 / 0.06);
+  --input: rgb(239 238 233 / 0.15);
+  --foreground: #efeee9;
+  --card-foreground: #efeee9;
+  --popover-foreground: #efeee9;
+  --secondary-foreground: #efeee9;
+  --accent-foreground: #efeee9;
+  --text-primary: #efeee9;
+  --text-secondary: #b9bdca;
+  --muted-foreground: #a4a9ba;
+  --text-muted: #a4a9ba;
+  --text-subtle: #969cae;
+  --chart-muted: #4a587c;
+  --chart-grid: #1a2747;
+  --chart-axis: #2b3b63;
+  --shadow-subtle: -1px 1px 0 0 rgb(0 0 0 / 0.6), 0 0 0 1px rgb(239 238 233 / 0.06);
+  --shadow-elevated: -4px 6px 14px -2px var(--ink-relief);
+}
+
+:root[data-material="print"] {
+  --ink: #000b24;
+  --ink-grid-size: 24px;
+  --ink-card-shadow: none;
+  --ink-tile-shadow: none;
+  --ink-float-shadow: -4px 6px 14px -2px var(--ink-relief);
+  --ink-control-shadow: none;
+  --ink-control-pressed: none;
+  --ink-control-press: 0 0;
+  --ink-fill-shadow: -2px 3px 5px -1px var(--ink-relief);
+  --ink-fill-pressed: none;
+  --ink-fill-press: -2px 2px;
+}
+
+:root[data-material="print"]:not(.dark) {
+  --ink-paper: #f6f4ee;
+  --ink-grid: rgb(0 11 36 / 0.025);
+  --ink-wash-opacity: 0.35;
+  --ink-bar: #fbfaf6;
+  --ink-card: #fffefa;
+  --ink-float: #fffefa;
+  --ink-line: rgb(0 11 36 / 0.2);
+  --ink-panel-line: rgb(0 11 36 / 0.16);
+  --ink-bar-line: rgb(0 11 36 / 0.12);
+  --ink-ring: transparent;
+  --ink-relief: rgb(0 11 36 / 0.28);
+  --ink-scrim: rgb(0 11 36 / 0.32);
+  --background: var(--ink-paper);
+  --bg: var(--ink-paper);
+  --surface: var(--ink-card);
+  --card: var(--ink-card);
+  --popover: var(--ink-float);
+  --surface-hover: #f2f0e9;
+  --surface-raised: #efede5;
+  --muted: #f1efe7;
+  --secondary: #f1efe7;
+  --accent: #f1efe7;
+  --border: rgb(0 11 36 / 0.13);
+  --border-hover: rgb(0 11 36 / 0.24);
+  --border-subtle: rgb(0 11 36 / 0.08);
+  --input: rgb(0 11 36 / 0.16);
+  --foreground: #0a0f1f;
+  --card-foreground: #0a0f1f;
+  --popover-foreground: #0a0f1f;
+  --secondary-foreground: #0a0f1f;
+  --accent-foreground: #0a0f1f;
+  --text-primary: #0a0f1f;
+  --text-secondary: #464b5c;
+  --muted-foreground: #4f5464;
+  --text-muted: #4f5464;
+  --text-subtle: #545969;
+  --positive: #036548;
+  --negative: #a51919;
+  --warning: #8f4207;
+  --info: #035d8f;
+  /* Theme.css's amber, a step darker: 4.5:1 on a line marked (--surface-hover), a step darker than the paper. */
+  --code-number: #9c4d09;
+  --chart-muted: #9a9ca6;
+  --chart-grid: #e3e1d9;
+  --chart-axis: #cfcdc4;
+  --shadow-subtle: 0 0 0 1px rgb(0 11 36 / 0.08);
+  --shadow-elevated: -4px 6px 14px -2px var(--ink-relief);
+}
+
+:root[data-material="print"].dark {
+  --ink-paper: #030a1f;
+  --ink-grid: rgb(239 238 233 / 0.03);
+  --ink-wash-opacity: 1;
+  --ink-bar: #061029;
+  --ink-card: #0b1530;
+  --ink-float: #0e1a38;
+  --ink-line: rgb(239 238 233 / 0.18);
+  --ink-panel-line: rgb(239 238 233 / 0.12);
+  --ink-bar-line: rgb(239 238 233 / 0.1);
+  --ink-ring: transparent;
+  --ink-relief: rgb(0 0 0 / 0.6);
+  --ink-scrim: rgb(0 0 0 / 0.6);
+  --background: var(--ink-paper);
+  --bg: var(--ink-paper);
+  --surface: var(--ink-card);
+  --card: var(--ink-card);
+  --popover: var(--ink-float);
+  --surface-hover: #12203f;
+  --surface-raised: #08112a;
+  --muted: #16244a;
+  --secondary: #16244a;
+  --accent: #16244a;
+  --border: rgb(239 238 233 / 0.11);
+  --border-hover: rgb(239 238 233 / 0.2);
+  --border-subtle: rgb(239 238 233 / 0.06);
+  --input: rgb(239 238 233 / 0.15);
+  --foreground: #efeee9;
+  --card-foreground: #efeee9;
+  --popover-foreground: #efeee9;
+  --secondary-foreground: #efeee9;
+  --accent-foreground: #efeee9;
+  --text-primary: #efeee9;
+  --text-secondary: #b9bdca;
+  --muted-foreground: #a4a9ba;
+  --text-muted: #a4a9ba;
+  --text-subtle: #969cae;
+  --chart-muted: #4a587c;
+  --chart-grid: #1a2747;
+  --chart-axis: #2b3b63;
+  --shadow-subtle: 0 0 0 1px rgb(239 238 233 / 0.07);
+  --shadow-elevated: -4px 6px 14px -2px var(--ink-relief);
+}
+
+/* The ground: two layers fixed to the window under everything, as glass's backdrop (glass.css), never scrolled: the
+   grid, and over it the accent's washes at the material's opacity (none in neutral: plain paper). An opacity, not a
+   colour mixed: Tailwind writes a colour mixed with a variable again without the mix, for a browser that has none,
+   and the washes would be at their whole strength there. The page's colour is the paper already (--background). */
+:root:is([data-material="sticker"], [data-material="print"]) body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image:
+    linear-gradient(var(--ink-grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--ink-grid) 1px, transparent 1px);
+  background-size: var(--ink-grid-size) var(--ink-grid-size);
+}
+
+:root:is([data-material="sticker"], [data-material="print"]) body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image:
+    radial-gradient(52rem 38rem at 8% -6%, var(--brand-wash, transparent), transparent 70%),
+    radial-gradient(46rem 34rem at 96% 4%, var(--brand-wash-2, transparent), transparent 70%),
+    radial-gradient(54rem 40rem at 72% 104%, var(--brand-wash-3, transparent), transparent 70%);
+  opacity: var(--ink-wash-opacity);
+}
+
+@utility glass-bar {
+  &:is(:root:is([data-material="sticker"], [data-material="print"]) *) {
+    background-color: var(--ink-bar);
+    border-color: var(--ink-bar-line);
+    box-shadow: none;
+  }
+}
+
+@utility glass-card {
+  &:is(:root:is([data-material="sticker"], [data-material="print"]) *) {
+    background-color: var(--ink-card);
+    border-color: var(--ink-panel-line);
+    box-shadow: var(--ink-card-shadow);
+  }
+}
+
+@utility glass-tile {
+  &:is(:root:is([data-material="sticker"], [data-material="print"]) *) {
+    background-color: var(--ink-card);
+    border-color: var(--ink-line);
+    box-shadow: var(--ink-tile-shadow);
+  }
+}
+
+@utility glass-float {
+  &:is(:root:is([data-material="sticker"], [data-material="print"]) *) {
+    background-color: var(--ink-float);
+    border-color: var(--ink-line);
+    box-shadow: var(--ink-float-shadow);
+  }
+}
+
+/* Asked for more contrast: every outline of full ink (cream in dark), on plain paper. */
+@media (prefers-contrast: more) {
+  :root[data-material="sticker"]:not(.dark) {
+    --ink-line: #000b24;
+    --ink-panel-line: #000b24;
+    --ink-bar-line: #000b24;
+  }
+
+  :root[data-material="sticker"].dark {
+    --ink-line: #efeee9;
+    --ink-panel-line: #efeee9;
+    --ink-bar-line: #efeee9;
+  }
+
+  :root[data-material="print"]:not(.dark) {
+    --ink-line: #000b24;
+    --ink-panel-line: #000b24;
+    --ink-bar-line: #000b24;
+  }
+
+  :root[data-material="print"].dark {
+    --ink-line: #efeee9;
+    --ink-panel-line: #efeee9;
+    --ink-bar-line: #efeee9;
+  }
+
+  :root:is([data-material="sticker"], [data-material="print"]) body::before {
+    display: none;
+  }
+
+  :root:is([data-material="sticker"], [data-material="print"]) body::after {
+    display: none;
+  }
+}
