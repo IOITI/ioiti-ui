@@ -27,7 +27,9 @@ come from EasyUI. They were copied by hand from these commits of its repository:
 
 They were changed, first for WATA's admin interface, then for this package: `docs/easyui-changes.md`
 lists every change. `flysheet.tsx` also does what Elastic UI's flyout does, as Elastic UI's documentation
-describes it: it holds none of Elastic UI's code. EasyUI's licence, the same at the three commits:
+describes it: it holds none of Elastic UI's code. `ContextMeter`, `Meter`'s parts and `LineChart`'s `stacked` do
+what EasyUI's ContextMeter (`1eb8e8e`, 2026-12-16) and StackedAreaChart (`9c8e0fc`, 2026-12-17) do: they hold
+none of their code. EasyUI's licence, the same at the three commits it was copied from:
 
 ```text
 MIT License

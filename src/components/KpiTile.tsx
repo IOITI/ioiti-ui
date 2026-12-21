@@ -2,8 +2,12 @@ import { useId } from 'react'
 import type { ReactNode } from 'react'
 
 import type { GoodWhen } from '../lib/change.js'
+import { useChartFormat } from '../lib/chart-primitives.js'
 import { cn } from '../lib/utils.js'
 import { KpiChange } from './KpiChange.js'
+import { useMessages } from './locale-context.js'
+import { meterSegments, partShare } from './meter-parts.js'
+import type { MeterPart } from './meter-parts.js'
 import { METER_FILL, METER_TRACK } from './meter-tones.js'
 import type { MeterTone } from './meter-tones.js'
 import { KPI_GRID, KPI_GRID_COLUMNS, SECTION_FRAME } from '../lib/recipes.js'
@@ -100,27 +104,95 @@ export interface MeterProps {
   label: string
   /** What the two ends of the bar stand for, written under it. */
   scale?: [string, string]
+  /**
+   * What fills it, part by part, in their order: the first four in the compare colours, those after them one grey
+   * segment. They share the fill (`ratio`) in proportion to their own ratios; the tone then tints the track alone.
+   */
+  parts?: MeterPart[]
 }
 
-/** A single ratio against a limit. */
-export function Meter({ ratio, tone = 'neutral', label, scale }: MeterProps) {
-  const clamped = Math.min(Math.max(ratio, 0), 1)
+interface MeterBarProps {
+  ratio: number
+  tone: MeterTone
+  /** Its name; or the elements that name it (`labelledBy`, their ids). */
+  label?: string
+  labelledBy?: string
+  parts?: readonly MeterPart[]
+  /** How many of the parts take a compare colour, four at most: fewer where the last is what the others leave. */
+  coloured?: number
+  /** The parts set apart, by their index among the parts: the segments that draw none of them fade. */
+  active?: readonly number[] | null
+  /** Told of the parts a segment draws while the pointer is on it, and of none once it leaves. */
+  onHover?: (parts: number[] | null) => void
+  /** Its track's own classes (a height). */
+  className?: string
+}
+
+/**
+ * The bar of a meter, its fill or its parts: Meter's, and ContextMeter's, which sets a part apart. Not one of the
+ * package's exports.
+ */
+export function MeterBar({ ratio, tone, label, labelledBy, parts, coloured, active = null, onHover, className }: MeterBarProps) {
+  const words = useMessages().chart
+  const { percent } = useChartFormat()
+  const clamped = Math.min(Math.max(Number.isFinite(ratio) ? ratio : 0, 0), 1)
+  const segments = parts && parts.length > 0 ? meterSegments(parts, coloured) : null
+  const shares = parts?.reduce((sum, part) => sum + partShare(part), 0) ?? 0
+  // Each part said with its share of the whole, the fill shared between them as the bar draws it.
+  const valueText =
+    segments && parts
+      ? words.meterParts({
+          share: percent(clamped * 100),
+          parts: parts.map((part) => ({ label: part.label, share: percent(shares > 0 ? (clamped * partShare(part) * 100) / shares : 0) })),
+        })
+      : undefined
   return (
-    <div>
-      <div
-        role="meter"
-        aria-label={label}
-        aria-valuemin={0}
-        aria-valuemax={100}
-        aria-valuenow={Math.round(clamped * 100)}
-        className={cn('h-1.5 w-full overflow-hidden rounded-full', METER_TRACK[tone])}
-      >
-        {/* A new ratio slides to its place: the change is seen. */}
+    <div
+      role="meter"
+      aria-label={labelledBy ? undefined : label}
+      aria-labelledby={labelledBy}
+      aria-valuemin={0}
+      aria-valuemax={100}
+      aria-valuenow={Math.round(clamped * 100)}
+      aria-valuetext={valueText}
+      className={cn('h-1.5 w-full overflow-hidden rounded-full', METER_TRACK[tone], className)}
+    >
+      {segments ? (
+        // The parts share the fill a hair apart, so that each colour reads on its own; a new ratio slides them too.
+        <div
+          className="flex h-full gap-0.5 motion-safe:transition-[width] motion-safe:duration-300 motion-safe:ease-soft"
+          style={{ width: `${clamped * 100}%` }}
+        >
+          {segments.map((segment) => (
+            <div
+              key={segment.parts.join('-')}
+              className={cn(
+                'h-full min-w-0.5 rounded-full transition-opacity duration-150 ease-soft',
+                'motion-safe:transition-[flex-grow,opacity] motion-safe:duration-300',
+                active && active.length > 0 && !segment.parts.some((part) => active.includes(part)) && 'opacity-35',
+              )}
+              style={{ flexGrow: segment.weight, flexBasis: 0, backgroundColor: segment.colour }}
+              onPointerEnter={onHover && ((event) => event.pointerType === 'mouse' && onHover(segment.parts))}
+              onPointerLeave={onHover && ((event) => event.pointerType === 'mouse' && onHover(null))}
+            />
+          ))}
+        </div>
+      ) : (
+        // A new ratio slides to its place: the change is seen.
         <div
           className={cn('h-full rounded-full motion-safe:transition-[width] motion-safe:duration-300 motion-safe:ease-soft', METER_FILL[tone])}
           style={{ width: `${clamped * 100}%` }}
         />
-      </div>
+      )}
+    </div>
+  )
+}
+
+/** A single ratio against a limit; or what fills it, part by part (a window's prompt, tools and conversation). */
+export function Meter({ ratio, tone = 'neutral', label, scale, parts }: MeterProps) {
+  return (
+    <div>
+      <MeterBar ratio={ratio} tone={tone} label={label} parts={parts} />
       {scale && (
         <div aria-hidden className="mt-1 flex justify-between text-xs tabular-nums text-muted-foreground">
           <span>{scale[0]}</span>

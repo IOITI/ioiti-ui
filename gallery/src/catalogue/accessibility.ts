@@ -51,6 +51,7 @@ export const KEYBOARD_FAMILIES = [
   'DiffEditor',
   'LogViewer',
   'PromptComposer',
+  'ContextMeter',
 ]
 
 /**

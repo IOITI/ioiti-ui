@@ -154,7 +154,15 @@ const en: {
       name: string
       value: string
     }) => string
+    meterParts: ({…}: {
+      share: string
+      parts: readonly {
+        label: string
+        share: string
+      }[]
+    }, {…}: MessageKit) => string
     lineChartName: (series: readonly string[], _kit: MessageKit) => string
+    stackedChartName: (series: readonly string[], _kit: MessageKit) => string
     timeColumn: string
     fanChartName: (lines: readonly string[], _kit: MessageKit) => string
     placeColumn: string
@@ -726,6 +734,17 @@ const en: {
     attachments: string
     attachmentPreparing: string
     removeAttachment: (label: string) => string
+    contextWindow: string
+    contextOf: (total: string) => string
+    contextFree: ({…}: {
+      count: number
+      text: string
+    }, _kit: MessageKit) => string
+    contextShareOfUsed: (share: string) => string
+    contextFilling: string
+    contextNearlyFull: string
+    contextFull: string
+    contextParts: string
   }
   upload: {
     dropTitle: string

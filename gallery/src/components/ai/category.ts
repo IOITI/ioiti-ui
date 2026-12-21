@@ -6,7 +6,7 @@ const ai: CategoryInfo = {
   slug: 'ai',
   label: 'AI',
   icon: Sparkles,
-  summary: 'An assistant’s answer, the steps it took to write it, and the request it answers: what it does is said in words, as it does it.',
+  summary: 'An assistant’s answer, the steps it took to write it, the request it answers and the window it reads: what it does is said in words, as it does it.',
   families: [
     {
       slug: 'ai-response',
@@ -41,6 +41,18 @@ const ai: CategoryInfo = {
         { id: 'attachments', title: 'With what it goes with', description: 'It grows with its text, sends with Enter (Shift+Enter breaks a line, and so does Enter on a touch screen), is stopped while answered, and offers requests to start from. What it goes with is above its field: drop a file on it, or paste one.' },
         { id: 'sending', title: 'Sending, or switched off', description: 'Busy with no way to stop, nothing can be sent until the answer comes; disabled, its button says why.' },
         { id: 'floating', title: 'Floating', description: 'At the foot of what scrolls under it, with no band behind it: its frame lifted by a shadow.' },
+      ],
+    },
+    {
+      slug: 'context-meter',
+      name: 'ContextMeter',
+      names: ['ContextMeter'],
+      keywords: ['context window', 'tokens', 'usage', 'model', 'limit', 'compact'],
+      examples: [
+        { id: 'conversation', title: 'A conversation’s window', description: 'Its parts largest first, the first four in the compare colours and the rest in grey. Read one in the headline under the pointer, by the arrows, or pressed to keep it there; each turn rolls the figures to their new values.' },
+        { id: 'in-a-composer', title: 'From a composer’s controls', description: 'A ghost button with its figures beside the request opens it in a popover, with the application’s words under it. Escape lets a part pressed go, then closes the popover.' },
+        { id: 'nearly-full', title: 'Nearly full, with what to do', description: 'Past its thresholds (75% and 90% by default) its share is in the tone, a word beside it; the page puts what it can do beside the headline.' },
+        { id: 'used-alone', title: 'What is used, alone', description: 'With no parts to tell apart, its meter is filled in the tone. Full, it says so, and no room is left to say.' },
       ],
     },
     {

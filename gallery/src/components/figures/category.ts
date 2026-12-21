@@ -65,6 +65,7 @@ const figures: CategoryInfo = {
         { id: 'tones', title: 'Its tones', description: 'neutral (the accent’s colour where one is chosen), success, warning, danger: the state of the figure, its track a faint step of the same colour. The figure is written beside it.' },
         { id: 'in-a-tile', title: 'In a tile', description: 'Under a KpiTile’s figure, its scale under it: what the two ends stand for.' },
         { id: 'changing', title: 'A ratio that changes', description: 'A new ratio slides to its place (at once where motion is reduced); its tone follows thresholds the page knows.' },
+        { id: 'parts', title: 'Part by part', description: 'What fills it, each part in its compare colour and those after the fourth in grey, a hair apart; a screen reader hears each with its share. Its legend is the page’s.' },
       ],
     },
     {

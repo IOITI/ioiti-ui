@@ -258,6 +258,7 @@ Each is imported from `ioiti-ui` unless its line says otherwise.
 - `AIResponse`: An assistant's answer.
 - `AIAgentActivity`, `AgentActivityHeader`, `AgentActivityTimeline`, `AgentActivityItem`, `AgentActivityNotes`: What an assistant did, step by step.
 - `PromptComposer`: A request to an assistant.
+- `ContextMeter`: How full a model's context window is, and with what.
 - `AttachmentChip`: Something attached to a request or a message.
 
 <!-- ioiti-ui:guide end -->

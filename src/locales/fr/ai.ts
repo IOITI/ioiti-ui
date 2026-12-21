@@ -59,4 +59,15 @@ export const ai: Messages['ai'] = {
   attachmentPreparing: ', en cours de préparation',
   // « Retirer », not « Supprimer »: it is taken off the request, not deleted.
   removeAttachment: (label) => `Retirer ${label}`,
+
+  contextWindow: 'Fenêtre de contexte',
+  contextOf: (total) => `sur ${total}`,
+  // « 114,8 k libres », « 1 libre »: the word agrees with the count (one below two, as French counts).
+  contextFree: ({ count, text }, { plural }) => plural(count, { one: `${text} libre`, other: `${text} libres` }),
+  contextShareOfUsed: (share) => `${share} de ce qui est utilisé`,
+  // The window (« la fenêtre ») that fills.
+  contextFilling: 'Se remplit',
+  contextNearlyFull: 'Presque pleine',
+  contextFull: 'Pleine',
+  contextParts: 'Ce que la fenêtre contient',
 }

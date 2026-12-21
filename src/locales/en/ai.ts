@@ -1,6 +1,6 @@
 import type { MessageKit } from '../../lib/messages.js'
 
-/** AIResponse, AIAgentActivity, PromptComposer, AttachmentChip. */
+/** AIResponse, AIAgentActivity, PromptComposer, AttachmentChip, ContextMeter. */
 export const ai = {
   // AIResponse.
   /** "Link blocked for your safety": the hint of a link of an answer that is not followed (a script, a data address). */
@@ -99,4 +99,22 @@ export const ai = {
   attachmentPreparing: ', being made ready',
   /** "Remove export.csv": the button that takes it away. */
   removeAttachment: (label: string) => `Remove ${label}`,
+
+  // ContextMeter.
+  /** "Context window": what a context meter is named, where the application names it nothing. */
+  contextWindow: 'Context window',
+  /** "of 200k": after what a window holds, what it can hold. */
+  contextOf: (total: string) => `of ${total}`,
+  /** "114.8k free": what is left of a window, its count (for the plural) and its figure as written. */
+  contextFree: ({ text }: { count: number; text: string }, _kit: MessageKit) => `${text} free`,
+  /** "28% of what is used": a part's share of what the window holds, after its share of the whole window. */
+  contextShareOfUsed: (share: string) => `${share} of what is used`,
+  /** "Filling up": a window past its first threshold (a warning). */
+  contextFilling: 'Filling up',
+  /** "Nearly full": a window past its second (danger). */
+  contextNearlyFull: 'Nearly full',
+  /** "Full": a window that holds all it can. */
+  contextFull: 'Full',
+  /** "What the window holds": the name of a context meter's parts, for a screen reader. */
+  contextParts: 'What the window holds',
 }

@@ -4,7 +4,8 @@
 // series is given its colour by the caller, or the muted grey.
 import { devWarn } from './dev.js'
 
-const COMPARE = ['var(--chart-compare-1)', 'var(--chart-compare-2)', 'var(--chart-compare-3)', 'var(--chart-compare-4)']
+/** The four colours of things compared, in their order. */
+export const COMPARE_COLOURS = ['var(--chart-compare-1)', 'var(--chart-compare-2)', 'var(--chart-compare-3)', 'var(--chart-compare-4)'] as const
 
 export const SERIES_COLOUR = 'var(--chart-series)'
 export const MUTED_COLOUR = 'var(--chart-muted)'
@@ -18,7 +19,7 @@ export function seriesColours(given: (string | undefined)[]): string[] {
   if (given.length === 1) return [given[0] ?? SERIES_COLOUR]
   return given.map((colour, index) => {
     if (colour) return colour
-    if (index < COMPARE.length) return COMPARE[index]
+    if (index < COMPARE_COLOURS.length) return COMPARE_COLOURS[index]
     // Said once for each count, in development only.
     devWarn('chart-series-beyond-four', `${given.length} series`)
     return MUTED_COLOUR

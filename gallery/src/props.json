@@ -2359,6 +2359,64 @@
    }
   ]
  },
+ "ContextMeter": {
+  "entry": "ioiti-ui",
+  "file": "src/components/ContextMeter.tsx",
+  "props": [
+   {
+    "name": "total",
+    "type": "number",
+    "required": true,
+    "description": "What the window can hold, in its unit (tokens)."
+   },
+   {
+    "name": "used",
+    "type": "number",
+    "description": "What it holds now, in the same unit: the parts' sum where it is not given; what the parts leave is a part of its own."
+   },
+   {
+    "name": "parts",
+    "type": "ContextPart[]",
+    "default": "[]",
+    "description": "What it holds, part by part, in the order listed: the first four in the compare colours, those after them in grey. Largest first reads best."
+   },
+   {
+    "name": "model",
+    "type": "string",
+    "description": "The model whose window it is, beside its name."
+   },
+   {
+    "name": "label",
+    "type": "string",
+    "description": "Its name: \"Context window\" by default, in the provider's language."
+   },
+   {
+    "name": "thresholds",
+    "type": "ContextThresholds",
+    "description": "The shares from which it warns: 0.75 and 0.9 by default."
+   },
+   {
+    "name": "action",
+    "type": "ReactNode",
+    "description": "What the page does about it, beside the headline (a button that compacts the conversation)."
+   },
+   {
+    "name": "formatValue",
+    "type": "(value: number) => string",
+    "description": "How a figure is written: compact, in the locale, by default (\"85.2k\")."
+   },
+   {
+    "name": "children",
+    "type": "ReactNode",
+    "description": "The application's own words about the window, under its parts."
+   },
+   {
+    "name": "className",
+    "type": "string",
+    "description": "The classes of its outermost element."
+   }
+  ]
+ },
  "CopyButton": {
   "entry": "ioiti-ui",
   "file": "src/components/CopyButton.tsx",
@@ -4688,6 +4746,12 @@
     "description": "An area under the line, for a single series."
    },
    {
+    "name": "stacked",
+    "type": "boolean",
+    "default": "false",
+    "description": "The series drawn as areas, each on the one under it, the first at the bottom, from zero: the parts of a total over time. A moment missing a value of one is a gap across them all (`connectGaps` joins across it); the tooltip and the table say the total too."
+   },
+   {
     "name": "references",
     "type": "LineReference[]",
     "default": "[]",
@@ -5170,6 +5234,11 @@
     "name": "scale",
     "type": "[string, string]",
     "description": "What the two ends of the bar stand for, written under it."
+   },
+   {
+    "name": "parts",
+    "type": "MeterPart[]",
+    "description": "What fills it, part by part, in their order: the first four in the compare colours, those after them one grey segment. They share the fill (`ratio`) in proportion to their own ratios; the tone then tints the track alone."
    }
   ]
  },

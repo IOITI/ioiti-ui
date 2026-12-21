@@ -1,7 +1,9 @@
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
+import { fr } from '../locales/fr.js'
+import { IoitiProvider } from './IoitiProvider.js'
 import { LineChart } from './LineChart.js'
 
 const DAY = 86_400_000
@@ -97,3 +99,100 @@ describe('LineChart', () => {
     expect(tooltip).toHaveTextContent('Trades')
   })
 })
+
+const VISITS = Array.from({ length: 10 }, (_, index) => ({
+  t: START + index * DAY,
+  search: 100,
+  mail: index === 4 ? null : 100,
+  ads: 100,
+}))
+
+const CHANNELS = [
+  { key: 'search', label: 'Search' },
+  { key: 'mail', label: 'Mail' },
+  { key: 'ads', label: 'Ads' },
+]
+
+/** The bands of a stack, in the order drawn: the first series' at the bottom. */
+const bands = (container: HTMLElement) => Array.from(container.querySelectorAll('svg path[fill-opacity]')).map((path) => path.getAttribute('fill'))
+
+/** The value axis' ticks, as written. */
+const ticks = (container: HTMLElement) => Array.from(container.querySelectorAll('svg text[text-anchor="end"]')).map((text) => text.textContent)
+
+describe('a stacked LineChart', () => {
+  it('draws each series as a band on the one under it, from zero, the first at the bottom', () => {
+    const { container } = render(<LineChart data={VISITS} series={CHANNELS} stacked connectGaps animated={false} />)
+    expect(screen.getByRole('img', { name: 'Stacked area chart of Search, Mail, Ads' })).toBeInTheDocument()
+    expect(bands(container)).toEqual(['var(--chart-compare-1)', 'var(--chart-compare-2)', 'var(--chart-compare-3)'])
+    // Its edges in full, over the bands; the axis reaches the total and starts at zero.
+    expect(strokes(container)).toEqual(['var(--chart-compare-1)', 'var(--chart-compare-2)', 'var(--chart-compare-3)'])
+    expect(ticks(container)[0]).toBe('0')
+    expect(ticks(container)).toContain('300')
+  })
+
+  it('splits the whole stack where a value is missing, its total unknown there; joins it when told', () => {
+    const { container, rerender } = render(<LineChart data={VISITS} series={CHANNELS} stacked animated={false} />)
+    expect(bands(container)).toHaveLength(6)
+    rerender(<LineChart data={VISITS} series={CHANNELS} stacked connectGaps animated={false} />)
+    expect(bands(container)).toHaveLength(3)
+  })
+
+  it('draws each band back along the very edge of the one under it', () => {
+    const { container } = render(<LineChart data={VISITS} series={CHANNELS} stacked connectGaps animated={false} />)
+    const [first, second] = Array.from(container.querySelectorAll('svg path[fill-opacity]')).map((path) => path.getAttribute('d') ?? '')
+    const firstEdge = first.slice(0, first.indexOf('L'))
+    // The second band's way back ends where the first band's edge starts, through the same points.
+    const backPoints = (second.slice(second.indexOf('L')).match(/-?\d+(\.\d+)?/g) ?? []).map(Number)
+    const edgePoints = (firstEdge.match(/-?\d+(\.\d+)?/g) ?? []).map(Number)
+    expect(backPoints.slice(-2)).toEqual(edgePoints.slice(0, 2))
+    expect(backPoints.slice(0, 2)).toEqual(edgePoints.slice(-2))
+  })
+
+  it('lists its series in the tooltip as they are drawn, the top one first, then the total', async () => {
+    const user = userEvent.setup()
+    render(<LineChart aria-label="Visits" data={VISITS} series={CHANNELS} stacked animated={false} />)
+    await user.tab()
+    await user.keyboard('{End}')
+    const tooltip = document.querySelector('.glass-float') as HTMLElement
+    // The tooltip is for the eye (the table says it all to a screen reader): read as it is drawn.
+    const rows = () => Array.from(tooltip.querySelectorAll('li')).map((item) => item.textContent)
+    expect(rows()).toEqual(['Ads100', 'Mail100', 'Search100', 'Total300'])
+    await user.keyboard('{Home}{ArrowRight}{ArrowRight}{ArrowRight}{ArrowRight}')
+    expect(rows()).toEqual(['Ads100', 'Mail—', 'Search100', 'Total—'])
+  })
+
+  it('gives its table a column of the totals', () => {
+    render(<LineChart aria-label="Visits" data={VISITS} series={CHANNELS} stacked animated={false} />)
+    const table = screen.getByRole('table', { name: 'Visits' })
+    expect(within(table).getByRole('columnheader', { name: 'Total' })).toBeInTheDocument()
+    expect(within(table).getByRole('row', { name: '01 Oct 2026 100 100 100 300' })).toBeInTheDocument()
+    expect(within(table).getByRole('row', { name: '05 Oct 2026 100 — 100 —' })).toBeInTheDocument()
+  })
+
+  it('stacks again what its legend leaves shown, each a square of its band', async () => {
+    const user = userEvent.setup()
+    const { container } = render(<LineChart data={VISITS} series={CHANNELS} stacked connectGaps animated={false} />)
+    await user.click(screen.getByRole('button', { name: 'Mail' }))
+    expect(bands(container)).toEqual(['var(--chart-compare-1)', 'var(--chart-compare-3)'])
+    expect(ticks(container)).not.toContain('300')
+  })
+
+  it('says a dashed series of a stack is drawn as the others, once', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    render(<LineChart data={VISITS} series={[...CHANNELS.slice(0, 2), { key: 'ads', label: 'Ads', dashed: true }]} stacked animated={false} />)
+    expect(warn).toHaveBeenCalledOnce()
+    expect(warn.mock.calls[0][0]).toMatch(/stacked LineChart has a series drawn dashed/)
+    warn.mockRestore()
+  })
+
+  it('is named in French', () => {
+    render(
+      <IoitiProvider locale="fr-FR" messages={fr}>
+        <LineChart data={VISITS} series={CHANNELS} stacked animated={false} />
+      </IoitiProvider>,
+    )
+    expect(screen.getByRole('img', { name: 'Graphique en aires empilées\u00a0: Search, Mail et Ads' })).toBeInTheDocument()
+    expect(screen.getByRole('columnheader', { name: 'Total' })).toBeInTheDocument()
+  })
+})
+

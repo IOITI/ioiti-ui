@@ -5,6 +5,8 @@ export const DEV_MESSAGES = {
     'a dialog has neither a title nor an aria-label or aria-labelledby: a screen reader says "dialog" and nothing else. Give it a title, or name it.',
   'chart-series-beyond-four':
     'more series on one chart than the four the design compares: the fifth and those after it are grey unless given a colour.',
+  'line-chart-stacked-dashed':
+    'a stacked LineChart has a series drawn dashed: a band of a stack has no dashes, and it is drawn as the others are. Leave dashed out, or draw that series in a chart of its own.',
   'locale-unknown':
     "IoitiProvider's locale is no language tag Intl knows (BCP 47: en-GB, fr-FR): the interface speaks and writes en-GB.",
   'locale-not-the-page':

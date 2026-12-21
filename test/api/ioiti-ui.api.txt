@@ -823,6 +823,32 @@ interface ContextMenuProps {
   label: string
 }
 
+component ContextMeter(props: ContextMeterProps): JSX.Element
+
+interface ContextMeterProps {
+  action?: ReactNode
+  children?: ReactNode
+  className?: string
+  formatValue?: (value: number) => string
+  label?: string
+  model?: string
+  parts?: ContextPart[]
+  thresholds?: ContextThresholds
+  total: number
+  used?: number
+}
+
+interface ContextPart {
+  key?: string
+  label: string
+  value: number
+}
+
+interface ContextThresholds {
+  danger?: number
+  warning?: number
+}
+
 component CopyButton(props: CopyButtonProps): JSX.Element
 
 interface CopyButtonProps {
@@ -1713,6 +1739,7 @@ interface LineChartProps {
   references?: LineReference[]
   series: LineSeries[]
   showLegend?: boolean
+  stacked?: boolean
   timeZone?: string
   zero?: boolean
 }
@@ -1912,8 +1939,14 @@ type MessagesOverride = CatalogueOverride<Messages>
 
 component Meter(props: MeterProps): JSX.Element
 
+interface MeterPart {
+  label: string
+  ratio: number
+}
+
 interface MeterProps {
   label: string
+  parts?: MeterPart[]
   ratio: number
   scale?: [string, string]
   tone?: MeterTone

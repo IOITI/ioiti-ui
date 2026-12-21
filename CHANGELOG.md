@@ -11,6 +11,37 @@ What is not released yet is under [Unreleased]. The versions before 0.24.0 keep 
 
 ## [Unreleased]
 
+### Added
+
+- `ContextMeter` (`ContextPart`, `ContextThresholds`): how full a model's context window is, and with what. Its parts fill
+  one meter and are listed under it, one stop of the keyboard (↑ and ↓, Home and End); the part read is in its headline,
+  under the pointer (its row or its segment), reached by the arrows, or pressed to keep it there (Enter or Space; Escape
+  lets it go, then is left to a popover around it). Past its `thresholds` (75% and 90% by default) its share is in the tone, a word
+  beside it: Filling up, Nearly full, Full. What the parts leave of `used` is a part of its own, Other. `model`,
+  `action` (a button that compacts), `formatValue` and `children`, the application's own words. In the AI family, beside
+  `PromptComposer`, whose `controls` open it in a `Popover`.
+- `Meter`'s `parts` (`MeterPart`): what fills it, part by part, a hair apart: the first four in the compare colours in
+  their order, those after them one grey segment. The tone then tints the track alone. A screen reader hears each part
+  with its share ("42%: Prompt 6.0%, Tools 12% and Conversation 24%").
+- `LineChart`'s `stacked`: its series as bands, each on the one under it, the first at the bottom, from zero: the parts of
+  a total over time. A moment missing a value is a gap across the whole stack (`connectGaps` joins across it); the
+  tooltip lists the series as drawn, the top one first, then the total, and the table has a column of the totals. A
+  dashed series of a stack is drawn as the others, and said once in development.
+- The catalogue's words for them: `ai.contextWindow`, `ai.contextOf`, `ai.contextFree`, `ai.contextShareOfUsed`,
+  `ai.contextFilling`, `ai.contextNearlyFull`, `ai.contextFull`, `ai.contextParts`, `chart.meterParts`,
+  `chart.stackedChartName`; in French too.
+
+### Fixed
+
+- `Meter`: a `ratio` that is no number is drawn empty, its value 0 (a width of `NaN%` before, and no value said).
+
+### Upgrading
+
+- An application that gives a whole catalogue of another language (typed `Messages`) adds the ten words above; one that
+  gives some words (`MessagesOverride`) has nothing to do.
+- A context window drawn by hand from a `Meter` and a `BarList` may become a `ContextMeter`, its parts largest first and
+  its sentences as its children.
+
 ## [1.7.0] - 2026-12-21
 
 ### Added

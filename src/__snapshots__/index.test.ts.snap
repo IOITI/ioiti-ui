@@ -50,6 +50,7 @@ exports[`the package's interface > is the list of names it was 1`] = `
   "ComparisonTable",
   "ConfirmAction",
   "ContextMenu",
+  "ContextMeter",
   "CopyButton",
   "CopyChip",
   "DEFAULT_THEME_STORAGE_KEY",

@@ -10,8 +10,10 @@ export const chart: Messages['chart'] = {
   total: 'Total',
   matrixCell: ({ row, column, value }) => `${value} : ${row}, ${column}`,
   namedValue: ({ name, value }) => `${name} : ${value}`,
+  meterParts: ({ share, parts }, { list }) => `${share} : ${list(parts.map((part) => `${part.label} ${part.share}`))}`,
 
   lineChartName: (series, { list }) => `Graphique en courbes : ${list(series)}`,
+  stackedChartName: (series, { list }) => `Graphique en aires empilées : ${list(series)}`,
   timeColumn: 'Date',
 
   fanChartName: (lines, { list }) => `Graphique en éventail : ${list(lines)}`,

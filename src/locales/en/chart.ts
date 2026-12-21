@@ -24,10 +24,15 @@ export const chart = {
   matrixCell: ({ row, column, value }: { row: string; column: string; value: string }) => `${value}: ${row}, ${column}`,
   /** "Today: +€4.20": a figure after its name, as a tile, a sparkline or a point scrubbed says it. */
   namedValue: ({ name, value }: { name: string; value: string }) => `${name}: ${value}`,
+  /** "42%: System prompt 6%, Tools 12% and The conversation 24%": a meter of parts, its share then each part's. */
+  meterParts: ({ share, parts }: { share: string; parts: readonly { label: string; share: string }[] }, { list }: MessageKit) =>
+    `${share}: ${list(parts.map((part) => `${part.label} ${part.share}`))}`,
 
   // English names its series with commas alone, as it always has: its list (`kit.list`) says "a, b and c".
   /** "Line chart of Run 41, Run 42": a line chart's name, where the application gives none. */
   lineChartName: (series: readonly string[], _kit: MessageKit) => `Line chart of ${series.join(', ')}`,
+  /** "Stacked area chart of Search, Mail": a stacked line chart's name, where the application gives none. */
+  stackedChartName: (series: readonly string[], _kit: MessageKit) => `Stacked area chart of ${series.join(', ')}`,
   /** "Time": the head of the column of a line chart's moments. */
   timeColumn: 'Time',
 

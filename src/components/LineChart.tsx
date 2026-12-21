@@ -9,6 +9,7 @@ import { Tooltip, useChartFormat, useDismissOutside, useElementWidth } from '../
 import { formatTimeTick, niceDomain, timeTicks } from '../lib/chart-scale.js'
 import { monotonePath } from '../lib/dashboard-chart-utils.js'
 import { motionTransitions } from '../lib/motion-tokens.js'
+import { devWarn } from '../lib/dev.js'
 import { cn } from '../lib/utils.js'
 import { ChartLegend } from './ChartLegend.js'
 import { useLocale, useMessages } from './locale-context.js'
@@ -46,6 +47,12 @@ export interface LineChartProps {
   series: LineSeries[]
   /** An area under the line, for a single series. */
   area?: boolean
+  /**
+   * The series drawn as areas, each on the one under it, the first at the bottom, from zero: the parts of a total over
+   * time. A moment missing a value of one is a gap across them all (`connectGaps` joins across it); the tooltip and the
+   * table say the total too.
+   */
+  stacked?: boolean
   /** Horizontal lines: a limit, a target. */
   references?: LineReference[]
   /** Moments marked across the chart: a restart, a release. */
@@ -104,6 +111,23 @@ function segments(points: (readonly [number, number] | null)[]): [number, number
   return out
 }
 
+/**
+ * A path of `monotonePath` drawn back from its end: the lower edge of a band of a stack, the very curve of the upper edge
+ * of the band under it, so that no hair of the page shows between them.
+ */
+function backwards(d: string): string {
+  const steps = (d.match(/[MC][^MC]*/g) ?? []).map((step) => step.slice(1).trim().split(/\s+/).map(Number))
+  const end = (step: number[]) => step.slice(-2)
+  const [x, y] = end(steps[steps.length - 1])
+  let back = `L${x} ${y}`
+  for (let index = steps.length - 1; index > 0; index--) {
+    const [c1x, c1y, c2x, c2y] = steps[index]
+    const [px, py] = end(steps[index - 1])
+    back += `C${c2x} ${c2y} ${c1x} ${c1y} ${px} ${py}`
+  }
+  return back
+}
+
 /** The index of the point nearest a moment, in data sorted by time. */
 function nearest(times: number[], t: number): number {
   let low = 0
@@ -118,13 +142,14 @@ function nearest(times: number[], t: number): number {
 
 /**
  * Values over time, up to four series compared, in the design's colours: a balance, runs side by side, a
- * delay against its limit. Its points are read by pointer or keyboard, and given to screen readers as a
- * table. For a value as it arrives, `LiveLineChart`; for categories, `BarChart`.
+ * delay against its limit; or stacked, the parts of a total. Its points are read by pointer or keyboard, and given
+ * to screen readers as a table. For a value as it arrives, `LiveLineChart`; for categories, `BarChart`.
  */
 export function LineChart({
   data,
   series,
   area = false,
+  stacked = false,
   references = [],
   markers = [],
   zero = false,
@@ -165,10 +190,28 @@ export function LineChart({
   const n = data.length
 
   if (n === 0) return <p className="py-10 text-center text-sm text-muted-foreground">{words.noData}</p>
+  // Said once, in development only: a band has no dashes.
+  if (stacked && series.some((each) => each.dashed)) devWarn('line-chart-stacked-dashed')
 
-  const values = visible.flatMap((each) => data.map((point) => valueOf(point, each.key))).filter((value): value is number => value !== null)
+  // In a stack, each series' upper edge at each moment, the sums of it and of those under it; none where a value is
+  // missing, since the total is not known there.
+  const sums = data.map((point) => {
+    let sum = 0
+    const edges: number[] = []
+    for (const each of visible) {
+      const value = valueOf(point, each.key)
+      if (value === null) return null
+      sum += value
+      edges.push(sum)
+    }
+    return edges
+  })
+  const values = stacked
+    ? sums.flatMap((edges) => edges ?? [])
+    : visible.flatMap((each) => data.map((point) => valueOf(point, each.key))).filter((value): value is number => value !== null)
   const limits = references.map((reference) => reference.value)
-  const domain = niceDomain(Math.min(...values, ...limits), Math.max(...values, ...limits), 4, zero)
+  // A stack stands on zero.
+  const domain = niceDomain(Math.min(...values, ...limits), Math.max(...values, ...limits), 4, zero || stacked)
   const tickText = domain.ticks.map(formatTick)
 
   const M = { top: 14, right: 12, bottom: 24, left: Math.ceil(Math.max(...tickText.map((text) => text.length)) * 6.4) + 12 }
@@ -194,15 +237,25 @@ export function LineChart({
         ...(daily ? {} : { hour: '2-digit', minute: '2-digit', hourCycle }),
       }).format(new Date(t)))
 
-  const lines = visible.map((each) => {
+  const lines = visible.map((each, place) => {
     const points = data.map((point, index) => {
-      const value = valueOf(point, each.key)
+      const value = stacked ? (sums[index]?.[place] ?? null) : valueOf(point, each.key)
       return value === null ? null : ([x(times[index]), y(value)] as const)
     })
     // Drawn through a missing value, or split there.
     const parts = segments(connectGaps ? points.filter((point) => point !== null) : points)
     return { ...each, parts }
   })
+  // Each band of a stack, part by part: its upper edge, then back along the upper edge of the band under it (the axis
+  // under the first). The parts of every band are split at the same moments.
+  const bands = stacked
+    ? lines.map((line, place) =>
+        line.parts.map((part, index) => {
+          const under = place > 0 ? lines[place - 1].parts[index] : part.map(([px]) => [px, base] as [number, number])
+          return `${monotonePath(part)}${backwards(monotonePath(under))}Z`
+        }),
+      )
+    : []
   const detailsOf = (index: number) => details?.(data[index], index) ?? []
 
   const pick = (event: PointerEvent<SVGRectElement>) => {
@@ -232,10 +285,29 @@ export function LineChart({
   }
 
   const activeX = active === null ? 0 : x(times[active])
-  const activeTop =
+  // What is marked of a moment read: each value, or in a stack each band's upper edge (none where one is missing).
+  const activeValues =
     active === null
-      ? 0
-      : Math.min(...visible.map((each) => valueOf(data[active], each.key)).filter((value): value is number => value !== null).map(y), base)
+      ? []
+      : stacked
+        ? (sums[active] ?? []).map((value, place) => ({ key: visible[place].key, color: visible[place].color, value }))
+        : visible.flatMap((each) => {
+            const value = valueOf(data[active], each.key)
+            return value === null ? [] : [{ key: each.key, color: each.color, value }]
+          })
+  const activeTop = active === null ? 0 : Math.min(...activeValues.map((each) => y(each.value)), base)
+  // The total of a moment, written; a dash where a value is missing.
+  const totalText = (point: LinePoint, of: LineSeries[]) => {
+    let sum = 0
+    for (const each of of) {
+      const value = valueOf(point, each.key)
+      if (value === null) return '—'
+      sum += value
+    }
+    return formatValue(sum)
+  }
+  // In a stack, the tooltip lists the series as they are drawn, the top one first.
+  const listed = stacked ? [...visible].reverse() : visible
 
   return (
     // As wide as its container, never as what it drew (contain-inline-size, see useElementWidth).
@@ -245,7 +317,7 @@ export function LineChart({
           width={width}
           height={height}
           role="img"
-          aria-label={name ?? words.lineChartName(series.map((each) => each.label))}
+          aria-label={name ?? (stacked ? words.stackedChartName : words.lineChartName)(series.map((each) => each.label))}
           tabIndex={0}
           onKeyDown={onKeyDown}
           onBlur={() => setActive(null)}
@@ -287,45 +359,78 @@ export function LineChart({
             )
           })}
 
-          {lines.map((line) =>
-            line.parts.map((part, index) => {
-              const d = monotonePath(part)
-              const fill =
-                area && lines.length === 1
-                  ? `${d}L${part[part.length - 1][0].toFixed(2)} ${base.toFixed(2)}L${part[0][0].toFixed(2)} ${base.toFixed(2)}Z`
-                  : null
-              return (
+          {/* A band is the series' colour, faint, under its upper edge in full: the bands read apart, the edges too. */}
+          {stacked &&
+            lines.map((line, place) =>
+              line.parts.map((part, index) => (
                 <g key={`${line.key}-${index}`}>
-                  {fill && (
+                  <motion.path
+                    d={bands[place][index]}
+                    fill={line.color}
+                    fillOpacity={0.3}
+                    initial={draw ? { opacity: 0 } : false}
+                    animate={{ opacity: 1 }}
+                    transition={motionTransitions.easeSoft}
+                  />
+                  {part.length === 1 ? (
+                    <circle cx={part[0][0]} cy={part[0][1]} r={2} fill={line.color} />
+                  ) : (
                     <motion.path
-                      d={fill}
-                      fill={`url(#${gradient})`}
+                      d={monotonePath(part)}
+                      fill="none"
+                      stroke={line.color}
+                      strokeWidth={1.5}
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
                       initial={draw ? { opacity: 0 } : false}
                       animate={{ opacity: 1 }}
                       transition={motionTransitions.easeSoft}
                     />
                   )}
-                  {part.length === 1 ? (
-                    <circle cx={part[0][0]} cy={part[0][1]} r={2} fill={line.color} />
-                  ) : (
-                    <motion.path
-                      d={d}
-                      fill="none"
-                      stroke={line.color}
-                      strokeWidth={1.75}
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeDasharray={line.dashed ? '5 4' : undefined}
-                      // A dashed line fades in: drawing it in would undo its dashes.
-                      initial={draw ? (line.dashed ? { opacity: 0 } : { pathLength: 0 }) : false}
-                      animate={line.dashed ? { opacity: 1 } : { pathLength: 1 }}
-                      transition={motionTransitions.easeSoft}
-                    />
-                  )}
                 </g>
-              )
-            }),
-          )}
+              )),
+            )}
+
+          {!stacked &&
+            lines.map((line) =>
+              line.parts.map((part, index) => {
+                const d = monotonePath(part)
+                const fill =
+                  area && lines.length === 1
+                    ? `${d}L${part[part.length - 1][0].toFixed(2)} ${base.toFixed(2)}L${part[0][0].toFixed(2)} ${base.toFixed(2)}Z`
+                    : null
+                return (
+                  <g key={`${line.key}-${index}`}>
+                    {fill && (
+                      <motion.path
+                        d={fill}
+                        fill={`url(#${gradient})`}
+                        initial={draw ? { opacity: 0 } : false}
+                        animate={{ opacity: 1 }}
+                        transition={motionTransitions.easeSoft}
+                      />
+                    )}
+                    {part.length === 1 ? (
+                      <circle cx={part[0][0]} cy={part[0][1]} r={2} fill={line.color} />
+                    ) : (
+                      <motion.path
+                        d={d}
+                        fill="none"
+                        stroke={line.color}
+                        strokeWidth={1.75}
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        strokeDasharray={line.dashed ? '5 4' : undefined}
+                        // A dashed line fades in: drawing it in would undo its dashes.
+                        initial={draw ? (line.dashed ? { opacity: 0 } : { pathLength: 0 }) : false}
+                        animate={line.dashed ? { opacity: 1 } : { pathLength: 1 }}
+                        transition={motionTransitions.easeSoft}
+                      />
+                    )}
+                  </g>
+                )
+              }),
+            )}
 
           {references.map((reference) => (
             <g key={`${reference.value}-${reference.label ?? ''}`}>
@@ -349,12 +454,9 @@ export function LineChart({
           {active !== null && (
             <g>
               <line x1={activeX} x2={activeX} y1={M.top} y2={M.top + ih} stroke={AXIS_COLOUR} />
-              {visible.map((each) => {
-                const value = valueOf(data[active], each.key)
-                return value === null ? null : (
-                  <circle key={each.key} cx={activeX} cy={y(value)} r={3.5} fill={each.color} className="stroke-surface" strokeWidth={1.5} />
-                )
-              })}
+              {activeValues.map((each) => (
+                <circle key={each.key} cx={activeX} cy={y(each.value)} r={3.5} fill={each.color} className="stroke-surface" strokeWidth={1.5} />
+              ))}
             </g>
           )}
 
@@ -375,7 +477,7 @@ export function LineChart({
             <>
               <p className="mb-1.5 font-medium tabular-nums text-foreground">{timeText(times[active])}</p>
               <ul className="space-y-1">
-                {visible.map((each) => {
+                {listed.map((each) => {
                   const value = valueOf(data[active], each.key)
                   return (
                     <li key={each.key} className="flex items-center justify-between gap-4">
@@ -387,6 +489,12 @@ export function LineChart({
                     </li>
                   )
                 })}
+                {stacked && (
+                  <li className="flex items-center justify-between gap-4 border-t border-border pt-1">
+                    <span className="text-muted-foreground">{words.total}</span>
+                    <span className="font-medium tabular-nums text-foreground">{totalText(data[active], visible)}</span>
+                  </li>
+                )}
               </ul>
               {detailsOf(active).length > 0 && (
                 <ul className="mt-1.5 space-y-1 border-t border-border pt-1.5">
@@ -410,7 +518,7 @@ export function LineChart({
           items={series.map((each, index) => ({
             label: each.label,
             color: colours[index],
-            shape: each.dashed ? 'dashed' : 'line',
+            shape: stacked ? 'square' : each.dashed ? 'dashed' : 'line',
             shown: !hidden.includes(each.key),
           }))}
           onToggle={toggle}
@@ -430,6 +538,7 @@ export function LineChart({
                   {each.label}
                 </th>
               ))}
+              {stacked && <th scope="col">{words.total}</th>}
               {details && <th scope="col">{words.detailsColumn}</th>}
             </tr>
           </thead>
@@ -441,6 +550,7 @@ export function LineChart({
                   const value = valueOf(point, each.key)
                   return <td key={each.key}>{value === null ? '—' : formatValue(value)}</td>
                 })}
+                {stacked && <td>{totalText(point, series)}</td>}
                 {details && <td>{detailsText(detailsOf(index))}</td>}
               </tr>
             ))}

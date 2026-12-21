@@ -605,6 +605,41 @@ test.describe('layers over the page', () => {
   })
 })
 
+test.describe('a part read at a time', () => {
+  test('ContextMeter: opened from a composer, the focus on its first part, the whole still read; the arrows go from part to part, ringed, the headline following; Enter keeps one, Escape lets it go, then closes', async ({ page }) => {
+    await visit(page, '/components/ai/context-meter')
+    const opener = example(page, 'in-a-composer').getByRole('button', { name: /^Context used:/ })
+    await opener.focus()
+    await page.keyboard.press('Enter')
+    const popover = page.getByRole('dialog', { name: 'Context window' })
+    await expect(popover).toBeVisible()
+
+    // The popover gives the focus to its first control: the parts' stop. The headline keeps the whole until the arrows.
+    const parts = popover.getByRole('toolbar', { name: 'What the window holds' })
+    const conversation = parts.getByRole('button', { name: /^Conversation/ })
+    const tools = parts.getByRole('button', { name: /^Tools/ })
+    await expect(conversation).toBeFocused()
+    await expect(popover).toContainText('114.8k free')
+    // The design's one ring, on the row the arrows reach too (its tab index moved to it).
+    const ring = (row: Locator) => row.evaluate((element) => getComputedStyle(element).outlineStyle)
+    await expect.poll(() => ring(conversation)).toBe('solid')
+    await page.keyboard.press('ArrowDown')
+    await expect(tools).toBeFocused()
+    await expect.poll(() => ring(tools)).toBe('solid')
+    await expect(popover).toContainText('28% of what is used')
+
+    await page.keyboard.press('Enter')
+    await expect(tools).toHaveAttribute('aria-pressed', 'true')
+    // The first Escape lets the part go, the popover still open; the second closes it, the focus back on its button.
+    await page.keyboard.press('Escape')
+    await expect(tools).toHaveAttribute('aria-pressed', 'false')
+    await expect(popover).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(popover).toBeHidden()
+    await expect(opener).toBeFocused()
+  })
+})
+
 test.describe('what scrolls in a frame of its own', () => {
   test('Table: in a frame of capped height, the keyboard scrolls its rows, under headings that stay in sight', async ({ page }) => {
     await visit(page, '/components/tables/table')

@@ -520,6 +520,11 @@
   "height": 548
  },
  {
+  "name": "ContextMeter",
+  "group": "Data display",
+  "height": 314
+ },
+ {
   "name": "WorldClock",
   "group": "Data display",
   "height": 364
