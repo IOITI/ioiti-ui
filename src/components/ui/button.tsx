@@ -50,15 +50,22 @@ export interface ButtonProps
 const FILLED_THEMED =
   'accent:bg-brand accent:bg-(image:--brand-fill) accent:text-brand-fill-foreground accent:shadow-[0_4px_14px_-6px_var(--brand-glow)] glass:shadow-[var(--glass-glow)]';
 
+// ioiti-ui: under an ink material (inked:, ink.css), a button is outlined, a filled one in the ink itself, and stands on
+// its relief, which a press sinks it into where motion is allowed (the relief alone goes where it is not).
+const FILLED_INKED =
+  'inked:border-(color:--ink) inked:shadow-(--ink-fill-shadow) inked:active:shadow-(--ink-fill-pressed) motion-safe:inked:active:[translate:var(--ink-fill-press)]';
+const INKED =
+  'inked:border-(color:--ink-line) inked:shadow-(--ink-control-shadow) inked:active:shadow-(--ink-control-pressed) motion-safe:inked:active:[translate:var(--ink-control-press)]';
+
 const variantStyles: Record<ButtonVariant, string> = {
   default:
-    `bg-primary text-primary-foreground hover:opacity-90 shadow-subtle border border-transparent font-medium cursor-pointer ${FILLED_THEMED}`,
+    `bg-primary text-primary-foreground hover:opacity-90 shadow-subtle border border-transparent font-medium cursor-pointer ${FILLED_THEMED} ${FILLED_INKED}`,
   primary:
-    `bg-primary text-primary-foreground hover:opacity-90 shadow-subtle border border-transparent font-medium cursor-pointer ${FILLED_THEMED}`,
+    `bg-primary text-primary-foreground hover:opacity-90 shadow-subtle border border-transparent font-medium cursor-pointer ${FILLED_THEMED} ${FILLED_INKED}`,
   secondary:
-    'bg-surface border border-border text-foreground hover:bg-surface-hover hover:border-border-hover cursor-pointer',
+    `bg-surface border border-border text-foreground hover:bg-surface-hover hover:border-border-hover cursor-pointer ${INKED}`,
   outline:
-    'bg-transparent border border-border text-foreground hover:bg-surface-hover hover:border-border-hover cursor-pointer',
+    `bg-transparent border border-border text-foreground hover:bg-surface-hover hover:border-border-hover cursor-pointer ${INKED}`,
   ghost:
     'bg-transparent text-text-secondary hover:text-foreground hover:bg-surface-hover border border-transparent cursor-pointer',
   // ioiti-ui: the design's tones (recipes.ts): soft at rest, filled under the pointer (in dark too: its soft ground's
@@ -70,7 +77,7 @@ const variantStyles: Record<ButtonVariant, string> = {
   link:
     'bg-transparent text-foreground underline-offset-4 hover:underline p-0 h-auto border-0 focus-ring shadow-none inline-flex cursor-pointer accent:text-brand-text',
   gradient:
-    'bg-surface border border-border text-foreground hover:bg-surface-hover hover:border-border-hover relative overflow-hidden cursor-pointer',
+    `bg-surface border border-border text-foreground hover:bg-surface-hover hover:border-border-hover relative overflow-hidden cursor-pointer ${INKED}`,
 };
 
 const sizeStyles: Record<ButtonSize, string> = {

@@ -101,6 +101,8 @@ export function Badge({
       className={cn(
         "font-sans relative inline-flex h-6 items-center gap-1.5 whitespace-nowrap rounded-full border border-transparent px-2.5 text-xs font-medium",
         styles[variant][tone],
+        // ioiti-ui: outlined under an ink material (ink.css), its tone kept inside.
+        "inked:border-(color:--ink-line)",
         onRemove && "pr-1.5",
         className
       )}

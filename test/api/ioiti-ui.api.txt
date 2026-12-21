@@ -1826,7 +1826,7 @@ type Material = (typeof MATERIALS)[number]
 
 function materialName(material: Material, words?: LookWords): string
 
-const MATERIALS: readonly ["flat", "glass"]
+const MATERIALS: readonly ["flat", "glass", "sticker", "print"]
 
 component Matrix(props: MatrixProps): JSX.Element
 

@@ -251,6 +251,8 @@ describe('the look in words', () => {
     expect(accentName('golden')).toBe('Golden hour')
     expect(materialName('flat', french)).toBe('Opaque')
     expect(spaced(lookLabel('golden', 'glass', french))).toBe('Couleur et matière : heure dorée, verre')
+    expect(spaced(lookLabel('golden', 'sticker', french))).toBe('Couleur et matière : heure dorée, autocollant')
+    expect(materialName('print', french)).toBe('Imprimé')
     expect(spaced(themeButtonLabel('system', 'dark', french))).toBe('Thème : suit le système (sombre pour l’instant). Appuyer pour un thème toujours clair.')
     expect(spaced(themeButtonLabel('dark', 'dark', french))).toBe('Thème : toujours sombre. Appuyer pour suivre le système.')
     expect(themeButtonLabel('light', 'light')).toBe('Theme: always light. Press for always dark.')
@@ -268,6 +270,11 @@ describe('the look in words', () => {
       dusk: 'Dusk',
       golden: 'Golden hour',
     })
-    expect(Object.fromEntries(MATERIALS.map((material) => [material, materialName(material)]))).toEqual({ flat: 'Flat', glass: 'Glass' })
+    expect(Object.fromEntries(MATERIALS.map((material) => [material, materialName(material)]))).toEqual({
+      flat: 'Flat',
+      glass: 'Glass',
+      sticker: 'Sticker',
+      print: 'Print',
+    })
   })
 })

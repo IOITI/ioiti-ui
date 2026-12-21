@@ -119,7 +119,7 @@ const RECIPE_RULES = [
   [new RegExp(`${HEX_IN_CLASS.source}|#[0-9a-fA-F]{6}\\b|\\brgba?\\(`), 'a colour written by hand: a token by role (recipes.ts)'],
   [PALETTE_STEP, "a palette's colour: a token by role (recipes.ts)"],
   [WHITE_OR_BLACK, 'white or black: a token by role (recipes.ts)'],
-  [/(?<![\w-])shadow-(?:xs|sm|md|lg|xl|2xl)(?![\w-])|(?<!(?:accent|glass):(?:hover:)?)shadow-\[(?!inset)/, 'a shadow of its own: shadow-elevated (it floats) or shadow-subtle; a look adds its glow (accent:, glass:)'],
+  [/(?<![\w-])shadow-(?:xs|sm|md|lg|xl|2xl)(?![\w-])|(?<!(?:accent|glass|inked):(?:hover:|active:)?)shadow-[[(](?!inset)/, 'a shadow of its own: shadow-elevated (it floats) or shadow-subtle; a look adds its glow (accent:, glass:) or its relief (inked:)'],
   [/(?<![\w-])rounded(?=[\s"'`])|rounded(?:-[a-z]{1,2})?-\[(?!(?:[0-4](?:\.\d+)?px|inherit|calc\(var\(--radius)[^\]]*\])/, 'a radius off the scale: rounded-sm/md/lg/xl/2xl/full by size'],
   [/(?<![\w-])transition-all(?![\w-])/, 'transition-all: the properties that change'],
   [/(?<![\w-])ease-(?:in|out|in-out)(?![\w-])|ease:\s*['"](?:easeIn|easeOut|easeInOut)['"]/, 'a curve of its own: ease-soft / ease-fast / ease-exit, or motionTransitions'],

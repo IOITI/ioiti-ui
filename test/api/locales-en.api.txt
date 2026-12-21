@@ -549,6 +549,8 @@ const en: {
     accentGolden: string
     materialFlat: string
     materialGlass: string
+    materialSticker: string
+    materialPrint: string
   }
   error: {
     otherPage: string

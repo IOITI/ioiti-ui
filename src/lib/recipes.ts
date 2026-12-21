@@ -164,11 +164,12 @@ export const TOAST = 'rounded-xl border border-border bg-surface text-foreground
 export const MENU_ROW =
   'flex cursor-pointer select-none items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-sm text-foreground outline-none transition-colors'
 
-/** What is behind a dialog, a sheet, the drawer, the search, a tour. */
-export const SCRIM = 'bg-neutral-950/40 dark:bg-black/60 backdrop-blur-[2px] glass:bg-[var(--glass-scrim)]'
+/** What is behind a dialog, a sheet, the drawer, the search, a tour. Under an ink material, the ink's, and no blur. */
+export const SCRIM =
+  'bg-neutral-950/40 dark:bg-black/60 backdrop-blur-[2px] glass:bg-[var(--glass-scrim)] inked:bg-(color:--ink-scrim) inked:backdrop-blur-none'
 
 /** The scrim as an SVG fill, where a mask cuts a hole in it (a tour's step). */
-export const SCRIM_FILL = 'fill-black/40 dark:fill-black/60 glass:fill-(--glass-scrim)'
+export const SCRIM_FILL = 'fill-black/40 dark:fill-black/60 glass:fill-(--glass-scrim) inked:fill-(--ink-scrim)'
 
 /** What can't be used: half its strength, the pointer saying so. */
 export const DISABLED = 'disabled:cursor-not-allowed disabled:opacity-50'
@@ -324,14 +325,15 @@ export const TABLE_FRAME = 'relative min-w-0 overflow-x-auto'
  * A heading that stays in sight while the rows scroll under it, in a frame of capped height (Table's `maxHeight`).
  * Its ground hides the rows it stands over: the colour of the panel it is in, as one opaque paint. A panel is the
  * surface at half its strength over the page (a quarter in dark), so the heading paints the page's colour and that
- * same veil of the surface over it; under glass, the card's own veil over the glass's base colour. No blur: the design
- * blurs its tiles and what floats, and a heading is neither.
+ * same veil of the surface over it; under glass, the card's own veil over the glass's base colour; under an ink
+ * material, the card's own colour, opaque. No blur: the design blurs its tiles and what floats, and a heading is neither.
  */
 export const TABLE_HEAD_STAYS = [
   'sticky top-0 z-[1] bg-background',
   'bg-[image:linear-gradient(color-mix(in_oklab,var(--surface)_50%,transparent),color-mix(in_oklab,var(--surface)_50%,transparent))]',
   'dark:bg-[image:linear-gradient(color-mix(in_oklab,var(--surface)_25%,transparent),color-mix(in_oklab,var(--surface)_25%,transparent))]',
   'glass:bg-(color:--glass-base) glass:bg-[image:linear-gradient(var(--glass-card),var(--glass-card))]',
+  'inked:bg-(color:--ink-card) inked:bg-none',
 ].join(' ')
 
 /** The column a page's parts stand in, one under the other (AppShell's page). A page needs none of its own. */

@@ -298,6 +298,9 @@ const grainsAsBlobs = (css) =>
     return `url("/_blob/${record.blob}")`
   })
 write(join(COPY, 'glass.css'), grainsAsBlobs(glassCss.filter(Boolean).join('\n\n')))
+// The ink materials (sticker, print): their tokens stay in their stylesheet, as the glass's composites do; design.css
+// imports it after glass.css.
+write(join(COPY, 'ink.css'), read(join(STYLES, 'ink.css')))
 write(join(COPY, 'motion.css'), read(join(STYLES, 'motion.css')))
 // The type and the finish: ioiti-ui's own, no token in them. A file the finish names beside itself (the 404's
 // folder, a mask) is served beside bundle.css, which names it as the finish does (below).

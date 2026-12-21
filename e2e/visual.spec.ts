@@ -1,5 +1,5 @@
 // What the design looks like, held pixel by pixel: the first example of every family, in light and dark, and the
-// pages that show the most of a look (its colours, its glass) in three looks. The baselines are made on Linux, by CI
+// pages that show the most of a look (its colours, its glass, its ink) in five looks. The baselines are made on Linux, by CI
 // (playwright.config.ts): a change that moves a pixel shows as a diff to look at, and is made the new baseline on
 // purpose.
 //
@@ -80,11 +80,13 @@ for (const family of FAMILIES) {
   }
 }
 
-/** The looks pictured: the design as it was, an accent under glass, a gradient accent. */
+/** The looks pictured: the design as it was, an accent under glass, a gradient accent, golden hour under each ink. */
 const LOOKS = [
   ['neutral', 'flat'],
   ['violet', 'glass'],
   ['bloom', 'flat'],
+  ['golden', 'sticker'],
+  ['golden', 'print'],
 ] as const
 
 const LOOK_PAGES = ['/foundations/themes', '/foundations/colours', '/patterns/dashboard', '/patterns/sign-in', '/patterns/not-found']

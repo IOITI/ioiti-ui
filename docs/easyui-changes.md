@@ -74,6 +74,13 @@ otherwise).
   inside it, whose blur would see nothing but the pill), `dynamic-island` and `dependency-trace`'s status bar.
   None of these holds a fixed child of its own, which a blur would hold. The dialogs' scrims are lighter
   (`--glass-scrim`), and a filled button has the glass's glow. With the flat material, nothing changes.
+- **Ink.** Under the two materials of ink (`data-material="sticker"` or `"print"`, src/styles/ink.css), the same
+  utilities draw the ink's surfaces: opaque, outlined, on a soft relief, blurring nothing behind them, the scrims the ink's
+  (`--ink-scrim`), without their blur. A control adds `inked:` classes after EasyUI's and its `accent:` and `glass:`
+  ones: `button` (filled, secondary, outline, gradient) is outlined on its relief and sinks into it at a press where
+  motion is allowed; the `sidebar`'s current page and `animated-tabs`' indicator are outlined on theirs; `badge` is
+  outlined; `stat-card`, a card under glass, takes the tiles' outline, die-cut edge and relief, as the `KpiTile`s
+  it sits among. With the flat material, nothing changes.
 - **Motion.** What floats moves as one, on the design's tokens (`src/lib/motion-tokens.ts`) in place of
   EasyUI's own values: arriving with `springSnappy` (the popovers of `date-picker` and `combobox`, whose
   520/38/0.7 is gone, `spring-select`, the `split-button` menu and `selection-basket`, whose springs

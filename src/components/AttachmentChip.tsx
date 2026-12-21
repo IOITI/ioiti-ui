@@ -102,7 +102,8 @@ export function AttachmentChip({
         onRemove ? 'pr-0.5' : 'pr-2',
         danger
           ? 'border-negative/30 bg-negative/5 text-foreground dark:bg-negative/10'
-          : 'border-border bg-surface-raised text-foreground accent:border-brand/25',
+          : // Outlined under an ink material (ink.css); one in error keeps its tone.
+            'border-border bg-surface-raised text-foreground accent:border-brand/25 inked:border-(color:--ink-line)',
         className,
       )}
     >

@@ -32,7 +32,8 @@ export function CopyChip({ value, label, truncate = false, keep = { start: 8, en
     </span>
   )
   return (
-    <span className={cn('inline-flex max-w-full items-center gap-0.5 rounded-md border border-border bg-surface py-0.5 pl-2 pr-0.5', className)}>
+    // Outlined under an ink material (ink.css).
+    <span className={cn('inline-flex max-w-full items-center gap-0.5 rounded-md border border-border bg-surface py-0.5 pl-2 pr-0.5 inked:border-(color:--ink-line)', className)}>
       {short ? (
         <Hint content={value} wrap className="min-w-0">
           {text}

@@ -46,6 +46,7 @@
     "./theme.css": "./dist/styles/theme.css",
     "./accents.css": "./dist/styles/accents.css",
     "./glass.css": "./dist/styles/glass.css",
+    "./ink.css": "./dist/styles/ink.css",
     "./motion.css": "./dist/styles/motion.css",
     "./type.css": "./dist/styles/type.css",
     "./finish.css": "./dist/styles/finish.css",

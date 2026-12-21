@@ -59,4 +59,8 @@ export const look = {
   materialFlat: 'Flat',
   /** "Glass": translucent surfaces over a colour backdrop. */
   materialGlass: 'Glass',
+  /** "Sticker": ink outlines and a soft relief on graph paper, a die-cut edge on what floats. */
+  materialSticker: 'Sticker',
+  /** "Print": Sticker's quiet form, hairline outlines, a relief under what floats only. */
+  materialPrint: 'Print',
 }

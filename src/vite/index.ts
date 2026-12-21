@@ -7,7 +7,7 @@ import type { HtmlTagDescriptor, Plugin, UserConfig } from 'vite'
 // The accents and materials of src/lib/theme.ts, which this Node-side module cannot import (its
 // tests hold the two lists equal).
 const ACCENTS = ['neutral', 'violet', 'indigo', 'blue', 'bloom', 'lagoon', 'aurora', 'dusk', 'golden'] as const
-const MATERIALS = ['flat', 'glass'] as const
+const MATERIALS = ['flat', 'glass', 'sticker', 'print'] as const
 
 export interface IoitiPluginOptions {
   /**
@@ -24,7 +24,8 @@ export interface IoitiPluginOptions {
   accent?: (typeof ACCENTS)[number]
   /**
    * The application's material, shown until a person picks another: `flat` by default, `glass` for
-   * translucent surfaces over a colour backdrop.
+   * translucent surfaces over a colour backdrop, `sticker` for ink outlines and a soft relief on
+   * graph paper, `print` for its quiet form.
    */
   material?: (typeof MATERIALS)[number]
 }

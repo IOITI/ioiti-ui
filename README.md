@@ -18,7 +18,7 @@ interface, as a package any application can install. React 19, Tailwind CSS 4, f
 - **194 components** (counting their parts): 49 of EasyUI's, reworked for the keyboard, screen readers,
   phones and a light theme; the blocks pages are made of (panels, tiles, tables, fields, charts, menus, inputs,
   a range of time, a tour); and the shell (sidebar, top bar, the trail of where a page is, keyboard shortcuts).
-- **Checked**: every text colour is 4.5:1 on every surface of every look (36), one focus ring everywhere, links
+- **Checked**: every text colour is 4.5:1 on every surface of every look (72), one focus ring everywhere, links
   that open in another tab, nothing loaded from another origin (a strict Content-Security-Policy holds).
 
 The gallery shows all of it, in every look: https://ioiti.github.io/ioiti-ui/ (`main`'s, published by CI once every

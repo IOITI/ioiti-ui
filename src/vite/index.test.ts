@@ -65,7 +65,7 @@ describe('the plugin of an application built with Vite', () => {
     expect(() => ioiti({ accent: 'sepia' } as unknown as IoitiPluginOptions)).toThrow(
       'ioiti(): the accent is one of neutral, violet, indigo, blue, bloom, lagoon, aurora, dusk, golden, not "sepia"',
     )
-    expect(() => ioiti({ material: 'paper' } as unknown as IoitiPluginOptions)).toThrow('the material is one of flat, glass')
+    expect(() => ioiti({ material: 'paper' } as unknown as IoitiPluginOptions)).toThrow('the material is one of flat, glass, sticker, print')
   })
 
   it('serves it under the site\'s base and the name it is given, with the default key otherwise', () => {

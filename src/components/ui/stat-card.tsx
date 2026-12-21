@@ -206,8 +206,8 @@ export function StatCard({
       onBlur={() => setActive(null)}
       // ioiti-ui: the look of the other tiles (KpiTile), which it sits among: their border, surface, padding
       // and type sizes, and the global focus ring (EasyUI's card was white, ringed and shadowed); glass under
-      // the glass material, as they are.
-      className={`group relative flex min-h-[7.5rem] min-w-0 select-none flex-col overflow-hidden ${SECTION} pt-4 text-text-secondary sm:pt-5 ${className}`}
+      // the glass material, as they are; under an ink material, their outline, die-cut edge and relief (ink.css).
+      className={`group relative flex min-h-[7.5rem] min-w-0 select-none flex-col overflow-hidden ${SECTION} inked:border-(color:--ink-line) inked:shadow-(--ink-tile-shadow) pt-4 text-text-secondary sm:pt-5 ${className}`}
     >
       <div className="flex items-start justify-between gap-3 px-4 sm:px-5">
         <p className={`truncate text-xs ${MUTED}`}>{label}</p>

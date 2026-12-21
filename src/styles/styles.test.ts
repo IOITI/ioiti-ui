@@ -14,7 +14,7 @@ import { motionTransitions } from '../lib/motion-tokens.js'
 const STYLES = fileURLToPath(new URL('.', import.meta.url))
 const MODULES = resolve(STYLES, '../../node_modules')
 // ioiti-ui's own stylesheets, which only add to the design.
-const NEW_IMPORTS = /^@import "\.\/(accents|glass|motion|type|finish)\.css";\n/gm
+const NEW_IMPORTS = /^@import "\.\/(accents|glass|ink|motion|type|finish)\.css";\n/gm
 
 /** A stylesheet the compiler asks for: one of the package's, or a package's own (its `style`, else its `main`). */
 function load(id: string, base: string, withoutLooks: boolean) {
@@ -99,6 +99,61 @@ describe('the stylesheets, as an application builds them', () => {
     expect(css).toContain('.glass\\:bg-black\\/20:is(:root[data-material="glass"] *)')
   })
 
+  it('turn a surface to ink where the material is sticker or print: opaque, outlined, its relief, no backdrop blur', async () => {
+    const utilities = ['glass-bar', 'glass-card', 'glass-tile', 'glass-float']
+    const css = await build([...utilities, 'glass-edge'])
+    const rule = (selector: string) => /\{([^{}]*)\}/.exec(css.slice(css.indexOf(selector)))?.[1] ?? ''
+    const INKED = ':is(:root:is([data-material="sticker"], [data-material="print"]) *)'
+    const ink = (utility: string) => rule(`.${utility}${INKED} {`)
+
+    for (const utility of utilities) {
+      // Glass's branch kept, ink's added beside it: Tailwind writes every definition of a utility's name.
+      expect(css, utility).toContain(`.${utility}:is(:root[data-material="glass"] *)`)
+      expect(css, utility).toContain(`.${utility}${INKED}`)
+      expect(ink(utility), utility).toMatch(/background-color: var\(--ink-(bar|card|float)\)/)
+      expect(ink(utility), utility).not.toContain('backdrop-filter')
+      expect(ink(utility), utility).not.toContain('background-image')
+    }
+    expect(ink('glass-bar')).toContain('box-shadow: none')
+    expect(ink('glass-card')).toContain('box-shadow: var(--ink-card-shadow)')
+    expect(ink('glass-tile')).toContain('box-shadow: var(--ink-tile-shadow)')
+    expect(ink('glass-float')).toContain('box-shadow: var(--ink-float-shadow)')
+    // No lit edge under ink.
+    expect(css).not.toContain(`.glass-edge${INKED}`)
+  })
+
+  it('put a control\'s inked classes after its accent\'s and glass\'s, and press it only where motion is allowed', async () => {
+    const css = await build(['accent:shadow-[0_4px_14px_-6px_var(--brand-glow)]', 'glass:shadow-[var(--glass-glow)]', 'inked:shadow-(--ink-fill-shadow)', 'motion-safe:inked:active:[translate:var(--ink-fill-press)]', 'inked:active:shadow-(--ink-fill-pressed)'])
+    const at = (selector: string) => css.indexOf(selector)
+
+    expect(css).toContain('.inked\\:shadow-\\(--ink-fill-shadow\\):is(:root:is([data-material="sticker"], [data-material="print"]) *)')
+    expect(at('.inked\\:shadow-')).toBeGreaterThan(at('.glass\\:shadow-'))
+    expect(at('.glass\\:shadow-')).toBeGreaterThan(at('.accent\\:shadow-'))
+    // The relief goes at a press whatever the motion; the control moves into it only where motion is allowed.
+    expect(css).toContain('.inked\\:active\\:shadow-\\(--ink-fill-pressed\\):is(:root:is([data-material="sticker"], [data-material="print"]) *):active {')
+    const press = css.slice(at('@media (prefers-reduced-motion: no-preference)'))
+    expect(press).toContain('.motion-safe\\:inked\\:active\\:\\[translate\\:var\\(--ink-fill-press\\)\\]:not(:root[data-reduced-motion="always"] *)')
+  })
+
+  it('draw the ink\'s ground on layers fixed to the window: the grid, the accent\'s washes over it at an opacity', async () => {
+    const css = await build([])
+    const rule = (selector: string) => /\{([^{}]*)\}/.exec(css.slice(css.indexOf(`${selector} {`)))?.[1] ?? ''
+    const ground = ':root:is([data-material="sticker"], [data-material="print"]) body'
+    for (const layer of ['::before', '::after']) {
+      const drawn = rule(`${ground}${layer}`)
+      expect(drawn, layer).toContain('position: fixed')
+      expect(drawn, layer).toContain('z-index: -1')
+      expect(drawn, layer).toContain('pointer-events: none')
+    }
+    expect(rule(`${ground}::before`)).toContain('linear-gradient(var(--ink-grid) 1px, transparent 1px)')
+    expect(rule(`${ground}::before`)).toContain('linear-gradient(90deg, var(--ink-grid) 1px, transparent 1px)')
+    const washes = rule(`${ground}::after`)
+    for (const wash of ['--brand-wash,', '--brand-wash-2,', '--brand-wash-3,']) expect(washes).toContain(`var(${wash} transparent)`)
+    expect(washes).toContain('opacity: var(--ink-wash-opacity)')
+    // No colour mixed: Tailwind would write it again unmixed for a browser without color-mix, the washes whole there.
+    expect(washes).not.toContain('color-mix')
+  })
+
   it('draw the glass backdrop on a layer fixed to the window, not on a background fixed to it', async () => {
     const css = await build([])
     const rule = (selector: string) => /\{([^{}]*)\}/.exec(css.slice(css.indexOf(`${selector} {`)))?.[1] ?? ''
@@ -139,7 +194,7 @@ describe('the stylesheets, as an application builds them', () => {
     expect(grain).toContain('opacity: var(--glass-grain-opacity)')
   })
 
-  it('keep every block of the design as it was, its base layer whole: the accents, glass and motion only add', async () => {
+  it('keep every block of the design as it was, its base layer whole: the accents, the materials and motion only add', async () => {
     const candidates = ['bg-surface', 'dark:bg-surface/25', 'text-foreground', 'glass-card', 'accent:bg-brand', 'animate-spin']
     const withLooks = topLevelBlocks(await build(candidates))
     const without = topLevelBlocks(await build(candidates, { withoutLooks: true }))
@@ -154,7 +209,7 @@ describe('the stylesheets, as an application builds them', () => {
     expect(added.length).toBeGreaterThan(0)
     for (const block of added) {
       expect(block, block.slice(0, 80)).toMatch(
-        /^(:root\[data-(accent|material|reduced-motion)=|@supports not \(\(backdrop-filter|@media \(prefers-reduced-(transparency|motion)|@keyframes ioiti-|::view-transition|:root(:not\()?\[data-look-change\]|code,\s*kbd,\s*samp,\s*pre,\s*\.font-mono|::selection|:root\[data-accent\] ::selection|:root ::-webkit-scrollbar-track|@supports \(-moz-appearance|\.np404-glass)/,
+        /^(:root\[data-(accent|material|reduced-motion)=|:root:is\(\[data-material=|@supports not \(\(backdrop-filter|@media \(prefers-reduced-(transparency|motion)|@media \(prefers-contrast: more\)|@keyframes ioiti-|::view-transition|:root(:not\()?\[data-look-change\]|code,\s*kbd,\s*samp,\s*pre,\s*\.font-mono|::selection|:root\[data-accent\] ::selection|:root ::-webkit-scrollbar-track|@supports \(-moz-appearance|\.np404-glass)/,
       )
     }
   })

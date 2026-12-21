@@ -1,6 +1,6 @@
 Ink on paper, for the admin interfaces of IOITI's applications: dense pages of figures, tables and states that are read every day and must never be misread. A neutral palette in two themes, one typeface for what is read and one for what is typed exactly, one radius, soft corners, a hairline around every section, and a shadow only on what floats. Colour is spent on meaning: a status, a gain or a loss, the one thing chosen. Everything else is grey.
 
-Three choices combine into a **look**: a theme (`light` or `dark`), an accent (`neutral`, `violet`, `indigo`, `blue`, `bloom`, `lagoon`, `aurora`, `dusk` or `golden`) and a material (`flat` or `glass`). Neutral and flat are the design itself; the others only add. Every look keeps text at 4.5:1 on every surface.
+Three choices combine into a **look**: a theme (`light` or `dark`), an accent (`neutral`, `violet`, `indigo`, `blue`, `bloom`, `lagoon`, `aurora`, `dusk` or `golden`) and a material (`flat`, `glass`, `sticker` or `print`). Neutral and flat are the design itself; the others only add. Every look keeps text at 4.5:1 on every surface.
 
 ## Content fundamentals
 
@@ -47,6 +47,16 @@ An accent colours what is **chosen, current or primary**: a filled primary butto
 - Fields, rows and buttons stay solid. A blurred surface never holds a fixed child of its own (what floats from it goes to `document.body`), and never takes white text on ink.
 - Under glass, `text-subtle`, `muted-foreground` and `positive` are a step stronger (`glass-text-subtle`, `glass-muted-foreground`, `glass-positive`), and the shadows deeper (`glass-shadow-subtle`, `glass-shadow-elevated`). A dialog's scrim is `glass-scrim`.
 - Asked for less transparency or more contrast, glass becomes opaque and the backdrop plain.
+
+### Sticker and Print
+
+`data-material="sticker"` or `"print"` on `<html>` prints the page as a sticker, through the same hooks (`ink.css`): ink outlines (`--ink`, the night blue `#000b24`), a **soft relief falling down and to the left** (`--ink-relief`: the ink at 28%, black at 60% in dark), a die-cut edge round what stands out, on graph paper (`--ink-paper`, its grid `--ink-grid` every 24px) under the accent's washes at a set opacity (none in neutral: plain paper). In dark, the paper is a night blue (`#030a1f`) and the text cream (`#efeee9`). With Golden hour, its gold and rose are the sticker's own colours.
+
+- **Sticker**: `glass-bar` the bars' paper (`--ink-bar`) with a line of ink at their edge. `glass-card` a panel, opaque (`--ink-card`), outlined 1.5px on a soft relief (3px to the left, 4px down, a blur of 10px). `glass-tile` a figure's tile: outlined, its die-cut edge of 3px (`--ink-ring`, the card's colour in light, cream in dark), a deeper relief (6px down, a blur of 14px). `glass-float` what floats, as a tile with the deepest relief (8px down, a blur of 20px); its scrim is `--ink-scrim`, with no blur. `glass-edge` does nothing.
+- **Print** is its quiet form: hairline outlines (the ink at 12–20%), a soft relief under what floats and under a filled control only, no die-cut edge.
+- Controls add `inked:` classes after their own and their `accent:` and `glass:` ones: a button, the sidebar's current page, a tab, a segmented control's choice are outlined on their relief (`--ink-control-shadow`; a filled one in the ink itself, `--ink-fill-shadow`), and a button sinks into its relief at a press where motion is allowed; a badge and a chip are outlined.
+- Text and its greys are the ink's (`#0a0f1f` in light, cream in dark), the tones a step stronger in light: 4.5:1 on the paper under its strongest wash and a line of its grid.
+- Asked for more contrast, every outline is of full ink (cream in dark), on plain paper.
 
 ### Charts
 
@@ -116,10 +126,10 @@ Calm, the same everywhere, and only where it says what changed.
 
 The components are ioiti-ui's, live: `window.IoitiUI` (React 19.3, both in `components/lib`). Wrap an application in `IoitiProvider` (theme, reduced motion, the application's name in every tab's title) and give it a `LinkProvider` for its router; `ToastProvider` shows toasts. Pages are made of `PageHeader`, `Panel`, `KpiGrid` / `KpiTile` (a `KpiStrip` under them), `StatusHistory`, `Table`, `Field` and the rest; the shell is `AppShell`, with the application's menu. Read each component's card for what it takes.
 
-The stylesheet is Tailwind CSS 4: the tokens are classes (`bg-surface`, `text-muted-foreground`, `border-border`, `text-positive`, `bg-brand`), with the `dark:`, `accent:` and `glass:` variants. The theme is `.dark` on `<html>` (here, `data-theme="dark"` sets it).
+The stylesheet is Tailwind CSS 4: the tokens are classes (`bg-surface`, `text-muted-foreground`, `border-border`, `text-positive`, `bg-brand`), with the `dark:`, `accent:`, `glass:` and `inked:` variants. The theme is `.dark` on `<html>` (here, `data-theme="dark"` sets it).
 
 ## Not synced
 
-- Values the token format cannot hold stay in `components/bundle.css`: the glass blurs and composite shadows (`--glass-blur`, `--glass-tile-blur`, `--glass-card-shadow`, `--glass-edge-shadow`, `--glass-float-shadow`, `--glass-glow`, `--glass-sheen`, `--glass-reflection`, `--glass-tile-light`, `--glass-tile-glow`), the backdrop's layers (`--glass-backdrop`), its grain and its `--glass-grain-opacity`, the gradient accents' `--brand-fill` and grain, and the motion curves (`--ease-soft`, `--ease-fast`, `--ease-exit`).
+- Values the token format cannot hold stay in `components/bundle.css`: the glass blurs and composite shadows (`--glass-blur`, `--glass-tile-blur`, `--glass-card-shadow`, `--glass-edge-shadow`, `--glass-float-shadow`, `--glass-glow`, `--glass-sheen`, `--glass-reflection`, `--glass-tile-light`, `--glass-tile-glow`), the backdrop's layers (`--glass-backdrop`), its grain and its `--glass-grain-opacity`, the gradient accents' `--brand-fill` and grain, the ink materials' tokens (`--ink-*`, `ink.css`), and the motion curves (`--ease-soft`, `--ease-fast`, `--ease-exit`).
 - The radius scale is derived: the classes compute `rounded-*` from `radius`, so change `radius` to change them all; `radius-sm…4xl` record the results.
 - Not in the bundle: the code editors (`ioiti-ui/code`, CodeMirror), the React Router adapter (`ioiti-ui/react-router`) and the Vite plugin. Components without a card are still in `window.IoitiUI`.

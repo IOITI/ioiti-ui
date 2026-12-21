@@ -34,5 +34,5 @@
     else root.setAttribute(attribute, value)
   }
   show('data-accent', ['neutral', 'violet', 'indigo', 'blue', 'bloom', 'lagoon', 'aurora', 'dusk', 'golden'], 'accent')
-  show('data-material', ['flat', 'glass'], 'material')
+  show('data-material', ['flat', 'glass', 'sticker', 'print'], 'material')
 })()

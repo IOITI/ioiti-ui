@@ -36,4 +36,7 @@ export const look: Messages['look'] = {
   // What it is beside glass, and of either gender (« matière opaque »).
   materialFlat: 'Opaque',
   materialGlass: 'Verre',
+  materialSticker: 'Autocollant',
+  // « Un imprimé »: what is printed, ink on paper.
+  materialPrint: 'Imprimé',
 }

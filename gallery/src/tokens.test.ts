@@ -15,6 +15,7 @@ import {
   GRAINS,
   gradientColours,
   grainOf,
+  INK_MATERIALS,
   inside,
   lookPairs,
   lookSelectors,
@@ -31,7 +32,7 @@ import type { Look } from './tokens.js'
 
 // The package's stylesheets, from disk: the tests treat a stylesheet imported as an empty one.
 const read = (name: string) => readFileSync(`src/styles/${name}`, 'utf8')
-const SHEETS = [read('tokens.css'), read('theme.css'), read('accents.css'), read('glass.css'), read('design.css')]
+const SHEETS = [read('tokens.css'), read('theme.css'), read('accents.css'), read('glass.css'), read('ink.css'), read('design.css')]
 
 /**
  * The text colours under 4.5:1 on a surface, as the design was taken (docs/provenance.md), kept for
@@ -187,8 +188,8 @@ describe('the contrast of text', () => {
 })
 
 describe('every look: a theme, an accent, a material', () => {
-  it('is 36 of them, and neutral and flat are the design as it was', () => {
-    expect(LOOKS).toHaveLength(36)
+  it('is 72 of them, and neutral and flat are the design as it was', () => {
+    expect(LOOKS).toHaveLength(72)
     for (const theme of ['light', 'dark'] as const) {
       expect(lookTokens(SHEETS, { theme, accent: 'neutral', material: 'flat' })).toEqual(themeTokens(SHEETS, theme))
     }
@@ -222,20 +223,40 @@ describe('every look: a theme, an accent, a material', () => {
     }
     expect(added('material', 'glass', 'light')).toContain('--glass-card')
     expect(added('material', 'glass', 'dark')).toEqual(added('material', 'glass', 'light'))
+    for (const material of INK_MATERIALS) {
+      expect(added('material', material, 'light'), material).toContain('--ink-card')
+      expect(added('material', material, 'dark'), material).toEqual(added('material', material, 'light'))
+    }
   })
 
   it('keeps an accent and a material apart: no token set by both', () => {
-    const glass = new Set(
-      ['light', 'dark'].flatMap((theme) =>
-        lookSelectors('material', 'glass', theme as 'light' | 'dark').flatMap((selector) => SHEETS.flatMap((sheet) => Object.keys(tokensOf(sheet, selector)))),
-      ),
-    )
-    for (const accent of ACCENTS.filter((accent) => accent !== 'neutral')) {
-      for (const theme of ['light', 'dark'] as const) {
-        const tokens = lookSelectors('accent', accent, theme).flatMap((selector) => SHEETS.flatMap((sheet) => Object.keys(tokensOf(sheet, selector))))
-        expect(tokens.filter((token) => glass.has(token)), `${accent}, ${theme}`).toEqual([])
+    for (const material of MATERIALS.filter((material) => material !== 'flat')) {
+      const set = new Set(
+        ['light', 'dark'].flatMap((theme) =>
+          lookSelectors('material', material, theme as 'light' | 'dark').flatMap((selector) => SHEETS.flatMap((sheet) => Object.keys(tokensOf(sheet, selector)))),
+        ),
+      )
+      expect(set.size, material).toBeGreaterThan(0)
+      for (const accent of ACCENTS.filter((accent) => accent !== 'neutral')) {
+        for (const theme of ['light', 'dark'] as const) {
+          const tokens = lookSelectors('accent', accent, theme).flatMap((selector) => SHEETS.flatMap((sheet) => Object.keys(tokensOf(sheet, selector))))
+          expect(tokens.filter((token) => set.has(token)), `${accent}, ${material}, ${theme}`).toEqual([])
+        }
       }
     }
+  })
+
+  it('draws every ink outline in full ink, on plain paper, where more contrast is asked for', () => {
+    const asked = inside(read('ink.css'), '@media (prefers-contrast: more)')
+    for (const material of INK_MATERIALS) {
+      for (const theme of ['light', 'dark'] as const) {
+        const tokens = tokensOf(asked, lookSelectors('material', material, theme)[1])
+        for (const line of ['--ink-line', '--ink-panel-line', '--ink-bar-line']) {
+          expect(parseColor(tokens[line] ?? '')?.a, `${material}, ${theme}, ${line}`).toBe(1)
+        }
+      }
+    }
+    expect(asked).toMatch(/body::before\s*\{\s*display:\s*none;/)
   })
 
   it('has opaque surfaces, and no blur, where less transparency or more contrast is asked for', () => {
@@ -271,7 +292,7 @@ describe('the ground of a heading that stays', () => {
     // sRGB where the browser mixes in oklab: between two greys this near, the two agree to the last digit kept here.
     ({ r: colour.r * alpha + under.r * (1 - alpha), g: colour.g * alpha + under.g * (1 - alpha), b: colour.b * alpha + under.b * (1 - alpha), a: 1 })
 
-  it.each(['light', 'dark'] as const)('holds its text at 4.5:1 in %s, flat and under glass', (theme) => {
+  it.each(['light', 'dark'] as const)('holds its text at 4.5:1 in %s, flat, under glass and under ink', (theme) => {
     const flat = lookTokens(SHEETS, { theme, accent: 'neutral', material: 'flat' })
     const background = colourOf(flat, '--background')
     const surface = colourOf(flat, '--surface')
@@ -285,6 +306,14 @@ describe('the ground of a heading that stays', () => {
     expect(card && base).toBeTruthy()
     const frosted = veiled(card!, card!.a, base!)
     for (const text of HEAD_TEXTS) expect(contrast(colourOf(glass, text)!, frosted), `${text}, glass`).toBeGreaterThanOrEqual(4.5)
+
+    // Under ink, the card's own colour, opaque.
+    for (const material of INK_MATERIALS) {
+      const ink = lookTokens(SHEETS, { theme, accent: 'neutral', material })
+      const inked = colourOf(ink, '--ink-card')
+      expect(inked?.a, material).toBe(1)
+      for (const text of HEAD_TEXTS) expect(contrast(colourOf(ink, text)!, inked!), `${text}, ${material}`).toBeGreaterThanOrEqual(4.5)
+    }
   })
 })
 

@@ -1,8 +1,8 @@
 /**
  * The design's colour tokens, read from its stylesheets as the browser reads them, and what they
  * make together: a colour over another (a translucent border over its surface, glass over the
- * backdrop), the contrast of a text on a surface (WCAG 2), for every look: a theme, an accent and a
- * material. Pure functions: the Colours page and the contrast test share them.
+ * backdrop, a wash over the ink's paper), the contrast of a text on a surface (WCAG 2), for every look:
+ * a theme, an accent and a material. Pure functions: the Colours page and the contrast test share them.
  */
 
 /** A colour: sRGB channels from 0 to 1, and its opacity. */
@@ -342,12 +342,42 @@ export function floatOver(tokens: Record<string, string>, look: Look): Rgba | nu
   return over(float, look.theme === 'dark' ? { r: 1, g: 1, b: 1, a: 1 } : { r: 0, g: 0, b: 0, a: 1 })
 }
 
+/** The ink materials (ink.css): opaque surfaces outlined in ink, on graph paper. */
+export const INK_MATERIALS = ['sticker', 'print']
+
+/** An ink material's own surfaces, each opaque: the bars, a card or a tile, what floats. */
+export const INK_SURFACES = ['--ink-bar', '--ink-card', '--ink-float']
+
+/**
+ * The ground of an ink material and its surfaces: the paper, a line of its grid over it, and the strongest point of
+ * each of the accent's washes over both, at the material's opacity (--ink-wash-opacity), as ink.css paints them (no
+ * wash where the accent gives none: neutral is plain paper); each surface as it is.
+ */
+function inkSurfaces(tokens: Record<string, string>): Record<string, Rgba[]> {
+  const surfaces: Record<string, Rgba[]> = {}
+  const paper = colourOf(tokens, '--ink-paper')
+  if (!paper) return surfaces
+  const grid = colourOf(tokens, '--ink-grid')
+  const strength = Number.parseFloat(valueOf(tokens, '--ink-wash-opacity') ?? '1')
+  const grounds = grid ? [paper, over(grid, paper)] : [paper]
+  const washes = ['--brand-wash', '--brand-wash-2', '--brand-wash-3'].flatMap((name) => {
+    const colour = colourOf(tokens, name)
+    return colour ? [{ ...colour, a: colour.a * strength }] : []
+  })
+  surfaces.backdrop = grounds.flatMap((ground) => [ground, ...washes.map((wash) => over(wash, ground))])
+  for (const name of INK_SURFACES) {
+    const colour = colourOf(tokens, name)
+    if (colour) surfaces[name] = [colour]
+  }
+  return surfaces
+}
+
 /**
  * What text and marks are read on in a look, each surface as the colours it can show. An opaque
  * surface is one colour. Glass shows the backdrop through it: the page's base, and the strongest point
  * of each wash over it (the accent's in place of each it gives, as glass.css paints them), under the
  * accent's grain where it has one, and each speck of the backdrop's own; a dialog its scrim too. Text set straight on the page is read on the
- * backdrop itself.
+ * backdrop itself. An ink material's surfaces are opaque, on its paper (inkSurfaces).
  */
 export function lookSurfaces(tokens: Record<string, string>, look: Look): Record<string, Rgba[]> {
   const surfaces: Record<string, Rgba[]> = {}
@@ -355,6 +385,7 @@ export function lookSurfaces(tokens: Record<string, string>, look: Look): Record
     const colour = colourOf(tokens, name)
     if (colour) surfaces[name] = [colour]
   }
+  if (INK_MATERIALS.includes(look.material)) return { ...surfaces, ...inkSurfaces(tokens) }
   if (look.material !== 'glass') return surfaces
   const base = colourOf(tokens, '--glass-base')
   if (!base) return surfaces

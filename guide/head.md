@@ -40,8 +40,8 @@ have been written before the component was, and is no model to copy.
 - **Text is 4.5:1 on its surface, and colour is never alone**: a status has its word, a change its sign.
 - **One focus ring**, the stylesheet's: no ring of a component's own. A field that takes text shows its focus by its
   border.
-- **The accent and the glass only add**: what is chosen or primary keeps its classes and adds `accent:` ones; a card
-  drawn by hand takes `glass-card`, as a `Panel` does.
+- **The accent and the materials only add**: what is chosen or primary keeps its classes and adds `accent:` ones, a
+  frame `inked:` ones; a card drawn by hand takes `glass-card`, as a `Panel` does.
 - **One dialog at a time.** What opens beside its trigger is the package's (`Popover`, `DropdownMenu`), never placed
   by hand.
 - **A test finds a component as a person does**, by its role and its name, never by its markup or its classes.

@@ -11,6 +11,37 @@ What is not released yet is under [Unreleased]. The versions before 0.24.0 keep 
 
 ## [Unreleased]
 
+### Added
+
+- `MATERIALS`: two materials of ink, `sticker` and `print`, a printed sticker's style. Sticker outlines the panels, the
+  tiles, what floats and the controls in ink, stands them on a soft relief falling down and to the left, with a
+  die-cut edge round the tiles and what floats, on graph paper under the accent's washes; in dark, the paper is a night
+  blue and the text cream. Print is its quiet form: hairline outlines, a relief under what floats and under a filled
+  control only, no die-cut edge. Both in every accent and both themes; with `golden`, its gold and rose are the
+  sticker's own colours. LookPicker and the appearance menu offer them ("Sticker", "Print"; in French "Autocollant",
+  "Imprimé"), and the Vite plugin takes them (`ioiti({ material: 'sticker' })`).
+- `ink.css` (`ioiti-ui/ink.css`): the two materials, written on `<html>` as `data-material="sticker"` or `"print"`. The
+  surfaces marked `glass-bar`, `glass-card`, `glass-tile` and `glass-float` take them as they take glass, an
+  application's own surfaces too; `glass-edge` does nothing there. Its tokens: `--ink`, `--ink-paper`, `--ink-grid`,
+  `--ink-bar`, `--ink-card`, `--ink-float`, the lines (`--ink-line`, `--ink-panel-line`, `--ink-bar-line`), the
+  die-cut edge (`--ink-ring`), the relief (`--ink-relief`) and the shadows made of them (`--ink-card-shadow`,
+  `--ink-tile-shadow`, `--ink-float-shadow`, `--ink-control-shadow`, `--ink-fill-shadow`, their pressed forms and
+  presses).
+- The `inked:` variant, for a control under either material of ink, after its own classes and its `accent:` and
+  `glass:` ones: `Button` (but its ghost, link and tones), the sidebar's current page, `Tabs`' indicator,
+  `SegmentedControl`'s choice, `Badge` and `StatusBadge`, `AttachmentChip` and `CopyChip` are outlined there, and a
+  button sinks into its relief at a press where motion is allowed. A floating `PromptComposer` shows its focus by its
+  outline's colour, and `StatCard` takes the tiles' outline, die-cut edge and relief, as the `KpiTile`s beside it.
+
+### Upgrading
+
+- Nothing is required: an application offers the two materials by offering a material (LookPicker, the appearance
+  menu), and a surface it draws itself with a glass hook takes them. A control it draws itself with a frame adds
+  `inked:border-(color:--ink-line) inked:shadow-(--ink-control-shadow)` after its classes (a filled one
+  `inked:border-(color:--ink) inked:shadow-(--ink-fill-shadow)`), or stays as it is.
+- A stylesheet that imports ioiti-ui's files one by one in place of `design.css` imports `ink.css` after `glass.css`,
+  and declares the variant as `design.css` does.
+
 ## [1.6.0] - 2026-12-13
 
 ### Added

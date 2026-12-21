@@ -98,8 +98,9 @@ export function applyTheme(theme: Theme, root: HTMLElement = document.documentEl
  * their own on all of these, the gradient on a filled button and the application's mark, and under
  * glass their washes as the backdrop.
  *
- * The material: `flat`, the surfaces as they were, or `glass`, translucent over a colour backdrop
- * (src/styles/glass.css).
+ * The material: `flat`, the surfaces as they were; `glass`, translucent over a colour backdrop
+ * (src/styles/glass.css); `sticker`, ink outlines and a soft relief on graph paper, a die-cut edge on
+ * what floats and on a figure's tile, and `print`, its quiet form (src/styles/ink.css).
  *
  * Both work with light and dark. The application gives its own (`ioiti({ accent, material })`,
  * written on <html> before the first paint); a person's choice (LookPicker) wins over it and is
@@ -107,12 +108,12 @@ export function applyTheme(theme: Theme, root: HTMLElement = document.documentEl
  */
 export const ACCENTS = ['neutral', 'violet', 'indigo', 'blue', 'bloom', 'lagoon', 'aurora', 'dusk', 'golden'] as const
 export type Accent = (typeof ACCENTS)[number]
-export const MATERIALS = ['flat', 'glass'] as const
+export const MATERIALS = ['flat', 'glass', 'sticker', 'print'] as const
 export type Material = (typeof MATERIALS)[number]
 
 /** On <html> while an accent other than neutral is shown: what the `accent:` styles hang on. */
 export const ACCENT_ATTRIBUTE = 'data-accent'
-/** On <html> while the material is glass: what the `glass-*` styles hang on. */
+/** On <html> while the material is not flat: what the `glass-*` hooks and the `glass:` and `inked:` styles hang on. */
 export const MATERIAL_ATTRIBUTE = 'data-material'
 
 function isOneOf<T extends string>(values: readonly T[], value: string | null): value is T {
@@ -185,14 +186,19 @@ const ACCENT_WORD = {
   dusk: 'accentDusk',
   golden: 'accentGolden',
 } as const satisfies Record<Accent, keyof LookWords>
-const MATERIAL_WORD = { flat: 'materialFlat', glass: 'materialGlass' } as const satisfies Record<Material, keyof LookWords>
+const MATERIAL_WORD = {
+  flat: 'materialFlat',
+  glass: 'materialGlass',
+  sticker: 'materialSticker',
+  print: 'materialPrint',
+} as const satisfies Record<Material, keyof LookWords>
 
 /** An accent's name in the words given (English's by default): "Violet", "Golden hour". */
 export function accentName(accent: Accent, words: LookWords = english()): string {
   return words[ACCENT_WORD[accent]]
 }
 
-/** A material's name in the words given (English's by default): "Flat", "Glass". */
+/** A material's name in the words given (English's by default): "Flat", "Glass", "Sticker", "Print". */
 export function materialName(material: Material, words: LookWords = english()): string {
   return words[MATERIAL_WORD[material]]
 }

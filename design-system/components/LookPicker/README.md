@@ -2,7 +2,7 @@
 
 The accent and the material, each person's own: a button beside the theme's that opens the choices, a choice shown at once and kept in this browser.
 
-**You provide** its place, `topBarEnd={<><LookPicker /><ThemeToggle /></>}`, and `className`; nothing else. The accents are `neutral` · `violet` · `indigo` · `blue` · `bloom` · `lagoon` · `aurora` · `dusk` · `golden` (Golden hour), the materials `flat` · `glass`; until one is chosen, the page shows the application's (`ioiti({ accent, material })` in the Vite config).
+**You provide** its place, `topBarEnd={<><LookPicker /><ThemeToggle /></>}`, and `className`; nothing else. The accents are `neutral` · `violet` · `indigo` · `blue` · `bloom` · `lagoon` · `aurora` · `dusk` · `golden` (Golden hour), the materials `flat` · `glass` · `sticker` · `print`; until one is chosen, the page shows the application's (`ioiti({ accent, material })` in the Vite config).
 
 ```tsx
 <AppShell menu={MENU} pathname={pathname} topBarEnd={<><LookPicker /><ThemeToggle /></>}>
@@ -12,7 +12,7 @@ The accent and the material, each person's own: a button beside the theme's that
 
 - It reads and sets the theme's context (`useTheme()`), which `IoitiProvider` holds and writes on `<html>` (`data-accent`, `data-material`). Outside it, the choices do nothing.
 - The choices are a layer in `document.body`, under the button; a click elsewhere closes them.
-- The panel floats: `surface`, `border`, `radius-xl`, `shadow-elevated`; `glass-float` under glass. A chosen option is `surface-raised`, its edge `brand` under an accent.
+- The panel floats: `surface`, `border`, `radius-xl`, `shadow-elevated`; `glass-float` under glass and the ink materials. A chosen option is `surface-raised`, its edge `brand` under an accent.
 - In the menu of the account instead: `UserMenu`'s `appearance`.
 
 ## Accessibility

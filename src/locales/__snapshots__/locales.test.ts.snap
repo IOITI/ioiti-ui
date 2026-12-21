@@ -337,6 +337,8 @@ exports[`the English catalogue > has the keys it had: a word added or taken away
     "material",
     "materialFlat",
     "materialGlass",
+    "materialPrint",
+    "materialSticker",
     "pressForDark",
     "pressForLight",
     "pressToFollowSystem",

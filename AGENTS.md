@@ -8,7 +8,7 @@ components, an application shell, for Tailwind CSS 4. Installed by applications 
 
 | Path | Content |
 |---|---|
-| `src/styles/` | `styles.css` (Tailwind + the design), `design.css` (the design alone), `tokens.css` (EasyUI's, unchanged), `theme.css` (what the design adds), `accents.css` and `glass.css` (the accents and the glass material, ioiti-ui's own), `motion.css` (the motion's curves, a page's and a look's changes, motion reduced: ioiti-ui's own), `type.css` (what is typed exactly, without ligatures or tracking: ioiti-ui's own), `finish.css` (what is selected, the scrollbars in every browser: ioiti-ui's own), `grain-*.png` (the gradient accents' grains, the glass backdrop's) |
+| `src/styles/` | `styles.css` (Tailwind + the design), `design.css` (the design alone), `tokens.css` (EasyUI's, unchanged), `theme.css` (what the design adds), `accents.css`, `glass.css` and `ink.css` (the accents, the glass material and the two of ink, sticker and print, ioiti-ui's own), `motion.css` (the motion's curves, a page's and a look's changes, motion reduced: ioiti-ui's own), `type.css` (what is typed exactly, without ligatures or tracking: ioiti-ui's own), `finish.css` (what is selected, the scrollbars in every browser: ioiti-ui's own), `grain-*.png` (the gradient accents' grains, the glass backdrop's) |
 | `src/theme.js` | the pre-paint theme script, a file of its own (no inline script under a strict CSP) |
 | `src/components/ui/` | EasyUI's components, changed (`docs/easyui-changes.md`) |
 | `src/components/` | the blocks of pages, the providers and their contexts, the recipe components |
@@ -61,10 +61,10 @@ E2E_SOURCE=1 E2E_PORT=4181 npm run e2e -- a11y.spec   # on the source (vite's de
   where it is shown (the gallery's pages) or held by `scripts/check-docs.mjs` (README.md, AGENTS.md, the template's
   README): it never goes stale.
 - **Two values for every colour** (`light dark:dark`, or a token with both); text at 4.5:1 on every surface of
-  every look (a theme, an accent, a material: 36). The one known exception is pinned in
+  every look (a theme, an accent, a material: 72). The one known exception is pinned in
   `gallery/src/tokens.test.ts`, which composites glass over its backdrop, and a grain at its strongest speck,
   before measuring.
-- **Accents and glass only add.** A look's tokens are in its own file, in blocks of one selector:
+- **Accents and materials only add.** A look's tokens are in its own file, in blocks of one selector:
   `:root[data-accent="…"]:not(.dark)` and `:root[data-accent="…"].dark`, what both share under
   `:root[data-accent="…"]` (the same for `data-material`), never a rule in a layer (the reference holds the base
   layer whole), never an edit to a block of the design. A component keeps its classes and adds `accent:` ones
@@ -84,7 +84,15 @@ E2E_SOURCE=1 E2E_PORT=4181 npm run e2e -- a11y.spec   # on the source (vite's de
   element with a `view-transition-name` at rest (a name makes it the root of its children's backdrop: their
   blur sees nothing of the page). What floats has no sheen: its text holds 4.5:1 over black or white behind it
   (`gallery/src/tokens.test.ts`). The tones (gain, loss, warning)
-  keep their colours.
+  keep their colours. The two materials of ink (`ink.css`: `sticker`, `print`) give the same hooks a branch of their
+  own (`&:is(:root:is([data-material="sticker"], [data-material="print"]) *)`, beside glass's: Tailwind writes every
+  definition of a utility's name), opaque, outlined, on a soft relief falling down and to the left, no backdrop blur
+  and no grain; a control with a frame adds `inked:` classes after its own and its `accent:` and `glass:` ones (its
+  outline, `--ink-control-shadow` or a filled one's `--ink-fill-shadow`, and a press as
+  `motion-safe:inked:active:[translate:var(--ink-control-press)]`). Every design token an ink sets, it sets in its
+  theme's block (`:not(.dark)` or `.dark`, (0,3,0)): design.css's own `:root:not(.dark)` comes after it and would win
+  over the shared block. Its washes are a layer at an opacity, never a `color-mix()` of a variable, which Tailwind
+  writes again unmixed for a browser without it.
 - **Motion is a token, and calm.** framer-motion takes `motionTransitions` (`src/lib/motion-tokens.ts`), the
   stylesheets the same curves (`ease-soft`, `ease-fast`, `ease-exit`: `motion.css`, a test holding them equal):
   no spring or curve written by hand in ioiti-ui's own code. An entrance settles in about 300 ms without

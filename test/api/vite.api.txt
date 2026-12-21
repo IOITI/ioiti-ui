@@ -19,4 +19,4 @@ interface IoitiPluginOptions {
 const ACCENTS: readonly ["neutral", "violet", "indigo", "blue", "bloom", "lagoon", "aurora", "dusk", "golden"]
 
 // src/vite/index.ts
-const MATERIALS: readonly ["flat", "glass"]
+const MATERIALS: readonly ["flat", "glass", "sticker", "print"]

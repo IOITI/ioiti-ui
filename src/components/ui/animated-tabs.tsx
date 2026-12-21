@@ -155,7 +155,9 @@ export const Tabs: React.FC<TabsProps> = ({
                     isGlass
                       ? 'rounded-full bg-surface border border-border-hover'
                       : 'rounded-md bg-surface border border-border-hover',
-                    'accent:bg-brand-soft accent:border-brand/30'
+                    'accent:bg-brand-soft accent:border-brand/30',
+                    // ioiti-ui: outlined on its relief under an ink material (ink.css).
+                    'inked:border-(color:--ink-line) inked:shadow-(--ink-control-shadow)'
                   )}
                   transition={motionTransitions.springMorph}
                 />

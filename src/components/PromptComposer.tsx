@@ -228,8 +228,10 @@ export function PromptComposer({
         data-dropping={dropping || undefined}
         className={cn(
           'rounded-2xl border border-border bg-surface transition-colors duration-150 focus-within:border-border-hover',
-          // Glass's edge would hide the border that shows its focus: the focus is said over it.
-          floating && 'shadow-elevated glass-float glass:focus-within:border-border-hover',
+          // Glass's edge would hide the border that shows its focus: the focus is said over it. An ink's outline too:
+          // there it takes the grey of a field's focus, the accent's where there is one (fieldBorder()).
+          floating &&
+            'shadow-elevated glass-float glass:focus-within:border-border-hover inked:focus-within:border-muted-foreground accent:inked:focus-within:border-brand',
           // Files dragged over it: where they would go.
           dropping && 'border-dashed border-muted-foreground bg-surface-hover accent:border-brand',
         )}

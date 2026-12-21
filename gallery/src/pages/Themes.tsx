@@ -48,7 +48,7 @@ export function Themes() {
     <>
       <PageHeader
         title="Themes"
-        description="Three choices, each with the others: light or dark, an accent, a material. Neutral and flat are the design as it was."
+        description="Three choices, each with the others: light or dark, an accent, a material (flat, glass, sticker or print). Neutral and flat are the design as it was."
       />
 
       <Panel title="Shown now" description="Every page of the gallery, with every component, in what is chosen here or with the palette button of the top bar.">
@@ -99,9 +99,34 @@ export function Themes() {
         </p>
       </Panel>
 
+      <Panel
+        title="The ink materials"
+        description="A printed sticker: ink outlines, a soft relief falling down and to the left, a die-cut edge round what stands out, on graph paper with the accent's washes. Sticker is the whole of it; Print its quiet form. In dark, the paper is a night blue and the text cream. With Golden hour, its gold and rose are the sticker's own colours."
+      >
+        <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <Rule title="glass-bar">The sidebar and the top bar: their own paper, a line of ink at their edge (a hairline in Print).</Rule>
+          <Rule title="glass-card">Panels and cards: opaque, outlined in ink on a soft relief; in Print, a hairline and no relief.</Rule>
+          <Rule title="glass-tile">A figure's tile: outlined, its die-cut edge, a deeper relief; in Print, a hairline.</Rule>
+          <Rule title="glass-float">
+            What floats over the page: as a tile, the deepest relief, its scrim with no blur. In Print, a hairline on a
+            soft relief.
+          </Rule>
+          <Rule title="inked:">
+            A control's outline, its relief and its press: a button, the sidebar's current page, a tab, a segmented
+            control's choice, a badge, a chip. A press sinks it into its relief where motion is allowed.
+          </Rule>
+          <Rule title="glass-edge">Nothing: an ink outline has no light on its edge.</Rule>
+        </ul>
+        <p className="mt-4 text-sm text-muted-foreground">
+          Asked for more contrast, every outline is of full ink, on plain paper.
+        </p>
+      </Panel>
+
       <Panel title="The application's own" description="Given to the Vite plugin, written on the page before its first paint; a person's choice wins over it.">
         <CodeBlock language="ts" code={`// vite.config.ts
 ioiti({ themeStorageKey: 'my-app.theme', accent: 'violet', material: 'glass' })
+// or a sticker in golden hour
+ioiti({ themeStorageKey: 'my-app.theme', accent: 'golden', material: 'sticker' })
 
 // The top bar, with the picker beside the theme's button (without it, every person sees the application's)
 <AppShell menu={MENU} pathname={pathname} topBarEnd={<><LookPicker /><ThemeToggle /></>}>`} />
@@ -117,7 +142,7 @@ ioiti({ themeStorageKey: 'my-app.theme', accent: 'violet', material: 'glass' })
           </Rule>
           <Rule title="A surface's material by its role">
             glass-bar, glass-card, glass-tile or glass-float (and glass-edge) after the surface's own classes; they do
-            nothing until the material is glass.
+            nothing until the material is glass, sticker or print. A control adds its inked: classes after its own.
           </Rule>
           <Rule title="No blur over a fixed child">
             A blur makes an element the containing block of its fixed children, and the end of the blur of what floats
@@ -126,8 +151,8 @@ ioiti({ themeStorageKey: 'my-app.theme', accent: 'violet', material: 'glass' })
           </Rule>
           <Rule title="Every look, checked">
             The gallery's tests hold text at 4.5:1 and marks at 3:1 on every surface of the {2 * ACCENTS.length * MATERIALS.length} looks, glass over its
-            backdrop's strongest colours, a grain at its strongest speck; a look's tokens are in its own file, in
-            blocks of one selector.
+            backdrop's strongest colours, a grain at its strongest speck, the ink's paper under its strongest wash and a
+            line of its grid; a look's tokens are in its own file, in blocks of one selector.
           </Rule>
         </ul>
       </Panel>

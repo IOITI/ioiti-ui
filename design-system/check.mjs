@@ -3,7 +3,7 @@
 // Screenshots go to design-system/out/check/. Takes the Playwright of the package's own tests (e2e/), and its Chromium
 // (npx playwright install chromium).
 //
-//   node design-system/check.mjs [Card…] [--theme=light|dark] [--accent=violet|indigo|blue|bloom|lagoon|aurora|dusk|golden] [--material=glass]
+//   node design-system/check.mjs [Card…] [--theme=light|dark] [--accent=violet|indigo|blue|bloom|lagoon|aurora|dusk|golden] [--material=glass|sticker|print]
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { dirname, join } from 'node:path'

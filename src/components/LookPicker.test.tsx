@@ -63,7 +63,10 @@ describe('the accent and material picker', () => {
     expect(trigger()).toHaveAttribute('aria-controls', choices()?.id)
     expect(screen.getByRole('radio', { name: 'Indigo' })).toBeChecked()
     expect(screen.getByRole('radio', { name: 'Flat' })).toBeChecked()
-    expect(screen.getAllByRole('radio')).toHaveLength(11)
+    // Nine accents, four materials (flat, glass and the two of ink).
+    expect(screen.getAllByRole('radio')).toHaveLength(13)
+    expect(screen.getByRole('radio', { name: 'Sticker' })).not.toBeChecked()
+    expect(screen.getByRole('radio', { name: 'Print' })).not.toBeChecked()
   })
 
   it('shows a choice at once and keeps it, open for another', async () => {

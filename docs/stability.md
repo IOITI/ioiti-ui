@@ -10,14 +10,15 @@ reaches it.
   types, what they do), a function's signature, a hook's result. `test/api/` holds them as the type checker reads them,
   and `src/index.test.ts` the names: a change of either is a change of the interface, said in the CHANGELOG.
 - **The stylesheets an application imports**: `styles.css`, `design.css`, `tokens.css`, `theme.css`, `accents.css`,
-  `glass.css`, `motion.css`, `type.css` and `finish.css`, and `theme.js`, the script that sets the theme before the page
-  is painted.
+  `glass.css`, `ink.css`, `motion.css`, `type.css` and `finish.css`, and `theme.js`, the script that sets the theme
+  before the page is painted.
 - **The tokens' names**: every custom property `tokens.css` and `theme.css` declare (`--background`, `--positive`,
   `--chart-series`…), and the Tailwind classes they make (`bg-surface`, `text-muted-foreground`…). Their values are the
   design's, and may be tuned in a minor version (a colour that reads better), never removed but in a major.
 - **The classes and attributes the docs name**: `glass-bar`, `glass-card`, `glass-tile`, `glass-float`, `glass-edge`;
-  the `accent:` and `glass:` variants; `ease-soft`, `ease-fast`, `ease-exit`; and on `<html>`, `data-accent`,
-  `data-material` and `data-reduced-motion`, with the class `dark`.
+  the `accent:`, `glass:` and `inked:` variants; `ease-soft`, `ease-fast`, `ease-exit`; and on `<html>`, `data-accent`,
+  `data-material` and `data-reduced-motion`, with the class `dark`. The ink materials' tokens (`--ink-*`, `ink.css`)
+  are named as the design's are.
 - **The words of the catalogue**: its namespaces and keys (`useMessages().table.search`), which an application overrides
   through `IoitiProvider`'s `messages`. A key may be added in a minor version (an override that lacks it says English
   there); renamed or removed only in a major.

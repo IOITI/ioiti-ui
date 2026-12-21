@@ -170,7 +170,8 @@ export function SegmentedControl<T extends string = string>({
                 // its segment, where a spring had it trail behind.
                 layoutDependency={chosen}
                 aria-hidden
-                className="absolute inset-0 rounded-md bg-primary shadow-subtle accent:bg-brand accent:bg-(image:--brand-fill)"
+                // Under an ink material, a filled control: outlined in ink, on its relief (ink.css).
+                className="absolute inset-0 rounded-md bg-primary shadow-subtle accent:bg-brand accent:bg-(image:--brand-fill) inked:border inked:border-(color:--ink) inked:shadow-(--ink-fill-shadow)"
                 transition={motionTransitions.springMorph}
               />
             )}

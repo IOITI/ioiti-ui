@@ -74,11 +74,12 @@ describe('PromptComposer', () => {
     expect(screen.getByText('up to $5.00 a request').closest('.truncate')).not.toBeNull()
   })
 
-  it("floats at a page's foot: its frame lifted, glass under the glass material, its focus said over the glass's edge", () => {
+  it("floats at a page's foot: its frame lifted, glass under the glass material, its focus said over the glass's edge and an ink's outline", () => {
     const { rerender } = render(<PromptComposer label="Ask" value="" onChange={() => {}} onSubmit={() => {}} floating />)
 
     const frame = screen.getByRole('textbox').parentElement!
     expect(frame).toHaveClass('glass-float', 'shadow-elevated', 'glass:focus-within:border-border-hover')
+    expect(frame).toHaveClass('inked:focus-within:border-muted-foreground', 'accent:inked:focus-within:border-brand')
 
     rerender(<PromptComposer label="Ask" value="" onChange={() => {}} onSubmit={() => {}} />)
     expect(screen.getByRole('textbox').parentElement).not.toHaveClass('glass-float')

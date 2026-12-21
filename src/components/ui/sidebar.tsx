@@ -559,7 +559,8 @@ function Panel({
               <motion.span
                 layoutId={`${uid}-active`}
                 transition={spring}
-                className="absolute inset-0 rounded-lg bg-surface-hover accent:bg-brand-soft"
+                // ioiti-ui: outlined on its relief under an ink material (ink.css).
+                className="absolute inset-0 rounded-lg bg-surface-hover accent:bg-brand-soft inked:border inked:border-(color:--ink-line) inked:shadow-(--ink-control-shadow)"
               />
             )}
             <span className="relative grid size-5 shrink-0 place-items-center [&>svg]:size-[18px]">

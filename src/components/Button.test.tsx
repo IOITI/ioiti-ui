@@ -36,6 +36,30 @@ describe('Button', () => {
     expect(icon).toHaveClass('shrink-0')
   })
 
+  it('stands on its relief under an ink material, outlined, a filled one in the ink itself, and sinks into it at a press', () => {
+    render(
+      <>
+        <Button>Save</Button>
+        <Button variant="secondary">Cancel</Button>
+        <Button variant="ghost">More</Button>
+      </>,
+    )
+    expect(screen.getByRole('button', { name: 'Save' })).toHaveClass(
+      'inked:border-(color:--ink)',
+      'inked:shadow-(--ink-fill-shadow)',
+      'inked:active:shadow-(--ink-fill-pressed)',
+      'motion-safe:inked:active:[translate:var(--ink-fill-press)]',
+    )
+    expect(screen.getByRole('button', { name: 'Cancel' })).toHaveClass(
+      'inked:border-(color:--ink-line)',
+      'inked:shadow-(--ink-control-shadow)',
+      'inked:active:shadow-(--ink-control-pressed)',
+      'motion-safe:inked:active:[translate:var(--ink-control-press)]',
+    )
+    // A ghost has no frame to outline.
+    expect(screen.getByRole('button', { name: 'More' }).className).not.toContain('inked:')
+  })
+
   it('sizes a ButtonLink\'s icons the same way', () => {
     render(
       <ButtonLink href="/orders" size="sm" leftIcon={<Pencil />}>

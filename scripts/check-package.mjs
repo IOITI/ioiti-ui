@@ -217,7 +217,7 @@ const PACKAGE_ONLY = [
 
 // The design itself, as the built CSS writes it: the light page and secondary text, the dark
 // palette, the contrast fixes, a chart ramp, the global focus ring; the accents, a gradient one too,
-// the glass material, and the motion.
+// the glass material, the ink materials (a block of their tokens, and the branch they give a glass hook), and the motion.
 const DESIGN = [
   ':root:not(.dark){--background:#fafafa;--muted-foreground:#676772}',
   '.dark{--bg:#111113;',
@@ -231,6 +231,8 @@ const DESIGN = [
   ':root[data-accent=dusk]:not(.dark){--brand:#5b4b8a;',
   ':root[data-accent=golden]:not(.dark){--brand:#b0436e;',
   '.glass-float:is(:root[data-material=glass] *){background-color:var(--glass-float);',
+  ':root[data-material=sticker]:not(.dark){--ink-paper:#f6f4ee;',
+  '.glass-card:is(:root:is([data-material=sticker],[data-material=print]) *){background-color:var(--ink-card);',
   ':root[data-reduced-motion=always]{--animate-spin:none;',
   '::view-transition-new(.ioiti-page){',
   '.over-page:is(:root:active-view-transition:not([data-look-change]) *){view-transition-name:match-element;',
@@ -253,6 +255,7 @@ const FILES = [
   'dist/styles/theme.css',
   'dist/styles/accents.css',
   'dist/styles/glass.css',
+  'dist/styles/ink.css',
   'dist/styles/motion.css',
   'dist/styles/type.css',
   'dist/styles/finish.css',
