@@ -11,6 +11,8 @@ What is not released yet is under [Unreleased]. The versions before 0.24.0 keep 
 
 ## [Unreleased]
 
+## [1.8.0] - 2026-12-21
+
 ### Added
 
 - `ContextMeter` (`ContextPart`, `ContextThresholds`): how full a model's context window is, and with what. Its parts fill
@@ -2097,7 +2099,8 @@ tokens and the same shell, in both themes (`docs/fidelity.md`).
 - **`ioiti-ui/vite`**: `ioiti()`, the pre-paint script in the pages, no font as a `data:` URI, one React.
 - **The gallery** (`npm run gallery`) and **the starter template** (`templates/app`).
 
-[Unreleased]: https://github.com/IOITI/ioiti-ui/compare/v1.7.0...main
+[Unreleased]: https://github.com/IOITI/ioiti-ui/compare/v1.8.0...main
+[1.8.0]: https://github.com/IOITI/ioiti-ui/releases/tag/v1.8.0
 [1.7.0]: https://github.com/IOITI/ioiti-ui/releases/tag/v1.7.0
 [1.6.0]: https://github.com/IOITI/ioiti-ui/releases/tag/v1.6.0
 [1.5.0]: https://github.com/IOITI/ioiti-ui/releases/tag/v1.5.0
