@@ -11,6 +11,8 @@ What is not released yet is under [Unreleased]. The versions before 0.24.0 keep 
 
 ## [Unreleased]
 
+## [1.9.0-rc.1] - 2026-12-21
+
 ### Added
 
 - `ioiti-ui/candles`: an entry of its own, for prices over time, on Lightweight Charts 5 (`lightweight-charts` 5.2.1 and
@@ -2139,7 +2141,8 @@ tokens and the same shell, in both themes (`docs/fidelity.md`).
 - **`ioiti-ui/vite`**: `ioiti()`, the pre-paint script in the pages, no font as a `data:` URI, one React.
 - **The gallery** (`npm run gallery`) and **the starter template** (`templates/app`).
 
-[Unreleased]: https://github.com/IOITI/ioiti-ui/compare/v1.8.0...main
+[Unreleased]: https://github.com/IOITI/ioiti-ui/compare/v1.9.0-rc.1...main
+[1.9.0-rc.1]: https://github.com/IOITI/ioiti-ui/releases/tag/v1.9.0-rc.1
 [1.8.0]: https://github.com/IOITI/ioiti-ui/releases/tag/v1.8.0
 [1.7.0]: https://github.com/IOITI/ioiti-ui/releases/tag/v1.7.0
 [1.6.0]: https://github.com/IOITI/ioiti-ui/releases/tag/v1.6.0
