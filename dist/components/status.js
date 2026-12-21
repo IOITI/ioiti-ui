@@ -1,0 +1,156 @@
+import { jsx as _jsx, jsxs as _jsxs, Fragment as _Fragment } from "react/jsx-runtime";
+import { Fragment, useLayoutEffect, useRef } from 'react';
+import { toneOf } from '../lib/format.js';
+import { cn } from '../lib/utils.js';
+import { useDescribeError } from './error-context.js';
+import { useFormat, useMessages } from './locale-context.js';
+import { Alert, AlertDescription, AlertTitle } from './ui/alert.js';
+import { AnimatedNumber } from './ui/animated-number.js';
+import { Badge } from './ui/badge.js';
+import { Button } from './ui/button.js';
+import { Skeleton } from './ui/skeleton.js';
+const HEALTH_TONE = {
+    ok: 'success',
+    warning: 'warning',
+    down: 'danger',
+    unknown: 'neutral',
+    disabled: 'neutral',
+};
+// A state's word in the catalogue (`status`).
+const HEALTH_WORD = {
+    ok: 'healthOk',
+    warning: 'healthWarning',
+    down: 'healthDown',
+    unknown: 'healthUnknown',
+    disabled: 'healthDisabled',
+};
+/**
+ * A state: always a word next to the colour, never the colour alone; the provider's language's ("Up", "Degraded",
+ * "Down", "Unknown", "Disabled") unless `label` says another.
+ */
+export function StatusBadge({ status, label }) {
+    const words = useMessages().status;
+    return (_jsx(Badge, { tone: HEALTH_TONE[status], dot: status !== 'disabled', children: label ?? words[HEALTH_WORD[status]] }));
+}
+const TONE_TEXT = {
+    positive: 'text-positive',
+    negative: 'text-negative',
+    neutral: 'text-foreground/80',
+};
+/**
+ * A gain or a loss, a change: signed, so the sign carries the meaning and the colour repeats it. Written as the
+ * provider's locale writes an amount or a percentage ("+€12.40"; "+12,40 €" in French).
+ */
+export function SignedValue({ value, kind, currency, className, animate = false, stale = false, staleLabel: givenStaleLabel, }) {
+    const { formatMoney, formatPercent } = useFormat();
+    const words = useMessages().status;
+    const staleLabel = givenStaleLabel ?? words.stale;
+    const text = kind === 'money' ? formatMoney(value, currency ?? 'EUR', true) : formatPercent(value, true);
+    const tone = stale ? 'text-muted-foreground' : TONE_TEXT[toneOf(value)];
+    const said = stale && _jsxs("span", { className: "sr-only", children: [" (", staleLabel, ")"] });
+    if (animate && typeof value === 'number' && Number.isFinite(value)) {
+        // The number first in both cases: it is not drawn again (its digits rolled anew) as it goes stale.
+        return (_jsxs(_Fragment, { children: [_jsx(AnimatedNumber, { value: value, text: text, className: cn(tone, className) }), said] }));
+    }
+    return (_jsxs("span", { className: cn('tabular-nums', tone, className), children: [text, said] }));
+}
+const REVEAL = 'animate-reveal';
+/** *element* fades in (the motion's `animate-reveal`), then keeps no trace of it. */
+function reveal(element) {
+    if (element.classList.contains(REVEAL))
+        return;
+    element.classList.add(REVEAL);
+    const done = (event) => {
+        if (event.target !== element)
+            return; // one of its own children's animations
+        element.classList.remove(REVEAL);
+        element.removeEventListener('animationend', done);
+        element.removeEventListener('animationcancel', done);
+    };
+    element.addEventListener('animationend', done);
+    element.addEventListener('animationcancel', done);
+}
+/**
+ * While *waiting*, watches the element the skeleton is in: what is put there as the skeleton's *marker* leaves
+ * it, in the same commit, fades in. Nothing wraps it: the page's own spacing (a column's gaps and margins, a
+ * grid's cells) applies to it as it arrives as to what was there from the start.
+ */
+function useRevealOfWhatReplaces(marker, waiting) {
+    const unmounted = useRef(false);
+    // Declared first: on unmount its cleanup runs first, and the watch below then ends with nothing revealed.
+    useLayoutEffect(() => {
+        unmounted.current = false;
+        return () => {
+            unmounted.current = true;
+        };
+    }, []);
+    useLayoutEffect(() => {
+        const node = marker.current;
+        const parent = waiting ? node?.parentNode : null;
+        if (!node || !parent || typeof MutationObserver === 'undefined')
+            return;
+        const observer = new MutationObserver((records) => void handle(records));
+        /** Reveals what replaced the skeleton, once its marker left; false while it waits still. */
+        function handle(records) {
+            // A change of another part of the page: this skeleton still waits.
+            if (!records.some((record) => Array.from(record.removedNodes).includes(node)))
+                return false;
+            observer.disconnect();
+            for (const record of records) {
+                for (const added of Array.from(record.addedNodes)) {
+                    if (added instanceof Element && added.isConnected)
+                        reveal(added);
+                }
+            }
+            return true;
+        }
+        observer.observe(parent, { childList: true });
+        return () => {
+            if (unmounted.current) {
+                observer.disconnect();
+                return;
+            }
+            // The wait ended: what replaces the skeleton is in the page already (React puts a component's children
+            // before its effects end), and its records wait to be read. Else the watch's own callback reads them.
+            if (!handle(observer.takeRecords()))
+                window.setTimeout(() => observer.disconnect(), 1000);
+        };
+    }, [marker, waiting]);
+}
+/**
+ * Loading and failure states shared by the pages. Given a query (or several), it reads their states from them and
+ * hands their data to its children; or the states are given by hand. A failed refresh never blanks what is on screen,
+ * and a query's earlier answer is dimmed (and said busy) while the next comes. What arrives where a skeleton was
+ * fades in (animate-reveal); what is there from the start is shown as it is. Its box lays nothing out unless the page
+ * gives it classes that do (`className`): what it shows keeps its place among the page's (a column's gaps, a grid's
+ * cells). Its failures are said in the provider's language, the error itself as the application says it
+ * (IoitiProvider's `describeError`).
+ */
+export function QueryState({ query, queries, isPending = false, error: givenError = null, hasData: givenData = false, skeleton, empty, isEmpty, children, className, }) {
+    const words = useMessages().status;
+    const describe = useDescribeError();
+    const asked = query ? [query] : queries ? queries : null;
+    const failed = asked ? asked.filter((each) => each.error != null) : [];
+    const error = asked ? (failed[0]?.error ?? null) : givenError;
+    const hasData = asked ? asked.every((each) => each.data !== undefined) : givenData;
+    const waiting = asked ? !hasData && error == null && asked.some((each) => each.isPending) : isPending && !hasData;
+    const refreshing = asked !== null && hasData && asked.some((each) => each.isPlaceholderData);
+    const marker = useRef(null);
+    useRevealOfWhatReplaces(marker, waiting);
+    const data = (query ? query.data : asked?.map((each) => each.data));
+    const holdsNothing = hasData && (isEmpty ? isEmpty(data) : query !== undefined && Array.isArray(data) && data.length === 0);
+    const retry = failed.some((each) => each.refetch)
+        ? () => {
+            for (const each of failed)
+                each.refetch?.();
+        }
+        : undefined;
+    const content = waiting ? (_jsxs(_Fragment, { children: [_jsx("template", { ref: marker }, "marker"), _jsx(Fragment, { children: skeleton ?? _jsx(Skeleton, { className: "h-40 w-full rounded-2xl" }) }, "skeleton")] })) : (_jsxs(_Fragment, { children: [error != null && (_jsxs(Alert, { tone: "danger", role: "alert", action: retry && (_jsx(Button, { variant: "outline", size: "sm", onClick: retry, children: words.tryAgain })), children: [_jsx(AlertTitle, { children: hasData ? words.refreshFailed : words.loadFailed }), _jsx(AlertDescription, { children: describe(error) })] }, "error")), hasData && (_jsx(Fragment, { children: holdsNothing && empty !== undefined ? empty : typeof children === 'function' ? children(data) : children }, "data"))] }));
+    // The states given by hand: as before, nothing around what it shows, unless the page asks for a box.
+    if (!asked && className === undefined)
+        return content;
+    // A query's: one box, there in every state so that nothing in it is drawn again when the state changes (a table's
+    // paging, a chart's zoom), and that dims its parts while the next answer comes. It lays nothing out (`contents`)
+    // unless the page's classes give it another display, which drops `contents` as they merge.
+    return (_jsx("div", { className: cn('contents', className, refreshing && '*:opacity-60'), "aria-busy": refreshing || undefined, children: content }));
+}
