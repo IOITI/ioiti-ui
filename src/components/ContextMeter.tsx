@@ -1,6 +1,7 @@
 // What a model's context window holds: how much of it is used, and by what (its instructions, its tools, the
 // conversation). The parts fill one meter and are listed under it, one stop of the keyboard; the headline says the
-// whole, or the part read: under the pointer, reached by the arrows, or kept there (pressed).
+// whole, or the part read: under the pointer, reached by the arrows, or kept there (pressed). It is as tall whatever it
+// says: were it taller for one part, the rows would move away from under the pointer that reads them.
 import { useId, useRef, useState } from 'react'
 import type { KeyboardEvent, ReactNode } from 'react'
 
@@ -72,6 +73,9 @@ const REST = '\u0000rest'
 
 const finite = (value: number | undefined) => (value !== undefined && Number.isFinite(value) ? value : 0)
 
+// The headline's second line: the whole's and a part's in one place, the one not read keeping its room.
+const SAID = 'col-start-1 row-start-1 flex min-h-6 flex-wrap items-center gap-x-1.5'
+
 /** How full a model's context window is, and with what, part by part. */
 export function ContextMeter({
   total,
@@ -127,9 +131,10 @@ export function ContextMeter({
   const read = hovered?.filter((key) => known(key) !== null) ?? []
   const readKeys = read.length > 0 ? read : known(reached) ? [reached as string] : pressedKey ? [pressedKey] : []
   const readRows = rows.filter((row) => readKeys.includes(row.key))
+  const reading = readRows.length > 0
   const stopKey = known(stop) ?? pressedKey ?? rows[0]?.key
 
-  const shown = readRows.length > 0 ? readRows.reduce((all, row) => all + row.value, 0) : whole
+  const shown = reading ? readRows.reduce((all, row) => all + row.value, 0) : whole
   const readColour = readRows.length === 1 ? colourOf(readRows[0]) : MUTED_COLOUR
   const readLabel = readRows.length === 1 ? readRows[0].label : words.chart.otherSegment
   const free = Math.max(0, capacity - whole)
@@ -183,34 +188,42 @@ export function ContextMeter({
               </Badge>
             )}
           </div>
-          <p className="mt-1 flex flex-wrap items-baseline gap-x-1.5">
-            <AnimatedNumber value={shown} text={format(shown)} className="text-2xl font-semibold text-foreground" />{' '}
-            <span className="text-sm text-muted-foreground">{words.ai.contextOf(format(capacity))}</span>
-          </p>
-          {/* The part read, its shares; or the whole's, its state in words beside its colour, and the room left. */}
-          <p className="mt-0.5 flex min-h-6 flex-wrap items-center gap-x-1.5 text-sm">
-            {readRows.length > 0 ? (
-              <>
-                <Dot color={readColour} />{' '}
-                <span className="text-foreground">{readLabel}</span>{' '}
-                <span className="tabular-nums text-muted-foreground">
-                  · {percent(shareOf(shown) * 100)} · {words.ai.contextShareOfUsed(percent(whole > 0 ? (shown / whole) * 100 : 0))}
+          {/* The part read is named beside its figure, on one line: a long name is cut here, never in its row. */}
+          <p className="mt-1 flex items-baseline gap-x-1.5">
+            <AnimatedNumber value={shown} text={format(shown)} className="shrink-0 text-2xl font-semibold text-foreground" />{' '}
+            {reading ? (
+              <span className="flex min-w-0 items-baseline gap-x-1.5 text-sm text-foreground">
+                <span className="flex self-center">
+                  <Dot color={readColour} />
                 </span>
-              </>
+                <span className="truncate">{readLabel}</span>
+              </span>
             ) : (
-              <>
-                <span className={cn('tabular-nums', state ? TONE_TEXT[tone === 'warning' ? 'warning' : 'negative'] : 'text-foreground')}>
-                  {percent(share * 100)}
-                </span>{' '}
-                {stateWord && (
-                  <Badge tone={tone === 'warning' ? 'warning' : 'danger'} dot>
-                    {stateWord}
-                  </Badge>
-                )}{' '}
-                {free > 0 && <span className="text-muted-foreground">· {words.ai.contextFree({ count: free, text: format(free) })}</span>}
-              </>
+              <span className="truncate text-sm text-muted-foreground">{words.ai.contextOf(format(capacity))}</span>
             )}
           </p>
+          {/* The whole's share, its state in words beside its colour, and the room left; or the shares of the part read. */}
+          <div className="mt-0.5 grid grid-cols-1 text-sm">
+            <p aria-hidden={reading || undefined} className={cn(SAID, reading && 'invisible')}>
+              <span className={cn('tabular-nums', state ? TONE_TEXT[tone === 'warning' ? 'warning' : 'negative'] : 'text-foreground')}>
+                {percent(share * 100)}
+              </span>{' '}
+              {stateWord && (
+                <Badge tone={tone === 'warning' ? 'warning' : 'danger'} dot>
+                  {stateWord}
+                </Badge>
+              )}{' '}
+              {free > 0 && <span className="text-muted-foreground">· {words.ai.contextFree({ count: free, text: format(free) })}</span>}
+            </p>
+            {rows.length > 0 && (
+              <p aria-hidden={!reading || undefined} className={cn(SAID, 'tabular-nums', !reading && 'invisible')}>
+                <span className="text-foreground">{percent(shareOf(shown) * 100)}</span>{' '}
+                <span className="text-muted-foreground">
+                  · {words.ai.contextShareOfUsed(percent(whole > 0 ? (shown / whole) * 100 : 0))}
+                </span>
+              </p>
+            )}
+          </div>
         </div>
         {action && <div className="shrink-0">{action}</div>}
       </div>
@@ -253,17 +266,23 @@ export function ContextMeter({
                 onPointerEnter={(event) => event.pointerType === 'mouse' && setHovered([row.key])}
                 onPointerLeave={(event) => event.pointerType === 'mouse' && setHovered(null)}
                 className={cn(
-                  'flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-2 py-1.5 text-left text-sm transition-colors [-webkit-tap-highlight-color:transparent] [@media(hover:hover)]:hover:bg-surface-hover',
+                  'flex w-full cursor-pointer items-start gap-2.5 rounded-lg px-2 py-1.5 text-left text-sm transition-colors [-webkit-tap-highlight-color:transparent] [@media(hover:hover)]:hover:bg-surface-hover',
                   isPressed && 'bg-surface-hover',
                 )}
               >
-                {/* Its name is what it shows: its label, its figure, its share; spaces between them for a screen reader. */}
-                <Dot color={colourOf(row)} />{' '}
-                <span className={cn('min-w-0 flex-1 truncate', isPressed ? 'font-medium text-foreground' : 'text-text-secondary')}>
-                  {row.label}
+                {/* Its name is what it shows: its label, its figure, its share; spaces between them for a screen reader. A
+                    label is shown whole, on as many lines as it takes: as many as it would pressed, in medium. */}
+                <span className="flex h-5 items-center">
+                  <Dot color={colourOf(row)} />
+                </span>{' '}
+                <span
+                  data-label={row.label}
+                  className="grid min-w-0 flex-1 wrap-anywhere after:invisible after:col-start-1 after:row-start-1 after:font-medium after:content-[attr(data-label)]"
+                >
+                  <span className={cn('col-start-1 row-start-1', isPressed ? 'font-medium text-foreground' : 'text-text-secondary')}>{row.label}</span>
                 </span>{' '}
                 <span className="tabular-nums text-foreground">{format(row.value)}</span>{' '}
-                <span className="w-11 text-right text-xs tabular-nums text-muted-foreground">{percent(shareOf(row.value) * 100)}</span>
+                <span className="w-11 text-right text-xs/5 tabular-nums text-muted-foreground">{percent(shareOf(row.value) * 100)}</span>
               </button>
             )
           })}

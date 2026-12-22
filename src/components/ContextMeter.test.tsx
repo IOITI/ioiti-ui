@@ -19,8 +19,9 @@ const PARTS = [
 const spoken = (node: Node): string =>
   node instanceof Element && node.getAttribute('aria-hidden') === 'true' ? '' : node.nodeType === Node.TEXT_NODE ? (node.textContent ?? '') : [...node.childNodes].map(spoken).join('')
 
-/** The headline's two lines as they are read: the figure, then what is said of it. */
-const headline = (container: HTMLElement) => [...container.querySelectorAll('p')].slice(0, 2).map((line) => spoken(line).replace(/\s+/g, ' ').trim())
+/** The headline's two lines as they are read: the figure and what it is, then its shares. The line not read keeps its room, unseen. */
+const headline = (container: HTMLElement) =>
+  [...container.querySelectorAll('p:not([aria-hidden])')].slice(0, 2).map((line) => spoken(line).replace(/\s+/g, ' ').trim())
 
 /** French's spaces made plain ones, to read a text. */
 const plain = (text: string | null | undefined) => text?.replace(/[\u00a0\u202f]/g, ' ')
@@ -79,14 +80,14 @@ describe('a context meter', () => {
 
     await user.keyboard('{ArrowDown}')
     expect(screen.getByRole('button', { name: /^Tools/ })).toHaveFocus()
-    expect(headline(container)).toEqual(['24k of 200k', 'Tools · 12% · 28% of what is used'])
+    expect(headline(container)).toEqual(['24k Tools', '12% · 28% of what is used'])
     await user.keyboard('{ArrowUp}')
-    expect(headline(container)[1]).toBe('The conversation · 25% · 58% of what is used')
+    expect(headline(container)).toEqual(['49.2k The conversation', '25% · 58% of what is used'])
     await user.keyboard('{End}')
     expect(screen.getByRole('button', { name: /^System prompt/ })).toHaveFocus()
     await user.keyboard('{ArrowDown}')
     expect(screen.getByRole('button', { name: /^System prompt/ })).toHaveFocus()
-    expect(headline(container)[1]).toBe('System prompt · 6.0% · 14% of what is used')
+    expect(headline(container)).toEqual(['12k System prompt', '6.0% · 14% of what is used'])
     await user.keyboard('{Home}{ArrowDown}')
 
     // Pressed, the part stays in the headline once the focus is gone; one stop still, on it.
@@ -94,7 +95,7 @@ describe('a context meter', () => {
     expect(screen.getByRole('button', { name: /^Tools/ })).toHaveAttribute('aria-pressed', 'true')
     await user.tab()
     expect(screen.getByRole('button', { name: 'After' })).toHaveFocus()
-    expect(headline(container)[1]).toBe('Tools · 12% · 28% of what is used')
+    expect(headline(container)).toEqual(['24k Tools', '12% · 28% of what is used'])
     await user.tab({ shift: true })
     expect(screen.getByRole('button', { name: /^Tools/ })).toHaveFocus()
 
@@ -119,7 +120,7 @@ describe('a context meter', () => {
       />,
     )
     await user.hover(screen.getByRole('button', { name: /^Tools/ }))
-    expect(headline(container)[1]).toBe('Tools · 10% · 20% of what is used')
+    expect(headline(container)).toEqual(['10k Tools', '10% · 20% of what is used'])
     await user.unhover(screen.getByRole('button', { name: /^Tools/ }))
     expect(headline(container)[1]).toBe('50% · 50k free')
 
@@ -127,7 +128,7 @@ describe('a context meter', () => {
     const segments = [...(screen.getByRole('meter').firstElementChild?.children ?? [])] as HTMLElement[]
     expect(segments).toHaveLength(5)
     await user.hover(segments[4])
-    expect(headline(container)).toEqual(['2k of 100k', 'Other · 2.0% · 4.0% of what is used'])
+    expect(headline(container)).toEqual(['2k Other', '2.0% · 4.0% of what is used'])
     expect(segments[0]).toHaveClass('opacity-35')
     expect(segments[4]).not.toHaveClass('opacity-35')
     await user.unhover(segments[4])
@@ -140,6 +141,26 @@ describe('a context meter', () => {
     await user.unhover(files)
     expect(files).toHaveAttribute('aria-pressed', 'false')
     expect(headline(container)[1]).toBe('50% · 50k free')
+  })
+
+  it('keeps the headline as tall whatever is read: the line of the whole and the line of a part in one place', async () => {
+    const user = userEvent.setup()
+    const { container } = render(<ContextMeter total={200_000} parts={[...PARTS, { label: 'Files attached, and what was read from them', value: 6_400 }]} />)
+    const lines = () => [...container.querySelectorAll('p')].slice(1).map((line) => [line.getAttribute('aria-hidden'), line.classList.contains('invisible')])
+    expect(lines()).toEqual([
+      [null, false],
+      ['true', true],
+    ])
+    const files = screen.getByRole('button', { name: 'Files attached, and what was read from them 6.4k 3.2%' })
+    await user.hover(files)
+    expect(lines()).toEqual([
+      ['true', true],
+      [null, false],
+    ])
+    // Its name is cut beside its figure, never in its row, which keeps the lines it takes in medium, pressed or not.
+    expect(headline(container)[0]).toBe('6.4k Files attached, and what was read from them')
+    expect(files.querySelector('.truncate')).toBeNull()
+    expect(files.querySelector('[data-label]')).toHaveAttribute('data-label', 'Files attached, and what was read from them')
   })
 
   it('warns in words from its thresholds, its own or the default ones', async () => {

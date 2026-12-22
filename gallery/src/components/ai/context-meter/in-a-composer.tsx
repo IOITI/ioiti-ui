@@ -4,9 +4,10 @@ import { useState } from 'react'
 
 const TOTAL = 200_000
 const PARTS = [
-  { label: 'Conversation', value: 49_200 },
+  { label: 'Conversation', value: 42_800 },
   { label: 'Tools', value: 24_000 },
   { label: 'System prompt', value: 12_000 },
+  { label: 'Files attached, and what was read from them', value: 6_400 },
 ]
 
 export default function ContextMeterInAComposer() {

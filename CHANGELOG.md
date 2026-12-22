@@ -27,6 +27,8 @@ What is not released yet is under [Unreleased]. The versions before 0.24.0 keep 
   read, neither the figures nor the plot under them (on a phone, a line of figures more or fewer moved it by 16 px). Over
   a gap it says "No bar", the figures' places kept; a bar whose volume is not known has a dash. A line with no value at
   the bar read keeps its name and its swatch, its value left blank: beside a dashed swatch, a dash read as another.
+- `ContextMeter`: the part read is named beside its figure in the headline ("24k Tools", then "12% · 28% of what is
+  used"), where its name began the line of its shares.
 
 ### Fixed
 
@@ -42,6 +44,9 @@ What is not released yet is under [Unreleased]. The versions before 0.24.0 keep 
   bar, the keys passed it over, and it went from the chart when a line, the volume or the look changed.
 - `CandlestickChart`: the bar the keys reached stays the one read when new data gives it another place among the bars;
   gone from them, it is let go.
+- `ContextMeter` is as tall whatever part is read. A name too long for the headline's line took a second one, and moved
+  the rows from under the pointer that read them. A long name is cut in the headline only: its row, where it was cut,
+  shows it whole, on as many lines as it takes.
 
 ### Upgrading
 
