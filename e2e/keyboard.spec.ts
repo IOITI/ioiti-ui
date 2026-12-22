@@ -681,6 +681,53 @@ test.describe('a part read at a time', () => {
     await expect(waiting).toHaveAttribute('aria-busy', 'true')
     await expect(waiting.getByRole('link')).toHaveCount(0)
   })
+
+  test('CandlestickChart: the crosshair and the readout say the same bar while the view slides and zooms: the one the keys reached, the one under a pointer at rest', async ({ page }) => {
+    // What the library draws is no text of the page: the words it gives its canvases are kept as it draws them.
+    await page.addInitScript(() => {
+      const drawn: string[] = []
+      const fillText = CanvasRenderingContext2D.prototype.fillText
+      CanvasRenderingContext2D.prototype.fillText = function (text, x, y, maxWidth) {
+        drawn.push(text)
+        return maxWidth === undefined ? fillText.call(this, text, x, y) : fillText.call(this, text, x, y, maxWidth)
+      }
+      Object.assign(window, { drawn })
+    })
+    await visit(page, '/components/charts/candlestick-chart')
+    const day = example(page, 'a-day')
+    const figure = (name: string) => day.locator('dl > div').filter({ has: page.getByText(name, { exact: true }) }).locator('dd')
+    // What the last frames drew: the crosshair's labels, the moment on the axis of time and the price on its scale.
+    const labels = () =>
+      page.evaluate(async () => {
+        const { drawn } = window as unknown as { drawn: string[] }
+        const frames = (count: number) => new Promise<void>((done) => (count === 0 ? done() : requestAnimationFrame(() => void frames(count - 1).then(done))))
+        await frames(3)
+        return { moment: drawn.filter((text) => /^\d\d \w{3}, \d\d:\d\d$/.test(text)).at(-1), last: drawn.slice(-60) }
+      })
+    const plot = day.getByRole('application')
+    await plot.scrollIntoViewIfNeeded()
+    await plot.focus()
+    // Into the day, near enough for the view to slide at each arrow past its edge, then out again about the bar read.
+    for (const key of ['ArrowLeft', 'PageDown', '+', '+', '+', '+', 'Home', 'ArrowLeft', 'ArrowLeft', 'ArrowLeft', '-', 'End', 'ArrowRight', 'ArrowRight', '-', '-']) {
+      await page.keyboard.press(key)
+      const { moment, last } = await labels()
+      expect(moment, `the axis after ${key}`).toBe(await day.locator('dl dd').first().textContent())
+      expect(last, `the scale after ${key}`).toContain(await figure('Close').textContent())
+    }
+
+    // Under a pointer at rest, the bars zoom about the middle: what is read is the bar come under it, as the axis says.
+    await page.keyboard.press('Escape')
+    const box = (await plot.boundingBox())!
+    await page.mouse.move(box.x + box.width / 5, box.y + box.height / 3)
+    const read = new Set<string | null>()
+    for (const key of ['+', '+', '+', '-', '-']) {
+      await page.keyboard.press(key)
+      const { moment } = await labels()
+      read.add(await day.locator('dl dd').first().textContent())
+      expect(moment, `the axis over a pointer at rest, after ${key}`).toBe(await day.locator('dl dd').first().textContent())
+    }
+    expect(read.size).toBeGreaterThan(1)
+  })
 })
 
 test.describe('what scrolls in a frame of its own', () => {

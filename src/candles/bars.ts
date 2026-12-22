@@ -17,6 +17,10 @@ export interface Bar {
   low: number
   close: number
   volume: number | null
+  /** When it began and ended, on the same clock as `time`, where it says so: a bar of no fixed length. */
+  period: { from: number; to: number } | null
+  /** Another bar follows it at once: no gap between the two. */
+  followed: boolean
   /** The bar as it was given: what `details` is told of. */
   given: Candle
 }
@@ -104,18 +108,78 @@ export function chartTime(ms: number, timeZone: string): number {
 
 const isBar = (item: Candle | CandleGap): item is Candle => 'open' in item || 'high' in item || 'low' in item || 'close' in item
 
-function barOf(item: Candle, t: number, time: number): Bar | null {
+/** When a bar says it began and ended, on the wall clock of `timeZone`; none where that is no period. */
+function periodOf({ period }: Candle, timeZone: string): Bar['period'] {
+  if (!period) return null
+  const from = msOf(period.from)
+  const to = msOf(period.to)
+  return from <= to ? { from: chartTime(from, timeZone), to: chartTime(to, timeZone) } : null
+}
+
+function barOf(item: Candle, t: number, time: number, timeZone: string): Bar | null {
   const { open, high, low, close } = item
   if (!finite(open) || !finite(high) || !finite(low) || !finite(close)) return null
   if (high < Math.max(open, close, low) || low > Math.min(open, close)) return null
   const volume = finite(item.volume) && item.volume >= 0 ? item.volume : null
-  return { t, time, open, high, low, close, volume, given: item }
+  return { t, time, open, high, low, close, volume, period: periodOf(item, timeZone), followed: false, given: item }
 }
 
 /** A bar given alone (one that moves, `live`): as the chart holds it, or null where it cannot be drawn. */
 export function barFrom(item: Candle, timeZone: string): Bar | null {
   const t = msOf(item.t)
-  return Number.isFinite(t) ? barOf(item, t, chartTime(t, timeZone)) : null
+  return Number.isFinite(t) ? barOf(item, t, chartTime(t, timeZone), timeZone) : null
+}
+
+/** The bars as they are drawn while some move (`live`): what the readout, the keys and the crosshair read. */
+export interface DrawnBars {
+  /** All of them, in order: the data's, its last over again as it moves, and those opened after it. */
+  all: () => readonly Bar[]
+  /** Those that moved since the data, in order, each as it was last drawn. */
+  moved: () => readonly Bar[]
+  /** The bar of a time; none over a gap. */
+  at: (time: number) => Bar | undefined
+  /** Takes the bars that move now, gives back those to draw: one before the last drawn is left for the next data. */
+  move: (given: readonly Candle[]) => readonly Bar[]
+  /** Told each time a bar moved; gives back what stops it. */
+  subscribe: (listener: () => void) => () => void
+}
+
+/**
+ * The bars drawn of the data, then of those that move. `live` says the bars moving now: one that closed before the data
+ * has it is said no more, and stays here as it stays on the chart. `since` is the last moment drawn of the data, a gap's
+ * as a bar's: the library takes none before it.
+ */
+export function drawnBars(bars: readonly Bar[], since: number, timeZone: string, moving?: readonly Candle[] | null): DrawnBars {
+  const listeners = new Set<() => void>()
+  let all = bars
+  let moved: readonly Bar[] = []
+  const move = (given: readonly Candle[]) => {
+    const drawn: Bar[] = []
+    let last = moved.at(-1)?.time ?? since
+    for (const item of given) {
+      const bar = barFrom(item, timeZone)
+      if (!bar || bar.time < last) continue
+      if (drawn.at(-1)?.time === bar.time) drawn.pop()
+      drawn.push(bar)
+      last = bar.time
+    }
+    if (drawn.length === 0) return drawn
+    moved = [...moved.filter((bar) => bar.time < drawn[0].time), ...drawn]
+    all = [...(bars.at(-1)?.time === moved[0].time ? bars.slice(0, -1) : bars), ...moved]
+    for (const listener of listeners) listener()
+    return drawn
+  }
+  if (moving) move(moving)
+  return {
+    all: () => all,
+    moved: () => moved,
+    at: (time) => all.findLast((bar) => bar.time === time),
+    move,
+    subscribe: (listener) => {
+      listeners.add(listener)
+      return () => listeners.delete(listener)
+    },
+  }
 }
 
 /**
@@ -139,6 +203,8 @@ export function prepare(data: readonly (Candle | CandleGap)[], timeZone: string)
   const points: DrawnCandle[] = []
   const moments = new Map<number, number>()
   let last = Number.NEGATIVE_INFINITY
+  // The bar just before, while no gap came since: the next one follows it at once.
+  let before: Bar | null = null
   for (const [t, item] of [...byMoment].sort((a, b) => a[0] - b[0])) {
     const time = chartTime(t, timeZone)
     if (time <= last) continue
@@ -146,13 +212,16 @@ export function prepare(data: readonly (Candle | CandleGap)[], timeZone: string)
       points.push({ time })
       moments.set(time, t)
       last = time
+      before = null
       continue
     }
-    const bar = barOf(item, t, time)
+    const bar = barOf(item, t, time, timeZone)
     if (!bar) {
       dropped += 1
       continue
     }
+    if (before) before.followed = true
+    before = bar
     bars.push(bar)
     points.push({ time, open: bar.open, high: bar.high, low: bar.low, close: bar.close })
     moments.set(time, t)
@@ -214,24 +283,76 @@ export function stepOf(times: readonly number[]): number {
 }
 
 /**
- * The markers on the bars they fall in, in order: a moment before the first bar, or after a bar by its length or more
- * (in a pause, past the last), marks none.
+ * Some of the bars, by their places: forty along the way, the last, and those that stand out (the highest, the lowest, the
+ * most moved since the bar before, the most traded in), where their figures are at their longest.
  */
-export function placeMarkers(markers: readonly CandleMarker[], times: readonly number[], timeZone: string): PlacedMarker[] {
-  if (times.length === 0) return []
+export function sampleOf(bars: readonly Bar[]): number[] {
+  if (bars.length === 0) return []
+  const most = (measure: (bar: Bar, index: number) => number) => bars.reduce((best, bar, index) => (measure(bar, index) > measure(bars[best], best) ? index : best), 0)
+  const stride = Math.ceil(bars.length / 40)
+  const along = Array.from({ length: Math.ceil(bars.length / stride) }, (_, index) => index * stride)
+  const apart = [
+    most((bar) => bar.high),
+    most((bar) => -bar.low),
+    most((bar, index) => (index > 0 ? Math.abs(bar.close - bars[index - 1].close) : 0)),
+    most((bar) => bar.volume ?? 0),
+  ]
+  return [...new Set([...along, ...apart, bars.length - 1])]
+}
+
+/** The lowest and the highest of a line's values: written, the longest of them is one of the two. None where it has none. */
+export function extremesOf(values: ReadonlyMap<number, number>): number[] {
+  let lowest = Infinity
+  let highest = -Infinity
+  for (const value of values.values()) {
+    if (value < lowest) lowest = value
+    if (value > highest) highest = value
+  }
+  return lowest <= highest ? [lowest, highest] : []
+}
+
+/** Where a moment of the chart falls: the time of the bar that holds it, or null where none does. */
+export type Place = (time: number) => number | null
+
+/**
+ * Among times of one step (bars of a fixed length, a line's points): the last at or before the moment, by less than that
+ * step. A moment before the first, in a pause or past the last falls on none.
+ */
+export function placeAmong(times: readonly number[]): Place {
   const step = stepOf(times)
+  return (time) => {
+    const at = atOrBefore(times, time)
+    return at >= 0 && time - times[at] < step ? times[at] : null
+  }
+}
+
+/**
+ * Among the bars: as above, or by their own periods where they say them: the last bar begun by then (several range bars
+ * begin in the same few seconds), until it ended, or until the next began where that one follows it at once.
+ */
+export function placeOnBars(bars: readonly Bar[]): Place {
+  if (!bars.some((bar) => bar.period)) return placeAmong(bars.map((bar) => bar.time))
+  const begun = bars.map((bar) => bar.period?.from ?? bar.time)
+  return (time) => {
+    const bar = bars[atOrBefore(begun, time)]
+    if (!bar) return null
+    return bar.followed || time < (bar.period?.to ?? bar.time + 1) ? bar.time : null
+  }
+}
+
+/** The markers on the bars they fall in, in order; one that falls on none is left out. */
+export function placeMarkers(markers: readonly CandleMarker[], place: Place, timeZone: string): PlacedMarker[] {
   const placed: PlacedMarker[] = []
   markers.forEach((marker, index) => {
     const t = msOf(marker.t)
     if (!Number.isFinite(t)) return
-    const time = chartTime(t, timeZone)
-    const at = atOrBefore(times, time)
-    if (at < 0 || time - times[at] >= step) return
+    const time = place(chartTime(t, timeZone))
+    if (time === null) return
     const above = (marker.position ?? 'above') === 'above'
     const price = finite(marker.price) ? marker.price : undefined
     placed.push({
       id: String(index),
-      time: times[at],
+      time,
       position: price === undefined ? (above ? 'aboveBar' : 'belowBar') : above ? 'atPriceTop' : 'atPriceBottom',
       shape: marker.shape ?? 'circle',
       tone: marker.tone ?? 'neutral',

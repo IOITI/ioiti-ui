@@ -30,6 +30,8 @@ export const candles = {
   lastBar: 'Last bar',
   /** "Bar": the readout's figures of the bar read, under the pointer or reached by the keys. */
   bar: 'Bar',
+  /** "No bar": the readout's label over a gap, in place of "Bar": the moment read has none. */
+  noBar: 'No bar',
   /** "No bars to show.": what the chart says where it has none. */
   noBars: 'No bars to show.',
   /** "Period": the name of the choices of a period above the chart (`ranges`). */

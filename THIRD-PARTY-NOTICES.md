@@ -70,8 +70,9 @@ Installed with it; each keeps its licence, which its package carries.
 
 And the ones an application installs beside it (peer dependencies): `react` and `react-dom` (MIT),
 `framer-motion` (MIT), `tailwindcss` (MIT), and, if it uses them, `react-router` (MIT), `@tanstack/react-query` (MIT),
-the CodeMirror packages (MIT), `lightweight-charts` (Apache 2.0, TradingView: its logo on each chart is the
-attribution its licence asks for) and `vite` (MIT).
+the CodeMirror packages (MIT), `lightweight-charts` (Apache 2.0, TradingView: its licence asks for its notice and a
+link on the page that shows a chart, which `CandlestickChart` carries, the notice under its plot and the link as the
+logo on it) and `vite` (MIT).
 
 The two fonts are files an application serves to its visitors: their licence goes with them. An
 application that lists the software it ships should name them.

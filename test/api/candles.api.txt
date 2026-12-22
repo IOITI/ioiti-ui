@@ -6,6 +6,10 @@ interface Candle {
   high: number
   low: number
   open: number
+  period?: {
+    from: Moment
+    to: Moment
+  }
   t: Moment
   volume?: number | null
 }
@@ -26,9 +30,9 @@ interface CandleLinePoint {
   value: number | null
 }
 
-interface CandleLive {
-  current(): Candle[] | null
-  subscribe(listener: (bars: Candle[]) => void): () => void
+interface CandleLive<B extends Candle = Candle> {
+  current(): B[] | null
+  subscribe(listener: (bars: B[]) => void): () => void
 }
 
 interface CandleMarker {
@@ -55,15 +59,15 @@ interface CandleRange {
   value: string
 }
 
-component CandlestickChart(props: CandlestickChartProps): JSX.Element
+component CandlestickChart<B extends Candle = Candle>(props: CandlestickChartProps<B>): JSX.Element
 
-interface CandlestickChartProps {
+interface CandlestickChartProps<B extends Candle = Candle> {
   "aria-label"?: string
   className?: string
-  data: (Candle | CandleGap)[]
+  data: (B | CandleGap)[]
   decimals?: number
   defaultRange?: string
-  details?: (bar: Candle) => ChartDetail[]
+  details?: (bar: B) => ChartDetail[]
   focus?: {
     from: Moment
     to: Moment
@@ -71,7 +75,7 @@ interface CandlestickChartProps {
   formatPrice?: (value: number) => string
   height?: number
   lines?: CandleLine[]
-  live?: CandleLive | null
+  live?: CandleLive<B> | null
   loading?: boolean
   markers?: CandleMarker[]
   onRangeChange?: (range: string) => void

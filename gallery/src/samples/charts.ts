@@ -126,6 +126,27 @@ export const SHARE_TRADES: CandleMarker[] = [
 ]
 
 /**
+ * The same share by range bars, a new one each time its price has moved by half a point: each lasts as long as that
+ * took, from a few seconds at the opening to minutes. `t` is a place on the axis alone, when the bar began.
+ */
+export const SHARE_RANGE_BARS: Candle[] = (() => {
+  const random = seeded(9)
+  const RANGE = 0.5
+  let from = Date.UTC(2026, 11, 18, 14, 30)
+  let open = 182.4
+  return Array.from({ length: 64 }, (_, index) => {
+    const up = random() < 0.52
+    const close = cents(open + (up ? RANGE : -RANGE) * (0.7 + random() * 0.3))
+    const low = up ? cents(close - RANGE) : close
+    const lasted = Math.round(8 + index * 4 + random() * 160) * 1000
+    const bar = { t: from, open, high: cents(low + RANGE), low, close, period: { from, to: from + lasted } }
+    from += lasted
+    open = close
+    return bar
+  })
+})()
+
+/**
  * A week of the same share, a bar every quarter of an hour, Monday 14 to Friday 18 December: on Wednesday, trading
  * stopped from 11:00 to 12:00 (four moments with no bar).
  */

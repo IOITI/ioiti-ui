@@ -15,6 +15,7 @@ export const candles: Messages['candles'] = {
   time: 'Heure',
   lastBar: 'Dernière barre',
   bar: 'Barre',
+  noBar: 'Aucune barre',
   noBars: 'Aucune barre à afficher.',
   period: 'Période',
   unchanged: 'inchangée',

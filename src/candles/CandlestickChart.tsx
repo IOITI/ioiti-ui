@@ -18,13 +18,12 @@ import type {
   TickMarkType,
   UTCTimestamp,
 } from 'lightweight-charts'
-import { memo, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
+import { memo, useCallback, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import type { KeyboardEvent, RefObject } from 'react'
 
 import { useFormat, useLocale, useMessages } from '../components/locale-context.js'
 import { EmptyText } from '../components/messages.js'
 import { SegmentedControl } from '../components/SegmentedControl.js'
-import { SignedValue } from '../components/status.js'
 import { Skeleton } from '../components/ui/skeleton.js'
 import { announce } from '../lib/announce.js'
 import { readChartColours, useChartColours, withAlpha } from '../lib/chart-canvas.js'
@@ -39,17 +38,17 @@ import { toneOf } from '../lib/format.js'
 import { TONE_TEXT } from '../lib/recipes.js'
 import type { StatusTone } from '../lib/tones.js'
 import { cn } from '../lib/utils.js'
-import { barFrom, chartTime, decimalsOf, lineOf, msOf, placeMarkers, prepare, stepOf, trendOf } from './bars.js'
-import type { Bar, DrawnCandle, DrawnValue, PlacedMarker } from './bars.js'
+import { chartTime, decimalsOf, drawnBars, extremesOf, lineOf, msOf, placeAmong, placeMarkers, placeOnBars, prepare, sampleOf, stepOf, trendOf } from './bars.js'
+import type { Bar, DrawnBars, DrawnCandle, DrawnValue, PlacedMarker } from './bars.js'
 import { groundOf, onGround } from './picture.js'
 import type { Candle, CandleGap, CandleLine, CandleLive, CandleMarker, CandlePane, CandlePicture, CandleRange } from './types.js'
 
 type Moment = number | string | Date
 
-/** The props of `CandlestickChart`. */
-export interface CandlestickChartProps {
+/** The props of `CandlestickChart`; `B` is the application's own bar, a `Candle` that may carry more for `details`. */
+export interface CandlestickChartProps<B extends Candle = Candle> {
   /** The bars, and the moments with none (`{ t }`), in any order: sorted, a moment given twice kept once (the last). */
-  data: (Candle | CandleGap)[]
+  data: (B | CandleGap)[]
   /** The time zone of the moments (the market's): its wall clock on the axis, in the readout and the table. UTC by default. */
   timeZone?: string
   /** Decimals the prices are written with: as many as the bars have, from 2 to 5, by default. */
@@ -67,7 +66,7 @@ export interface CandlestickChartProps {
   /** A line under the prices, in a panel of its own: an index under what follows it. */
   pane?: CandlePane
   /** The last bars as they move, drawn as they come without the page being drawn again. */
-  live?: CandleLive | null
+  live?: CandleLive<B> | null
   /** The periods it shows, as choices above it ("1D", "1W", "All"): each the end of the data, or all of it. */
   ranges?: CandleRange[]
   /** The period shown (a range's `value`), held by the caller. */
@@ -87,8 +86,8 @@ export interface CandlestickChartProps {
   pictureRef?: RefObject<CandlePicture | null>
   /** Told of the moment read (under the pointer, or reached by the keys), in milliseconds; `null` once none is. */
   onRead?: (t: number | null) => void
-  /** More to say of a bar, in the readout and the table: "Spread 0.02". */
-  details?: (bar: Candle) => ChartDetail[]
+  /** More to say of a bar, as it was given, in the readout and the table: "Spread 0.02". */
+  details?: (bar: B) => ChartDetail[]
   /** The height of its plot, in pixels; 320 by default. */
   height?: number
   /** The bars are on their way: a skeleton of candles in their place. */
@@ -199,6 +198,10 @@ const ZOOM_OUT = 1.25
 const FEWEST_BARS = 5
 // The table follows what is in view once a move of it has settled.
 const SETTLE_MS = 200
+// The library's notice (its NOTICE file): its licence asks for it on the page that shows the chart, with a link to
+// TradingView, which the logo on the chart is.
+// i18n-exempt: a notice, given as its owner words it.
+const NOTICE = 'TradingView Lightweight Charts™ Copyright (c) 2025 TradingView, Inc. https://www.tradingview.com/'
 
 /** The time of a chart, as a moment of UTC: the wall clock of the data's time zone, already shifted. */
 const dateOf = (time: number) => new Date(time * 1000)
@@ -208,7 +211,7 @@ const dateOf = (time: number) => new Date(time * 1000)
  * lines over it and a line under it, the last bars as they move. Read under the pointer or by the keys, a bar's figures
  * stand above it. Drawn by Lightweight Charts (`ioiti-ui/candles`), in the design's colours of the look shown.
  */
-export function CandlestickChart({
+export function CandlestickChart<B extends Candle = Candle>({
   data,
   timeZone = 'UTC',
   decimals: givenDecimals,
@@ -232,7 +235,7 @@ export function CandlestickChart({
   loading = false,
   'aria-label': ariaLabel,
   className,
-}: CandlestickChartProps) {
+}: CandlestickChartProps<B>) {
   const words = useMessages().candles
   const { locale, hourCycle } = useLocale()
   const { formatNumber, formatPercent } = useFormat()
@@ -250,11 +253,20 @@ export function CandlestickChart({
   }, [dropped])
   const decimals = useMemo(() => givenDecimals ?? decimalsOf(bars), [givenDecimals, bars])
   const formatPrice = useCallback((value: number) => givenFormatPrice?.(value) ?? formatNumber(value, decimals), [givenFormatPrice, formatNumber, decimals])
-  const times = useMemo(() => bars.map((bar) => bar.time), [bars])
-  const indexOf = useMemo(() => new Map(bars.map((bar, index) => [bar.time, index])), [bars])
-  const step = useMemo(() => stepOf(times), [times])
-  // Bars shorter than a minute show their seconds; a day or longer, its date alone.
-  const withSeconds = step < 60
+  // The bars as they are drawn, those that move (`live`) among them: made again with the data, as its series are given it.
+  const since = points.at(-1)?.time ?? Number.NEGATIVE_INFINITY
+  const drawn = useMemo(
+    () => drawnBars(bars, since, timeZone, live?.current()),
+    // oxlint-disable-next-line react-hooks/exhaustive-deps -- another channel moves the bars drawn (below): it does not make them again
+    [bars, since, timeZone],
+  )
+  const step = useMemo(() => stepOf(bars.map((bar) => bar.time)), [bars])
+  // The seconds are shown where a bar begins within a minute (bars of ten seconds, of ninety, range bars); a day or
+  // longer, its date alone.
+  const withSeconds = useMemo(
+    () => bars.some(({ time, period }) => time % 60 !== 0 || (period !== null && (period.from % 60 !== 0 || period.to % 60 !== 0))),
+    [bars],
+  )
   const daily = Number.isFinite(step) && step >= 86_400
   const volumePoints = useMemo(
     () => (showVolume && bars.some((bar) => bar.volume !== null) ? bars.map((bar) => (bar.volume === null ? { time: bar.time } : { time: bar.time, value: bar.volume })) : null),
@@ -275,9 +287,21 @@ export function CandlestickChart({
     return { drawn, values: new Map(drawn.flatMap((point) => ('value' in point ? [[point.time, point.value] as const] : []))) }
   }, [pane, timeZone])
   const paneDecimals = pane?.decimals ?? 2
-  const placedMarkers = useMemo(() => placeMarkers(markers ?? [], times, timeZone), [markers, times, timeZone])
-  const paneTimes = useMemo(() => (drawnPane ? drawnPane.drawn.flatMap((point) => ('value' in point ? [point.time] : [])) : []), [drawnPane])
-  const placedPaneMarkers = useMemo(() => placeMarkers(pane?.markers ?? [], paneTimes, timeZone), [pane?.markers, paneTimes, timeZone])
+  const placedMarkers = useMemo(() => placeMarkers(markers ?? [], placeOnBars(bars), timeZone), [markers, bars, timeZone])
+  // The line's marks fall on its own points; under bars that say their periods, on the point of the bar they fall in.
+  const placedPaneMarkers = useMemo(() => {
+    if (!drawnPane || !pane?.markers) return []
+    const onBars = bars.some((bar) => bar.period) ? placeOnBars(bars) : null
+    const onLine = placeAmong([...drawnPane.values.keys()])
+    return placeMarkers(
+      pane.markers,
+      (time) => {
+        const at = onBars ? onBars(time) : onLine(time)
+        return at !== null && drawnPane.values.has(at) ? at : null
+      },
+      timeZone,
+    )
+  }, [pane?.markers, drawnPane, bars, timeZone])
 
   // A moment of the chart as the interface's locale writes it, on the data's wall clock (the chart's times are shifted
   // to it: read as UTC's, they say it).
@@ -292,6 +316,11 @@ export function CandlestickChart({
     [locale, hourCycle, daily, withSeconds],
   )
   const timeText = useCallback((time: number) => timeFormat.format(dateOf(time)), [timeFormat])
+  // When a bar was: its moment, or from when to when where it says so ("12 Oct, 11:00:00 – 11:00:10").
+  const barText = useCallback(
+    (bar: Bar) => (bar.period ? timeFormat.formatRange(dateOf(bar.period.from), dateOf(bar.period.to)) : timeText(bar.time)),
+    [timeFormat, timeText],
+  )
 
   const container = useRef<HTMLDivElement>(null)
   const chart = useRef<IChartApi | null>(null)
@@ -301,29 +330,35 @@ export function CandlestickChart({
   const paneMarkers = useRef<ISeriesMarkersPluginApi<Time> | null>(null)
   const lineSeries = useRef(new Map<string, ISeriesApi<'Line'>>())
   const volumeSeries = useRef<ISeriesApi<'Histogram'> | null>(null)
-  const liveChannel = useRef(live)
 
   // What the library's own functions read now (its formatters, the pointer's handler): kept current without making
   // the chart again.
-  const current = useRef({ timeText, formatPrice, tick, formatNumber, paneDecimals, locale, hourCycle })
+  // The label at the foot of the crosshair says when the bar began, its place on the axis aside.
+  const placeText = (time: number) => timeText(drawn.at(time)?.period?.from ?? time)
+  const current = useRef({ drawn, placeText, formatPrice, tick, formatNumber, paneDecimals, locale, hourCycle })
   useEffect(() => {
-    current.current = { timeText, formatPrice, tick, formatNumber, paneDecimals, locale, hourCycle }
+    current.current = { drawn, placeText, formatPrice, tick, formatNumber, paneDecimals, locale, hourCycle }
   })
 
   // The bars in view, for the table: once a move of the view settled.
   const [inView, setInView] = useState<{ from: number; to: number } | null>(null)
 
-  // What is read: the bar under the pointer, else the one the keys reached.
+  // What is read: the bar under the pointer, else the one the keys reached. By its time: new data may give it another
+  // place among the bars.
   const [hovered, setHovered] = useState<number | null>(null)
   const [reached, setReached] = useState<number | null>(null)
   const reachedRef = useRef<number | null>(null)
-  const readTime = hovered ?? (reached !== null ? (bars[reached]?.time ?? null) : null)
+  const readTime = hovered ?? (reached !== null && drawn.at(reached) ? reached : null)
 
   const letGo = useCallback(() => {
     reachedRef.current = null
     setReached(null)
     chart.current?.clearCrosshairPosition()
   }, [])
+  // The bar reached gone from the data, nothing is read any more, nor marked.
+  useEffect(() => {
+    if (reachedRef.current !== null && !drawn.at(reachedRef.current)) letGo()
+  }, [drawn, letGo])
   const hover = useRef((time: number | null) => {
     setHovered(time)
     if (time !== null && reachedRef.current !== null) {
@@ -361,16 +396,27 @@ export function CandlestickChart({
         minBarSpacing: 0.02,
         tickMarkFormatter: (time: Time, type: TickMarkType) => tickText(time, type, current.current),
       },
-      localization: { locale: current.current.locale, timeFormatter: (time: Time) => current.current.timeText(time as number) },
+      localization: { locale: current.current.locale, timeFormatter: (time: Time) => current.current.placeText(time as number) },
       // The wheel scrolls the page; with ⌘ or Ctrl, or a pinch, it zooms (below). A finger moving up or down scrolls the page.
       handleScroll: { mouseWheel: false, pressedMouseMove: true, horzTouchDrag: true, vertTouchDrag: false },
       handleScale: { mouseWheel: false, pinch: true, axisPressedMouseMove: true, axisDoubleClickReset: true },
     })
     const series = created.addSeries(CandlestickSeries, { ...candleColours(made), borderVisible: true })
+    let marking = false
     const onCrosshairMove = (event: MouseEventParams<Time>) => {
-      // Its own position, set by the keys, comes from no pointer.
-      if (!event.sourceEvent && event.point !== undefined) return
-      hover.current(typeof event.time === 'number' && event.point ? event.time : null)
+      // Moved with no event of the pointer's, it is the library's doing: it keeps the crosshair on a pixel while the view
+      // slides or zooms, or the prices take another scale, and another bar comes under it. The keys' crosshair goes back on
+      // the bar they reached; a pointer's reads the bar now under it.
+      const ofItself = !event.sourceEvent && event.point !== undefined
+      const bar = ofItself && reachedRef.current !== null ? current.current.drawn.at(reachedRef.current) : undefined
+      if (!bar) {
+        hover.current(typeof event.time === 'number' && event.point ? event.time : null)
+        return
+      }
+      if (marking) return
+      marking = true
+      created.setCrosshairPosition(bar.close, bar.time as Time, series)
+      marking = false
     }
     created.subscribeCrosshairMove(onCrosshairMove)
     // ⌘ or Ctrl with the wheel, and a trackpad's pinch (which a browser gives as such), zoom about the pointer.
@@ -431,34 +477,29 @@ export function CandlestickChart({
   // Another language, another length of bar: the axis and the crosshair's label written again.
   useEffect(() => {
     chart.current?.applyOptions({
-      localization: { locale, timeFormatter: (time: Time) => current.current.timeText(time as number) },
+      localization: { locale, timeFormatter: (time: Time) => current.current.placeText(time as number) },
       timeScale: { secondsVisible: withSeconds, timeVisible: !daily, tickMarkFormatter: (time: Time, type: TickMarkType) => tickText(time, type, current.current) },
     })
   }, [locale, hourCycle, withSeconds, daily])
 
-  const drawLive = useCallback(
-    (moving: Candle[]) => {
-      for (const given of moving) {
-        const bar = barFrom(given, timeZone)
-        if (!bar) continue
-        updated(candleSeries.current, { time: bar.time, open: bar.open, high: bar.high, low: bar.low, close: bar.close })
-        if (bar.volume !== null) updated(volumeSeries.current, { time: bar.time, value: bar.volume })
-      }
-    },
-    [timeZone],
-  )
+  const draw = useCallback((moved: readonly Bar[]) => {
+    for (const { time, open, high, low, close, volume } of moved) {
+      updated(candleSeries.current, { time, open, high, low, close })
+      if (volume !== null) updated(volumeSeries.current, { time, value: volume })
+    }
+  }, [])
 
   // The data of every series goes in here, in one place and in this order.
   useEffect(() => {
     const created = chart.current
     const prices = candleSeries.current
     if (!created || !prices) return
-    const drawn = lineSeries.current
+    const overlays = lineSeries.current
     // Emptied before a second series joins the prices. Lightweight Charts 5.2.1, given the same times again while it
     // holds a single series, rebuilds one of its two indexes of the time points and keeps the other as it was
     // (DataLayer.setSeriesData, "if there is only 1 series"): from then on, each new set of bars lands at the wrong
     // place, or nowhere. Emptying the series puts the two indexes back in step.
-    const alone = () => drawn.size === 0 && !paneSeries.current && !volumeSeries.current
+    const alone = () => overlays.size === 0 && !paneSeries.current && !volumeSeries.current
     const joining = () => {
       if (alone()) prices.setData([])
     }
@@ -482,20 +523,20 @@ export function CandlestickChart({
 
     // The lines over the prices: those no longer given go, the new ones join.
     const wanted = new Map(drawnLines.map((each) => [each.line.key, each]))
-    for (const [key, series] of drawn) {
+    for (const [key, series] of overlays) {
       if (wanted.has(key)) continue
       created.removeSeries(series)
-      drawn.delete(key)
+      overlays.delete(key)
     }
     for (const [key, each] of wanted) {
       const options = { ...lineOptions(each.kind, each.place, palette), priceFormat: { type: 'custom' as const, minMove: 10 ** -decimals, formatter: (value: number) => current.current.formatPrice(value) } }
-      const series = drawn.get(key)
+      const series = overlays.get(key)
       if (series) {
         series.applyOptions(options)
         continue
       }
       joining()
-      drawn.set(key, created.addSeries(LineSeries, options))
+      overlays.set(key, created.addSeries(LineSeries, options))
     }
 
     // The volume, along the bottom of the prices, on a scale of its own.
@@ -523,22 +564,20 @@ export function CandlestickChart({
     if (drawnPane) paneSeries.current?.setData(timed(drawnPane.drawn))
     for (const each of drawnLines) {
       const points: DrawnValue[] = each.kind === 'trend' ? trendOf(each.drawn, palette.up, palette.down) : each.drawn
-      drawn.get(each.line.key)?.setData(timed(points))
+      overlays.get(each.line.key)?.setData(timed(points))
     }
     if (volumePoints) volumeSeries.current?.setData(timed(volumePoints))
     // The bars given are older than what moved since: put back on them.
-    const moving = liveChannel.current?.current()
-    if (moving) drawLive(moving)
-  }, [points, drawnLines, drawnPane, volumePoints, palette, decimals, drawLive])
+    draw(drawn.moved())
+  }, [points, drawn, drawnLines, drawnPane, volumePoints, palette, decimals, draw])
 
   // What moves, drawn as it comes: no render of the page for a quote.
   useEffect(() => {
-    liveChannel.current = live
     if (!live) return
-    const moving = live.current()
-    if (moving) drawLive(moving)
-    return live.subscribe(drawLive)
-  }, [live, drawLive])
+    const move = (moving: readonly Candle[]) => draw(drawn.move(moving))
+    move(live.current() ?? [])
+    return live.subscribe(move)
+  }, [live, drawn, draw])
 
   // A change of format lays the whole chart out again: only when it does change.
   useEffect(() => {
@@ -631,7 +670,7 @@ export function CandlestickChart({
     onReadRef.current = onRead
   })
   useEffect(() => {
-    const t = readTime === null ? null : (moments.get(readTime) ?? null)
+    const t = readTime === null ? null : (moments.get(readTime) ?? drawn.at(readTime)?.t ?? null)
     if (told.current === undefined && t === null) {
       told.current = null
       return
@@ -639,31 +678,23 @@ export function CandlestickChart({
     if (told.current === t) return
     told.current = t
     onReadRef.current?.(t)
-  }, [readTime, moments])
+  }, [readTime, moments, drawn])
 
-  /** The first and the last bar in view (by their index); all of them while the chart says nothing of it. */
-  const barsInView = (): [number, number] => {
+  /** The first and the last of the bars in view (by their index); all of them while the chart says nothing of it. */
+  const inViewOf = (shown: readonly Bar[]): [number, number] => {
     const visible = chart.current?.timeScale().getVisibleRange()
-    if (!visible || bars.length === 0) return [0, bars.length - 1]
-    let first = bars.findIndex((bar) => bar.time >= (visible.from as number))
-    let lastIn = -1
-    for (let index = bars.length - 1; index >= 0; index -= 1) {
-      if (bars[index].time <= (visible.to as number)) {
-        lastIn = index
-        break
-      }
-    }
-    if (first === -1 || lastIn === -1 || first > lastIn) first = lastIn = Math.max(0, Math.min(bars.length - 1, lastIn))
+    if (!visible || shown.length === 0) return [0, shown.length - 1]
+    let first = shown.findIndex((bar) => bar.time >= (visible.from as number))
+    let lastIn = shown.findLastIndex((bar) => bar.time <= (visible.to as number))
+    if (first === -1 || lastIn === -1 || first > lastIn) first = lastIn = Math.max(0, Math.min(shown.length - 1, lastIn))
     return [first, lastIn]
   }
 
   /** What a screen reader hears of a bar: its moment, its four prices, its change since the bar before. */
-  const said = (index: number) => {
-    const bar = bars[index]
-    const before = bars[index - 1]
+  const said = (bar: Bar, before: Bar | undefined) => {
     const change = before ? changeOf(bar, before) : null
     return words.barSaid({
-      time: timeText(bar.time),
+      time: barText(bar),
       open: formatPrice(bar.open),
       high: formatPrice(bar.high),
       low: formatPrice(bar.low),
@@ -677,12 +708,11 @@ export function CandlestickChart({
     })
   }
 
-  const reach = (index: number) => {
-    const bar = bars[index]
+  const reach = (bar: Bar, before: Bar | undefined) => {
     const created = chart.current
     const prices = candleSeries.current
-    reachedRef.current = index
-    setReached(index)
+    reachedRef.current = bar.time
+    setReached(bar.time)
     setHovered(null)
     if (created && prices) {
       // Kept in view: the view slides as little as it must, its zoom kept.
@@ -696,7 +726,7 @@ export function CandlestickChart({
       }
       created.setCrosshairPosition(bar.close, bar.time as Time, prices)
     }
-    announce(said(index))
+    announce(said(bar, before))
   }
 
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
@@ -716,20 +746,20 @@ export function CandlestickChart({
       const created = chart.current
       const range = created?.timeScale().getVisibleLogicalRange()
       if (!created || !range) return
-      const at = reachedRef.current
-      const about = at !== null ? (created.timeScale().timeToIndex(bars[at].time as Time, true) ?? (range.from + range.to) / 2) : (range.from + range.to) / 2
-      zoomAbout(created, key === '+' || key === '=' ? ZOOM_IN : ZOOM_OUT, about)
+      const about = reachedRef.current !== null ? created.timeScale().timeToIndex(reachedRef.current as Time, true) : null
+      zoomAbout(created, key === '+' || key === '=' ? ZOOM_IN : ZOOM_OUT, about ?? (range.from + range.to) / 2)
       return
     }
-    const n = bars.length
-    const [first, lastIn] = barsInView()
+    const shown = drawn.all()
+    const n = shown.length
+    const [first, lastIn] = inViewOf(shown)
     const page = Math.max(1, Math.round((lastIn - first + 1) / 10))
-    const at = reachedRef.current
+    const at = shown.findLastIndex((bar) => bar.time === reachedRef.current)
     const moves: Record<string, () => number> = {
-      ArrowRight: () => (at === null ? first : Math.min(n - 1, at + 1)),
-      ArrowLeft: () => (at === null ? lastIn : Math.max(0, at - 1)),
-      PageUp: () => (at === null ? first : Math.min(n - 1, at + page)),
-      PageDown: () => (at === null ? lastIn : Math.max(0, at - page)),
+      ArrowRight: () => (at === -1 ? first : Math.min(n - 1, at + 1)),
+      ArrowLeft: () => (at === -1 ? lastIn : Math.max(0, at - 1)),
+      PageUp: () => (at === -1 ? first : Math.min(n - 1, at + page)),
+      PageDown: () => (at === -1 ? lastIn : Math.max(0, at - page)),
       Home: () => first,
       End: () => lastIn,
     }
@@ -740,11 +770,9 @@ export function CandlestickChart({
       announce(words.noBarSaid)
       return
     }
-    reach(move())
+    const to = move()
+    reach(shown[to], shown[to - 1])
   }
-
-  const readIndex = readTime === null ? null : (indexOf.get(readTime) ?? null)
-  const lastIndex = bars.length - 1
 
   // The table: the bars in view, the last of them where they are too many.
   const rows = useMemo(() => {
@@ -763,24 +791,24 @@ export function CandlestickChart({
     [paneLabel, drawnPane, paneDecimals],
   )
   const caption = rows.total > rows.shown.length ? words.tableCapped({ name, shown: rows.shown.length, total: rows.total }) : words.tableCaption(name)
+  // Each bar is given back to `details` as it came: one of the application's own.
+  const detailsOf = details as ((bar: Candle) => ChartDetail[]) | undefined
 
   return (
     <div className={cn('flex w-full flex-col gap-2 contain-inline-size', className)}>
       <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
         <Readout
           bars={bars}
+          drawn={drawn}
           readTime={readTime}
-          readIndex={readIndex}
-          lastIndex={lastIndex}
-          live={live ?? null}
-          timeZone={timeZone}
           timeText={timeText}
+          barText={barText}
           formatPrice={formatPrice}
           volumeLabel={volumeLabel ?? words.volume}
           showVolume={volumePoints !== null}
           lines={lineCells}
           pane={paneCell}
-          details={details}
+          details={detailsOf}
         />
         {ranges && ranges.length > 0 && (
           <SegmentedControl
@@ -819,6 +847,7 @@ export function CandlestickChart({
           )
         )}
       </div>
+      <p className="text-[11px] text-muted-foreground">{NOTICE}</p>
       <p id={hintId} className="sr-only">
         {words.keysHint}
       </p>
@@ -826,12 +855,12 @@ export function CandlestickChart({
         caption={caption}
         bars={bars}
         rows={rows.shown}
-        timeText={timeText}
+        barText={barText}
         formatPrice={formatPrice}
         volumeLabel={volumePoints !== null ? (volumeLabel ?? words.volume) : null}
         lines={lineCells}
         pane={paneCell}
-        details={details}
+        details={detailsOf}
       />
     </div>
   )
@@ -893,12 +922,11 @@ interface PaneCell {
 
 interface ReadoutProps {
   bars: Bar[]
+  /** The bars as they are drawn, those that move among them. */
+  drawn: DrawnBars
   readTime: number | null
-  readIndex: number | null
-  lastIndex: number
-  live: CandleLive | null
-  timeZone: string
   timeText: (time: number) => string
+  barText: (bar: Bar) => string
   formatPrice: (value: number) => string
   volumeLabel: string
   showVolume: boolean
@@ -907,113 +935,124 @@ interface ReadoutProps {
   details?: (bar: Candle) => ChartDetail[]
 }
 
-/** The figures of the bar read, or of the last bar: its moment, its four prices, its change, its volume, its lines. */
-function Readout({ bars, readTime, readIndex, lastIndex, live, timeZone, timeText, formatPrice, volumeLabel, showVolume, lines, pane, details }: ReadoutProps) {
-  const words = useMessages().candles
-  const { formatNumber } = useFormat()
-  const { tick } = useChartFormat()
-  // The last bar as it moves: this readout drawn again for a quote, the page not. What the channel holds as it is
-  // given, and what it says since.
-  const [moved, setMoved] = useState<{ live: CandleLive; bars: Candle[] | null } | null>(null)
-  useEffect(() => {
-    if (!live) return
-    return live.subscribe((given) => setMoved({ live, bars: given }))
-  }, [live])
-  const movingBars = !live ? null : moved?.live === live ? moved.bars : live.current()
-  const lastMoving = movingBars?.[movingBars.length - 1]
-  const moving = lastMoving ? barFrom(lastMoving, timeZone) : null
-
-  const lastBar = bars[lastIndex]
-  const movingLast = moving && (!lastBar || moving.time >= lastBar.time) ? moving : null
-  const isLast = readTime === null
-  const bar = isLast ? (movingLast ?? lastBar ?? null) : readIndex !== null ? bars[readIndex] : null
-  const time = isLast ? (bar?.time ?? null) : readTime
-  if (time === null) return <div className="min-h-10" />
-  const before = !bar ? null : isLast ? previousOf(bars, bar) : readIndex !== null ? (bars[readIndex - 1] ?? null) : null
-  const change = bar && before ? changeOf(bar, before) : null
-  const shown = bar ? (details?.(bar.given) ?? []) : []
-
-  return (
-    // As tall as its figures at their longest: the chart under it does not jump as the pointer moves over a gap.
-    <dl className="flex min-h-10 flex-wrap content-start items-baseline gap-x-4 gap-y-1 text-xs tabular-nums">
-      <div className="flex items-baseline gap-1.5">
-        <dt className="text-muted-foreground">{isLast ? words.lastBar : words.bar}</dt>
-        <dd className="text-foreground">
-          {timeText(time)}
-          {!bar && <span className="text-muted-foreground"> · {words.noBarSaid}</span>}
-        </dd>
-      </div>
-      {bar && (
-        <>
-          {(
-            [
-              [words.openShort, words.open, bar.open],
-              [words.highShort, words.high, bar.high],
-              [words.lowShort, words.low, bar.low],
-              [words.closeShort, words.close, bar.close],
-            ] as const
-          ).map(([short, full, value]) => (
-            <div key={full} className="flex items-baseline gap-1">
-              <dt className="text-muted-foreground">
-                <span aria-hidden>{short}</span>
-                <span className="sr-only">{full}</span>
-              </dt>
-              <dd className="text-foreground">{formatPrice(value)}</dd>
-            </div>
-          ))}
-          {change && (
-            <div className="flex items-baseline gap-1">
-              <dt className="sr-only">{words.change}</dt>
-              <dd className={TONE_TEXT[toneOf(change.difference)]}>
-                {signOf(change.difference)}
-                {formatPrice(Math.abs(change.difference))} (<SignedValue kind="percent" value={change.percent} />)
-              </dd>
-            </div>
-          )}
-          {showVolume && bar.volume !== null && (
-            <div className="flex items-baseline gap-1.5">
-              <dt className="text-muted-foreground">{volumeLabel}</dt>
-              <dd className="text-foreground">{tick(bar.volume)}</dd>
-            </div>
-          )}
-          {lines.map((line) => {
-            const value = line.values.get(bar.time)
-            return (
-              <div key={line.key} className="flex items-baseline gap-1.5">
-                <dt className="flex items-center gap-1.5 text-muted-foreground">
-                  <span
-                    aria-hidden
-                    className={cn('inline-block w-3', line.dashed ? 'border-t-2 border-dashed' : 'h-0.5 rounded-full')}
-                    style={line.dashed ? { borderColor: line.swatch } : { background: line.swatch }}
-                  />
-                  {line.label}
-                </dt>
-                <dd className="text-foreground">{value === undefined ? '—' : formatPrice(value)}</dd>
-              </div>
-            )
-          })}
-          {pane && (
-            <div className="flex items-baseline gap-1.5">
-              <dt className="text-muted-foreground">{pane.label}</dt>
-              <dd className="text-foreground">{formatNumber(pane.values.get(bar.time), pane.decimals)}</dd>
-            </div>
-          )}
-          {shown.map((detail) => (
-            <div key={detail.label} className="flex items-baseline gap-1.5">
-              <dt className="text-muted-foreground">{detail.label}</dt>
-              <dd className="text-foreground">{detail.value}</dd>
-            </div>
-          ))}
-        </>
-      )}
-    </dl>
-  )
+/** A figure of the readout: its label, and its value as it is written for the bar read. */
+interface Figure {
+  key: string
+  label: string
+  /** What the eye reads in place of the label: a letter; nothing (`null`) where the value says what it is, a change by its sign. */
+  letter?: string | null
+  /** `null` where this bar has none: the first has no change. */
+  value: string | null
+  /** Its colour, where it has a tone. */
+  tone?: string
+  /** The line it is the value of, drawn beside its label. */
+  line?: LineCell
+  /** Nothing to read: said to a screen reader, left blank to the eye, where a dash beside a line's own reads as another. */
+  blank?: boolean
 }
 
-/** The bar before the last, or before the bar that moves past it: the one its change is measured from. */
-function previousOf(bars: readonly Bar[], bar: Bar): Bar | null {
-  for (let index = bars.length - 1; index >= 0; index -= 1) if (bars[index].time < bar.time) return bars[index]
-  return null
+// What keeps the place of the widest text its cell may hold (`data-room`), unseen, under what it holds now.
+const HELD = 'inline-grid after:invisible after:h-0 after:overflow-hidden after:content-[attr(data-room)]'
+
+/** The figures of the bar read, or of the last bar: its moment, its four prices, its change, its volume, its lines. */
+function Readout({ bars, drawn, readTime, timeText, barText, formatPrice, volumeLabel, showVolume, lines, pane, details }: ReadoutProps) {
+  const words = useMessages().candles
+  const { formatNumber, formatPercent } = useFormat()
+  const { tick } = useChartFormat()
+  // This readout drawn again as a bar moves, the page not.
+  const shown = useSyncExternalStore(drawn.subscribe, drawn.all, drawn.all)
+  const lastBar = shown.at(-1)
+  const isLast = readTime === null
+  const index = isLast ? shown.length - 1 : shown.findLastIndex((each) => each.time === readTime)
+  const bar = shown[index] ?? null
+  const time = isLast ? (bar?.time ?? null) : readTime
+
+  const figuresOf = useCallback(
+    (each: Bar, before: Bar | null): Figure[] => {
+      const change = before ? changeOf(each, before) : null
+      return [
+        { key: 'open', label: words.open, letter: words.openShort, value: formatPrice(each.open) },
+        { key: 'high', label: words.high, letter: words.highShort, value: formatPrice(each.high) },
+        { key: 'low', label: words.low, letter: words.lowShort, value: formatPrice(each.low) },
+        { key: 'close', label: words.close, letter: words.closeShort, value: formatPrice(each.close) },
+        {
+          key: 'change',
+          label: words.change,
+          letter: null,
+          value: change ? `${signOf(change.difference)}${formatPrice(Math.abs(change.difference))} (${formatPercent(change.percent, true)})` : null,
+          tone: change ? TONE_TEXT[toneOf(change.difference)] : undefined,
+        },
+        ...(showVolume ? [{ key: 'volume', label: volumeLabel, value: each.volume === null ? '—' : tick(each.volume) }] : []),
+        ...lines.map((line) => {
+          const value = line.values.get(each.time)
+          return { key: `line:${line.key}`, label: line.label, line, value: value === undefined ? '—' : formatPrice(value), blank: value === undefined }
+        }),
+        ...(pane ? [{ key: 'pane', label: pane.label, value: formatNumber(pane.values.get(each.time), pane.decimals) }] : []),
+        ...(details?.(each.given) ?? []).map(({ label, value }) => ({ key: `detail:${label}`, label, value })),
+      ]
+    },
+    [words, formatPrice, formatPercent, formatNumber, tick, showVolume, volumeLabel, lines, pane, details],
+  )
+  // Each figure at its widest: its place is as wide for every bar, so that nothing moves as they are read, neither the
+  // figures nor the plot under them, a line of figures more or fewer.
+  const rooms = useMemo(() => {
+    const widest = new Map<string, string>()
+    const keep = (key: string, text: string | null) => {
+      if (text !== null && text.length > (widest.get(key)?.length ?? 0)) widest.set(key, text)
+    }
+    for (const index of sampleOf(bars)) {
+      keep('time', barText(bars[index]))
+      for (const figure of figuresOf(bars[index], bars[index - 1] ?? null)) keep(figure.key, figure.value)
+    }
+    // A line may hold a few bars only (a trade's price, while it is held), which the sample misses: it is asked itself.
+    for (const line of lines) for (const value of extremesOf(line.values)) keep(`line:${line.key}`, formatPrice(value))
+    if (pane) for (const value of extremesOf(pane.values)) keep('pane', formatNumber(value, pane.decimals))
+    for (const word of [words.lastBar, words.bar, words.noBar]) keep('label', word)
+    return widest
+  }, [bars, barText, figuresOf, words, lines, pane, formatPrice, formatNumber])
+
+  if (time === null) return <div className="min-h-10" />
+  // Over a gap, the last bar's figures keep their places, unseen.
+  const figures = bar ? figuresOf(bar, shown[index - 1] ?? null) : lastBar ? figuresOf(lastBar, null) : []
+
+  return (
+    <dl className="flex min-h-10 flex-wrap content-start items-baseline gap-x-4 gap-y-1 text-xs tabular-nums">
+      <div className="flex items-baseline gap-1.5">
+        <dt data-room={rooms.get('label')} className={cn(HELD, 'text-muted-foreground')}>
+          {isLast ? words.lastBar : bar ? words.bar : words.noBar}
+        </dt>
+        <dd data-room={rooms.get('time')} className={cn(HELD, 'text-foreground')}>
+          {bar ? barText(bar) : timeText(time)}
+        </dd>
+      </div>
+      {figures.map(({ key, label, letter, value, tone, line, blank }) => (
+        <div key={key} className={cn('flex items-baseline', letter ? 'gap-1' : 'gap-1.5', (!bar || value === null) && 'invisible')}>
+          {letter === null ? (
+            <dt className="sr-only">{label}</dt>
+          ) : letter ? (
+            <dt className="text-muted-foreground">
+              <span aria-hidden>{letter}</span>
+              <span className="sr-only">{label}</span>
+            </dt>
+          ) : (
+            <dt className="flex items-baseline gap-1.5 text-muted-foreground">
+              {line && (
+                <span
+                  aria-hidden
+                  className={cn('w-3 self-center', line.dashed ? 'border-t-2 border-dashed' : 'h-0.5 rounded-full')}
+                  style={line.dashed ? { borderColor: line.swatch } : { background: line.swatch }}
+                />
+              )}
+              {label}
+            </dt>
+          )}
+          <dd data-room={rooms.get(key)} className={cn(HELD, tone ?? 'text-foreground')}>
+            {blank ? <span className="sr-only">{value}</span> : value}
+          </dd>
+        </div>
+      ))}
+    </dl>
+  )
 }
 
 /** The sign of a change of price, written before its size: a true minus, as the locale's numbers write it. */
@@ -1023,7 +1062,7 @@ interface BarsTableProps {
   caption: string
   bars: Bar[]
   rows: number[]
-  timeText: (time: number) => string
+  barText: (bar: Bar) => string
   formatPrice: (value: number) => string
   volumeLabel: string | null
   lines: LineCell[]
@@ -1035,7 +1074,7 @@ interface BarsTableProps {
  * The bars in view, as a table for a screen reader: the last hundred of them at most (the keys reach every bar). In a
  * box of its own: a table is never narrower than its rows, and one made 1 px wide stood as wide as its text.
  */
-const BarsTable = memo(function BarsTable({ caption, bars, rows, timeText, formatPrice, volumeLabel, lines, pane, details }: BarsTableProps) {
+const BarsTable = memo(function BarsTable({ caption, bars, rows, barText, formatPrice, volumeLabel, lines, pane, details }: BarsTableProps) {
   const { candles: words, chart: chartWords } = useMessages()
   const { formatNumber, formatPercent } = useFormat()
   const { tick } = useChartFormat()
@@ -1068,7 +1107,7 @@ const BarsTable = memo(function BarsTable({ caption, bars, rows, timeText, forma
             const change = before ? changeOf(bar, before) : null
             return (
               <tr key={bar.time}>
-                <th scope="row">{timeText(bar.time)}</th>
+                <th scope="row">{barText(bar)}</th>
                 <td>{formatPrice(bar.open)}</td>
                 <td>{formatPrice(bar.high)}</td>
                 <td>{formatPrice(bar.low)}</td>
@@ -1090,13 +1129,13 @@ const BarsTable = memo(function BarsTable({ caption, bars, rows, timeText, forma
   )
 })
 
-/** A skeleton of candles where the bars are on their way: their heights fixed, so that it does not move. */
 /** Candles of a skeleton, each where its body sits (its bottom and its height, a share of the plot): a rise, a fall. */
 const SKELETON_CANDLES: [number, number][] = [
   [22, 16], [26, 12], [24, 18], [30, 14], [34, 20], [40, 12], [38, 16], [44, 18], [50, 14], [54, 20], [48, 16], [44, 12],
   [46, 18], [52, 14], [58, 20], [62, 12], [56, 18], [50, 14], [54, 16], [60, 20], [66, 12], [62, 16], [58, 14], [64, 18],
 ]
 
+/** A skeleton of candles where the bars are on their way: their places fixed, so that it does not move. */
 function CandlesSkeleton() {
   return (
     <div className="absolute inset-0 flex gap-[1.5%] px-[2%] pb-6 pt-4">

@@ -39,6 +39,11 @@ export interface FakeChart {
   removed: boolean
   /** Moves the pointer over the chart as the library tells of it: to a time, or off the chart (none). */
   hover: (time?: number) => void
+  /**
+   * Moves the crosshair as the library does by itself: kept on its pixel while the view slides, over another time. One that
+   * is not there (none put it, or it was taken away) stays so, and is told of to nobody.
+   */
+  carry: (time: number) => void
   /** The time points of its series, in order: what the logical indexes count. */
   times: () => number[]
 }
@@ -92,6 +97,8 @@ function createChart(container: HTMLElement, options: Record<string, any>) {
       (a, b) => a - b,
     )
   const tell = (event: CrosshairEvent) => crosshairHandlers.forEach((handler) => handler(event))
+  // The crosshair is there: under a pointer, or where it was put.
+  let there = false
   const chart: FakeChart = {
     container,
     options: copied(options),
@@ -103,7 +110,16 @@ function createChart(container: HTMLElement, options: Record<string, any>) {
     crosshair: null,
     removed: false,
     // A pointer's move comes with the event that made it, and a place on the chart.
-    hover: (time) => tell(time === undefined ? { sourceEvent: {} } : { time, point: { x: 10, y: 10 }, sourceEvent: {} }),
+    hover: (time) => {
+      there = time !== undefined
+      tell(time === undefined ? { sourceEvent: {} } : { time, point: { x: 10, y: 10 }, sourceEvent: {} })
+    },
+    // The library's own move of it, as the view slides under a crosshair kept on its pixel: it tells of it without one.
+    carry: (time) => {
+      if (!there) return
+      if (chart.crosshair) chart.crosshair = { price: Number.NaN, time }
+      tell({ time, point: { x: 10, y: 10 } })
+    },
     times,
   }
   charts.push(chart)
@@ -147,9 +163,13 @@ function createChart(container: HTMLElement, options: Record<string, any>) {
           const last = series.data[series.data.length - 1]
           if (last && point.time < last.time) throw new Error('Cannot update oldest data')
           series.updates.push(point)
+          const before = times().length
           if (last && last.time === point.time) series.data = [...series.data.slice(0, -1), point]
           else series.data = [...series.data, point]
           chart.calls.push(`${type} update`)
+          // As the library: the view slides with a point added past the last, while that one was in view.
+          const added = times().length - before
+          if (added > 0 && chart.logical && chart.logical.to >= before - 1) moved({ from: chart.logical.from + added, to: chart.logical.to + added })
         },
         priceScale() {
           return {
@@ -232,15 +252,15 @@ function createChart(container: HTMLElement, options: Record<string, any>) {
     unsubscribeCrosshairMove(handler: (event: CrosshairEvent) => void) {
       crosshairHandlers.delete(handler)
     },
-    // As the library: the crosshair put somewhere tells of it, without an event of the pointer.
+    // As the library: the crosshair put somewhere, or taken away, tells of nothing.
     setCrosshairPosition(price: number, time: number) {
+      there = true
       chart.crosshair = { price, time }
       chart.calls.push('crosshair')
-      tell({ time, point: { x: 10, y: 10 } })
     },
     clearCrosshairPosition() {
+      there = false
       chart.crosshair = null
-      tell({})
     },
     remove() {
       chart.removed = true

@@ -700,6 +700,7 @@ const en: {
     time: string
     lastBar: string
     bar: string
+    noBar: string
     noBars: string
     period: string
     unchanged: string

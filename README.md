@@ -248,8 +248,18 @@ import { CandlestickChart } from 'ioiti-ui/candles'
 ```
 
 The moments are written on the clock of the data's time zone (`timeZone`, the market's), wherever the page is read. The
-bars that move (`live`) are drawn as they come, without the page being drawn again. The library's logo, a link to
-TradingView, stays on the chart: its licence asks for it.
+bars that move (`live`) are drawn as they come, without the page being drawn again. The library's licence asks the page
+that shows it for its notice and a link to TradingView: the chart carries both, the notice under its plot and the link
+as the logo on it, and the application has nothing to add.
+
+In an application's tests, jsdom has no canvas for the library to draw on: a test puts a stand-in in its place
+(`vi.mock('lightweight-charts', …)`). The package imports the library, and Vitest leaves a package's imports to Node, which
+knows no mock, unless told to load the chart itself:
+
+```ts
+// vite.config.ts
+test: { environment: 'jsdom', server: { deps: { inline: [/ioiti-ui\/dist\/candles/] } } },
+```
 
 ## Themes
 

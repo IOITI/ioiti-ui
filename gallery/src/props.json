@@ -1702,7 +1702,7 @@
   "props": [
    {
     "name": "data",
-    "type": "(Candle | CandleGap)[]",
+    "type": "(B | CandleGap)[]",
     "required": true,
     "description": "The bars, and the moments with none (`{ t }`), in any order: sorted, a moment given twice kept once (the last)."
    },
@@ -1750,7 +1750,7 @@
    },
    {
     "name": "live",
-    "type": "CandleLive | null",
+    "type": "CandleLive<B> | null",
     "description": "The last bars as they move, drawn as they come without the page being drawn again."
    },
    {
@@ -1795,8 +1795,8 @@
    },
    {
     "name": "details",
-    "type": "(bar: Candle) => ChartDetail[]",
-    "description": "More to say of a bar, in the readout and the table: \"Spread 0.02\"."
+    "type": "(bar: B) => ChartDetail[]",
+    "description": "More to say of a bar, as it was given, in the readout and the table: \"Spread 0.02\"."
    },
    {
     "name": "height",

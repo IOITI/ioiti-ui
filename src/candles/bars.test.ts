@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { atOrBefore, barFrom, chartTime, decimalsOf, lineOf, placeMarkers, prepare, stepOf, trendOf, zoneOffsetSeconds } from './bars.js'
+import { atOrBefore, barFrom, chartTime, decimalsOf, drawnBars, extremesOf, lineOf, placeAmong, placeMarkers, placeOnBars, prepare, sampleOf, stepOf, trendOf, zoneOffsetSeconds } from './bars.js'
 
 const at = (iso: string) => new Date(iso).getTime()
 /** A wall clock's moment as the chart is given it: seconds, as if it were UTC's. */
@@ -72,9 +72,85 @@ describe('what a chart is given, prepared', () => {
     expect(moments.get(wall('2026-12-21T09:31:00'))).toBe(at('2026-12-21T14:31:00Z'))
   })
 
+  it('keeps when a bar says it began and ended, on the same clock, and which bars follow at once', () => {
+    const range = (t: string, from: string, to: string) => bar(t, 10, { period: { from, to } })
+    const { bars } = prepare(
+      [
+        range('2026-12-21T14:30:10Z', '2026-12-21T14:30:10Z', '2026-12-21T14:30:20Z'),
+        // Begun in the same ten seconds: a place of its own on the axis, a second on.
+        range('2026-12-21T14:30:11Z', '2026-12-21T14:30:10Z', '2026-12-21T14:31:00Z'),
+        { t: '2026-12-21T14:59:59Z' },
+        range('2026-12-21T15:00:00Z', '2026-12-21T15:00:00Z', '2026-12-21T15:00:30Z'),
+        // An end before its start is no period.
+        range('2026-12-21T15:01:00Z', '2026-12-21T15:01:00Z', '2026-12-21T15:00:30Z'),
+      ],
+      'America/New_York',
+    )
+    expect(bars.map((each) => each.period)).toEqual([
+      { from: wall('2026-12-21T09:30:10'), to: wall('2026-12-21T09:30:20') },
+      { from: wall('2026-12-21T09:30:10'), to: wall('2026-12-21T09:31:00') },
+      { from: wall('2026-12-21T10:00:00'), to: wall('2026-12-21T10:00:30') },
+      null,
+    ])
+    expect(bars.map((each) => each.followed)).toEqual([true, false, true, false])
+  })
+
   it('takes a bar given alone, as it moves', () => {
     expect(barFrom(bar('2026-12-21T14:30:00Z', 11), 'UTC')).toMatchObject({ time: wall('2026-12-21T14:30:00'), close: 11 })
     expect(barFrom({ t: '2026-12-21T14:30:00Z', open: 1, high: 0, low: 0, close: 1 }, 'UTC')).toBeNull()
+  })
+})
+
+describe('the bars drawn, while some move', () => {
+  const candle = (t: string, close: number) => ({ t, open: 100, high: 110, low: 90, close })
+  const drawnOf = (data: Parameters<typeof prepare>[0], moving?: Parameters<typeof drawnBars>[3]) => {
+    const { bars, points } = prepare(data, 'UTC')
+    return drawnBars(bars, points.at(-1)?.time ?? Number.NEGATIVE_INFINITY, 'UTC', moving)
+  }
+  const DATA = [candle('2026-12-21T14:30:00Z', 101), candle('2026-12-21T14:31:00Z', 102)]
+  const closes = (bars: readonly { close: number }[]) => bars.map((bar) => bar.close)
+
+  it("are the data's, then its last over again, and those opened after it", () => {
+    const drawn = drawnOf(DATA)
+    expect(closes(drawn.all())).toEqual([101, 102])
+    expect(drawn.moved()).toEqual([])
+    expect(closes(drawn.move([candle('2026-12-21T14:31:00Z', 103), candle('2026-12-21T14:32:00Z', 104)]))).toEqual([103, 104])
+    expect(closes(drawn.all())).toEqual([101, 103, 104])
+    expect(closes(drawnOf(DATA, [candle('2026-12-21T14:31:00Z', 103)]).all())).toEqual([101, 103])
+  })
+
+  it('keep one that closed as it was last drawn, once those moving are others', () => {
+    const drawn = drawnOf(DATA)
+    drawn.move([candle('2026-12-21T14:32:00Z', 104)])
+    drawn.move([candle('2026-12-21T14:32:00Z', 105), candle('2026-12-21T14:33:00Z', 106)])
+    // One before the last drawn is refused by the library: left for the next data.
+    expect(closes(drawn.move([candle('2026-12-21T14:32:00Z', 1), candle('2026-12-21T14:33:00Z', 107)]))).toEqual([107])
+    drawn.move([candle('2026-12-21T14:34:00Z', 108)])
+    expect(closes(drawn.all())).toEqual([101, 102, 105, 107, 108])
+    expect(closes(drawn.moved())).toEqual([105, 107, 108])
+    expect(drawn.at(Date.UTC(2026, 11, 21, 14, 32) / 1000)?.close).toBe(105)
+    expect(drawn.at(Date.UTC(2026, 11, 21, 14, 35) / 1000)).toBeUndefined()
+  })
+
+  it('leave out one before the last moment of the data, a gap among them, and one that cannot be drawn', () => {
+    expect(drawnOf(DATA).move([candle('2026-12-21T14:30:00Z', 109), { ...candle('2026-12-21T14:32:00Z', 104), high: 1 }])).toEqual([])
+    const paused = drawnOf([DATA[0], { t: '2026-12-21T14:32:00Z' }])
+    expect(paused.move([candle('2026-12-21T14:31:00Z', 102)])).toEqual([])
+    expect(closes(paused.move([candle('2026-12-21T14:32:00Z', 102)]))).toEqual([102])
+    expect(closes(paused.all())).toEqual([101, 102])
+  })
+
+  it('stand alone where the data has none yet, and tell of each move', () => {
+    const drawn = drawnOf([])
+    let told = 0
+    const stop = drawn.subscribe(() => (told += 1))
+    drawn.move([candle('2026-12-21T14:30:00Z', 101)])
+    drawn.move([])
+    expect(closes(drawn.all())).toEqual([101])
+    expect(told).toBe(1)
+    stop()
+    drawn.move([candle('2026-12-21T14:30:00Z', 102)])
+    expect(told).toBe(1)
   })
 })
 
@@ -107,7 +183,7 @@ describe('the lines over the prices', () => {
 })
 
 describe('the markers', () => {
-  const times = [60, 120, 180]
+  const onMinutes = placeAmong([60, 120, 180])
 
   it('fall on the bar they are in, in order', () => {
     const placed = placeMarkers(
@@ -115,7 +191,7 @@ describe('the markers', () => {
         { t: 150_000, label: 'Sold', position: 'above', tone: 'danger', shape: 'arrowDown' },
         { t: 60_000, label: 'Bought', position: 'below', tone: 'success', shape: 'arrowUp' },
       ],
-      times,
+      onMinutes,
       'UTC',
     )
     expect(placed.map((marker) => [marker.time, marker.text, marker.position, marker.tone])).toEqual([
@@ -125,13 +201,38 @@ describe('the markers', () => {
   })
 
   it('stand at their price where they have one', () => {
-    expect(placeMarkers([{ t: 60_000, price: 10.5 }], times, 'UTC')[0]).toMatchObject({ position: 'atPriceTop', price: 10.5 })
-    expect(placeMarkers([{ t: 60_000, price: 10.5, position: 'below' }], times, 'UTC')[0]).toMatchObject({ position: 'atPriceBottom' })
+    expect(placeMarkers([{ t: 60_000, price: 10.5 }], onMinutes, 'UTC')[0]).toMatchObject({ position: 'atPriceTop', price: 10.5 })
+    expect(placeMarkers([{ t: 60_000, price: 10.5, position: 'below' }], onMinutes, 'UTC')[0]).toMatchObject({ position: 'atPriceBottom' })
   })
 
   it("mark nothing before the first bar, or a bar's length after the last", () => {
-    expect(placeMarkers([{ t: 30_000 }, { t: 240_000 }, { t: 239_000 }], times, 'UTC').map((marker) => marker.time)).toEqual([180])
-    expect(placeMarkers([{ t: 60_000 }], [], 'UTC')).toEqual([])
+    expect(placeMarkers([{ t: 30_000 }, { t: 240_000 }, { t: 239_000 }], onMinutes, 'UTC').map((marker) => marker.time)).toEqual([180])
+    expect(placeMarkers([{ t: 60_000 }], placeAmong([]), 'UTC')).toEqual([])
+  })
+
+  it('fall, among bars that say when they began and ended, on the one that ran then', () => {
+    // Seconds: three range bars, the second begun as the first ended, the third in the same ten seconds as the second
+    // (its place a second on); a pause; one more, in progress.
+    const range = (t: number, from: number, to: number) => ({ t: t * 1000, open: 1, high: 1, low: 1, close: 1, period: { from: from * 1000, to: to * 1000 } })
+    const place = placeOnBars(prepare([range(100, 100, 120), range(120, 120, 130), range(121, 120, 180), { t: 999_000 }, range(1000, 1000, 1010)], 'UTC').bars)
+    expect(place(99)).toBeNull()
+    expect(place(103)).toBe(100)
+    expect(place(119)).toBe(100)
+    // The last begun by then.
+    expect(place(120)).toBe(121)
+    expect(place(170)).toBe(121)
+    // In the pause, and past the end of the last: on none.
+    expect(place(180)).toBeNull()
+    expect(place(500)).toBeNull()
+    expect(place(1009)).toBe(1000)
+    expect(place(1010)).toBeNull()
+  })
+
+  it('fall on the bar before, between two range bars that follow at once', () => {
+    const range = (t: number, from: number, to: number) => ({ t: t * 1000, open: 1, high: 1, low: 1, close: 1, period: { from: from * 1000, to: to * 1000 } })
+    // Nothing came for twenty seconds: no pause, since no gap was given.
+    const place = placeOnBars(prepare([range(100, 100, 120), range(140, 140, 150)], 'UTC').bars)
+    expect(place(130)).toBe(100)
   })
 })
 
@@ -141,6 +242,30 @@ describe('the figures read from the bars', () => {
     expect(of(21_450, 21_460.5)).toBe(2)
     expect(of(1.0845, 1.08462)).toBe(5)
     expect(of(0.1234567)).toBe(5)
+  })
+
+  it('are sampled: some along the way, the last, and the bars that stand out', () => {
+    const bars = (count: number, apart: Record<number, Record<string, number>> = {}) =>
+      prepare(
+        Array.from({ length: count }, (_, index) => ({ t: index * 60_000, open: 10, high: 11, low: 9, close: 10, volume: 5, ...apart[index] })),
+        'UTC',
+      ).bars
+    expect(sampleOf([])).toEqual([])
+    expect(sampleOf(bars(3))).toEqual([0, 1, 2])
+    const sample = sampleOf(bars(1000, { 501: { high: 90 }, 502: { low: 1 }, 503: { volume: 1e6 }, 777: { open: 10, high: 50, close: 50 } }))
+    expect(sample).toEqual(expect.arrayContaining([0, 25, 975, 501, 502, 503, 777, 999]))
+    expect(sample.length).toBeLessThanOrEqual(45)
+  })
+
+  it('give the lowest and the highest of a line, wherever it holds them', () => {
+    const line = new Map([
+      [60, 12.5],
+      [120, 1240],
+      [180, -3],
+    ])
+    expect(extremesOf(line)).toEqual([-3, 1240])
+    expect(extremesOf(new Map([[60, 4]]))).toEqual([4, 4])
+    expect(extremesOf(new Map())).toEqual([])
   })
 
   it('give the length of a bar, and the bar at or before a moment', () => {

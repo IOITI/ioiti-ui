@@ -13,6 +13,11 @@ export interface Candle {
   close: number
   /** What traded in it, or what stands for it (quote changes): drawn along the bottom of the prices. */
   volume?: number | null
+  /**
+   * When it began and ended, for a bar of no fixed length (a range bar lasts as long as the price takes), whose `t` is
+   * its place on the axis alone, no other bar's: written in place of `t`, and what a marker falls in.
+   */
+  period?: { from: Moment; to: Moment }
 }
 
 /** A moment with no bar: its place stays empty, a pause in the data, where the bars around it give it room. */
@@ -80,13 +85,14 @@ export interface CandleRange {
 
 /**
  * The last bars as they move (a stream of quotes), handed to the chart as a channel rather than as data: it draws each
- * change without the page being drawn again.
+ * change without the page being drawn again. It goes on from the data given with it: other data (another length of bar)
+ * comes with a channel of its own. `B` is the application's own bar, as in `data`.
  */
-export interface CandleLive {
-  /** The bars moving now, in order (the last bar, and any opened after it); null before the first. */
-  current(): Candle[] | null
+export interface CandleLive<B extends Candle = Candle> {
+  /** The bars moving now, in order (the last bar, and any opened after it); null before the first. One that closed stays drawn until the next data. */
+  current(): B[] | null
   /** Told of each change; gives back what stops it. */
-  subscribe(listener: (bars: Candle[]) => void): () => void
+  subscribe(listener: (bars: B[]) => void): () => void
 }
 
 /** What the chart gives of itself while it is on screen: a canvas of what it shows, its markers included. */

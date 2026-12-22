@@ -11,6 +11,45 @@ What is not released yet is under [Unreleased]. The versions before 0.24.0 keep 
 
 ## [Unreleased]
 
+### Added
+
+- `Candle`'s `period` (`{ from, to }`), in `ioiti-ui/candles`: when a bar of no fixed length began and ended (a range bar,
+  which lasts as long as the price takes). It is what is read in place of `t`, then a place on the axis alone: in the
+  readout, in the table and by a screen reader ("12 Oct, 11:00:00 – 11:00:10"). A marker falls on the bar that ran at its
+  moment.
+- `CandlestickChart`, `CandlestickChartProps` and `CandleLive` take the type of the application's own bar (a `Candle` by
+  default): `details` is given each bar as it came, with what else it carries.
+- `candles.noBar` in the catalogue ("No bar", in French "Aucune barre"): the readout's label over a gap.
+
+### Changed
+
+- `CandlestickChart`: its readout keeps each figure's place as wide as its widest, so that nothing moves as the bars are
+  read, neither the figures nor the plot under them (on a phone, a line of figures more or fewer moved it by 16 px). Over
+  a gap it says "No bar", the figures' places kept; a bar whose volume is not known has a dash. A line with no value at
+  the bar read keeps its name and its swatch, its value left blank: beside a dashed swatch, a dash read as another.
+
+### Fixed
+
+- `CandlestickChart` carries the notice its library's licence asks for on the page that shows it, under the plot. 1.9.0-rc.1
+  carried the link alone, the logo on the chart, and its docs said that was enough: the licence asks for both.
+- `CandlestickChart`: bars of a minute or more that begin within a minute (one every 90 seconds) show their seconds.
+- `CandlestickChart`: in its readout, a line's name stands level with its value (it sat a few pixels lower).
+- `CandlestickChart`: its crosshair and its readout say the same bar as the view slides or zooms, or a live chart's new
+  bar comes. The crosshair stayed on its pixel: with the keys, it marked the bar beside the one they reached, and now goes
+  back on that one; under a pointer at rest, the readout kept the bar that was there, and now reads the one come under it.
+- `CandlestickChart` with `live`: a bar that moves is read as it is now, under the pointer and by the keys, and so is one
+  that closed before the data has it. The data's last bar was read as the data had it; one opened since was said to be no
+  bar, the keys passed it over, and it went from the chart when a line, the volume or the look changed.
+- `CandlestickChart`: the bar the keys reached stays the one read when new data gives it another place among the bars;
+  gone from them, it is let go.
+
+### Upgrading
+
+- An application on 1.9.0-rc.1 that writes Lightweight Charts' notice beside a `CandlestickChart` takes it off: the chart
+  carries it.
+- An application that gives a whole catalogue of another language (typed `Messages`) adds `candles.noBar`; one that gives
+  some words (`MessagesOverride`) has nothing to do.
+
 ## [1.9.0-rc.1] - 2026-12-21
 
 ### Added
