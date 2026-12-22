@@ -565,6 +565,22 @@ describe('CandlestickChart', () => {
     expect(pictureRef.current).toBeNull()
   })
 
+  it('says there are none until the first, one that moves before the data has any', () => {
+    let tell: (bars: Candle[]) => void = () => {}
+    const live: CandleLive = {
+      current: () => null,
+      subscribe: (listener) => {
+        tell = listener
+        return () => {}
+      },
+    }
+    render(<CandlestickChart data={[]} live={live} />)
+    expect(screen.getByText('No bars to show.')).toBeInTheDocument()
+    act(() => tell([{ t: '2026-12-21T14:30:00Z', open: 100, high: 101, low: 99, close: 100.5 }]))
+    expect(screen.queryByText('No bars to show.')).not.toBeInTheDocument()
+    expect(readout().textContent).toContain('CClose100.50')
+  })
+
   it('shows candles of a skeleton while the bars are on their way, and says when there are none', () => {
     const { rerender } = render(<CandlestickChart data={[]} loading />)
     expect(plot()).toHaveAttribute('aria-busy', 'true')

@@ -41,7 +41,8 @@ What is not released yet is under [Unreleased]. The versions before 0.24.0 keep 
   back on that one; under a pointer at rest, the readout kept the bar that was there, and now reads the one come under it.
 - `CandlestickChart` with `live`: a bar that moves is read as it is now, under the pointer and by the keys, and so is one
   that closed before the data has it. The data's last bar was read as the data had it; one opened since was said to be no
-  bar, the keys passed it over, and it went from the chart when a line, the volume or the look changed.
+  bar, the keys passed it over, and it went from the chart when a line, the volume or the look changed. Where the data has
+  none yet, the first bar that moves takes the place of "No bars to show.", which stood over it.
 - `CandlestickChart`: the bar the keys reached stays the one read when new data gives it another place among the bars;
   gone from them, it is let go.
 - `ContextMeter` is as tall whatever part is read. A name too long for the headline's line took a second one, and moved

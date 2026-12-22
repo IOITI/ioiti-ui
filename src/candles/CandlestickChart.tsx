@@ -837,15 +837,7 @@ export function CandlestickChart<B extends Candle = Candle>({
           }}
           className={cn('absolute inset-0 rounded-lg', loading && '[&>*]:invisible')}
         />
-        {loading ? (
-          <CandlesSkeleton />
-        ) : (
-          !hasBars && (
-            <div className="pointer-events-none absolute inset-0 grid place-items-center">
-              <EmptyText>{words.noBars}</EmptyText>
-            </div>
-          )
-        )}
+        {loading ? <CandlesSkeleton /> : <NoBars drawn={drawn} />}
       </div>
       <p className="text-[11px] text-muted-foreground">{NOTICE}</p>
       <p id={hintId} className="sr-only">
@@ -1128,6 +1120,18 @@ const BarsTable = memo(function BarsTable({ caption, bars, rows, barText, format
     </div>
   )
 })
+
+/** Said where there is no bar to draw: gone with the first, one that moves (`live`) before the data has any included. */
+function NoBars({ drawn }: { drawn: DrawnBars }) {
+  const words = useMessages().candles
+  const none = () => drawn.all().length === 0
+  if (!useSyncExternalStore(drawn.subscribe, none, none)) return null
+  return (
+    <div className="pointer-events-none absolute inset-0 grid place-items-center">
+      <EmptyText>{words.noBars}</EmptyText>
+    </div>
+  )
+}
 
 /** Candles of a skeleton, each where its body sits (its bottom and its height, a share of the plot): a rise, a fall. */
 const SKELETON_CANDLES: [number, number][] = [
