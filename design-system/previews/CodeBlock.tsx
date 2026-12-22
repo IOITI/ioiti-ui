@@ -18,7 +18,7 @@ createRoot(document.getElementById('root')!).render(
 }`}
     />
     <div className="flex min-w-0 flex-col gap-4">
-      <CodeBlock language="shell" code={'npm install github:IOITI/ioiti-ui#v0.16.0 react react-dom framer-motion\nnpm run dev -- --port 5180'} />
+      <CodeBlock language="shell" code={'npm install react react-dom framer-motion lucide-react\nnpm run dev -- --port 5180'} />
       <CodeBlock
         language="ts"
         label="order.ts"
