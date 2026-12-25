@@ -23,6 +23,12 @@ export const status: Messages['status'] = {
   // The same for a figure of either gender.
   stale: 'obsolète',
 
+  // The link with the server, whatever is followed: « Positions : liaison coupée ».
+  live: 'En direct',
+  cutOff: 'Liaison coupée',
+  cutOffSaid: ({ label }) => (label ? `${label} : liaison coupée` : 'Liaison coupée'),
+  liveAgain: ({ label }) => (label ? `${label} : de nouveau en direct` : 'De nouveau en direct'),
+
   loadFailed: 'Chargement impossible',
   refreshFailed: 'Actualisation impossible : affichage des dernières données reçues',
   tryAgain: 'Réessayer',

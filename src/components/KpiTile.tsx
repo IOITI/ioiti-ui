@@ -4,6 +4,7 @@ import type { ReactNode } from 'react'
 import type { GoodWhen } from '../lib/change.js'
 import { useChartFormat } from '../lib/chart-primitives.js'
 import { cn } from '../lib/utils.js'
+import { StaleContext, useStale } from './freshness-context.js'
 import { KpiChange } from './KpiChange.js'
 import { useMessages } from './locale-context.js'
 import { meterSegments, partShare } from './meter-parts.js'
@@ -30,6 +31,11 @@ interface KpiTileBaseProps {
   changeFormat?: (change: number) => string
   /** The tile that leads a row: two columns wide, its chart beside the figure from a tablet up. */
   lead?: boolean
+  /**
+   * The figure is old: what sends it stopped. It is muted, its change with it, and a screen reader hears that it is stale.
+   * By itself in a `QueryState` that says how often it asks (`every`).
+   */
+  stale?: boolean
   /** A meter or a sparkline. */
   children?: ReactNode
   className?: string
@@ -58,8 +64,23 @@ const TONE_TINT = { warning: 'bg-warning/5', danger: 'bg-negative/5' }
 const TONE_BORDER = { warning: 'border-warning/40', danger: 'border-negative/40' }
 const TONE_TEXT = { warning: 'text-warning', danger: 'text-negative' }
 
-export function KpiTile({ label, value, hint, change, goodWhen, changeFormat, lead = false, tone, toneLabel, children, className }: KpiTileProps) {
-  return (
+export function KpiTile({
+  label,
+  value,
+  hint,
+  change,
+  goodWhen,
+  changeFormat,
+  lead = false,
+  stale: givenStale,
+  tone,
+  toneLabel,
+  children,
+  className,
+}: KpiTileProps) {
+  const words = useMessages().status
+  const { stale, says } = useStale(givenStale)
+  const tile = (
     <div
       className={cn(
         SECTION_FRAME, 'relative isolate flex min-h-[7.5rem] min-w-0 flex-col p-4 sm:p-5 glass-tile glass-edge',
@@ -81,12 +102,15 @@ export function KpiTile({ label, value, hint, change, goodWhen, changeFormat, le
             </p>
           )}
         </div>
-        <p className={cn('mt-2 text-xl font-semibold tracking-tight sm:text-2xl', lead && 'sm:text-3xl')}>{value}</p>
+        <p className={cn('mt-2 text-xl font-semibold tracking-tight sm:text-2xl', lead && 'sm:text-3xl', stale && 'text-muted-foreground')}>
+          {value}
+          {says && <span className="sr-only"> ({words.stale})</span>}
+        </p>
         {change === undefined ? (
           hint && <p className="mt-1 text-xs text-muted-foreground">{hint}</p>
         ) : (
           <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-muted-foreground">
-            <KpiChange change={change} goodWhen={goodWhen} format={changeFormat} />
+            <KpiChange change={change} goodWhen={goodWhen} format={changeFormat} className={cn(stale && 'text-muted-foreground')} />
             {hint && <span>{hint}</span>}
           </p>
         )}
@@ -94,6 +118,8 @@ export function KpiTile({ label, value, hint, change, goodWhen, changeFormat, le
       {children && <div className={cn('mt-auto pt-3', lead && 'sm:mt-0 sm:min-w-0 sm:flex-1 sm:pt-0')}>{children}</div>}
     </div>
   )
+  // It says once that it is stale, of the figures in it too (a SignedValue as its value).
+  return <StaleContext value={stale && 'said'}>{tile}</StaleContext>
 }
 
 /** The props of `Meter`. */

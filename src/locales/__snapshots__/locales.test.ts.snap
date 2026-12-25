@@ -505,6 +505,8 @@ exports[`the English catalogue > has the keys it had: a word added or taken away
     "toggleSidebar",
   ],
   "status": [
+    "cutOff",
+    "cutOffSaid",
     "dismiss",
     "healthDisabled",
     "healthDown",
@@ -516,6 +518,8 @@ exports[`the English catalogue > has the keys it had: a word added or taken away
     "historyName",
     "historyState",
     "historyUp",
+    "live",
+    "liveAgain",
     "loadFailed",
     "loading",
     "loadingName",

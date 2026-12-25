@@ -420,6 +420,14 @@ const en: {
     healthUnknown: string
     healthDisabled: string
     stale: string
+    live: string
+    cutOff: string
+    cutOffSaid: ({…}: {
+      label?: string
+    }) => string
+    liveAgain: ({…}: {
+      label?: string
+    }) => string
     loadFailed: string
     refreshFailed: string
     tryAgain: string

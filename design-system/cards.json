@@ -605,6 +605,11 @@
   "height": 440
  },
  {
+  "name": "Freshness",
+  "group": "States",
+  "height": 276
+ },
+ {
   "name": "LookPicker",
   "group": "Themes",
   "height": 320

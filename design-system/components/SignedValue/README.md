@@ -2,7 +2,7 @@
 
 A change with its sign: `positive` for a gain, `negative` for a loss, the colour repeating the sign; muted and said "stale" once what sends it stops. `AnimatedNumber` moves a figure's digits.
 
-**You provide** `value`, `kind` (`money` · `percent`), `currency`; `animate`; `stale` and `staleLabel`.
+**You provide** `value`, `kind` (`money` · `percent`), `currency`; `animate`; `stale` (by itself in a `QueryState` with `every`) and `staleLabel`.
 
 ```tsx
 <TableCell numeric><SignedValue value={change} kind="percent" /></TableCell>

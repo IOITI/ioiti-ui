@@ -4319,6 +4319,58 @@
    "element": "p"
   }
  },
+ "Freshness": {
+  "entry": "ioiti-ui",
+  "file": "src/components/Freshness.tsx",
+  "props": [
+   {
+    "name": "label",
+    "type": "string",
+    "description": "What it tells of, where a page has more than one: heard before its state (\"Positions: cut off\")."
+   },
+   {
+    "name": "className",
+    "type": "string",
+    "description": "The classes of the line its dot and its words are on."
+   },
+   {
+    "name": "query",
+    "type": "QueryLike",
+    "description": "The query it asks again, read by its shape: TanStack Query's result as it is (its `dataUpdatedAt`)."
+   },
+   {
+    "name": "queries",
+    "type": "readonly QueryLike[]",
+    "description": "Several, followed as one: as fresh as the oldest of their answers, failed when any failed."
+   },
+   {
+    "name": "every",
+    "type": "number | false",
+    "description": "How often an answer is expected, in milliseconds: the query's own `refetchInterval` (the longest, for several), or the pace of a stream that has one. `false` while nothing is asked again: nothing is said then."
+   },
+   {
+    "name": "at",
+    "type": "Date | number | string | null",
+    "description": "When the last answer came, where there is no query: the moment it arrived here, not the one its server wrote on it."
+   },
+   {
+    "name": "connected",
+    "type": "boolean",
+    "description": "Whether a stream is open (`useEventStream`'s `connected`): one that closes is cut off, one that opens has answered."
+   },
+   {
+    "name": "state",
+    "type": "FreshnessState",
+    "values": [
+     "waiting",
+     "live",
+     "late",
+     "cut"
+    ],
+    "description": "The state itself, where the application knows it (its server tells it of its own source): nothing is counted then."
+   }
+  ]
+ },
  "FunnelChart": {
   "entry": "ioiti-ui",
   "file": "src/components/ui/funnel-chart.tsx",
@@ -4788,6 +4840,11 @@
     "description": "How many side by side on a wide screen: as many as there are figures, six at most, by default."
    },
    {
+    "name": "stale",
+    "type": "boolean",
+    "description": "Its figures are old: what sends them stopped. They are muted, their changes with them, and a screen reader hears that they are stale. By itself in a `QueryState` that says how often it asks (`every`)."
+   },
+   {
     "name": "className",
     "type": "string"
    }
@@ -4837,6 +4894,11 @@
     "type": "boolean",
     "default": "false",
     "description": "The tile that leads a row: two columns wide, its chart beside the figure from a tablet up."
+   },
+   {
+    "name": "stale",
+    "type": "boolean",
+    "description": "The figure is old: what sends it stopped. It is muted, its change with it, and a screen reader hears that it is stale. By itself in a `QueryState` that says how often it asks (`every`)."
    },
    {
     "name": "children",
@@ -5102,8 +5164,7 @@
    {
     "name": "stale",
     "type": "boolean",
-    "default": "false",
-    "description": "The figure is old: what sends it stopped. It is muted, and a screen reader hears that it is stale."
+    "description": "The figure is old: what sends it stopped. It is muted, and a screen reader hears that it is stale. By itself in a `QueryState` that says how often it asks (`every`)."
    },
    {
     "name": "flash",
@@ -6515,6 +6576,11 @@
     "name": "queries",
     "type": "QueriesOf<T>",
     "description": "Several queries shown as one: waiting until each has its data, failed when any failed (the first failure said), dimmed while any is refreshing; their data handed to `children` as a tuple, in their order."
+   },
+   {
+    "name": "every",
+    "type": "number | false",
+    "description": "How often the query is asked again, in milliseconds: its own `refetchInterval` (the longest, for several), `false` while it is not. Once two answers are missing, the figures it holds are muted and said stale by themselves (`SignedValue`, `LiveValue`, `KpiTile`, `KpiStrip`, `StatCard`, unless their own `stale` says otherwise), and a `Freshness` in it says how old they are."
    },
    {
     "name": "isPending",
@@ -8076,8 +8142,7 @@
    {
     "name": "stale",
     "type": "boolean",
-    "default": "false",
-    "description": "The figure is old: what sends it stopped (a live result no longer published). It is muted, as `LiveValue` mutes one, its sign telling a gain from a loss still, and a screen reader hears that it is stale."
+    "description": "The figure is old: what sends it stopped (a live result no longer published). It is muted, as `LiveValue` mutes one, its sign telling a gain from a loss still, and a screen reader hears that it is stale. By itself in a `QueryState` that says how often it asks (`every`)."
    },
    {
     "name": "staleLabel",
@@ -8659,6 +8724,11 @@
     "name": "animated",
     "type": "boolean",
     "default": "true"
+   },
+   {
+    "name": "stale",
+    "type": "boolean",
+    "description": "The figure is old: what sends it stopped. It is muted, its change with it, and a screen reader hears that it is stale. By itself in a `QueryState` that says how often it asks (`every`)."
    },
    {
     "name": "className",

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 
 import { cn } from '../lib/utils.js'
+import { useStale } from './freshness-context.js'
 import { useFormat, useMessages } from './locale-context.js'
 
 /** The props of `LiveValue`. */
@@ -9,7 +10,10 @@ export interface LiveValueProps {
   value: number | null
   /** Writes the figure: the provider's number by default, to two decimals unless it is whole ("18,120.50"). */
   format?: (value: number) => string
-  /** The figure is old: what sends it stopped. It is muted, and a screen reader hears that it is stale. */
+  /**
+   * The figure is old: what sends it stopped. It is muted, and a screen reader hears that it is stale. By itself in a
+   * `QueryState` that says how often it asks (`every`).
+   */
   stale?: boolean
   /** A change shows in its tone a moment: up in the gain colour, down in the loss colour. */
   flash?: boolean
@@ -32,7 +36,7 @@ const FADE = 500
 export function LiveValue({
   value: given,
   format,
-  stale = false,
+  stale: givenStale,
   flash = true,
   invert = false,
   staleLabel: givenStaleLabel,
@@ -41,6 +45,7 @@ export function LiveValue({
   const { formatNumber } = useFormat()
   const words = useMessages().status
   const staleLabel = givenStaleLabel ?? words.stale
+  const { stale, says } = useStale(givenStale)
   const write = format ?? ((number: number) => formatNumber(number, Number.isInteger(number) ? 0 : 2))
   // NaN is no figure, as null: never equal to itself, it would be a new figure at every render, each asking
   // for another.
@@ -82,7 +87,7 @@ export function LiveValue({
       )}
     >
       {value === null ? '—' : write(value)}
-      {stale && <span className="sr-only"> ({staleLabel})</span>}
+      {says && <span className="sr-only"> ({staleLabel})</span>}
     </span>
   )
 }

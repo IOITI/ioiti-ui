@@ -2,7 +2,7 @@
 
 Secondary figures in one panel, divided by hairlines: as many across as there are (six at most), three on a tablet, two on a phone.
 
-**You provide** `items` (`[{ label, value, hint?, change?, goodWhen?, changeFormat? }]`, what a `KpiTile` takes); `title`; `period` (what the changes are compared with, said once); `columns` (2–6) to set the count from 1024px.
+**You provide** `items` (`[{ label, value, hint?, change?, goodWhen?, changeFormat? }]`, what a `KpiTile` takes); `title`; `period` (what the changes are compared with, said once); `columns` (2–6) to set the count from 1024px; `stale` once what sends its figures stops (by itself in a `QueryState` with `every`).
 
 ```tsx
 <KpiStrip title="This week" period="Compared with last week"

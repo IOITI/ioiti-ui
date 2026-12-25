@@ -14,6 +14,7 @@ const states: CategoryInfo = {
       { family: 'skeleton', when: 'Content on its way, drawn as high as it will be.' },
       { family: 'progress-bar', when: 'Work whose progress is known, said in words beside the bar. How much of a limit is used is a [Meter](/components/figures/meter).' },
       { family: 'query-state', when: 'Data a page fetches, given its query: its loading, its failure, a failed refresh, an earlier answer dimmed, and nothing in it.' },
+      { family: 'freshness', when: 'Whether a page’s server still answers: a dot that beats at each answer, then the age of its figures.' },
       { family: 'empty-state', when: 'A page, a panel or a table with nothing to show yet, and the way to something.' },
       { family: 'empty-text', when: 'Nothing to show, in one quiet line; what went wrong with an action, under its button (`ErrorText`).' },
       { family: 'error-state', when: 'A page, or a part of one, that failed: what went wrong, and the way on.' },
@@ -65,6 +66,18 @@ const states: CategoryInfo = {
         { id: 'states', title: 'A query, in each of its states', description: 'query: loading shows the shape of what comes, as high as it will be; a failure says what went wrong, with Try again where the query can ask again; a failed refresh keeps what is on screen and says so above it; an earlier answer is dimmed, and said busy, while the next comes. Its data is handed to children given as a function.' },
         { id: 'empty', title: 'Loaded, with nothing', description: 'empty: what is shown when the data holds nothing, an EmptyState where the rows would be (isEmpty where the data is not a list).' },
         { id: 'several', title: 'Several queries as one', description: 'queries: waiting until each has its data, failed when any failed; their data handed on as a tuple, in their order, each with its own type.' },
+        { id: 'asked-again', title: 'A query asked again and again', description: 'every, its refetchInterval (2 seconds here): once two answers are missing, the figures in it are muted and said stale by themselves, and a Freshness in it says how old they are. Stop the server to see it.' },
+      ],
+    },
+    {
+      slug: 'freshness',
+      name: 'Freshness',
+      names: ['Freshness'],
+      keywords: ['live', 'stale', 'poll', 'refetch', 'interval', 'stream', 'connected', 'offline', 'heartbeat'],
+      examples: [
+        { id: 'states', title: 'What it says', description: 'Live, then how old the figures are once two answers are missing, then cut off after six, a failure or a stream closed. Nothing is claimed before the first answer.' },
+        { id: 'polled', title: 'A page that polls', description: 'query and every, its refetchInterval (2 seconds here). Its dot beats once for each answer. Stop the server: after 4 seconds the figures are muted and their age said, after 12 they are cut off, which a screen reader hears.' },
+        { id: 'stream', title: 'A stream', description: 'connected and at, the moment its last event came; every where it has a pace, here a price a second. It is cut off as it closes. useFreshness gives the same to a figure of the page’s own.' },
       ],
     },
     {

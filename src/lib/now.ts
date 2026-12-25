@@ -20,7 +20,8 @@ function clockOf(interval: number): Clock {
   return clock
 }
 
-function subscribe(interval: number, listener: () => void): () => void {
+/** Tells *listener* each time the clock of this interval is read. Returns how to stop. */
+export function listenNow(interval: number, listener: () => void): () => void {
   const clock = clockOf(interval)
   clock.listeners.add(listener)
   if (clock.timer === undefined) {
@@ -55,7 +56,7 @@ export function nowOf(interval: number): number {
  */
 export function useNow(interval = 1000): number {
   // The same functions from one render to the next: React subscribes once, not at each render.
-  const listen = useCallback((listener: () => void) => subscribe(interval, listener), [interval])
+  const listen = useCallback((listener: () => void) => listenNow(interval, listener), [interval])
   const read = useCallback(() => nowOf(interval), [interval])
   return useSyncExternalStore(listen, read, read)
 }

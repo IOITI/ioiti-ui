@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useId, useRef, useState } from "react";
-import { motion, useReducedMotionConfig } from "framer-motion";
+import { useReducedMotionConfig } from "framer-motion";
 import {
   clamp,
   cx,
@@ -20,8 +20,9 @@ import {
 } from "../../lib/dashboard-chart-utils.js";
 
 import { AXIS_COLOUR, GRID_COLOUR } from "../../lib/chart-colours.js";
-import { motionTransitions } from "../../lib/motion-tokens.js";
-import { PRESSABLE, TONE_MARK } from "../../lib/recipes.js";
+import { PRESSABLE } from "../../lib/recipes.js";
+import { useBeat } from "../../lib/beat.js";
+import { LiveDot } from "../LiveDot.js";
 // ioiti-ui: the words in the interface's language, and its formats.
 import { useFormat, useMessages } from "../locale-context.js";
 
@@ -148,10 +149,13 @@ export function LiveLineChart({
   const known = initialPoints?.length ? initialPoints.map((p) => p.v) : initial;
   const [latest, setLatest] = useState<number | null>(known?.length ? known[known.length - 1] : null);
   const [first, setFirst] = useState<number | null>(known?.length ? known[0] : null);
+  // ioiti-ui: how many values came, for the dot that beats at each.
+  const [received, setReceived] = useState(0);
   const [manualPause, setManualPause] = useState(false);
   const [hovering, setHovering] = useState(false);
   const [scrub, setScrub] = useState<{ x: number; y: number; v: number; ago: number } | null>(null);
   const paused = manualPause || hovering;
+  const { beating, onAnimationEnd } = useBeat(received, paused);
 
   useDismissOutside(wrapRef, hovering, useCallback(() => {
     flags.current.hoverX = null;
@@ -177,6 +181,7 @@ export function LiveLineChart({
     flags.current.dirty = true;
     setLatest(value);
     setFirst((f) => f ?? value);
+    setReceived((count) => count + 1);
   }, []);
 
   // seed history + subscribe to the feed
@@ -418,10 +423,8 @@ export function LiveLineChart({
             // ioiti-ui: the global focus ring (EasyUI's `focus` hid it behind its own).
             className={`inline-flex h-8 items-center gap-2 rounded-full bg-foreground/5 pl-3 pr-3.5 text-sm font-medium text-text-secondary transition-[background-color,transform] duration-150 [@media(hover:hover)]:hover:bg-foreground/10 ${PRESSABLE}`}
           >
-            <span className="relative flex size-2">
-              {!paused && !reduce && <span className="absolute inset-0 animate-ping rounded-full bg-positive/70" />}
-              <span className={cx("relative size-2 rounded-full", paused ? TONE_MARK.warning : TONE_MARK.positive)} />
-            </span>
+            {/* ioiti-ui: it beats once as a value comes, where EasyUI's pulsed for ever, whether or not one did. */}
+            <LiveDot beat={received} still={paused} className={paused ? "text-warning" : "text-positive"} />
             {paused ? words.paused : words.live}
           </button>
         </div>
@@ -486,13 +489,14 @@ export function LiveLineChart({
           </g>
 
           {/* head of the line */}
-          <motion.circle
+          <circle
             ref={haloEl}
             r={4}
             fill={color}
-            style={{ transformBox: "fill-box", transformOrigin: "center", opacity: hovering ? 0 : 1 }}
-            animate={paused || reduce ? { scale: 1, opacity: 0 } : { scale: [1, 3], opacity: [0.4, 0] }}
-            transition={paused || reduce ? { duration: 0 } : { ...motionTransitions.easeSoft, repeat: Infinity, duration: 1.6 }}
+            // ioiti-ui: a ring leaves the head once as a value comes (EasyUI's never stopped); kept there, for the loop
+            // that draws the line places it with the head.
+            className={cx("origin-center opacity-0 [transform-box:fill-box]", beating && "motion-safe:animate-beat")}
+            onAnimationEnd={onAnimationEnd}
           />
           <circle ref={headEl} r={4} fill={color} className="stroke-surface" strokeWidth={2} />
 

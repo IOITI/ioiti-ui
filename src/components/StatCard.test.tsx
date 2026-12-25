@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { act, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 
@@ -55,5 +55,26 @@ describe('a tile with a trend', () => {
 
     expect(screen.getByRole('group', { name: 'Account value: €1,025.00, up 2.5%' })).toBeInTheDocument()
     expect(screen.getByText('2.5%').closest('span')).toHaveClass('text-positive')
+  })
+
+  it('beats once at its latest point as another value comes, not for ever, nor for what it was drawn with', () => {
+    const card = (trend: number[]) => <StatCard label="Orders" value={trend[trend.length - 1]} trend={trend} />
+    const { container, rerender } = render(card([3, 5]))
+    const ring = () => container.querySelector('[data-beat]')
+    expect(ring()).toBeNull()
+    rerender(card([3, 5]))
+    expect(ring()).toBeNull()
+    rerender(card([3, 5, 5]))
+    expect(ring()).toHaveClass('opacity-0', 'motion-safe:animate-beat')
+    // jsdom has no AnimationEvent: React hears WebKit's former name.
+    act(() => void ring()!.dispatchEvent(new Event('webkitAnimationEnd', { bubbles: true })))
+    expect(ring()).toBeNull()
+  })
+
+  it('is muted with its change once stale, and said so in its name', () => {
+    render(<StatCard label="Revenue" value={1025} previous={1000} trend={[1000, 1025]} animated={false} toneOf={() => 'text-positive'} stale />)
+    expect(screen.getByRole('group', { name: 'Revenue: 1,025, up 2.5% (stale)' })).toBeInTheDocument()
+    expect(screen.getByText('1,025').parentElement).toHaveClass('text-muted-foreground')
+    expect(screen.getByText('2.5%').closest('span')).not.toHaveClass('text-positive')
   })
 })

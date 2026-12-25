@@ -18,6 +18,16 @@ What is not released yet is under [Unreleased]. The versions before 0.24.0 keep 
   glide to their new place, one that leaves fades first. What the reader does is made at once: a `DataTable` knows its own
   search, filters, sort and pages, and the server's answer to them; a page's own table takes a `key` for each list.
 - `LiveList` and `LiveListItem`: the same for a list, whose items are its children.
+- `Freshness`: whether what a page shows is live. Its dot beats once for each answer of the server; once two are missing it
+  is grey and says how old the figures are ("12 s ago"); after six, a failure or a stream closed, "Cut off", which a screen
+  reader hears, as it does their return. It follows a query the page asks again (`query` and `every`), or a stream
+  (`connected`, `at`). Time spent with the tab hidden is not counted.
+- `QueryState`: `every`, how often its query is asked again (its `refetchInterval`). Once two answers are missing, the
+  `SignedValue`, `LiveValue`, `KpiTile`, `KpiStrip` and `StatCard` it holds are muted and said stale by themselves, unless
+  their own `stale` says otherwise. `QueryLike` has a `dataUpdatedAt` for it, which TanStack Query's result has already.
+- `useFreshness` (`FreshnessSource`, `FreshnessReading`, `FreshnessState`): the same for a figure of the application's own.
+- `KpiTile`, `KpiStrip`, `StatCard`: `stale`, as `SignedValue` and `LiveValue` have it.
+- `status.live`, `status.cutOff`, `status.cutOffSaid` and `status.liveAgain` in the catalogue.
 - `motionEntrances` (its type, `MotionEntrance`): how each role arrives and leaves, for a layer an application draws of its
   own (`<motion.div {...motionEntrances.floating('bottom')}>`): what opens beside its trigger (`floating`), a `tooltip`, a
   `dialog`, a toast or a bar over the page (`bar`), a `scrim`.
@@ -35,6 +45,8 @@ What is not released yet is under [Unreleased]. The versions before 0.24.0 keep 
   gained a digit (999.90 to 1,000.30) was drawn anew: its places are now counted from the last digit, and those it gains
   open. A change that comes before the last one has settled (320 ms) is shown at once. `stiffness`, `damping` or `mass`,
   given, move the digits on that spring; without them they follow the design's curve.
+- `LiveLineChart` and `StatCard`: their latest point, and the dot beside "Live", beat once as a value comes. They pulsed
+  for ever, whether or not one did.
 
 ### Fixed
 

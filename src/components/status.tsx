@@ -1,4 +1,4 @@
-import { Fragment, useLayoutEffect, useRef } from 'react'
+import { Fragment, useContext, useLayoutEffect, useRef } from 'react'
 import type { ReactNode, RefObject } from 'react'
 
 import { toneOf } from '../lib/format.js'
@@ -6,6 +6,7 @@ import type { HealthStatus } from '../lib/health.js'
 import type { SignTone, StatusTone } from '../lib/tones.js'
 import { cn } from '../lib/utils.js'
 import { useDescribeError } from './error-context.js'
+import { FreshnessContext, StaleContext, useFreshness, useStale } from './freshness-context.js'
 import { useFormat, useMessages } from './locale-context.js'
 import { Alert, AlertDescription, AlertTitle } from './ui/alert.js'
 import { AnimatedNumber } from './ui/animated-number.js'
@@ -68,7 +69,8 @@ export interface SignedValueProps {
   animate?: boolean
   /**
    * The figure is old: what sends it stopped (a live result no longer published). It is muted, as `LiveValue`
-   * mutes one, its sign telling a gain from a loss still, and a screen reader hears that it is stale.
+   * mutes one, its sign telling a gain from a loss still, and a screen reader hears that it is stale. By itself in a
+   * `QueryState` that says how often it asks (`every`).
    */
   stale?: boolean
   /** The word a screen reader hears for a stale figure; the provider's language's by default ("stale"). */
@@ -85,15 +87,16 @@ export function SignedValue({
   currency,
   className,
   animate = false,
-  stale = false,
+  stale: givenStale,
   staleLabel: givenStaleLabel,
 }: SignedValueProps) {
   const { formatMoney, formatPercent } = useFormat()
+  const { stale, says } = useStale(givenStale)
   const words = useMessages().status
   const staleLabel = givenStaleLabel ?? words.stale
   const text = kind === 'money' ? formatMoney(value, currency ?? 'EUR', true) : formatPercent(value, true)
   const tone = stale ? 'text-muted-foreground' : TONE_TEXT[toneOf(value)]
-  const said = stale && <span className="sr-only"> ({staleLabel})</span>
+  const said = says && <span className="sr-only"> ({staleLabel})</span>
   if (animate && typeof value === 'number' && Number.isFinite(value)) {
     // The number first in both cases: it is not drawn again, the change it was making lost, as it goes stale.
     return (
@@ -126,6 +129,8 @@ export interface QueryLike<T = unknown> {
   isPlaceholderData?: boolean
   /** Asks again: offered as "Try again" where the fetch failed. */
   refetch?: () => unknown
+  /** When the last answer came, in milliseconds, 0 before the first: what tells how fresh the data is (`every`, `Freshness`). */
+  dataUpdatedAt?: number
 }
 
 /** A tuple of queries, each by the data it holds (QueryState's `queries`). */
@@ -143,6 +148,13 @@ export interface QueryStateProps<T = unknown> {
    * dimmed while any is refreshing; their data handed to `children` as a tuple, in their order.
    */
   queries?: QueriesOf<T>
+  /**
+   * How often the query is asked again, in milliseconds: its own `refetchInterval` (the longest, for several), `false`
+   * while it is not. Once two answers are missing, the figures it holds are muted and said stale by themselves
+   * (`SignedValue`, `LiveValue`, `KpiTile`, `KpiStrip`, `StatCard`, unless their own `stale` says otherwise), and a
+   * `Freshness` in it says how old they are.
+   */
+  every?: number | false
   /** Nothing has arrived yet: the skeleton is shown. The state given by hand, where no `query` is. */
   isPending?: boolean
   /** Why the data could not be had. The state given by hand, where no `query` is. */
@@ -237,6 +249,7 @@ function useRevealOfWhatReplaces(marker: RefObject<HTMLTemplateElement | null>, 
 export function QueryState<const T = unknown>({
   query,
   queries,
+  every,
   isPending = false,
   error: givenError = null,
   hasData: givenData = false,
@@ -256,6 +269,9 @@ export function QueryState<const T = unknown>({
   const refreshing = asked !== null && hasData && asked.some((each) => each.isPlaceholderData)
   const marker = useRef<HTMLTemplateElement>(null)
   useRevealOfWhatReplaces(marker, waiting)
+  // What it tells the figures it holds; what is told around it, where it asks nothing again.
+  const fresh = useFreshness(asked && every ? { queries: asked, every } : undefined)
+  const staleAround = useContext(StaleContext)
 
   const data = (query ? query.data : asked?.map((each) => each.data)) as T
   const holdsNothing = hasData && (isEmpty ? isEmpty(data) : query !== undefined && Array.isArray(data) && data.length === 0)
@@ -304,7 +320,9 @@ export function QueryState<const T = unknown>({
   // unless the page's classes give it another display, which drops `contents` as they merge.
   return (
     <div className={cn('contents', className, refreshing && '*:opacity-60')} aria-busy={refreshing || undefined}>
-      {content}
+      <FreshnessContext value={fresh}>
+        <StaleContext value={every ? fresh !== null && fresh.stale && 'say' : staleAround}>{content}</StaleContext>
+      </FreshnessContext>
     </div>
   )
 }

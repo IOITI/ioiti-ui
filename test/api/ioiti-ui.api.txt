@@ -1548,6 +1548,30 @@ interface FormProps extends FormHTMLAttributes<HTMLFormElement> {
   onSubmit?: (e: FormEvent<HTMLFormElement>) => void
 }
 
+component Freshness(props: FreshnessProps): JSX.Element | null
+
+interface FreshnessProps extends FreshnessSource {
+  className?: string
+  label?: string
+}
+
+interface FreshnessReading {
+  at: number | null
+  stale: boolean
+  state: FreshnessState
+}
+
+interface FreshnessSource {
+  at?: Date | number | string | null
+  connected?: boolean
+  every?: number | false
+  queries?: readonly QueryLike[]
+  query?: QueryLike
+  state?: FreshnessState
+}
+
+type FreshnessState = "waiting" | "live" | "late" | "cut"
+
 component FunnelChart(props: FunnelChartProps): JSX.Element
 
 interface FunnelChartProps {
@@ -1697,6 +1721,7 @@ interface KpiStripProps {
   columns?: 2 | 3 | 4 | 5 | 6
   items: KpiStripItem[]
   period?: ReactNode
+  stale?: boolean
   title?: ReactNode
 }
 
@@ -2339,6 +2364,7 @@ type QueriesOf<T> = {
 
 interface QueryLike<T = unknown> {
   data: T | undefined
+  dataUpdatedAt?: number
   error: unknown
   isPending: boolean
   isPlaceholderData?: boolean
@@ -2352,6 +2378,7 @@ interface QueryStateProps<T = unknown> {
   className?: string
   empty?: ReactNode
   error?: Error | null
+  every?: number | false
   hasData?: boolean
   isEmpty?: (data: T) => boolean
   isPending?: boolean
@@ -3000,6 +3027,7 @@ interface StatCardProps {
   label: string
   period?: string
   previous?: number
+  stale?: boolean
   toneOf?: (n: number) => string | undefined
   trend: number[]
   trendLabels?: string[]
@@ -3480,6 +3508,8 @@ function useEventStream<Events extends Record<string, unknown> = Record<string, 
 
 function useFormat(): Formatters
 
+function useFreshness(source?: FreshnessSource): FreshnessReading | null
+
 function useLinkComponent(given?: ElementType): ElementType
 
 function useLocale(): LocaleState
@@ -3652,6 +3682,7 @@ interface KpiTileBaseProps {
   hint?: ReactNode
   label: string
   lead?: boolean
+  stale?: boolean
   value: ReactNode
 }
 

@@ -29,6 +29,8 @@ import { monotonePath } from "../../lib/dashboard-chart-utils.js";
 import { AXIS_COLOUR } from "../../lib/chart-colours.js";
 import { motionTransitions } from "../../lib/motion-tokens.js";
 import { SECTION, TONE_SOFT } from "../../lib/recipes.js";
+import { useBeat } from "../../lib/beat.js";
+import { useStale } from "../freshness-context.js";
 // ioiti-ui: the words in the interface's language.
 import { useMessages } from "../locale-context.js";
 
@@ -64,6 +66,11 @@ export interface StatCardProps {
   toneOf?: (n: number) => string | undefined;
   color?: string;
   animated?: boolean;
+  /**
+   * ioiti-ui: the figure is old: what sends it stopped. It is muted, its change with it, and a screen reader hears that it
+   * is stale. By itself in a `QueryState` that says how often it asks (`every`).
+   */
+  stale?: boolean;
   className?: string;
 }
 
@@ -86,14 +93,17 @@ export function StatCard({
   // ioiti-ui: the design's series colour, which the pages always gave it (EasyUI's was an indigo).
   color = "var(--chart-series)",
   animated = true,
+  stale: givenStale,
   className = "",
 }: StatCardProps) {
+  const { stale, says } = useStale(givenStale);
   const reduce = useReducedMotionConfig();
   const anim = animated && !reduce;
   // ioiti-ui: the numbers, percentages and words in the interface's locale and language, where the application gives
   // none of its own.
   const chartFormat = useChartFormat();
-  const words = useMessages().chart;
+  const messages = useMessages();
+  const words = messages.chart;
   const format = givenFormat ?? chartFormat.format;
   const period = givenPeriod ?? words.previousPeriod;
   const pctText = chartFormat.percent;
@@ -181,7 +191,17 @@ export function StatCard({
   // ioiti-ui: a point without a name of its own named in the interface's language, here and below.
   const pointName = (i: number) => trendLabels?.[i] ?? words.trendPoint(i + 1);
   const sub = active === null ? period : pointName(active);
-  const tone = toneOf?.(active === null ? value : trend[active]);
+  const tone = stale ? MUTED : toneOf?.(active === null ? value : trend[active]);
+  const name = hasDelta
+    ? words.statCardName({
+        name: label,
+        value: format(value),
+        direction: change > 0 ? "up" : change < 0 ? "down" : "flat",
+        change: pctText(Math.abs(change)),
+      })
+    : words.namedValue({ name: label, value: format(value) });
+  // ioiti-ui: its latest point beats once as another comes (EasyUI's pulsed for ever, whether or not one did).
+  const { beating, onAnimationEnd } = useBeat(n > 0 ? `${n}:${trend[n - 1]}` : null, !anim);
 
   return (
     <div
@@ -189,16 +209,7 @@ export function StatCard({
       tabIndex={0}
       role="group"
       // ioiti-ui: in the interface's language.
-      aria-label={
-        hasDelta
-          ? words.statCardName({
-              name: label,
-              value: format(value),
-              direction: change > 0 ? "up" : change < 0 ? "down" : "flat",
-              change: pctText(Math.abs(change)),
-            })
-          : words.namedValue({ name: label, value: format(value) })
-      }
+      aria-label={says ? `${name} (${messages.status.stale})` : name}
       onPointerMove={move}
       onPointerDown={move}
       onPointerLeave={(e) => e.pointerType === "mouse" && setActive(null)}
@@ -216,9 +227,9 @@ export function StatCard({
             className={cx(
               "inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium tabular-nums",
               // ioiti-ui: the status colours of theme.css, 4.5:1 as text (emerald-600 on its pale pill was 3.6:1).
-              good === null && TONE_SOFT.neutral,
-              good === true && TONE_SOFT.positive,
-              good === false && TONE_SOFT.negative,
+              (good === null || stale) && TONE_SOFT.neutral,
+              good === true && !stale && TONE_SOFT.positive,
+              good === false && !stale && TONE_SOFT.negative,
             )}
           >
             {change !== 0 && (
@@ -274,15 +285,15 @@ export function StatCard({
             />
             {/* latest point */}
             <g className="transition-opacity" style={{ opacity: active === null ? 1 : 0 }}>
-              {anim && (
-                <motion.circle
+              {beating && (
+                <circle
+                  data-beat=""
                   cx={pts[n - 1][0]}
                   cy={pts[n - 1][1]}
                   r={3.5}
                   fill={color}
-                  style={{ transformBox: "fill-box", transformOrigin: "center" }}
-                  animate={{ scale: [1, 2.8], opacity: [0.4, 0] }}
-                  transition={{ ...motionTransitions.easeSoft, repeat: Infinity, duration: 1.8 }}
+                  className="origin-center opacity-0 [transform-box:fill-box] motion-safe:animate-beat"
+                  onAnimationEnd={onAnimationEnd}
                 />
               )}
               <circle cx={pts[n - 1][0]} cy={pts[n - 1][1]} r={3.5} fill={color} />

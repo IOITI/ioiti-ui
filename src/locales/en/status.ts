@@ -27,6 +27,16 @@ export const status = {
   /** "stale": said to a screen reader after a figure whose source stopped (SignedValue, LiveValue: `staleLabel`). */
   stale: 'stale',
 
+  // Freshness.
+  /** "Live": beside its dot, while the answers come. */
+  live: 'Live',
+  /** "Cut off": once they have stopped. */
+  cutOff: 'Cut off',
+  /** "Cut off", "Positions: cut off": said to a screen reader as they stop (`label`, what is followed, where it is named). */
+  cutOffSaid: ({ label }: { label?: string }) => (label ? `${label}: cut off` : 'Cut off'),
+  /** "Live again", "Positions: live again": said to a screen reader as they come back. */
+  liveAgain: ({ label }: { label?: string }) => (label ? `${label}: live again` : 'Live again'),
+
   // QueryState.
   /** "Could not load": the heading of what a page says when its data could not be had. */
   loadFailed: 'Could not load',

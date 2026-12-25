@@ -982,6 +982,9 @@ otherwise).
   left: 19 went backwards through nine digits to 20, and a figure that gained a digit was drawn anew. A change that comes
   before the last has settled is shown at once. On the design's curve (`easeSoft`), or on a spring where `stiffness`,
   `damping` or `mass` is given (`springGentle`'s for those that are not).
+- `live-line-chart`, `stat-card` (1.10.0): their latest point, and the dot of the live chart's button, beat once as a value
+  comes (`useBeat`, `src/lib/beat.ts`), where EasyUI's pulsed for ever, whether or not one did. `stat-card`: `stale`, by
+  itself in a `QueryState` that says how often it asks.
 
 ## ioiti-ui's own changes
 
