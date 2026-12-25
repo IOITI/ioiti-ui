@@ -55,6 +55,22 @@ export const EarlierContext = createContext(false)
  */
 export const StaleContext = createContext<false | 'say' | 'said'>(false)
 
+/**
+ * Whether what a QueryState holds is asked again and again (`every`), or was: the last answer of a job that ends comes as
+ * nothing more is asked. Apart from the reading too, for the same reason.
+ */
+export const AskedAgainContext = createContext(false)
+
+/** Whether the figures that a tile, a strip, a chart's headline hold move as they change, as it says (`useMoves`). */
+export const MovesContext = createContext<boolean | undefined>(undefined)
+
+/** Whether figures move as they change: as what holds them is told (`animate`), else where they are asked again and again. */
+export function useMoves(own: boolean | undefined): boolean {
+  const around = useContext(MovesContext)
+  const asked = useContext(AskedAgainContext)
+  return own ?? around ?? asked
+}
+
 /** Whether a figure is old, by its own `stale` first, then by what holds it; and whether it says so to a screen reader. */
 export function useStale(own: boolean | undefined): { stale: boolean; says: boolean } {
   const around = useContext(StaleContext)

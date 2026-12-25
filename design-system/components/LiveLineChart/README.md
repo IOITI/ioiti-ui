@@ -2,7 +2,7 @@
 
 A value as it arrives, over the last minutes: the line scrolls, a frame only when it moves, and a pause, or the pointer over it, holds it still for reading.
 
-**You provide** `source` (called once with `push(value, time?)`, it returns what stops the feed), `aria-label`, `formatValue`; `initial` (values already known, `intervalMs` apart and ending now) or `initialPoints` (`[{ t, v }]`), `intervalMs` (`1000` by default), `windowSeconds` (`60` by default), `height`, `formatChange` (the change over the window), `formatTick`, `domain`, `unit`, `color`, `showReadout`, `stale` (what sends its values stopped; by itself in a `QueryState` with `every`).
+**You provide** `source` (called once with `push(value, time?)`, it returns what stops the feed), `aria-label`, `formatValue`; `initial` (values already known, `intervalMs` apart and ending now) or `initialPoints` (`[{ t, v }]`), `intervalMs` (`1000` by default), `windowSeconds` (`60` by default), `height`, `formatChange` (the change over the window), `formatTick`, `domain`, `unit`, `color`, `showReadout`, `stale` (what sends its values stopped) and `animate` (its current value's digits move as they change, where its readings come further apart than 320 ms), both by themselves in a `QueryState` with `every`.
 
 ```tsx
 const feed = (push: (value: number) => void) => {

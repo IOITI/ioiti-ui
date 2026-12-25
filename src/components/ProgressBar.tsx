@@ -1,8 +1,9 @@
-import { useId } from 'react'
+import { useId, useRef } from 'react'
 import type { ReactNode } from 'react'
 
 import { cn } from '../lib/utils.js'
 import { useLinkComponent } from './link-context.js'
+import { RankedRows } from './live-rows.js'
 import { useFormat } from './locale-context.js'
 import { METER_FILL, METER_TRACK } from './meter-tones.js'
 import type { MeterTone } from './meter-tones.js'
@@ -89,45 +90,56 @@ export interface BarListProps {
   className?: string
 }
 
+/** What tells each row from the others: its words, where each has its own; its place among them otherwise. */
+function keysOf(items: readonly BarListItem[]): string[] {
+  const words = items.map((item) => item.label).filter((each) => typeof each === 'string')
+  return new Set(words).size === items.length ? words : items.map((_, index) => String(index))
+}
+
 /**
  * Things ranked by a figure, each a row of its label, a bar and the figure: the reasons orders were
- * returned, the pages most visited. For values over categories read against an axis, `BarChart`.
+ * returned, the pages most visited. As the ranking changes, a row whose label is a text of its own glides to its new place.
+ * For values over categories read against an axis, `BarChart`.
  */
 export function BarList({ items, label, max, format, className }: BarListProps) {
   const Link = useLinkComponent()
+  const list = useRef<HTMLUListElement>(null)
+  const keys = keysOf(items)
   const { formatNumber } = useFormat()
   const write = format ?? ((value: number) => formatNumber(value))
   const full = max ?? Math.max(1, ...items.map((item) => item.value))
   return (
-    <ul aria-label={label} className={cn('flex flex-col gap-2.5', className)}>
-      {items.map((item, index) => {
-        const ratio = Math.min(Math.max(item.value / full, 0), 1)
-        return (
-          <li key={index} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 text-sm">
-            <span className="truncate text-text-secondary">
-              {item.href ? (
-                // The application's link, held in context (LinkProvider): the same component at every render.
-                // oxlint-disable-next-line react/static-components
-                <Link href={item.href} className="underline-offset-2 hover:text-foreground hover:underline accent:text-brand-text">
-                  {item.label}
-                </Link>
-              ) : (
-                item.label
-              )}
-            </span>
-            <span className="text-right tabular-nums text-foreground">{write(item.value)}</span>
-            <span aria-hidden className={cn('col-span-2 h-1.5 overflow-hidden rounded-full', METER_TRACK[item.tone ?? 'neutral'])}>
-              <span
-                className={cn(
-                  'block h-full rounded-full motion-safe:transition-[width] motion-safe:duration-300 motion-safe:ease-soft',
-                  METER_FILL[item.tone ?? 'neutral'],
+    <ul ref={list} aria-label={label} className={cn('flex flex-col gap-2.5', className)}>
+      <RankedRows list={list} order={keys}>
+        {items.map((item, index) => {
+          const ratio = Math.min(Math.max(item.value / full, 0), 1)
+          return (
+            <li key={keys[index]} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 text-sm">
+              <span className="truncate text-text-secondary">
+                {item.href ? (
+                  // The application's link, held in context (LinkProvider): the same component at every render.
+                  // oxlint-disable-next-line react/static-components
+                  <Link href={item.href} className="underline-offset-2 hover:text-foreground hover:underline accent:text-brand-text">
+                    {item.label}
+                  </Link>
+                ) : (
+                  item.label
                 )}
-                style={{ width: `${ratio * 100}%` }}
-              />
-            </span>
-          </li>
-        )
-      })}
+              </span>
+              <span className="text-right tabular-nums text-foreground">{write(item.value)}</span>
+              <span aria-hidden className={cn('col-span-2 h-1.5 overflow-hidden rounded-full', METER_TRACK[item.tone ?? 'neutral'])}>
+                <span
+                  className={cn(
+                    'block h-full rounded-full motion-safe:transition-[width] motion-safe:duration-300 motion-safe:ease-soft',
+                    METER_FILL[item.tone ?? 'neutral'],
+                  )}
+                  style={{ width: `${ratio * 100}%` }}
+                />
+              </span>
+            </li>
+          )
+        })}
+      </RankedRows>
     </ul>
   )
 }

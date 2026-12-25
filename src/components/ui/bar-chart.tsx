@@ -8,22 +8,21 @@ import {
   type KeyboardEvent as ReactKeyboardEvent,
   type PointerEvent as ReactPointerEvent,
 } from "react";
-import { motion, useReducedMotionConfig } from "framer-motion";
+import { AnimatePresence, motion, useReducedMotionConfig } from "framer-motion";
 import {
   Dot,
   Tooltip,
   clamp,
   cx,
   muted,
-  // ioiti-ui: the numbers in the interface's locale.
+  // ioiti-ui: a place read only while the data has one there; the numbers in the interface's locale.
+  useActivePlace,
   useChartFormat,
   useDismissOutside,
   useElementWidth,
 } from "../../lib/chart-primitives.js";
-// ioiti-ui: the design's colours for series, gains and losses, its grid and axis; an axis that goes below zero.
+// ioiti-ui: the design's colours for series, gains and losses; an axis that goes below zero.
 import {
-  AXIS_COLOUR,
-  GRID_COLOUR,
   MUTED_COLOUR,
   NEGATIVE_COLOUR,
   POSITIVE_COLOUR,
@@ -33,7 +32,12 @@ import {
 // ioiti-ui: more to say of a category, in the tooltip and the table.
 import { detailsText, type ChartDetail } from "../../lib/chart-details.js";
 import { niceDomain } from "../../lib/chart-scale.js";
+// ioiti-ui: new data glides in, its categories told by their names; the axis as the other charts draw it.
+import type { Bar, BarsFrame } from "../../lib/bars-frame.js";
+import { scaleOver } from "../../lib/chart-frame.js";
+import { useBarsGlide } from "../../lib/chart-glide.js";
 import { motionTransitions } from "../../lib/motion-tokens.js";
+import { InPlot, Marks, ValueAxis } from "../chart-parts.js";
 import { ChartLegend } from "../ChartLegend.js";
 // ioiti-ui: the words in the interface's language.
 import { useMessages } from "../locale-context.js";
@@ -77,7 +81,11 @@ export interface BarChartProps {
    */
   marked?: { index: number; label: string };
   showLegend?: boolean;
-  /** Entrance animation (also disabled by prefers-reduced-motion) */
+  /**
+   * Entrance animation (also disabled by prefers-reduced-motion). ioiti-ui: new data then glides in, whatever this says,
+   * each category told by its label: a new day pushes the others along. Another chart's, more than half of its categories
+   * not there before, is drawn at once.
+   */
   animated?: boolean;
   /**
    * ioiti-ui: its name for a screen reader, and its table's caption. By default, in the interface's language, "Bar
@@ -87,11 +95,10 @@ export interface BarChartProps {
   className?: string;
 }
 
-// ioiti-ui: a bar rounded at its far end, its top above zero, its bottom below: the same commands either
-// way (and with no rounding), so any two bars still morph into each other.
-function barPath(x: number, y: number, w: number, h: number, rTop: number, rBottom: number) {
-  const t = Math.max(0, Math.min(rTop, w / 2, h));
-  const b = Math.max(0, Math.min(rBottom, w / 2, h - t));
+// ioiti-ui: a bar rounded at its far end, its top above zero, its bottom below.
+function barPath({ x, y, width: w, height: h, top, bottom }: Bar) {
+  const t = Math.max(0, Math.min(top, w / 2, h));
+  const b = Math.max(0, Math.min(bottom, w / 2, h - t));
   return (
     `M${x} ${y + h - b}V${y + t}Q${x} ${y} ${x + t} ${y}H${x + w - t}Q${x + w} ${y} ${x + w} ${y + t}` +
     `V${y + h - b}Q${x + w} ${y + h} ${x + w - b} ${y + h}H${x + b}Q${x} ${y + h} ${x} ${y + h - b}Z`
@@ -107,8 +114,8 @@ function wholeDomain(min: number, max: number) {
   return { min: from, max: to, step: 1, ticks };
 }
 
-// ioiti-ui: bars grow in as what arrives does (easeSoft), one category a moment after the other, the
-// stagger capped; a change of the data or of the variant then moves them without overshoot.
+// ioiti-ui: bars grow from zero as what arrives does (easeSoft), one category a moment after the other, the
+// stagger capped; a change of the data or of the variant then glides (src/lib/bars-frame.ts).
 const STAGGER = 0.03;
 const STAGGER_CAP = 0.3;
 
@@ -141,7 +148,8 @@ export function BarChart({
   const words = useMessages().chart;
   const [rootRef, width] = useElementWidth<HTMLDivElement>(640);
   const [hidden, setHidden] = useState<string[]>([]);
-  const [active, setActive] = useState<number | null>(null);
+  const n = data.length;
+  const [active, setActive] = useActivePlace(n);
   const [entered, setEntered] = useState(!anim);
   const wrapRef = useRef<HTMLDivElement>(null);
 
@@ -150,12 +158,11 @@ export function BarChart({
     const t = setTimeout(() => setEntered(true), ((motionTransitions.easeSoft.duration ?? 0.32) + STAGGER_CAP + 0.1) * 1000);
     return () => clearTimeout(t);
   }, [anim]);
-  useDismissOutside(wrapRef, active !== null, useCallback(() => setActive(null), []));
+  useDismissOutside(wrapRef, active !== null, useCallback(() => setActive(null), [setActive]));
 
   const colors = seriesColours(series.map((s) => s.color));
   const visible = series.map((s, i) => ({ ...s, color: colors[i], i })).filter((s) => !hidden.includes(s.key));
   const stacked = variant === "stacked";
-  const n = data.length;
   // ioiti-ui: a value keeps its sign: a loss is drawn below zero.
   const val = (d: BarDatum, k: string) => {
     const v = d[k];
@@ -216,6 +223,15 @@ export function BarChart({
 
   // Geometry of every bar (hidden series collapse onto their group's centre, on the zero line)
   const groupTop = (i: number) => Math.min(y(extent[i].up), zero);
+  // ioiti-ui: each bar as its sides, for the glide to move them.
+  const bar = (x: number, top: number, w: number, h: number, rTop: number, rBottom: number): Bar => ({
+    x,
+    y: top,
+    width: w,
+    height: h,
+    top: rTop,
+    bottom: rBottom,
+  });
   const bars = data.map((d, i) => {
     const centre = M.left + stepX * i + stepX / 2;
     let up = 0;
@@ -225,26 +241,51 @@ export function BarChart({
     return series.map((s, si) => {
       const vi = visible.findIndex((x) => x.key === s.key);
       const v = val(d, s.key);
-      if (vi < 0) return { s, si, v, d: barPath(centre, zero, 0, 0, 0, 0), opacity: 0 };
+      if (vi < 0) return { s, si, v, bar: bar(centre, zero, 0, 0, 0, 0), opacity: 0 };
       if (stacked) {
         if (v >= 0) {
           const y1 = y(up + v);
           const h = Math.max(0, y(up) - y1 - (up > 0 && v > 0 ? 1.5 : 0));
           up += v;
-          return { s, si, v, d: barPath(centre - barW / 2, y1, barW, h, topSeries?.key === s.key ? radius : 0, 0), opacity: 1 };
+          return { s, si, v, bar: bar(centre - barW / 2, y1, barW, h, topSeries?.key === s.key ? radius : 0, 0), opacity: 1 };
         }
         const y0 = y(down) + (down < 0 ? 1.5 : 0);
         const h = Math.max(0, y(down + v) - y0);
         down += v;
-        return { s, si, v, d: barPath(centre - barW / 2, y0, barW, h, 0, bottomSeries?.key === s.key ? radius : 0), opacity: 1 };
+        return { s, si, v, bar: bar(centre - barW / 2, y0, barW, h, 0, bottomSeries?.key === s.key ? radius : 0), opacity: 1 };
       }
       const bx = centre - groupW / 2 + vi * (barW + gapIn);
       const h = Math.abs(y(v) - zero);
       return v >= 0
-        ? { s, si, v, d: barPath(bx, zero - h, barW, h, radius, 0), opacity: 1 }
-        : { s, si, v, d: barPath(bx, zero, barW, h, 0, radius), opacity: 1 };
+        ? { s, si, v, bar: bar(bx, zero - h, barW, h, radius, 0), opacity: 1 }
+        : { s, si, v, bar: bar(bx, zero, barW, h, 0, radius), opacity: 1 };
     });
   });
+
+  // ioiti-ui: what is drawn, each category under its label (its place, where two have the same one): new data glides in
+  // from there, what is drawn below standing where `at`, the drawing on its way, has it.
+  const labels = data.map((d) => d.label);
+  const keys = new Set(labels).size === n ? labels.map((label) => `label:${label}`) : labels.map((_, i) => `place:${i}`);
+  const drawing: BarsFrame = {
+    left: M.left,
+    top: M.top,
+    right: width - M.right,
+    bottom: M.top + ih,
+    y: scaleOver(domain.max, domain.min),
+    step: stepX,
+    categories: new Map(
+      bars.map((group, i) => [
+        keys[i],
+        { middle: M.left + stepX * i + stepX / 2, bars: Object.fromEntries(group.map((each) => [each.s.key, each.bar])) },
+      ]),
+    ),
+  };
+  const chart = useBarsGlide(
+    drawing,
+    { width, height: ih, top: M.top, right: M.right },
+    { empty: n === 0, still: Boolean(reduce) },
+  );
+  const middleOf = (i: number, at: BarsFrame) => at.categories.get(keys[i])?.middle ?? M.left + stepX * i + stepX / 2;
 
   const move = (e: ReactPointerEvent<SVGRectElement>) => {
     const box = e.currentTarget.getBoundingClientRect();
@@ -269,8 +310,29 @@ export function BarChart({
     reduce
       ? { duration: 0 }
       : entered
-        ? motionTransitions.springGentle
+        ? motionTransitions.easeSoft
         : { ...motionTransitions.easeSoft, delay: Math.min(i * STAGGER + si * STAGGER * 0.6, STAGGER_CAP) };
+  // ioiti-ui: a category that leaves fades as it goes; one that comes, once the chart is there, fades in as it does.
+  const groups = bars.map((group, i) => (
+    <g key={keys[i]} className="transition-opacity" style={{ opacity: active === null || active === i ? 1 : 0.38 }}>
+      {group.map(({ s, si, v, opacity }) => (
+        <motion.path
+          key={s.key}
+          {...chart.drawn(`bar:${keys[i]}:${s.key}`, (at) => {
+            const there = at.categories.get(keys[i])?.bars[s.key];
+            return there ? { d: barPath(there) } : {};
+          })}
+          fill={fillOf(si, v, i)}
+          // Grown from the zero line, wherever in a stack it stands.
+          style={{ transformBox: "view-box", transformOrigin: `0px ${zero}px` }}
+          initial={anim ? (entered ? { opacity: 0 } : { scaleY: 0, opacity: 0 }) : false}
+          animate={{ scaleY: 1, opacity }}
+          exit={{ opacity: 0, transition: motionTransitions.easeExit }}
+          transition={tr(i, si)}
+        />
+      ))}
+    </g>
+  ));
 
   return (
     // ioiti-ui: as wide as its container, never as what it drew (contain-inline-size, see useElementWidth).
@@ -288,29 +350,8 @@ export function BarChart({
           // ioiti-ui: the focus is the global ring (design.css).
           className="block touch-pan-y overflow-visible rounded-lg"
         >
-          {/* grid + y labels */}
-          {ticks.map((tick, t) => {
-            const gy = y(tick);
-            return (
-              <g key={t}>
-                {/* ioiti-ui: the grid in the design's grid colour, zero on the axis colour. */}
-                <line x1={M.left} x2={width - M.right} y1={gy} y2={gy} stroke={tick === 0 ? AXIS_COLOUR : GRID_COLOUR} />
-                <motion.text
-                  key={tickText[t]}
-                  x={M.left - 8}
-                  y={gy}
-                  textAnchor="end"
-                  dominantBaseline="middle"
-                  className="fill-muted-foreground text-[11px] tabular-nums"
-                  initial={anim ? { opacity: 0 } : false}
-                  animate={{ opacity: 1 }}
-                  transition={motionTransitions.easeSoft}
-                >
-                  {tickText[t]}
-                </motion.text>
-              </g>
-            );
-          })}
+          {/* grid + y labels (ioiti-ui: as the other charts draw them, gliding with the bars) */}
+          <ValueAxis chart={chart} ticks={ticks} texts={tickText} />
 
           {/* hover band */}
           <motion.rect
@@ -325,35 +366,20 @@ export function BarChart({
           />
 
           {/* bars */}
-          {bars.map((group, i) => (
-            <g key={i} className="transition-opacity" style={{ opacity: active === null || active === i ? 1 : 0.38 }}>
-              {group.map(({ s, si, v, d, opacity }) => (
-                <motion.path
-                  key={s.key}
-                  fill={fillOf(si, v, i)}
-                  initial={
-                    anim ? { d: barPath(M.left + stepX * i + stepX / 2 - barW / 2, zero, barW, 0, 0, 0), opacity: 0 } : false
-                  }
-                  animate={{ d, opacity }}
-                  transition={tr(i, si)}
-                />
-              ))}
-            </g>
-          ))}
+          <InPlot chart={chart}>{chart.still ? groups : <AnimatePresence presenceAffectsLayout={false}>{groups}</AnimatePresence>}</InPlot>
 
           {/* ioiti-ui: the marked category, a line through it named above the plot */}
           {marked && marked.index >= 0 && marked.index < n && (
             <g>
               <line
-                x1={M.left + stepX * marked.index + stepX / 2}
-                x2={M.left + stepX * marked.index + stepX / 2}
+                {...chart.drawn("marked", (at) => ({ x1: middleOf(marked.index, at), x2: middleOf(marked.index, at) }))}
                 y1={M.top}
                 y2={M.top + ih}
                 stroke={SERIES_COLOUR}
                 strokeWidth={2}
               />
               <text
-                x={clamp(M.left + stepX * marked.index + stepX / 2, M.left + 24, width - M.right - 24)}
+                {...chart.drawn("marked name", (at) => ({ x: clamp(middleOf(marked.index, at), at.left + 24, width - M.right - 24) }))}
                 y={M.top - 8}
                 textAnchor="middle"
                 className="fill-foreground text-[11px]"
@@ -363,20 +389,32 @@ export function BarChart({
             </g>
           )}
 
-          {/* x labels (ioiti-ui: those asked for, or as many as fit) */}
-          {data.map((d, i) =>
-            (tickAt ? tickAt(d, i) : i % labelEvery === 0) ? (
-              <text
-                key={i}
-                x={M.left + stepX * i + stepX / 2}
-                y={height - 8}
-                textAnchor="middle"
-                className={cx("text-[11px] tabular-nums", active === i ? "fill-foreground" : "fill-muted-foreground")}
-              >
-                {d.label}
-              </text>
-            ) : null,
-          )}
+          {/* x labels (ioiti-ui: those asked for, or as many as fit, each with its category) */}
+          <Marks
+            still={chart.still}
+            marks={data.flatMap((d, i) =>
+              (tickAt ? tickAt(d, i) : i % labelEvery === 0)
+                ? [
+                    {
+                      key: keys[i],
+                      mark: (
+                        <text
+                          {...chart.drawn(`name:${keys[i]}`, (at) => ({
+                            x: middleOf(i, at),
+                            ...chart.seen((middleOf(i, at) - at.left) / chart.roomOf(at), at),
+                          }))}
+                          y={height - 8}
+                          textAnchor="middle"
+                          className={cx("text-[11px] tabular-nums", active === i ? "fill-foreground" : "fill-muted-foreground")}
+                        >
+                          {d.label}
+                        </text>
+                      ),
+                    },
+                  ]
+                : [],
+            )}
+          />
 
           {/* pointer surface */}
           <rect

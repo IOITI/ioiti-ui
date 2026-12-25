@@ -3,6 +3,7 @@ import type { GoodWhen } from '../lib/change.js'
 import type { SignTone } from '../lib/tones.js'
 import { cn } from '../lib/utils.js'
 import { useFormat, useMessages } from './locale-context.js'
+import { MovingFigure } from './MovingFigure.js'
 
 const TONE_TEXT: Record<SignTone, string> = {
   positive: 'text-positive',
@@ -34,7 +35,9 @@ export function KpiChange({ change, goodWhen = 'up', format, className }: KpiCha
           <path d="M5 1.5 9 7.5H1Z" />
         </svg>
       )}
-      <span aria-hidden>{write(change)}</span>
+      <span aria-hidden>
+        <MovingFigure>{write(change)}</MovingFigure>
+      </span>
       <span className="sr-only">{changeWords(change, write, words)}</span>
     </span>
   )

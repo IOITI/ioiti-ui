@@ -34,7 +34,7 @@ import { useAnswer, useLiveOrders, useShopDay } from '../samples/live'
 import { ORDERS } from '../samples/tables'
 
 /** What plays a scene, over what it plays. */
-function Scene({ controls, children }: { controls: ReactNode; children: ReactNode }) {
+export function Scene({ controls, children }: { controls: ReactNode; children: ReactNode }) {
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-2">{controls}</div>

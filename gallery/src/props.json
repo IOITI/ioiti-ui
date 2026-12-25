@@ -1397,7 +1397,7 @@
     "name": "animated",
     "type": "boolean",
     "default": "true",
-    "description": "Entrance animation (also disabled by prefers-reduced-motion)"
+    "description": "Entrance animation (also disabled by prefers-reduced-motion). ioiti-ui: new data then glides in, whatever this says, each category told by its label: a new day pushes the others along. Another chart's, more than half of its categories not there before, is drawn at once."
    },
    {
     "name": "aria-label",
@@ -4047,7 +4047,7 @@
     "name": "animated",
     "type": "boolean",
     "default": "true",
-    "description": "Lines drawn in when they first show (not where motion is reduced)."
+    "description": "Lines drawn in when they first show, then gliding to new data with their bands and axes (not where motion is reduced). Another chart's data, more than half of its places not there before, is drawn at once."
    },
    {
     "name": "aria-label",
@@ -4850,6 +4850,11 @@
     "description": "How many side by side on a wide screen: as many as there are figures, six at most, by default."
    },
    {
+    "name": "animate",
+    "type": "boolean",
+    "description": "The digits that changed move, up as a figure rises and down as it falls, as KpiTile's. By itself in a `QueryState` that says how often it asks (`every`), `false` for figures drawn at once there too."
+   },
+   {
     "name": "stale",
     "type": "boolean",
     "description": "Its figures are old: what sends them stopped. They are muted, their changes with them, and a screen reader hears that they are stale. By itself in a `QueryState` that says how often it asks (`every`)."
@@ -4904,6 +4909,11 @@
     "type": "boolean",
     "default": "false",
     "description": "The tile that leads a row: two columns wide, its chart beside the figure from a tablet up."
+   },
+   {
+    "name": "animate",
+    "type": "boolean",
+    "description": "The digits that changed move, up as the figure rises and down as it falls, its change's with them: where `value` is a text or a number, or a `SignedValue`. By itself in a `QueryState` that says how often it asks (`every`), `false` for a figure drawn at once there too."
    },
    {
     "name": "stale",
@@ -5021,7 +5031,7 @@
     "name": "animated",
     "type": "boolean",
     "default": "true",
-    "description": "Lines drawn in when they first show (not where motion is reduced)."
+    "description": "Lines drawn in when they first show, then gliding to new data, their axes with them (not where motion is reduced). Another chart's data, more than half of its moments not there before, is drawn at once."
    },
    {
     "name": "aria-label",
@@ -5125,6 +5135,11 @@
     "type": "boolean",
     "default": "true",
     "description": "Big current value + pause button above the chart (default true)"
+   },
+   {
+    "name": "animate",
+    "type": "boolean",
+    "description": "The digits of its current value that changed move, as KpiTile's: for one whose readings come further apart than the digits move (320 ms), which are else shown at once. By itself in a `QueryState` that says how often it asks (`every`)."
    },
    {
     "name": "stale",
@@ -6595,7 +6610,7 @@
    {
     "name": "every",
     "type": "number | false",
-    "description": "How often the query is asked again, in milliseconds: its own `refetchInterval` (the longest, for several), `false` while it is not. Once two answers are missing, the figures it holds are muted and said stale by themselves (`SignedValue`, `LiveValue`, `KpiTile`, `KpiStrip`, `StatCard`, `LiveLineChart`, unless their own `stale` says otherwise), and a `Freshness` in it says how old they are."
+    "description": "How often the query is asked again, in milliseconds: its own `refetchInterval` (the longest, for several), `false` while it is not. Once two answers are missing, the figures it holds are muted and said stale by themselves (`SignedValue`, `LiveValue`, `KpiTile`, `KpiStrip`, `StatCard`, `LiveLineChart`, unless their own `stale` says otherwise), and a `Freshness` in it says how old they are. As answers come, the digits that changed move in the tiles, the strips and the headline of a `LiveLineChart` (their `animate`)."
    },
    {
     "name": "isPending",
@@ -8151,8 +8166,7 @@
    {
     "name": "animate",
     "type": "boolean",
-    "default": "false",
-    "description": "The digits that changed move, up as the value rises and down as it falls: for a figure that changes in front of the user."
+    "description": "The digits that changed move, up as the value rises and down as it falls: for a figure that changes in front of the user. By itself as the value of a `KpiTile` or of a `KpiStrip` whose own do."
    },
    {
     "name": "stale",
@@ -8738,7 +8752,8 @@
    {
     "name": "animated",
     "type": "boolean",
-    "default": "true"
+    "default": "true",
+    "description": "The figure counted up and the line drawn in when they first show, then gliding on as a point comes."
    },
    {
     "name": "stale",

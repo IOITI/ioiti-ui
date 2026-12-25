@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  useCallback,
   useEffect,
   useLayoutEffect,
   useRef,
@@ -93,23 +94,43 @@ export function niceStep(raw: number) {
  * chart here gives it), never from what is drawn in it at the width measured before. In a column as wide as
  * its content (a grid's single column, on a phone), a chart first drawn 640 px wide held the column open at
  * 640 px, was measured so, and stayed wider than the screen.
+ *
+ * ioiti-ui: its ref is a function, called each time a box is there to measure: a chart first drawn without data ("No
+ * data") has none yet, and measured once as it mounted, it kept the initial width once its data came.
  */
 export function useElementWidth<T extends HTMLElement>(initial: number) {
-  const ref = useRef<T>(null);
   const [width, setWidth] = useState(initial);
-  useLayoutEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    const update = () => setWidth(Math.round(el.clientWidth) || initial);
-    update();
-    // ioiti-ui: measured once where there is no ResizeObserver (the tests' jsdom).
-    if (typeof ResizeObserver === "undefined") return;
-    const ro = new ResizeObserver(update);
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, [initial]);
-  return [ref, width] as const;
+  const measured = useCallback(
+    (el: T | null) => {
+      if (!el) return;
+      const update = () => setWidth(Math.round(el.clientWidth) || initial);
+      update();
+      // ioiti-ui: measured once where there is no ResizeObserver (the tests' jsdom).
+      if (typeof ResizeObserver === "undefined") return;
+      const ro = new ResizeObserver(update);
+      ro.observe(el);
+      return () => ro.disconnect();
+    },
+    [initial],
+  );
+  return [measured, width] as const;
 }
+
+/**
+ * ioiti-ui: the place of a chart that is read, by the pointer or the keys, among as many as it has: none once new data
+ * has fewer, drawn under a pointer at rest (what was said of it was then read off a point that is not there).
+ */
+export function useActivePlace(places: number) {
+  const [at, setAt] = useState<number | null>(null);
+  const setActive = useCallback(
+    (next: number | null | ((active: number | null) => number | null)) =>
+      setAt((now) => (typeof next === "function" ? next(within(now, places)) : next)),
+    [places],
+  );
+  return [within(at, places), setActive] as const;
+}
+
+const within = (place: number | null, places: number) => (place !== null && place < places ? place : null);
 
 /** Clear a hover/tap selection when the user taps outside the chart (touch) */
 export function useDismissOutside(ref: RefObject<HTMLElement | null>, open: boolean, close: () => void) {

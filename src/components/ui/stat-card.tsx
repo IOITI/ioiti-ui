@@ -6,7 +6,6 @@ import React, {
   useEffect,
   useId,
   useRef,
-  useState,
 } from "react";
 import {
   animate,
@@ -20,13 +19,16 @@ import {
 import {
   clamp,
   cx,
-  // ioiti-ui: the numbers and percentages in the interface's locale.
+  // ioiti-ui: a point read only while the trend has it; the numbers and percentages in the interface's locale.
+  useActivePlace,
   useChartFormat,
   useDismissOutside,
   useElementWidth,
 } from "../../lib/chart-primitives.js";
-import { monotonePath } from "../../lib/dashboard-chart-utils.js";
 import { AXIS_COLOUR } from "../../lib/chart-colours.js";
+// ioiti-ui: the line glides on as a point comes.
+import { areaOf, curveOf, endInSight, sameFrame, scaleOver, trendFrame, trendGlide, type TrendFrame } from "../../lib/chart-frame.js";
+import { useGlide } from "../../lib/glide.js";
 import { motionTransitions } from "../../lib/motion-tokens.js";
 import { SECTION, TONE_SOFT } from "../../lib/recipes.js";
 import { useBeat } from "../../lib/beat.js";
@@ -65,6 +67,7 @@ export interface StatCardProps {
   /** ioiti-ui: a class for the headline by the value shown (a profit green, a loss red), the scrubbed point's too. */
   toneOf?: (n: number) => string | undefined;
   color?: string;
+  /** ioiti-ui: the figure counted up and the line drawn in when they first show, then gliding on as a point comes. */
   animated?: boolean;
   /**
    * ioiti-ui: the figure is old: what sends it stopped. It is muted, its change with it, and a screen reader hears that it
@@ -111,17 +114,24 @@ export function StatCard({
   const [boxRef, width] = useElementWidth<HTMLDivElement>(220);
   const svgRef = useRef<SVGSVGElement>(null);
   const cardRef = useRef<HTMLDivElement>(null);
-  const [active, setActive] = useState<number | null>(null);
-  useDismissOutside(cardRef, active !== null, useCallback(() => setActive(null), []));
-
   const n = trend.length;
+  const [active, setActive] = useActivePlace(n);
+  useDismissOutside(cardRef, active !== null, useCallback(() => setActive(null), [setActive]));
+
   const H = 52, padX = 0, padT = 8, padB = 6;
   const min = n ? Math.min(...trend) : 0;
   const span = (n ? Math.max(...trend) : 1) - min || 1;
   const stepX = n > 1 ? (width - padX * 2) / (n - 1) : 0;
   const pts = trend.map((v, i) => [padX + i * stepX, padT + (1 - (v - min) / span) * (H - padT - padB)] as [number, number]);
-  const line = monotonePath(pts);
-  const area = n > 1 ? `${line}L${pts[n - 1][0].toFixed(2)} ${H}L${pts[0][0].toFixed(2)} ${H}Z` : "";
+  // ioiti-ui: the same points for the line, which glides on from where it was as another comes, its end marked on the way.
+  const room = H - padT - padB;
+  const plot = { x: (place: number) => padX + place * (width - padX * 2), y: (place: number) => padT + place * room };
+  const drawing = n > 1 ? trendFrame(trend, scaleOver(min + span, min), 1 + padB / room) : null;
+  const drawn = useGlide(drawing, { same: sameFrame, between: trendGlide, still: !anim });
+  const end = (at: TrendFrame) => {
+    const last = endInSight(at, "trend");
+    return { cx: plot.x(last.x), cy: plot.y(last.y) };
+  };
 
   const pct =
     delta ??
@@ -158,12 +168,13 @@ export function StatCard({
   const curX = useSpring(0, FOLLOW);
   const curY = useSpring(0, FOLLOW);
   const seen = useRef(false);
+  // ioiti-ui: it follows the point as new data moves it.
+  const [px, py] = active === null ? [null, null] : pts[active];
   useEffect(() => {
-    if (active === null || !pts[active]) {
+    if (px === null || py === null) {
       seen.current = false;
       return;
     }
-    const [px, py] = pts[active];
     if (!seen.current) {
       curX.jump(px);
       curY.jump(py);
@@ -172,8 +183,7 @@ export function StatCard({
       curX.set(px);
       curY.set(py);
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [active, width, curX, curY]);
+  }, [px, py, curX, curY]);
 
   const move = (e: React.PointerEvent) => {
     if (n < 2 || !svgRef.current) return;
@@ -266,14 +276,14 @@ export function StatCard({
               </linearGradient>
             </defs>
             <motion.path
-              d={area}
+              {...drawn("area", (at) => ({ d: areaOf(at.lines.trend[0], at, plot) }))}
               fill={`url(#${uid}-g)`}
               initial={anim ? { opacity: 0 } : false}
               animate={{ opacity: 1 }}
               transition={{ ...motionTransitions.easeSoft, duration: 0.8, delay: 0.5 }}
             />
             <motion.path
-              d={line}
+              {...drawn("line", (at) => ({ d: curveOf(at.lines.trend[0], at, plot) }))}
               fill="none"
               stroke={color}
               strokeWidth={2}
@@ -288,15 +298,14 @@ export function StatCard({
               {beating && (
                 <circle
                   data-beat=""
-                  cx={pts[n - 1][0]}
-                  cy={pts[n - 1][1]}
+                  {...drawn("beat", end)}
                   r={3.5}
                   fill={color}
                   className="origin-center opacity-0 [transform-box:fill-box] motion-safe:animate-beat"
                   onAnimationEnd={onAnimationEnd}
                 />
               )}
-              <circle cx={pts[n - 1][0]} cy={pts[n - 1][1]} r={3.5} fill={color} />
+              <circle {...drawn("end", end)} r={3.5} fill={color} />
             </g>
             {/* scrubber */}
             <motion.g initial={false} animate={{ opacity: active === null ? 0 : 1 }} transition={motionTransitions.easeFast}>

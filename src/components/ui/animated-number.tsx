@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import { motion, useReducedMotionConfig } from 'framer-motion';
 import type { Transition } from 'framer-motion';
+import { partsOf } from '../../lib/figure.js';
 import { timing } from '../../lib/motion-timing.js';
 import { motionTransitions } from '../../lib/motion-tokens.js';
 import { cn } from '../../lib/utils.js';
@@ -89,12 +90,6 @@ function useFigure(value: number, written: string): { change: Change | null; onO
     change: figure.change,
     onOver: () => setFigure((now) => (now.change === figure.change ? { ...now, change: null } : now)),
   };
-}
-
-/** ioiti-ui: a figure in its parts: what stands before its first digit (a sign, a currency) and after its last, apart. */
-function partsOf(written: string): { head: string; digits: string[]; tail: string } {
-  const [, head, digits, tail] = /^(\D*)(.*\d)?(.*)$/s.exec(written) ?? [];
-  return { head: head ?? '', digits: [...(digits ?? '')], tail: tail ?? '' };
 }
 
 /**

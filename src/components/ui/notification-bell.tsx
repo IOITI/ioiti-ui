@@ -126,12 +126,11 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({
   const prevCountRef = useRef(unreadCount);
 
   // Trigger subtle bell shake when new unread notifications arrive
+  // ioiti-ui: counted against the last count, whichever way it went. EasyUI kept the count from before an arrival, and
+  // the bell shook again as each notification was read; its shake now ends with its animation, not at a timer that the
+  // next count cleared (it then never shook again).
   useEffect(() => {
-    if (unreadCount > prevCountRef.current) {
-      setIsShaking(true);
-      const timer = setTimeout(() => setIsShaking(false), 600);
-      return () => clearTimeout(timer);
-    }
+    if (unreadCount > prevCountRef.current) setIsShaking(true);
     prevCountRef.current = unreadCount;
   }, [unreadCount]);
 
@@ -207,6 +206,7 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({
             : {}
         }
         transition={{ ...motionTransitions.easeSoft, duration: 0.5 }}
+        onAnimationComplete={() => setIsShaking(false)}
         aria-expanded={isPanelOpen}
         aria-label={
           unreadCount > 0

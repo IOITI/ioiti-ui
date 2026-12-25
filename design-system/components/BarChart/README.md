@@ -10,6 +10,7 @@ Values by category, side by side or stacked, things compared in `chart-compare-1
 ```
 
 - The arrow keys move from one category to the next; a table gives screen readers every figure. Ranked values with their labels: `BarList`.
+- New data glides in, each category told by its label: a new day pushes the others along. Give no two the same.
 
 ## Accessibility
 

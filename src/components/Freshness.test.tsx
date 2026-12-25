@@ -310,10 +310,9 @@ describe('a QueryState that says how often it asks', () => {
     expect(screen.getByText('+€12.40')).toHaveClass('text-positive')
 
     wait(10_000)
-    for (const [figure, selector] of [['+€12.40', 'span'], ['41', 'span'], ['214', 'p'], ['+€88.00', 'span'], ['9', 'dd']]) {
-      expect(screen.getByText(figure, { selector })).toHaveClass('text-muted-foreground')
+    for (const [figure, line] of [['+€12.40', '.tabular-nums'], ['41', '.tabular-nums'], ['214', 'p'], ['+€88.00', '.tabular-nums'], ['9', 'dd'], ['+6.5%', '.tabular-nums']]) {
+      expect(screen.getByText(figure).closest(line)).toHaveClass('text-muted-foreground')
     }
-    expect(screen.getByText('+6.5%').parentElement).toHaveClass('text-muted-foreground')
     // Its own `stale` first.
     expect(screen.getByText('−3.00%')).toHaveClass('text-negative')
     expect(screen.getByRole('group', { name: 'Revenue: 23,950, up 12% (stale)' })).toBeInTheDocument()

@@ -9,7 +9,7 @@ A figure and its line over time, in a `StatGrid`: the line can be scrubbed with 
   trend={[18200, 19400, 21480, 20100, 23950]} format={(v) => formatMoney(v)} />
 ```
 
-- Its latest point beats once as another value comes. Stale, its figure and its change are muted, and its name says so.
+- Its line glides on, and its latest point beats once, as another value comes. Stale, its figure and its change are muted, and its name says so.
 
 ## Accessibility
 

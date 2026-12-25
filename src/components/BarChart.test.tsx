@@ -1,7 +1,8 @@
-import { render, screen, within } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 
+import { IoitiProvider } from './IoitiProvider.js'
 import { BarChart } from './ui/bar-chart.js'
 
 const DAYS = [
@@ -142,5 +143,77 @@ describe('BarChart', () => {
     // The second bar has no height: its path is a point on the zero line.
     const paths = Array.from(container.querySelectorAll('svg path')).map((path) => path.getAttribute('d'))
     expect(paths[1]).not.toEqual(paths[0])
+  })
+})
+
+describe('a BarChart given new data', () => {
+  const SERIES = [{ key: 'runs', label: 'Runs' }]
+  const days = (from: number, count = 5) => Array.from({ length: count }, (_, at) => ({ label: `${from + at} Oct`, runs: 10 * (from + at) }))
+  const chart = (data: ReturnType<typeof days>) => <BarChart aria-label="Runs" data={data} series={SERIES} animated={false} />
+  /** Where each bar begins, by the order they are drawn in. */
+  const lefts = (container: HTMLElement) =>
+    [...container.querySelectorAll('svg path')].map((path) => Number(/^M(-?[\d.]+)/.exec(path.getAttribute('d')!)![1]))
+  const names = (container: HTMLElement) => [...container.querySelectorAll('svg text[text-anchor=middle]')].map((text) => text.textContent)
+
+  it('pushes the others along as a day comes, the first one going', async () => {
+    const { container, rerender } = render(chart(days(1)))
+    const before = lefts(container)
+    const step = before[1] - before[0]
+
+    rerender(chart(days(2)))
+    // Each where it was, the first on its way out, the new one out of the plot; the table is new at once.
+    expect(lefts(container)).toEqual([...before, expect.closeTo(before[4] + step, 6)])
+    expect(container.querySelector('g[clip-path]')).toBeInTheDocument()
+    expect(within(screen.getByRole('table', { name: 'Runs' })).getAllByRole('row')).toHaveLength(6)
+
+    await waitFor(() => expect(names(container)).toEqual(['2 Oct', '3 Oct', '4 Oct', '5 Oct', '6 Oct']))
+    await waitFor(() => expect(container.querySelector('g[clip-path]')).not.toBeInTheDocument())
+    expect(lefts(container)).toEqual(before)
+  })
+
+  it('has each bar follow its name when their order changes', async () => {
+    const { container, rerender } = render(chart(days(1)))
+    const [before, first] = [lefts(container), container.querySelector('svg path')]
+    rerender(chart([...days(1)].reverse()))
+    expect([...container.querySelectorAll('svg path')].at(-1)).toBe(first)
+    expect(lefts(container)).toEqual([...before].reverse())
+    await waitFor(() => expect(lefts(container)).toEqual(before))
+  })
+
+  it('is drawn at once as another chart, over the one that fades', async () => {
+    const { container, rerender } = render(chart(days(1)))
+    const before = lefts(container)
+    rerender(chart(days(1).map((day) => ({ ...day, label: day.label.replace('Oct', 'Nov') }))))
+    expect(container.querySelector('g[clip-path]')).not.toBeInTheDocument()
+    expect(lefts(container).sort((a, b) => a - b)).toEqual(before.flatMap((left) => [left, left]))
+    await waitFor(() => expect(lefts(container)).toEqual(before))
+    expect(names(container)).toEqual(['1 Nov', '2 Nov', '3 Nov', '4 Nov', '5 Nov'])
+  })
+
+  it('is drawn at once where motion is reduced, and tells days of one name by their places', () => {
+    const reduced = (data: ReturnType<typeof days>) => <IoitiProvider reducedMotion="always">{chart(data)}</IoitiProvider>
+    const { container, rerender } = render(reduced(days(1)))
+    const before = lefts(container)
+    rerender(reduced(days(2)))
+    expect(names(container)).toEqual(['2 Oct', '3 Oct', '4 Oct', '5 Oct', '6 Oct'])
+    expect(lefts(container)).toEqual(before)
+
+    const alike = render(chart(days(1).map((day) => ({ ...day, label: 'Mon' }))))
+    expect(lefts(alike.container)).toEqual(before)
+  })
+
+  it('fades a day in as it comes, and grows them all from zero when it is first drawn', async () => {
+    const animated = (data: ReturnType<typeof days>) => <BarChart data={data} series={SERIES} />
+    const { container, rerender } = render(animated(days(1)))
+    const bars = () => [...container.querySelectorAll<SVGPathElement>('svg path')]
+    expect(bars().map((each) => each.style.transform)).toEqual(Array(5).fill('scaleY(0)'))
+    expect(bars()[0].style.transformBox).toBe('view-box')
+    await waitFor(() => expect(bars().map((each) => each.style.transform)).toEqual(Array(5).fill('none')), { timeout: 3000 })
+    // Its entrance is over: what comes now comes with the window.
+    await new Promise((resolve) => setTimeout(resolve, 400))
+    rerender(animated(days(2)))
+    expect(bars().at(-1)!.style.opacity).toBe('0')
+    expect(bars().at(-1)!.style.transform).not.toContain('scaleY')
+    await waitFor(() => expect(bars().map((each) => each.style.opacity)).toEqual(Array(5).fill('1')))
   })
 })

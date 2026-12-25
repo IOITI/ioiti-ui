@@ -459,7 +459,8 @@ export function ActivityHeatmap({
                 width={cwEff}
                 height={ch}
                 rx={Math.min(3, cwEff / 4)}
-                className={cx(anim && "cj-cell", l === 0 && "fill-foreground/5")}
+                // ioiti-ui: new data fades its cells from one level to the next.
+                className={cx("transition-[fill] duration-300 ease-soft", anim && "cj-cell", l === 0 && "fill-foreground/5")}
                 style={{ ...lvlFill(x.v, l), ["--d" as string]: anim ? `${(x.c * 0.012 + x.r * 0.02).toFixed(3)}s` : undefined } as CSSProperties}
               />
             );

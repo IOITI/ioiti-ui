@@ -11,6 +11,41 @@ What is not released yet is under [Unreleased]. The versions before 0.24.0 keep 
 
 ## [Unreleased]
 
+### Added
+
+- `KpiTile`, `KpiStrip` and `LiveLineChart`: `animate`, for figures whose digits move as they change, up as one rises and
+  down as it falls. They do so by themselves in a `QueryState` that says how often it asks (`every`); `animate={false}`
+  draws a change at once there too.
+
+### Changed
+
+- `LineChart`, `FanChart`, `Sparkline` and `StatCard`: new data glides in (320 ms). It was drawn at once. The window, the
+  scale and the points move together, each point told by its moment: one that comes grows from the end of the line, one
+  that leaves goes out under the edge of the plot, the marks of the axes fade in and out. The tooltip, the keys and the
+  table give the new data from the first moment. Another chart's data (more than half of its points were not there), one of
+  more than 1,500 points and a width that changes are drawn at once, as before.
+- `BarChart` and `BarList`: a category, or a row, is told by its label, no longer by its place, where no two have the same
+  one: a new day pushes the others along, a ranking moves its rows. More than 300 bars, and another chart's data, are drawn
+  at once.
+- `StatusHistory`, `ActivityHeatmap` and `Matrix`: a cell whose state or whose figure changes fades from one colour to the
+  other.
+- `QueryState` with `every`: the figures of the `KpiTile`, `KpiStrip` and `LiveLineChart` it holds, their changes and a
+  `SignedValue` given as a tile's value move the digits that changed as an answer comes. The answer to another question
+  (other days), and one in another unit or with other decimals, are drawn at once.
+
+### Fixed
+
+- `LineChart`, `FanChart`, `BarChart`, `DonutChart` and `FunnelChart`: a chart first drawn without data is as wide as its
+  container once it has some. It kept the width it has before it is measured, 480 to 640 px.
+- `LineChart`, `FanChart` and `BarChart`: new data with fewer points no longer throws, under a pointer at rest on one of
+  those gone.
+- `NotificationBell`: it shakes as a notice comes. It did as one was read, too.
+
+### Upgrading
+
+- `KpiTile` and `KpiStrip` in a `QueryState` with `every`: a test that finds a figure by its words finds an element inside
+  its line, not the line itself.
+
 ## [1.10.0] - 2026-12-25
 
 ### Added

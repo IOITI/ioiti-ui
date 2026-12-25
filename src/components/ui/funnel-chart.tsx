@@ -1,12 +1,13 @@
 "use client";
 
-import React, { useCallback, useMemo, useRef, useState } from "react";
+import React, { useCallback, useMemo, useRef } from "react";
 import { motion, useReducedMotionConfig } from "framer-motion";
 import {
   clamp,
   cx,
   Tooltip,
-  // ioiti-ui: the numbers and percentages in the interface's locale.
+  // ioiti-ui: a stage read only while there is one there; the numbers and percentages in the interface's locale.
+  useActivePlace,
   useChartFormat,
   useDismissOutside,
   useElementWidth,
@@ -89,11 +90,11 @@ export function FunnelChart({
   const noun = givenNoun ?? words.funnelCounted;
   const emptyText = givenEmptyText ?? words.noData;
   const [rootRef, width] = useElementWidth<HTMLDivElement>(480);
-  const [active, setActive] = useState<number | null>(null);
-  const wrapRef = useRef<HTMLDivElement>(null);
-  useDismissOutside(wrapRef, active !== null, useCallback(() => setActive(null), []));
-
   const n = stages.length;
+  const [active, setActive] = useActivePlace(n);
+  const wrapRef = useRef<HTMLDivElement>(null);
+  useDismissOutside(wrapRef, active !== null, useCallback(() => setActive(null), [setActive]));
+
   const top = Math.max(1e-9, stages[0]?.value ?? 1);
   const maxV = Math.max(top, ...stages.map((s) => s.value));
   const block = F.text + F.bar + F.bridge;

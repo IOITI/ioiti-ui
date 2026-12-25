@@ -1,6 +1,7 @@
 import { act, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useState } from 'react'
+import type { ReactElement } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { fr } from '../locales/fr.js'
@@ -24,6 +25,27 @@ describe('NotificationBell', () => {
     await user.click(bell)
     expect(bell).toHaveAttribute('aria-expanded', 'true')
     expect(bell).toHaveClass('bg-surface-hover')
+  })
+
+  it('shakes as a notification comes, never as one is read', async () => {
+    const notice = (id: string, read: boolean): Notification => ({ id, message: `Order ${id} paid`, timestamp: 'Now', read })
+    const bell = (notifications: Notification[]) => <NotificationBell notifications={notifications} onMarkAsRead={() => {}} />
+    const { rerender } = render(bell([]))
+    const angles: string[] = []
+    const watch = new MutationObserver(() => angles.push(button.style.transform))
+    const shaken = async (change: ReactElement, ms: number) => {
+      angles.length = 0
+      rerender(change)
+      await act(() => new Promise((resolve) => setTimeout(resolve, ms)))
+      return angles.some((angle) => angle.includes('rotate'))
+    }
+    const button = screen.getByRole('button')
+    watch.observe(button, { attributes: true, attributeFilter: ['style'] })
+    // Three come at once; once it is still again, one is read; then another comes.
+    expect(await shaken(bell([notice('1', false), notice('2', false), notice('3', false)]), 750)).toBe(true)
+    expect(await shaken(bell([notice('1', true), notice('2', false), notice('3', false)]), 250)).toBe(false)
+    expect(await shaken(bell([notice('1', true), notice('2', false), notice('3', false), notice('4', false)]), 250)).toBe(true)
+    watch.disconnect()
   })
 
   it('says a moment from now, its full date in a hint, and a time the application wrote as it wrote it', async () => {

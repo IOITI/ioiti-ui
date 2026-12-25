@@ -989,6 +989,21 @@ otherwise).
 - `live-line-chart`, `stat-card` (1.10.0): their latest point, and the dot of the live chart's button, beat once as a value
   comes (`useBeat`, `src/lib/beat.ts`), where EasyUI's pulsed for ever, whether or not one did. Both: `stale`, by itself
   in a `QueryState` that says how often it asks; the live chart's button then says "Waiting", no longer "Live".
+- `bar-chart` (1.11.0): a category is told by its label, not by its place, and new data glides in from where each stood: a
+  new day pushes the others along, one that leaves slides out under the edge of the plot. Its bars are moved by
+  `src/lib/bars-frame.ts` and `src/lib/glide.ts`, without a render at each frame, and its value axis is the other charts'
+  (`src/components/chart-parts.tsx`), whose marks fade as they come and go. `animated` rules its entrance alone.
+- `stat-card` (1.11.0): its line glides on as a point comes, as the other charts' do (`src/lib/chart-frame.ts`).
+- `live-line-chart` (1.11.0): `animate`, the digits of its current value that changed move (`src/components/MovingFigure.tsx`).
+- `activity-heatmap` (1.11.0): a cell fades from one colour to the next.
+- `animated-number` (1.11.0): the parts of a figure are read by `src/lib/figure.ts`, which a tile's figure shares.
+- `notification-bell` (1.11.0): the bell shakes as a notice comes, where it did at each change of their number, one read
+  included.
+- `chart-primitives` (1.11.0): `useElementWidth` measures its box each time it is drawn, where it was measured once, as the
+  chart first was: one first drawn without data never had its container's width. `useActivePlace`: the place read is one of
+  those there are, for new data with fewer points under a pointer at rest, which `donut-chart` and `funnel-chart` use too.
+- `dashboard-chart-utils` (1.11.0): the slopes of `monotonePath` are a function of their own (`monotoneSlopes`), its curve
+  the same.
 
 ## ioiti-ui's own changes
 

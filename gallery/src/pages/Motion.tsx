@@ -24,6 +24,7 @@ import { useState } from 'react'
 
 import { useGalleryMotion } from '../motion-context'
 import { Demo, Rule } from '../parts'
+import { ChartsScene } from './LivingScenes'
 import { DoneScene, FigureScene, FreshnessScene, LandingScene, RolesScene, RowsScene } from './MotionScenes'
 
 const USES: Record<keyof typeof motionTransitions, string> = {
@@ -153,6 +154,16 @@ export function Motion() {
         description="Calm, and only where it says something. Play each, then again with motion reduced, as a system may ask."
         actions={<Switch label="Motion reduced" checked={reduced} onChange={setReduced} />}
       />
+
+      <Demo
+        id="charts"
+        title="A chart whose data moves on"
+        description="What was there goes to its new place: the window, the scale and the points together, in 320 ms. What comes enters by the edge, what goes leaves by the other. Another chart's data is drawn at once."
+        names={['LineChart', 'BarChart', 'FanChart', 'Sparkline', 'StatCard']}
+        className="block"
+      >
+        <ChartsScene />
+      </Demo>
 
       <Columns>
         <Demo

@@ -47,6 +47,9 @@ const glides = (page: Page, press: string, scope: string) =>
       }
       const button = [...document.querySelectorAll<HTMLElement>('main button')].find((each) => each.textContent?.trim() === words)
       if (!button) throw new Error(`no button "${words}"`)
+      // In sight, as for whoever presses it: what is out of the window does not move.
+      button.scrollIntoView({ block: 'center', behavior: 'instant' })
+      await new Promise(requestAnimationFrame)
       read()
       button.click()
       const until = performance.now() + 700
@@ -105,6 +108,31 @@ test.describe("a spinner's loop", () => {
     await page.goto('/components/states/loader')
     await arrived(page)
     expect(await spinning(page)).toBe('none')
+  })
+})
+
+test.describe('what stays, and goes to its new place', () => {
+  test('a chart glides to its new data, its scale and its ticks with it, and the figure beside it moves its digits', { tag: ['@smoke'] }, async ({ page }) => {
+    await page.goto('/foundations/motion')
+    await arrived(page)
+    const scene = page.locator('#charts')
+    const figure = scene.locator('.glass-tile p').nth(1)
+    const [line, was] = [await scene.locator('svg').first().boundingBox(), await figure.innerText()]
+    // The line and its area, the bars, the ticks that stay, the sparkline.
+    expect(await glides(page, 'A busy hour', '#charts svg')).toBeGreaterThan(20)
+    await expect(figure).not.toHaveText(was)
+    // What moved over the figure is gone, and the chart is as large as it was.
+    await expect(figure.locator('[aria-hidden="true"]')).toHaveCount(0)
+    expect(await scene.locator('svg').first().boundingBox()).toEqual(line)
+    expect(await glides(page, 'An hour passes', '#charts .glass-tile p')).toBeGreaterThan(0)
+  })
+
+  test('is there at once under reduced motion', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await page.goto('/foundations/motion')
+    await arrived(page)
+    expect(await glides(page, 'A busy hour', '#charts svg')).toBe(0)
+    expect(await glides(page, 'A busy hour', '#charts .glass-tile p')).toBe(0)
   })
 })
 

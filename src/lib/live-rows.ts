@@ -93,10 +93,10 @@ function withLeaving(rows: DrawnRow[], before: DrawnRow[], leaves: (row: DrawnRo
 }
 
 /**
- * Whether the rows are of an answer to another question (the days, an account chosen beside the list): the one that an
- * earlier answer stood in for, or one kept from before and shown again.
+ * Whether what is drawn is of an answer to another question (the days, an account chosen beside it) than what was: the one
+ * that an earlier answer stood in for, or one kept from before and shown again.
  */
-function answersAnother(given: LiveGiven, before: LiveGiven): boolean {
+export function answersAnother(given: Pick<LiveGiven, 'earlier' | 'at'>, before: Pick<LiveGiven, 'earlier' | 'at'>): boolean {
   if (before.earlier && !given.earlier) return true
   return given.at != null && before.at != null && given.at < before.at
 }

@@ -14,6 +14,7 @@ Values over time: up to four series compared in `chart-compare-1…4`, or one se
 - `stacked` draws the series as bands, each on the one under it, the first at the bottom, from zero: the parts of a total over time (visits by channel, a balance by account). Each band is its colour, faint, under its edge in full. A moment missing one value is a gap across the whole stack, its total unknown (`connectGaps` joins across it); the tooltip lists the series as drawn, the top one first, then the total, and the table has a column of the totals. A band has no dashes.
 - Parts of a total at one moment are a `DonutChart`, or a `Meter` with `parts`; over categories, a stacked `BarChart`.
 - The pointer or the arrow keys read a moment; a table gives screen readers every point.
+- New data glides in, on either chart: the window, the scale and the points move together, one that comes growing from the end of the line. The data of another chart (more than half of its points were not there) is drawn at once.
 
 ## FanChart
 

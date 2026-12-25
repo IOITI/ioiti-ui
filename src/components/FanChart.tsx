@@ -2,17 +2,19 @@ import { motion, useReducedMotionConfig } from 'framer-motion'
 import { useCallback, useRef, useState } from 'react'
 import type { KeyboardEvent, PointerEvent } from 'react'
 
-import { AXIS_COLOUR, GRID_COLOUR, MUTED_COLOUR, seriesColours } from '../lib/chart-colours.js'
+import { MUTED_COLOUR, seriesColours } from '../lib/chart-colours.js'
 import { detailsText } from '../lib/chart-details.js'
 import type { ChartDetail } from '../lib/chart-details.js'
-import { Tooltip, useChartFormat, useDismissOutside, useElementWidth } from '../lib/chart-primitives.js'
+import { curveOf, lineOf, pointsOf, scaleOver, tenths } from '../lib/chart-frame.js'
+import type { ChartFrame, Plot, Stroke } from '../lib/chart-frame.js'
+import { useChartGlide } from '../lib/chart-glide.js'
+import { Tooltip, useActivePlace, useChartFormat, useDismissOutside, useElementWidth } from '../lib/chart-primitives.js'
 import { niceDomain, niceStep } from '../lib/chart-scale.js'
-import { monotonePath } from '../lib/dashboard-chart-utils.js'
 import { motionTransitions } from '../lib/motion-tokens.js'
 import { cn } from '../lib/utils.js'
+import { InPlot, Limits, Markers, PlaceAxis, ReadMoment, ValueAxis } from './chart-parts.js'
 import { ChartLegend } from './ChartLegend.js'
 import { useMessages } from './locale-context.js'
-import { METER_COLOUR } from './meter-tones.js'
 import type { MeterTone } from './meter-tones.js'
 
 /** A place on the x axis (`x`: a count, a distance, a step) and each key's value there; `null` is nothing there. */
@@ -77,7 +79,10 @@ export interface FanChartProps {
   /** More to say of a place, in the tooltip and the table. */
   details?: (point: FanPoint, index: number) => ChartDetail[]
   showLegend?: boolean
-  /** Lines drawn in when they first show (not where motion is reduced). */
+  /**
+   * Lines drawn in when they first show, then gliding to new data with their bands and axes (not where motion is
+   * reduced). Another chart's data, more than half of its places not there before, is drawn at once.
+   */
   animated?: boolean
   /**
    * Its name for a screen reader, and its table's caption. By default, in the interface's language, "Fan chart of
@@ -92,7 +97,7 @@ const valueOf = (point: FanPoint, key: string): number | null => {
   return typeof value === 'number' && Number.isFinite(value) ? value : null
 }
 
-/** The points of a line, split where a value is missing. */
+/** The points of a line (a place, a value), split where a value is missing. */
 function segments(points: (readonly [number, number] | null)[]): [number, number][][] {
   const out: [number, number][][] = []
   let current: [number, number][] = []
@@ -107,25 +112,21 @@ function segments(points: (readonly [number, number] | null)[]): [number, number
   return out
 }
 
-/** A band's outline over the places that have both its edges: the upper edge forward, the lower one back. */
-function bandPaths(data: FanPoint[], band: FanBand, x: (value: number) => number, y: (value: number) => number): string[] {
-  const parts: [number, number, number][][] = []
-  let current: [number, number, number][] = []
-  for (const point of data) {
-    const low = valueOf(point, band.lower)
-    const high = valueOf(point, band.upper)
-    if (low !== null && high !== null) current.push([x(point.x), y(low), y(high)])
-    else if (current.length) {
-      parts.push(current)
-      current = []
-    }
-  }
-  if (current.length) parts.push(current)
-  return parts.map((part) => {
-    const upper = part.map(([px, , high]) => `${px.toFixed(2)} ${high.toFixed(2)}`)
-    const lower = [...part].reverse().map(([px, low]) => `${px.toFixed(2)} ${low.toFixed(2)}`)
-    return `M${upper.join('L')}L${lower.join('L')}Z`
-  })
+/** The edges of a band, over the places that have them both. */
+function edgesOf(data: FanPoint[], band: FanBand): { lower: [number, number][][]; upper: [number, number][][] } {
+  const both = data.map((point) => valueOf(point, band.lower) !== null && valueOf(point, band.upper) !== null)
+  const edge = (key: string) => segments(data.map((point, index) => (both[index] ? ([point.x, valueOf(point, key) as number] as const) : null)))
+  return { lower: edge(band.lower), upper: edge(band.upper) }
+}
+
+/** What a band's edges are named in the drawing, apart from the lines. */
+const edgeName = (band: FanBand, edge: 'lower' | 'upper') => `${edge}-edge:${band.label}`
+
+/** A part of a band: the upper edge forward, the lower one back. */
+function outline(upper: Stroke[], lower: Stroke[], plot: Plot, gliding = false): string {
+  const length = gliding ? tenths : (value: number) => value.toFixed(2)
+  const written = (stroke: Stroke) => pointsOf(stroke, plot).map(([x, y]) => `${length(x)} ${length(y)}`)
+  return upper.map((edge, index) => `M${written(edge).join('L')}L${written(lower[index]).reverse().join('L')}Z`).join('')
 }
 
 /** Ticks inside a range of x, at a nice step: none beyond the data. */
@@ -185,20 +186,18 @@ export function FanChart({
   const [rootRef, width] = useElementWidth<HTMLDivElement>(640)
   const wrapRef = useRef<HTMLDivElement>(null)
   const [hidden, setHidden] = useState<string[]>([])
-  const [active, setActive] = useState<number | null>(null)
+  const n = data.length
+  const [active, setActive] = useActivePlace(n)
   useDismissOutside(
     wrapRef,
     active !== null,
-    useCallback(() => setActive(null), []),
+    useCallback(() => setActive(null), [setActive]),
   )
 
   const lineColours = seriesColours(lines.map((line) => line.color))
   const shownLines = lines.map((line, index) => ({ ...line, color: lineColours[index] })).filter((line) => !hidden.includes(line.key))
   const shownBands = bands.map((band) => ({ ...band, color: band.color ?? MUTED_COLOUR })).filter((band) => !hidden.includes(band.label))
   const places = data.map((point) => point.x)
-  const n = data.length
-
-  if (n === 0) return <p className="py-10 text-center text-sm text-muted-foreground">{words.noData}</p>
 
   const keys = [...shownLines.map((line) => line.key), ...shownBands.flatMap((band) => [band.lower, band.upper])]
   const values = keys.flatMap((key) => data.map((point) => valueOf(point, key))).filter((value): value is number => value !== null)
@@ -215,19 +214,41 @@ export function FanChart({
   }
   const iw = Math.max(10, width - M.left - M.right)
   const ih = height - M.top - M.bottom
-  const xMin = places[0]
-  const xMax = places[n - 1]
-  const x = (value: number) => M.left + (xMax === xMin ? iw / 2 : ((value - xMin) / (xMax - xMin)) * iw)
-  const y = (value: number) => M.top + ((domain.max - value) / (domain.max - domain.min)) * ih
-  const axis = xTicks(xMin, xMax, Math.max(2, Math.floor(iw / 80)))
+  const [xMin, xMax] = n === 0 ? [0, 0] : [places[0], places[n - 1]]
 
-  const drawn = shownLines.map((line) => {
-    const points = data.map((point) => {
-      const value = valueOf(point, line.key)
-      return value === null ? null : ([x(point.x), y(value)] as const)
-    })
-    return { ...line, parts: segments(points) }
+  // What is drawn: its places, its scale, its lines and the edges of its bands, a part for each piece their gaps leave.
+  const [scaleX, scaleY] = [scaleOver(xMin, xMax), scaleOver(domain.max, domain.min)]
+  const drawnLines = shownLines.map((line) => ({
+    ...line,
+    parts: segments(
+      data.map((point) => {
+        const value = valueOf(point, line.key)
+        return value === null ? null : ([point.x, value] as const)
+      }),
+    ),
+  }))
+  const edges = shownBands.flatMap((band) => {
+    const { lower, upper } = edgesOf(data, band)
+    return [[edgeName(band, 'lower'), lower] as const, [edgeName(band, 'upper'), upper] as const]
   })
+  const drawing: ChartFrame = {
+    moments: places,
+    left: M.left,
+    x: scaleX,
+    y: scaleY,
+    base: 1,
+    lines: Object.fromEntries([
+      ...drawnLines.map((line) => [line.key, lineOf(line.parts, scaleX, scaleY)] as const),
+      ...edges.map(([edge, parts]) => [edge, lineOf(parts, scaleX, scaleY)] as const),
+    ]),
+    straight: new Set(edges.map(([edge]) => edge)),
+  }
+  // New data glides in: everything drawn below stands where *at*, the drawing on its way, has it.
+  const chart = useChartGlide(drawing, { width, height: ih, top: M.top, right: M.right }, { empty: n === 0, still: !draw })
+
+  if (n === 0) return <p className="py-10 text-center text-sm text-muted-foreground">{words.noData}</p>
+
+  const axis = xTicks(xMin, xMax, Math.max(2, Math.floor(iw / 80)))
   const detailsOf = (index: number) => details?.(data[index], index) ?? []
 
   const pick = (event: PointerEvent<SVGRectElement>) => {
@@ -260,12 +281,11 @@ export function FanChart({
     setHidden((now) => (now.includes(id) ? now.filter((each) => each !== id) : legendItems.length - now.length > 1 ? [...now, id] : now))
   }
 
-  const activeX = active === null ? 0 : x(places[active])
   const activeValues =
     active === null
       ? []
       : keys.map((key) => valueOf(data[active], key)).filter((value): value is number => value !== null)
-  const activeTop = activeValues.length ? Math.min(...activeValues.map(y)) : M.top
+  const activeTop = activeValues.length ? Math.min(...activeValues.map((value) => chart.y(value))) : M.top
   const bandText = (point: FanPoint, band: FanBand) => {
     const low = valueOf(point, band.lower)
     const high = valueOf(point, band.upper)
@@ -286,107 +306,72 @@ export function FanChart({
           onBlur={() => setActive(null)}
           className="block touch-pan-y overflow-visible rounded-lg"
         >
-          {domain.ticks.map((tick, index) => (
-            <g key={tick}>
-              <line x1={M.left} x2={width - M.right} y1={y(tick)} y2={y(tick)} stroke={tick === 0 ? AXIS_COLOUR : GRID_COLOUR} />
-              <text x={M.left - 8} y={y(tick)} textAnchor="end" dominantBaseline="middle" className="fill-muted-foreground text-[11px] tabular-nums">
-                {tickText[index]}
-              </text>
-            </g>
-          ))}
-
-          {axis.map((tick) => (
-            <text key={tick} x={x(tick)} y={M.top + ih + 16} textAnchor="middle" className="fill-muted-foreground text-[11px] tabular-nums">
-              {xTickText(tick)}
-            </text>
-          ))}
+          <ValueAxis chart={chart} ticks={domain.ticks} texts={tickText} />
+          <PlaceAxis chart={chart} ticks={axis} y={M.top + ih + 16} say={xTickText} />
           {xLabel && (
             <text x={M.left + iw / 2} y={height - 4} textAnchor="middle" className="fill-muted-foreground text-[11px]">
               {xLabel}
             </text>
           )}
 
-          {shownBands.map((band) =>
-            bandPaths(data, band, x, y).map((d, index) => (
-              <motion.path
-                key={`${band.label}-${index}`}
-                data-band={band.label}
-                d={d}
-                fill={band.color}
-                fillOpacity={0.18}
-                stroke="none"
-                initial={draw ? { opacity: 0 } : false}
-                animate={{ opacity: 1 }}
-                transition={motionTransitions.easeSoft}
-              />
-            )),
-          )}
-
-          {markers.map((marker) => {
-            const at = x(marker.x)
-            return (
-              <g key={`${marker.label}-${marker.x}`}>
-                <line x1={at} x2={at} y1={M.top} y2={M.top + ih} stroke={AXIS_COLOUR} strokeDasharray="3 3" />
-                <text x={at + 4} y={M.top + 2} dominantBaseline="hanging" className="fill-muted-foreground text-[11px]">
-                  {marker.label}
-                </text>
-              </g>
-            )
-          })}
-
-          {drawn.map((line) =>
-            line.parts.map((part, index) =>
-              part.length === 1 ? (
-                <circle key={`${line.key}-${index}`} cx={part[0][0]} cy={part[0][1]} r={2.5} fill={line.color} />
-              ) : (
+          <InPlot chart={chart}>
+            {shownBands.map((band) =>
+              drawing.lines[edgeName(band, 'upper')].map((_, index) => (
                 <motion.path
-                  key={`${line.key}-${index}`}
-                  data-line={line.key}
-                  d={monotonePath(part)}
-                  fill="none"
-                  stroke={line.color}
-                  strokeWidth={line.dashed ? 1.5 : 2}
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeDasharray={line.dashed ? '5 4' : undefined}
-                  // A dashed line fades in: drawing it in would undo its dashes.
-                  initial={draw ? (line.dashed ? { opacity: 0 } : { pathLength: 0 }) : false}
-                  animate={line.dashed ? { opacity: 1 } : { pathLength: 1 }}
+                  key={`${band.label}-${index}`}
+                  data-band={band.label}
+                  {...chart.drawn(`band:${band.label}:${index}`, (at) => ({
+                    d: outline(at.lines[edgeName(band, 'upper')][index], at.lines[edgeName(band, 'lower')][index], chart.plotOf(at), at.gliding),
+                  }))}
+                  fill={band.color}
+                  fillOpacity={0.18}
+                  stroke="none"
+                  initial={draw ? { opacity: 0 } : false}
+                  animate={{ opacity: 1 }}
                   transition={motionTransitions.easeSoft}
                 />
+              )),
+            )}
+          </InPlot>
+
+          <Markers chart={chart} markers={markers.map((marker) => ({ at: marker.x, label: marker.label }))} />
+
+          <InPlot chart={chart}>
+            {drawnLines.map((line) =>
+              line.parts.map((part, index) =>
+                part.length === 1 ? (
+                  <circle key={`${line.key}-${index}`} {...chart.drawn(`point:${line.key}:${index}`, (at) => chart.point(line.key, ...part[0], at))} r={2.5} fill={line.color} />
+                ) : (
+                  <motion.path
+                    key={`${line.key}-${index}`}
+                    data-line={line.key}
+                    {...chart.drawn(`line:${line.key}:${index}`, (at) => ({ d: curveOf(at.lines[line.key][index], at, chart.plotOf(at)) }))}
+                    fill="none"
+                    stroke={line.color}
+                    strokeWidth={line.dashed ? 1.5 : 2}
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeDasharray={line.dashed ? '5 4' : undefined}
+                    // A dashed line fades in: drawing it in would undo its dashes.
+                    initial={draw ? (line.dashed ? { opacity: 0 } : { pathLength: 0 }) : false}
+                    animate={line.dashed ? { opacity: 1 } : { pathLength: 1 }}
+                    transition={motionTransitions.easeSoft}
+                  />
+                ),
               ),
-            ),
-          )}
+            )}
+          </InPlot>
 
-          {references.map((reference) => (
-            <g key={`${reference.value}-${reference.label ?? ''}`}>
-              <line
-                x1={M.left}
-                x2={width - M.right}
-                y1={y(reference.value)}
-                y2={y(reference.value)}
-                stroke={METER_COLOUR[reference.tone ?? 'neutral']}
-                strokeDasharray="6 4"
-                strokeWidth={1.25}
-              />
-              {reference.label && (
-                <text x={width - M.right} y={y(reference.value) - 4} textAnchor="end" className="fill-muted-foreground text-[11px]">
-                  {reference.label}
-                </text>
-              )}
-            </g>
-          ))}
-
+          <Limits chart={chart} limits={references} />
           {active !== null && (
-            <g>
-              <line x1={activeX} x2={activeX} y1={M.top} y2={M.top + ih} stroke={AXIS_COLOUR} />
-              {shownLines.map((line) => {
+            <ReadMoment
+              chart={chart}
+              moment={places[active]}
+              points={shownLines.flatMap((line) => {
                 const value = valueOf(data[active], line.key)
-                return value === null ? null : (
-                  <circle key={line.key} cx={activeX} cy={y(value)} r={3.5} fill={line.color} className="stroke-surface" strokeWidth={1.5} />
-                )
+                return value === null ? [] : [{ key: line.key, color: line.color, value }]
               })}
-            </g>
+            />
           )}
 
           <rect
@@ -401,7 +386,7 @@ export function FanChart({
           />
         </svg>
 
-        <Tooltip pos={active === null ? null : { x: activeX, y: activeTop }} boundsWidth={width}>
+        <Tooltip pos={active === null ? null : { x: chart.x(places[active]), y: activeTop }} boundsWidth={width}>
           {active !== null && (
             <>
               <p className="mb-1.5 font-medium tabular-nums text-foreground">{formatX(places[active])}</p>

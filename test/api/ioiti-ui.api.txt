@@ -1719,6 +1719,7 @@ interface KpiStripItem {
 }
 
 interface KpiStripProps {
+  animate?: boolean
   className?: string
   columns?: 2 | 3 | 4 | 5 | 6
   items: KpiStripItem[]
@@ -1807,6 +1808,7 @@ interface LinkProviderProps {
 component LiveLineChart(props: LiveLineChartProps): JSX.Element
 
 interface LiveLineChartProps {
+  animate?: boolean
   "aria-label"?: string
   className?: string
   color?: string
@@ -3680,6 +3682,7 @@ interface ItemBase {
 
 // src/components/KpiTile.tsx
 interface KpiTileBaseProps {
+  animate?: boolean
   change?: number
   changeFormat?: (change: number) => string
   children?: ReactNode

@@ -2,7 +2,7 @@
 
 The figures a page is about, in a `KpiGrid` (four across from 1280px, or the `columns` asked; two on a phone): a lead tile two columns wide, each change in the tone of what it means, a tile that needs attention tinted and saying why.
 
-**You provide** for `KpiTile`: `label`, `value` (already formatted), `hint` (what it is out of, or since when), a `Sparkline` or a `Meter` as children; `change` (a percentage: `2.5` is "+2.5%"), `goodWhen` (`up` · `down`: down for a cost, a latency), `changeFormat` for another unit; `lead`; `tone` (`warning` · `danger`) always with its `toneLabel`; `stale` once what sends it stops (by itself in a `QueryState` with `every`). For `KpiGrid`: `columns`, `period` (what the changes are compared with).
+**You provide** for `KpiTile`: `label`, `value` (already formatted), `hint` (what it is out of, or since when), a `Sparkline` or a `Meter` as children; `change` (a percentage: `2.5` is "+2.5%"), `goodWhen` (`up` · `down`: down for a cost, a latency), `changeFormat` for another unit; `lead`; `tone` (`warning` · `danger`) always with its `toneLabel`; `stale` once what sends it stops, and `animate` for digits that move as they change (both by themselves in a `QueryState` with `every`). For `KpiGrid`: `columns`, `period` (what the changes are compared with).
 
 ```tsx
 <KpiGrid period="Compared with yesterday">
@@ -14,6 +14,7 @@ The figures a page is about, in a `KpiGrid` (four across from 1280px, or the `co
 
 - The label in `small`, the figure in `figure` with proportional digits. Tiles come first on a dashboard, under the `PageHeader`.
 - A change is signed, an arrow its way, in `positive` or `negative` by its meaning; a screen reader hears "up 8.4%". Say the period once, with `period`, not in every tile.
+- Where its data is asked again and again, the digits that changed move, up as the figure rises and down as it falls, its change's with them; `animate={false}` for a figure drawn at once. The answer to another question (other days) is drawn at once by itself.
 - Stale, its figure and its change are `text-muted`, and a screen reader hears it.
 - A lead tile takes two columns, its chart beside the figure from 640px; on a phone it is a whole row.
 - A tone is a 5% tint of its colour (`warning`; `negative` for `danger`) and its word with a dot: never the colour alone.

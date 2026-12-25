@@ -1,5 +1,6 @@
 // A list whose rows come and go by themselves, drawn so that the change is seen: a row that comes is marked, those that
-// stay glide to their new place, one that leaves fades first. Shared by TableBody, DataTable and LiveList; internal.
+// stay glide to their new place, one that leaves fades first. Shared by TableBody, DataTable and LiveList. And a ranking,
+// whose rows change places alone (RankedRows: BarList's). Internal.
 import { useReducedMotionConfig } from 'framer-motion'
 import { cloneElement, Component, useContext, useLayoutEffect, useState } from 'react'
 import type { ReactElement, ReactNode, Ref, RefObject } from 'react'
@@ -112,6 +113,43 @@ export function LiveRows({ list, live, children }: LiveRowsProps) {
       {children}
     </MovingRows>
   )
+}
+
+interface RankedProps {
+  /** The element whose children the rows are. */
+  list: RefObject<HTMLElement | null>
+  /** Its rows' keys, in their order. */
+  order: readonly string[]
+  children: ReactNode
+}
+
+// A class for getSnapshotBeforeUpdate, as Rows.
+class Ranked extends Component<RankedProps & { still: boolean }, unknown, Map<Element, number> | null> {
+  getSnapshotBeforeUpdate({ order: before }: RankedProps) {
+    const { list, order, still } = this.props
+    if (!list.current || still || order === before) return null
+    // Another list, where fewer than half of its rows were there: drawn at once.
+    const came = order.filter((key) => !before.includes(key))
+    const moved = order.length !== before.length || order.some((key, at) => key !== before[at])
+    return moved && came.length * 2 <= order.length ? placesIn(list.current) : null
+  }
+
+  componentDidUpdate(_: RankedProps, __: unknown, places: Map<Element, number> | null) {
+    if (places && this.props.list.current) glideFrom(this.props.list.current, places)
+  }
+
+  render() {
+    return this.props.children
+  }
+}
+
+/**
+ * The rows of a ranking, in the element that holds them: as their order changes, each glides to its new place, and one that
+ * comes fades in. None is news: what changed is the whole.
+ */
+export function RankedRows(props: RankedProps) {
+  const still = useReducedMotionConfig() ?? false
+  return <Ranked {...props} still={still} />
 }
 
 interface RowProps {

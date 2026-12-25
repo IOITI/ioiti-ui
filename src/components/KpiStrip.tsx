@@ -3,9 +3,10 @@ import type { ReactNode } from 'react'
 
 import type { GoodWhen } from '../lib/change.js'
 import { cn } from '../lib/utils.js'
-import { StaleContext, useStale } from './freshness-context.js'
+import { MovesContext, StaleContext, useMoves, useStale } from './freshness-context.js'
 import { KpiChange } from './KpiChange.js'
 import { useMessages } from './locale-context.js'
+import { MovingFigure } from './MovingFigure.js'
 import { SECTION } from '../lib/recipes.js'
 
 /** One figure of a strip: what KpiTile takes. */
@@ -28,6 +29,11 @@ export interface KpiStripProps {
   /** How many side by side on a wide screen: as many as there are figures, six at most, by default. */
   columns?: 2 | 3 | 4 | 5 | 6
   /**
+   * The digits that changed move, up as a figure rises and down as it falls, as KpiTile's. By itself in a `QueryState` that
+   * says how often it asks (`every`), `false` for figures drawn at once there too.
+   */
+  animate?: boolean
+  /**
    * Its figures are old: what sends them stopped. They are muted, their changes with them, and a screen reader hears that
    * they are stale. By itself in a `QueryState` that says how often it asks (`every`).
    */
@@ -49,10 +55,11 @@ const COLUMNS = {
  * between them however they wrap (each figure draws its left and top ones, the frame cuts those at its
  * edge).
  */
-export function KpiStrip({ items, title, period, columns, stale: givenStale, className }: KpiStripProps) {
+export function KpiStrip({ items, title, period, columns, animate, stale: givenStale, className }: KpiStripProps) {
   const periodId = useId()
   const words = useMessages().status
   const { stale, says } = useStale(givenStale)
+  const moves = useMoves(animate)
   const shown = columns ?? (Math.min(Math.max(items.length, 2), 6) as 2 | 3 | 4 | 5 | 6)
   return (
     <section className={cn(SECTION, 'min-w-0 text-foreground glass-edge', className)}>
@@ -67,30 +74,34 @@ export function KpiStrip({ items, title, period, columns, stale: givenStale, cla
         </header>
       )}
       <div className="overflow-hidden rounded-[inherit]">
-        <dl aria-describedby={period ? periodId : undefined} className={cn('-mt-px -ml-px grid', COLUMNS[shown])}>
-          {items.map((item) => (
-            <div key={item.label} className="min-w-0 border-t border-l border-border/70 px-5 py-4">
-              <dt className="truncate text-xs text-muted-foreground">{item.label}</dt>
-              <dd className={cn('mt-1.5 text-lg font-semibold tracking-tight', stale && 'text-muted-foreground')}>
-                <StaleContext value={stale && 'said'}>{item.value}</StaleContext>
-                {says && <span className="sr-only"> ({words.stale})</span>}
-              </dd>
-              {(item.change !== undefined || item.hint) && (
-                <dd className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-muted-foreground">
-                  {item.change !== undefined && (
-                    <KpiChange
-                      change={item.change}
-                      goodWhen={item.goodWhen}
-                      format={item.changeFormat}
-                      className={cn(stale && 'text-muted-foreground')}
-                    />
-                  )}
-                  {item.hint && <span>{item.hint}</span>}
+        <MovesContext value={moves}>
+          <dl aria-describedby={period ? periodId : undefined} className={cn('-mt-px -ml-px grid', COLUMNS[shown])}>
+            {items.map((item) => (
+              <div key={item.label} className="min-w-0 border-t border-l border-border/70 px-5 py-4">
+                <dt className="truncate text-xs text-muted-foreground">{item.label}</dt>
+                <dd className={cn('mt-1.5 text-lg font-semibold tracking-tight', stale && 'text-muted-foreground')}>
+                  <StaleContext value={stale && 'said'}>
+                    <MovingFigure>{item.value}</MovingFigure>
+                  </StaleContext>
+                  {says && <span className="sr-only"> ({words.stale})</span>}
                 </dd>
-              )}
-            </div>
-          ))}
-        </dl>
+                {(item.change !== undefined || item.hint) && (
+                  <dd className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-muted-foreground">
+                    {item.change !== undefined && (
+                      <KpiChange
+                        change={item.change}
+                        goodWhen={item.goodWhen}
+                        format={item.changeFormat}
+                        className={cn(stale && 'text-muted-foreground')}
+                      />
+                    )}
+                    {item.hint && <span>{item.hint}</span>}
+                  </dd>
+                )}
+              </div>
+            ))}
+          </dl>
+        </MovesContext>
       </div>
     </section>
   )

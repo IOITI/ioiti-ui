@@ -45,16 +45,14 @@ export interface TimestampedPoint {
   v: number;
 }
 
-/** Smooth monotone cubic through points (never overshoots the data) */
-export function monotonePath(p: [number, number][]): string {
+// ioiti-ui: how steep monotonePath's curve is at each of its points, apart from the path: a chart that glides to new data
+// carries it from one drawing to the next (chart-frame.ts).
+/** The slope of the smooth monotone cubic at each point, which never overshoots the data */
+export function monotoneSlopes(p: [number, number][]): number[] {
   const n = p.length;
-  if (n === 0) return "";
-  if (n === 1) return `M${p[0][0].toFixed(2)} ${p[0][1].toFixed(2)}`;
-  const dx: number[] = [], m: number[] = [];
-  for (let i = 0; i < n - 1; i++) {
-    dx[i] = p[i + 1][0] - p[i][0];
-    m[i] = (p[i + 1][1] - p[i][1]) / (dx[i] || 1e-9);
-  }
+  if (n < 2) return new Array(n).fill(0);
+  const m: number[] = [];
+  for (let i = 0; i < n - 1; i++) m[i] = (p[i + 1][1] - p[i][1]) / (p[i + 1][0] - p[i][0] || 1e-9);
   const t: number[] = new Array(n);
   t[0] = m[0];
   t[n - 1] = m[n - 2];
@@ -72,9 +70,18 @@ export function monotonePath(p: [number, number][]): string {
       }
     }
   }
+  return t;
+}
+
+/** Smooth monotone cubic through points (never overshoots the data) */
+export function monotonePath(p: [number, number][]): string {
+  const n = p.length;
+  if (n === 0) return "";
+  if (n === 1) return `M${p[0][0].toFixed(2)} ${p[0][1].toFixed(2)}`;
+  const t = monotoneSlopes(p);
   let d = `M${p[0][0].toFixed(2)} ${p[0][1].toFixed(2)}`;
   for (let i = 0; i < n - 1; i++) {
-    const h = dx[i] / 3;
+    const h = (p[i + 1][0] - p[i][0]) / 3;
     d += `C${(p[i][0] + h).toFixed(2)} ${(p[i][1] + t[i] * h).toFixed(2)} ${(p[i + 1][0] - h).toFixed(2)} ${(p[i + 1][1] - t[i + 1] * h).toFixed(2)} ${p[i + 1][0].toFixed(2)} ${p[i + 1][1].toFixed(2)}`;
   }
   return d;

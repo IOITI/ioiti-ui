@@ -8,6 +8,6 @@ The uptime strip: one block per slot of time, coloured by its state, and the who
 <StatusHistory label="API, the last 24 hours" slots={hours} scale={['24 h ago', 'Now']} />
 ```
 
-- Up is `positive`, degraded `warning`, down `negative`, unknown and disabled the foreground at 15% and 10%.
+- Up is `positive`, degraded `warning`, down `negative`, unknown and disabled the foreground at 15% and 10%. A block whose state changes fades from one colour to the other.
 - A screen reader hears one picture: "API, the last 24 hours: 23 hours up, 1 degraded at 14:00", the worst states first. The blocks take no focus.
 - In a `Panel` that says what runs; a `StatusBadge` says its state now.

@@ -22,10 +22,11 @@ import {
 import { AXIS_COLOUR, GRID_COLOUR } from "../../lib/chart-colours.js";
 import { PRESSABLE } from "../../lib/recipes.js";
 import { useBeat } from "../../lib/beat.js";
-import { useStale } from "../freshness-context.js";
+import { MovesContext, useMoves, useStale } from "../freshness-context.js";
 import { LiveDot } from "../LiveDot.js";
 // ioiti-ui: the words in the interface's language, and its formats.
 import { useFormat, useMessages } from "../locale-context.js";
+import { MovingFigure } from "../MovingFigure.js";
 
 export { buildFrame, valueAt, visibleExtent } from "../../lib/dashboard-chart-utils.js";
 
@@ -69,6 +70,12 @@ export interface LiveLineChartProps {
   domain?: [number, number];
   /** Big current value + pause button above the chart (default true) */
   showReadout?: boolean;
+  /**
+   * ioiti-ui: the digits of its current value that changed move, as KpiTile's: for one whose readings come further apart
+   * than the digits move (320 ms), which are else shown at once. By itself in a `QueryState` that says how often it asks
+   * (`every`).
+   */
+  animate?: boolean;
   /**
    * ioiti-ui: its latest value is old: what sends them stopped. It is muted, its change with it, a screen reader hears that
    * it is stale, and the button beside it says that it waits, no longer that it is live. By itself in a `QueryState` that
@@ -117,6 +124,7 @@ export function LiveLineChart({
   initialPoints,
   domain,
   showReadout = true,
+  animate,
   stale: givenStale,
   // ioiti-ui: its name as ARIA writes it, where EasyUI's said `ariaLabel`.
   "aria-label": name,
@@ -165,6 +173,7 @@ export function LiveLineChart({
   const paused = manualPause || hovering;
   const { beating, onAnimationEnd } = useBeat(received, paused);
   const { stale, says } = useStale(givenStale);
+  const moves = useMoves(animate);
 
   useDismissOutside(wrapRef, hovering, useCallback(() => {
     flags.current.hoverX = null;
@@ -398,7 +407,10 @@ export function LiveLineChart({
         <div className="mb-3 flex flex-wrap items-end justify-between gap-3">
           <div className="min-w-0">
             <p className={cx("text-[28px] font-semibold leading-none tracking-[-0.035em] tabular-nums sm:text-[32px]", stale ? muted : "text-foreground")}>
-              {latest === null ? "—" : formatValue(latest)}
+              {/* ioiti-ui: the digits that changed move, where it is asked again and again. */}
+              <MovesContext value={moves}>
+                <MovingFigure>{latest === null ? "—" : formatValue(latest)}</MovingFigure>
+              </MovesContext>
               {unit && <span className={`ml-1.5 text-sm font-normal tracking-normal ${muted}`}>{unit}</span>}
               {/* ioiti-ui: said old, as the other figures are, where what sends it stopped. */}
               {says && latest !== null && <span className="sr-only"> ({messages.status.stale})</span>}

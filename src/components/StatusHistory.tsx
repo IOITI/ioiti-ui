@@ -38,8 +38,9 @@ export function StatusHistory({ slots, label, unit, summary, scale, className }:
   return (
     <div className={cn('min-w-0', className)}>
       <div role="img" aria-label={words.historyName({ label, summary: said })} className="flex h-8 gap-[2px]">
+        {/* A block is a place of the strip: as time passes, each fades to the state that comes to stand there. */}
         {slots.map((slot, index) => (
-          <span key={`${slot.at}-${index}`} className={cn('min-w-[2px] flex-1 rounded-[3px]', BLOCK[slot.status])} />
+          <span key={index} className={cn('min-w-[2px] flex-1 rounded-[3px] transition-colors duration-300 ease-soft', BLOCK[slot.status])} />
         ))}
       </div>
       {scale && (

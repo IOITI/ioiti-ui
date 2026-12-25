@@ -66,6 +66,6 @@ describe('a chart whose values come one after another', () => {
 
     rerender(page(new Error('The server does not answer')))
     expect(screen.getByText('Waiting')).toBeInTheDocument()
-    expect(screen.getByText('5')).toHaveTextContent('5 (stale)')
+    expect(screen.getByText('5').closest('p')).toHaveTextContent('5 (stale)')
   })
 })

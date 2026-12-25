@@ -15,7 +15,8 @@ import {
   cx,
   focus,
   muted,
-  // ioiti-ui: the numbers and shares in the interface's locale.
+  // ioiti-ui: a segment read only while there is one there; the numbers and shares in the interface's locale.
+  useActivePlace,
   useChartFormat,
   useDismissOutside,
   useElementWidth,
@@ -180,9 +181,11 @@ export function DonutChart({
   const otherLabel = givenOtherLabel ?? words.otherSegment;
   const [rootRef, rootW] = useElementWidth<HTMLDivElement>(560);
   const [hidden, setHidden] = useState<number[]>([]);
-  const [active, setActive] = useState<number | null>(null);
+  // ioiti-ui: four segments in the compare colours, the rest one segment in the design's grey.
+  const grouped = data.length > 4 && data.slice(4).some((d) => !d.color);
+  const [active, setActive] = useActivePlace(grouped ? 5 : data.length);
   const wrapRef = useRef<HTMLDivElement>(null);
-  useDismissOutside(wrapRef, active !== null, useCallback(() => setActive(null), []));
+  useDismissOutside(wrapRef, active !== null, useCallback(() => setActive(null), [setActive]));
 
   const semi = variant === "semi";
   const side = showLegend && rootW >= 520;
@@ -193,8 +196,6 @@ export function DonutChart({
   const H = semi ? Math.round(r + grow + 3) : D;
   const centre = { x: D / 2, y: cy };
 
-  // ioiti-ui: four segments in the compare colours, the rest one segment in the design's grey.
-  const grouped = data.length > 4 && data.slice(4).some((d) => !d.color);
   const shown: DonutDatum[] = grouped
     ? [...data.slice(0, 4), { label: otherLabel, value: data.slice(4).reduce((s, d) => s + Math.max(0, d.value), 0), color: MUTED_COLOUR }]
     : data;

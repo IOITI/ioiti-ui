@@ -1,4 +1,4 @@
-import { Fragment, useContext, useLayoutEffect, useRef } from 'react'
+import { Fragment, useContext, useLayoutEffect, useRef, useState } from 'react'
 import type { ReactNode, RefObject } from 'react'
 
 import { toneOf } from '../lib/format.js'
@@ -6,8 +6,9 @@ import type { HealthStatus } from '../lib/health.js'
 import type { SignTone, StatusTone } from '../lib/tones.js'
 import { cn } from '../lib/utils.js'
 import { useDescribeError } from './error-context.js'
-import { EarlierContext, FreshnessContext, StaleContext, useFreshness, useStale } from './freshness-context.js'
+import { AskedAgainContext, EarlierContext, FreshnessContext, StaleContext, useFreshness, useStale } from './freshness-context.js'
 import { useFormat, useMessages } from './locale-context.js'
+import { MovingFigure } from './MovingFigure.js'
 import { Alert, AlertDescription, AlertTitle } from './ui/alert.js'
 import { AnimatedNumber } from './ui/animated-number.js'
 import { Badge } from './ui/badge.js'
@@ -65,7 +66,10 @@ export interface SignedValueProps {
   /** For money: the currency's code (EUR by default). */
   currency?: string | null
   className?: string
-  /** The digits that changed move, up as the value rises and down as it falls: for a figure that changes in front of the user. */
+  /**
+   * The digits that changed move, up as the value rises and down as it falls: for a figure that changes in front of the user.
+   * By itself as the value of a `KpiTile` or of a `KpiStrip` whose own do.
+   */
   animate?: boolean
   /**
    * The figure is old: what sends it stopped (a live result no longer published). It is muted, as `LiveValue`
@@ -86,7 +90,7 @@ export function SignedValue({
   kind,
   currency,
   className,
-  animate = false,
+  animate,
   stale: givenStale,
   staleLabel: givenStaleLabel,
 }: SignedValueProps) {
@@ -108,7 +112,7 @@ export function SignedValue({
   }
   return (
     <span className={cn('tabular-nums', tone, className)}>
-      {text}
+      {animate === false ? text : <MovingFigure>{text}</MovingFigure>}
       {said}
     </span>
   )
@@ -154,7 +158,8 @@ export interface QueryStateProps<T = unknown> {
    * How often the query is asked again, in milliseconds: its own `refetchInterval` (the longest, for several), `false`
    * while it is not. Once two answers are missing, the figures it holds are muted and said stale by themselves
    * (`SignedValue`, `LiveValue`, `KpiTile`, `KpiStrip`, `StatCard`, `LiveLineChart`, unless their own `stale` says
-   * otherwise), and a `Freshness` in it says how old they are.
+   * otherwise), and a `Freshness` in it says how old they are. As answers come, the digits that changed move in the tiles,
+   * the strips and the headline of a `LiveLineChart` (their `animate`).
    */
   every?: number | false
   /** Nothing has arrived yet: the skeleton is shown. The state given by hand, where no `query` is. */
@@ -272,7 +277,10 @@ export function QueryState<const T = unknown>({
   const marker = useRef<HTMLTemplateElement>(null)
   useRevealOfWhatReplaces(marker, waiting)
   // What it tells the figures it holds; what is told around it, where it asks nothing again.
-  const fresh = useFreshness(asked && every ? { queries: asked, every } : undefined)
+  const asksAgain = asked !== null && Boolean(every)
+  const fresh = useFreshness(asksAgain ? { queries: asked, every } : undefined)
+  const [askedAgain, setAskedAgain] = useState(asksAgain)
+  if (asksAgain && !askedAgain) setAskedAgain(true)
   const staleAround = useContext(StaleContext)
   const earlierAround = useContext(EarlierContext)
 
@@ -325,7 +333,9 @@ export function QueryState<const T = unknown>({
     <div className={cn('contents', className, refreshing && '*:opacity-60')} aria-busy={refreshing || undefined}>
       <FreshnessContext value={fresh}>
         <EarlierContext value={refreshing || earlierAround}>
-          <StaleContext value={every ? fresh !== null && fresh.stale && 'say' : staleAround}>{content}</StaleContext>
+          <AskedAgainContext value={askedAgain}>
+            <StaleContext value={every ? fresh !== null && fresh.stale && 'say' : staleAround}>{content}</StaleContext>
+          </AskedAgainContext>
         </EarlierContext>
       </FreshnessContext>
     </div>

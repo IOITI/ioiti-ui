@@ -13,7 +13,7 @@ Days on a calendar, or weekday by hour: signed values take two scales (gains in 
   format={(value) => formatMoney(value, 'EUR', true)} />
 ```
 
-- One scale is `chart-series` in four steps of strength (the accent's with one); signed values take `chart-gain-1…4` and `chart-loss-1…4`, given as `diverging`. A cell with nothing is a faint grey.
+- One scale is `chart-series` in four steps of strength (the accent's with one); signed values take `chart-gain-1…4` and `chart-loss-1…4`, given as `diverging`. A cell with nothing is a faint grey. A cell whose figure changes fades from one step to the other.
 - Above the grid, the total (or `summary`) and the best and worst cell (the peak, on one scale); below it, the legend's steps between its two words.
 - The arrow keys move from cell to cell and Escape leaves; a cell's figure, with its `detail`, is in a tooltip and said to screen readers. Narrow, it drops its oldest weeks before a cell gets smaller than `minCell`.
 

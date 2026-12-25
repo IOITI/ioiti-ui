@@ -2,18 +2,21 @@ import { motion, useReducedMotionConfig } from 'framer-motion'
 import { useCallback, useId, useRef, useState } from 'react'
 import type { KeyboardEvent, PointerEvent } from 'react'
 
-import { GRID_COLOUR, AXIS_COLOUR, seriesColours } from '../lib/chart-colours.js'
+import { seriesColours } from '../lib/chart-colours.js'
 import { detailsText } from '../lib/chart-details.js'
 import type { ChartDetail } from '../lib/chart-details.js'
-import { Tooltip, useChartFormat, useDismissOutside, useElementWidth } from '../lib/chart-primitives.js'
+import { areaOf, curveOf, lineOf, placeOn, pointsOf, scaleOver, strokeBack, strokePath } from '../lib/chart-frame.js'
+import type { ChartFrame, Plot, Stroke } from '../lib/chart-frame.js'
+import { useChartGlide } from '../lib/chart-glide.js'
+import { Tooltip, useActivePlace, useChartFormat, useDismissOutside, useElementWidth } from '../lib/chart-primitives.js'
 import { formatTimeTick, niceDomain, timeTicks } from '../lib/chart-scale.js'
 import { monotonePath } from '../lib/dashboard-chart-utils.js'
 import { motionTransitions } from '../lib/motion-tokens.js'
 import { devWarn } from '../lib/dev.js'
 import { cn } from '../lib/utils.js'
+import { InPlot, Limits, Markers, PlaceAxis, ReadMoment, ValueAxis } from './chart-parts.js'
 import { ChartLegend } from './ChartLegend.js'
 import { useLocale, useMessages } from './locale-context.js'
-import { METER_COLOUR } from './meter-tones.js'
 import type { MeterTone } from './meter-tones.js'
 
 type Moment = number | string | Date
@@ -79,7 +82,10 @@ export interface LineChartProps {
    */
   connectGaps?: boolean
   showLegend?: boolean
-  /** Lines drawn in when they first show (not where motion is reduced). */
+  /**
+   * Lines drawn in when they first show, then gliding to new data, their axes with them (not where motion is reduced).
+   * Another chart's data, more than half of its moments not there before, is drawn at once.
+   */
   animated?: boolean
   /**
    * Its name for a screen reader, and its table's caption. By default, in the interface's language, "Line chart of Run
@@ -96,7 +102,7 @@ const valueOf = (point: LinePoint, key: string): number | null => {
   return typeof value === 'number' && Number.isFinite(value) ? value : null
 }
 
-/** The line's points, split where a value is missing: a gap is not a line through nothing. */
+/** The line's points (a moment, a value), split where a value is missing: a gap is not a line through nothing. */
 function segments(points: (readonly [number, number] | null)[]): [number, number][][] {
   const out: [number, number][][] = []
   let current: [number, number][] = []
@@ -126,6 +132,20 @@ function backwards(d: string): string {
     back += `C${c2x} ${c2y} ${c1x} ${c1y} ${px} ${py}`
   }
   return back
+}
+
+/** A part of a band of a stack: along its upper edge, then back along the upper edge of the band under it. */
+function bandOf(upper: Stroke[], under: Stroke[] | undefined, drawing: ChartFrame, plot: Plot): string {
+  // The first band stands on zero.
+  if (!under && drawing.gliding) return areaOf(upper, drawing, plot)
+  return upper
+    .map((edge, index) => {
+      const below = under?.[index] ?? edge.map((knot) => ({ ...knot, y: drawing.base, lean: 0 }))
+      return drawing.gliding
+        ? `${strokePath(edge, drawing, plot)}${strokeBack(below, drawing, plot)}Z`
+        : `${monotonePath(pointsOf(edge, plot))}${backwards(monotonePath(pointsOf(below, plot)))}Z`
+    })
+    .join('')
 }
 
 /** The index of the point nearest a moment, in data sorted by time. */
@@ -177,21 +197,17 @@ export function LineChart({
   const [rootRef, width] = useElementWidth<HTMLDivElement>(640)
   const wrapRef = useRef<HTMLDivElement>(null)
   const [hidden, setHidden] = useState<string[]>([])
-  const [active, setActive] = useState<number | null>(null)
+  const n = data.length
+  const [active, setActive] = useActivePlace(n)
   useDismissOutside(
     wrapRef,
     active !== null,
-    useCallback(() => setActive(null), []),
+    useCallback(() => setActive(null), [setActive]),
   )
 
   const colours = seriesColours(series.map((each) => each.color))
   const visible = series.map((each, index) => ({ ...each, color: colours[index] })).filter((each) => !hidden.includes(each.key))
   const times = data.map((point) => toTime(point.t))
-  const n = data.length
-
-  if (n === 0) return <p className="py-10 text-center text-sm text-muted-foreground">{words.noData}</p>
-  // Said once, in development only: a band has no dashes.
-  if (stacked && series.some((each) => each.dashed)) devWarn('line-chart-stacked-dashed')
 
   // In a stack, each series' upper edge at each moment, the sums of it and of those under it; none where a value is
   // missing, since the total is not known there.
@@ -217,11 +233,34 @@ export function LineChart({
   const M = { top: 14, right: 12, bottom: 24, left: Math.ceil(Math.max(...tickText.map((text) => text.length)) * 6.4) + 12 }
   const iw = Math.max(10, width - M.left - M.right)
   const ih = height - M.top - M.bottom
-  const tMin = times[0]
-  const tMax = times[n - 1]
-  const x = (t: number) => M.left + (tMax === tMin ? iw / 2 : ((t - tMin) / (tMax - tMin)) * iw)
-  const y = (value: number) => M.top + ((domain.max - value) / (domain.max - domain.min)) * ih
-  const base = y(domain.min <= 0 && domain.max >= 0 ? 0 : domain.min)
+  const [tMin, tMax] = n === 0 ? [0, 0] : [times[0], times[n - 1]]
+
+  // What is drawn: its window, its scale and its lines, a part for each piece its gaps leave (in a stack, the upper edges
+  // of the bands, whose parts are split at the same moments).
+  const [scaleX, scaleY] = [scaleOver(tMin, tMax), scaleOver(domain.max, domain.min)]
+  const parts = visible.map((each, place) => {
+    const points = data.map((point, index) => {
+      const value = stacked ? (sums[index]?.[place] ?? null) : valueOf(point, each.key)
+      return value === null ? null : ([times[index], value] as const)
+    })
+    // Drawn through a missing value, or split there.
+    return segments(connectGaps ? points.filter((point) => point !== null) : points)
+  })
+  const drawing: ChartFrame = {
+    moments: times,
+    left: M.left,
+    x: scaleX,
+    y: scaleY,
+    base: placeOn(scaleY, domain.min <= 0 && domain.max >= 0 ? 0 : domain.min),
+    lines: Object.fromEntries(visible.map((each, place) => [each.key, lineOf(parts[place], scaleX, scaleY)])),
+  }
+  // New data glides in: everything drawn below stands where *at*, the drawing on its way, has it.
+  const chart = useChartGlide(drawing, { width, height: ih, top: M.top, right: M.right }, { empty: n === 0, still: !draw })
+
+  if (n === 0) return <p className="py-10 text-center text-sm text-muted-foreground">{words.noData}</p>
+  // Said once, in development only: a band has no dashes.
+  if (stacked && series.some((each) => each.dashed)) devWarn('line-chart-stacked-dashed')
+
   const axis = timeTicks(tMin, tMax, Math.max(2, Math.floor(iw / 90)), timeZone)
   const daily = axis.unit === 'day' || axis.unit === 'month'
   // A moment as the design writes it elsewhere (formatDay, formatDateTime), in the locale and on its clock: "07 Oct
@@ -237,25 +276,7 @@ export function LineChart({
         ...(daily ? {} : { hour: '2-digit', minute: '2-digit', hourCycle }),
       }).format(new Date(t)))
 
-  const lines = visible.map((each, place) => {
-    const points = data.map((point, index) => {
-      const value = stacked ? (sums[index]?.[place] ?? null) : valueOf(point, each.key)
-      return value === null ? null : ([x(times[index]), y(value)] as const)
-    })
-    // Drawn through a missing value, or split there.
-    const parts = segments(connectGaps ? points.filter((point) => point !== null) : points)
-    return { ...each, parts }
-  })
-  // Each band of a stack, part by part: its upper edge, then back along the upper edge of the band under it (the axis
-  // under the first). The parts of every band are split at the same moments.
-  const bands = stacked
-    ? lines.map((line, place) =>
-        line.parts.map((part, index) => {
-          const under = place > 0 ? lines[place - 1].parts[index] : part.map(([px]) => [px, base] as [number, number])
-          return `${monotonePath(part)}${backwards(monotonePath(under))}Z`
-        }),
-      )
-    : []
+  const lines = visible.map((each, place) => ({ ...each, parts: parts[place] }))
   const detailsOf = (index: number) => details?.(data[index], index) ?? []
 
   const pick = (event: PointerEvent<SVGRectElement>) => {
@@ -284,7 +305,6 @@ export function LineChart({
     setHidden((now) => (now.includes(key) ? now.filter((each) => each !== key) : visible.length > 1 ? [...now, key] : now))
   }
 
-  const activeX = active === null ? 0 : x(times[active])
   // What is marked of a moment read: each value, or in a stack each band's upper edge (none where one is missing).
   const activeValues =
     active === null
@@ -295,7 +315,7 @@ export function LineChart({
             const value = valueOf(data[active], each.key)
             return value === null ? [] : [{ key: each.key, color: each.color, value }]
           })
-  const activeTop = active === null ? 0 : Math.min(...activeValues.map((each) => y(each.value)), base)
+  const activeTop = Math.min(...activeValues.map((each) => chart.y(each.value)), chart.plotOf(drawing).y(drawing.base))
   // The total of a moment, written; a dash where a value is missing.
   const totalText = (point: LinePoint, of: LineSeries[]) => {
     let sum = 0
@@ -332,78 +352,58 @@ export function LineChart({
             </defs>
           )}
 
-          {domain.ticks.map((tick, index) => (
-            <g key={tick}>
-              <line x1={M.left} x2={width - M.right} y1={y(tick)} y2={y(tick)} stroke={tick === 0 ? AXIS_COLOUR : GRID_COLOUR} />
-              <text x={M.left - 8} y={y(tick)} textAnchor="end" dominantBaseline="middle" className="fill-muted-foreground text-[11px] tabular-nums">
-                {tickText[index]}
-              </text>
-            </g>
-          ))}
+          <ValueAxis chart={chart} ticks={domain.ticks} texts={tickText} />
+          <PlaceAxis
+            chart={chart}
+            ticks={axis.ticks}
+            scale={axis.unit}
+            y={height - 6}
+            say={(tick) => formatTimeTick(tick, axis.unit, timeZone, locale, hourCycle)}
+          />
+          <Markers chart={chart} markers={markers.map((marker) => ({ at: toTime(marker.t), label: marker.label }))} />
 
-          {axis.ticks.map((tick) => (
-            <text key={tick} x={x(tick)} y={height - 6} textAnchor="middle" className="fill-muted-foreground text-[11px] tabular-nums">
-              {formatTimeTick(tick, axis.unit, timeZone, locale, hourCycle)}
-            </text>
-          ))}
-
-          {markers.map((marker) => {
-            const at = x(toTime(marker.t))
-            return (
-              <g key={`${marker.label}-${toTime(marker.t)}`}>
-                <line x1={at} x2={at} y1={M.top} y2={M.top + ih} stroke={AXIS_COLOUR} strokeDasharray="3 3" />
-                <text x={at + 4} y={M.top + 2} dominantBaseline="hanging" className="fill-muted-foreground text-[11px]">
-                  {marker.label}
-                </text>
-              </g>
-            )
-          })}
-
-          {/* A band is the series' colour, faint, under its upper edge in full: the bands read apart, the edges too. */}
-          {stacked &&
-            lines.map((line, place) =>
-              line.parts.map((part, index) => (
-                <g key={`${line.key}-${index}`}>
-                  <motion.path
-                    d={bands[place][index]}
-                    fill={line.color}
-                    fillOpacity={0.3}
-                    initial={draw ? { opacity: 0 } : false}
-                    animate={{ opacity: 1 }}
-                    transition={motionTransitions.easeSoft}
-                  />
-                  {part.length === 1 ? (
-                    <circle cx={part[0][0]} cy={part[0][1]} r={2} fill={line.color} />
-                  ) : (
+          <InPlot chart={chart}>
+            {/* A band is the series' colour, faint, under its upper edge in full: the bands read apart, the edges too. */}
+            {stacked &&
+              lines.map((line, place) =>
+                line.parts.map((part, index) => (
+                  <g key={`${line.key}-${index}`}>
                     <motion.path
-                      d={monotonePath(part)}
-                      fill="none"
-                      stroke={line.color}
-                      strokeWidth={1.5}
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
+                      {...chart.drawn(`band:${line.key}:${index}`, (at) => ({
+                        d: bandOf(at.lines[line.key][index], place > 0 ? at.lines[lines[place - 1].key][index] : undefined, at, chart.plotOf(at)),
+                      }))}
+                      fill={line.color}
+                      fillOpacity={0.3}
                       initial={draw ? { opacity: 0 } : false}
                       animate={{ opacity: 1 }}
                       transition={motionTransitions.easeSoft}
                     />
-                  )}
-                </g>
-              )),
-            )}
-
-          {!stacked &&
-            lines.map((line) =>
-              line.parts.map((part, index) => {
-                const d = monotonePath(part)
-                const fill =
-                  area && lines.length === 1
-                    ? `${d}L${part[part.length - 1][0].toFixed(2)} ${base.toFixed(2)}L${part[0][0].toFixed(2)} ${base.toFixed(2)}Z`
-                    : null
-                return (
-                  <g key={`${line.key}-${index}`}>
-                    {fill && (
+                    {part.length === 1 ? (
+                      <circle {...chart.drawn(`point:${line.key}:${index}`, (at) => chart.point(line.key, ...part[0], at))} r={2} fill={line.color} />
+                    ) : (
                       <motion.path
-                        d={fill}
+                        {...chart.drawn(`line:${line.key}:${index}`, (at) => ({ d: curveOf(at.lines[line.key][index], at, chart.plotOf(at)) }))}
+                        fill="none"
+                        stroke={line.color}
+                        strokeWidth={1.5}
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        initial={draw ? { opacity: 0 } : false}
+                        animate={{ opacity: 1 }}
+                        transition={motionTransitions.easeSoft}
+                      />
+                    )}
+                  </g>
+                )),
+              )}
+
+            {!stacked &&
+              lines.map((line) =>
+                line.parts.map((part, index) => (
+                  <g key={`${line.key}-${index}`}>
+                    {area && lines.length === 1 && (
+                      <motion.path
+                        {...chart.drawn(`area:${line.key}:${index}`, (at) => ({ d: areaOf(at.lines[line.key][index], at, chart.plotOf(at)) }))}
                         fill={`url(#${gradient})`}
                         initial={draw ? { opacity: 0 } : false}
                         animate={{ opacity: 1 }}
@@ -411,10 +411,10 @@ export function LineChart({
                       />
                     )}
                     {part.length === 1 ? (
-                      <circle cx={part[0][0]} cy={part[0][1]} r={2} fill={line.color} />
+                      <circle {...chart.drawn(`point:${line.key}:${index}`, (at) => chart.point(line.key, ...part[0], at))} r={2} fill={line.color} />
                     ) : (
                       <motion.path
-                        d={d}
+                        {...chart.drawn(`line:${line.key}:${index}`, (at) => ({ d: curveOf(at.lines[line.key][index], at, chart.plotOf(at)) }))}
                         fill="none"
                         stroke={line.color}
                         strokeWidth={1.75}
@@ -428,37 +428,12 @@ export function LineChart({
                       />
                     )}
                   </g>
-                )
-              }),
-            )}
-
-          {references.map((reference) => (
-            <g key={`${reference.value}-${reference.label ?? ''}`}>
-              <line
-                x1={M.left}
-                x2={width - M.right}
-                y1={y(reference.value)}
-                y2={y(reference.value)}
-                stroke={METER_COLOUR[reference.tone ?? 'neutral']}
-                strokeDasharray="6 4"
-                strokeWidth={1.25}
-              />
-              {reference.label && (
-                <text x={width - M.right} y={y(reference.value) - 4} textAnchor="end" className="fill-muted-foreground text-[11px]">
-                  {reference.label}
-                </text>
+                )),
               )}
-            </g>
-          ))}
+          </InPlot>
 
-          {active !== null && (
-            <g>
-              <line x1={activeX} x2={activeX} y1={M.top} y2={M.top + ih} stroke={AXIS_COLOUR} />
-              {activeValues.map((each) => (
-                <circle key={each.key} cx={activeX} cy={y(each.value)} r={3.5} fill={each.color} className="stroke-surface" strokeWidth={1.5} />
-              ))}
-            </g>
-          )}
+          <Limits chart={chart} limits={references} />
+          {active !== null && <ReadMoment chart={chart} moment={times[active]} points={activeValues} />}
 
           <rect
             x={M.left}
@@ -472,7 +447,7 @@ export function LineChart({
           />
         </svg>
 
-        <Tooltip pos={active === null ? null : { x: activeX, y: activeTop }} boundsWidth={width}>
+        <Tooltip pos={active === null ? null : { x: chart.x(times[active]), y: activeTop }} boundsWidth={width}>
           {active !== null && (
             <>
               <p className="mb-1.5 font-medium tabular-nums text-foreground">{timeText(times[active])}</p>
