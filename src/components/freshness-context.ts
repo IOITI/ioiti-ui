@@ -14,7 +14,7 @@ import type { QueryLike } from './status.js'
 export interface FreshnessSource {
   /** The query it asks again, read by its shape: TanStack Query's result as it is (its `dataUpdatedAt`). */
   query?: QueryLike
-  /** Several, followed as one: as fresh as the oldest of their answers, failed when any failed. */
+  /** Several, followed as one: as fresh as the oldest of their answers, failed when any failed or waits for the network. */
   queries?: readonly QueryLike[]
   /**
    * How often an answer is expected, in milliseconds: the query's own `refetchInterval` (the longest, for several), or
@@ -110,8 +110,9 @@ const nothing = () => () => {}
 
 /**
  * How fresh what is followed is (`Freshness` draws it): `live` while its answers come, `late` once two of them did not,
- * `cut` after six, a failure or a stream closed. Time spent with the tab hidden is not counted. Without a source, what the
- * QueryState around it tells (its `every`), or null where none does: what an application's own figure mutes itself by.
+ * `cut` after six, a failure, no network or a stream closed. Time spent with the tab hidden is not counted. Without a
+ * source, what the QueryState around it tells (its `every`), or null where none does: what an application's own figure
+ * mutes itself by.
  */
 export function useFreshness(source?: FreshnessSource): FreshnessReading | null {
   const around = useContext(FreshnessContext)
@@ -132,7 +133,7 @@ export function useFreshness(source?: FreshnessSource): FreshnessReading | null 
     connected,
     // Read only where it is followed: TanStack Query draws a page again at each answer once it reads their moment.
     answeredAt: polled ? (every === undefined ? null : oldestOf(polled)) : momentOf(givenAt),
-    failed: polled !== undefined && polled.some((each) => each.error != null),
+    failed: polled !== undefined && polled.some((each) => each.error != null || each.isPaused === true),
   }
   const [before, setBefore] = useState<Followed>(() => ({ ...given, since: now, openedAt: connected ? now : null }))
   const seen = follow(before, given, now)

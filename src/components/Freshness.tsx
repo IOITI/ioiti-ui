@@ -26,8 +26,8 @@ const DOT: Record<FreshnessState, string> = {
 
 /**
  * Whether what a page shows is live: a dot that beats once for each answer of its server. Once two answers are missing it
- * is grey and says how old the figures are; after six, a failure or a stream closed, that they are cut off, which a screen
- * reader hears, as it does their return. Time spent with the tab hidden is not counted.
+ * is grey and says how old the figures are; after six, a failure, no network or a stream closed, that they are cut off,
+ * which a screen reader hears, as it does their return. Time spent with the tab hidden is not counted.
  */
 export function Freshness({ label, className, ...source }: FreshnessProps) {
   const words = useMessages().status

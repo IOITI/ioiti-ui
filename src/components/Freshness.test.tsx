@@ -74,6 +74,24 @@ describe('a page that asks its server again and again', () => {
     await expectAccessible(document.body)
   })
 
+  it('is cut off as soon as its query waits for the network, which fails nothing, and until one answers', () => {
+    const at = Date.now()
+    const { rerender } = render(<Freshness query={answered(at)} every={60_000} />)
+    wait(60_000)
+    expect(state()).toBe('live')
+
+    // Offline: TanStack Query asks nothing, says no error, and keeps what it has.
+    rerender(<Freshness query={answered(at, { isPaused: true })} every={60_000} />)
+    expect(state()).toBe('cut')
+    expect(dot()).toHaveTextContent(/1 min ago/)
+
+    // The network is back, its answer not yet.
+    rerender(<Freshness query={answered(at, { isPaused: false })} every={60_000} />)
+    expect(state()).toBe('cut')
+    rerender(<Freshness query={answered(Date.now(), { isPaused: false })} every={60_000} />)
+    expect(state()).toBe('live')
+  })
+
   it('says to a screen reader that it is cut off, and that it is back, once each', () => {
     const { rerender } = render(<Freshness label="Orders" query={answered(Date.now())} every={EVERY} />)
     wait(30_000)

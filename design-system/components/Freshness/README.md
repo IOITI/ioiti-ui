@@ -1,6 +1,6 @@
 # Freshness
 
-Whether what a page shows is live: a dot that beats once for each answer of its server; grey, with the age of the figures, once two answers are missing; "Cut off" after six, a failure or a stream closed.
+Whether what a page shows is live: a dot that beats once for each answer of its server; grey, with the age of the figures, once two answers are missing; "Cut off" after six, a failure, no network or a stream closed.
 
 **You provide** what it follows. A `query` the page asks again (TanStack Query's result as it is, or several as `queries`) with `every`, its own `refetchInterval` (`false` while it is not asked again). Or a stream's `connected` (`useEventStream`), with `at`, when its last event came, and `every` where it has a pace. In a `QueryState` with `every`, nothing: it reads it. A `label` where a page has more than one ("Positions"). `state` where the application knows it already.
 

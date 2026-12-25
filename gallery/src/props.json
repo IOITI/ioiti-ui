@@ -4351,7 +4351,7 @@
    {
     "name": "queries",
     "type": "readonly QueryLike[]",
-    "description": "Several, followed as one: as fresh as the oldest of their answers, failed when any failed."
+    "description": "Several, followed as one: as fresh as the oldest of their answers, failed when any failed or waits for the network."
    },
    {
     "name": "every",

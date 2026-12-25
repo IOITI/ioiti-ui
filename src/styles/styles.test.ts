@@ -209,7 +209,7 @@ describe('the stylesheets, as an application builds them', () => {
     expect(added.length).toBeGreaterThan(0)
     for (const block of added) {
       expect(block, block.slice(0, 80)).toMatch(
-        /^(:root\[data-(accent|material|reduced-motion)=|:root:is\(\[data-material=|@supports not \(\(backdrop-filter|@media \(prefers-reduced-(transparency|motion)|@media \(prefers-contrast: more\)|@keyframes ioiti-|\[data-table-frame|tr:is\(\[data-arrived\]|tr\[data-arrived\]|\[data-(arrived|landed)\]:not\(tr\)|\[data-leaving\]|::view-transition|:root(:not\()?\[data-look-change\]|code,\s*kbd,\s*samp,\s*pre,\s*\.font-mono|::selection|:root\[data-accent\] ::selection|:root ::-webkit-scrollbar-track|@supports \(-moz-appearance|\.np404-glass)/,
+        /^(:root\[data-(accent|material|reduced-motion)=|:root:is\(\[data-material=|@supports not \(\(backdrop-filter|@media \(prefers-reduced-(transparency|motion)|@media \(prefers-contrast: more\)|@keyframes ioiti-|\[data-table-frame|tr:is\(\[data-arrived\]|tr\[data-arrived\]|\[data-(arrived|landed)\]:not\(tr|\[data-leaving\]|::view-transition|:root(:not\()?\[data-look-change\]|code,\s*kbd,\s*samp,\s*pre,\s*\.font-mono|::selection|:root\[data-accent\] ::selection|:root ::-webkit-scrollbar-track|@supports \(-moz-appearance|\.np404-glass)/,
       )
     }
   })
@@ -276,6 +276,8 @@ describe('the motion, as an application builds it', () => {
     // The ground and the bar have no end written: they fade to the row's own, hovered or chosen meanwhile.
     expect(css).toMatch(/@keyframes ioiti-mark-ground \{\s*0%, 45% \{\s*background-color: var\(--surface-hover\);\s*\}\s*\}/)
     expect(css).toMatch(/@keyframes ioiti-mark-bar \{\s*0%, 45% \{\s*border-left-color: var\(--live-mark\);\s*\}\s*\}/)
+    // Around the one box a part holds, where it only holds it (land.ts): the corners are that box's.
+    expect(rule(css, '[data-landed]:not(tr, [data-landed="inner"]), [data-landed="inner"]:not(tr) > :only-child')).toContain('animation: ioiti-mark-outline 2400ms linear')
     // An outline fades in its place: its end is written, or it would shrink away.
     expect(css).toMatch(/@keyframes ioiti-mark-outline \{[^@]*100% \{[^}]*transparent/)
   })

@@ -131,6 +131,8 @@ export interface QueryLike<T = unknown> {
   refetch?: () => unknown
   /** When the last answer came, in milliseconds, 0 before the first: what tells how fresh the data is (`every`, `Freshness`). */
   dataUpdatedAt?: number
+  /** It would ask again and cannot: the browser is offline (TanStack Query waits then, and fails nothing). */
+  isPaused?: boolean
 }
 
 /** A tuple of queries, each by the data it holds (QueryState's `queries`). */

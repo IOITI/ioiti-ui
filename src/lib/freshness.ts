@@ -19,7 +19,7 @@ export interface Answers {
   at: number | null
   /** How often one is expected; none where they come at no pace of their own (a stream that speaks when it has something to say). */
   every?: number
-  /** What gives them failed, or closed. */
+  /** What gives them failed, closed, or cannot be reached (no network). */
   failed?: boolean
   /** Since when they are waited for: the page opened, its tab shown again. An old answer shown meanwhile is late for nobody. */
   since: number

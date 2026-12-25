@@ -2371,6 +2371,7 @@ interface QueryLike<T = unknown> {
   data: T | undefined
   dataUpdatedAt?: number
   error: unknown
+  isPaused?: boolean
   isPending: boolean
   isPlaceholderData?: boolean
   refetch?: () => unknown

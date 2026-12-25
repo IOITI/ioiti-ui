@@ -15,12 +15,26 @@ function frameHeight(element: Element): number {
 /** Whether *element* is more of a page than a part of it: taller than half of what one sees of it at once. */
 const isTall = (element: Element) => element.getBoundingClientRect().height > frameHeight(element) / 2
 
+const SIDES = ['top', 'right', 'bottom', 'left'] as const
+
+/**
+ * Whether *element* only holds one box as large as itself, as a place to lead to around a panel does
+ * (`<div id="day"><DayPanel /></div>`): it has none of that box's corners, which the outline then follows.
+ */
+function holdsOneBox(element: Element): boolean {
+  const box = element.childElementCount === 1 ? element.firstElementChild : null
+  if (!box || parseFloat(getComputedStyle(element).borderTopLeftRadius) > 0) return false
+  const outer = element.getBoundingClientRect()
+  const inner = box.getBoundingClientRect()
+  return SIDES.every((side) => Math.abs(outer[side] - inner[side]) < 1)
+}
+
 /**
  * Marks *element* as the part one is led to, once it is looked at. A tall one takes no mark: it fills what one sees, and an
  * outline around most of a page says nothing. Gives what stops waiting for a hidden tab.
  */
 export function markLanded(element: Element): () => void {
-  return isTall(element) ? () => {} : markOnceSeen(element, 'landed')
+  return isTall(element) ? () => {} : markOnceSeen(element, 'landed', holdsOneBox(element) ? 'inner' : '')
 }
 
 /**

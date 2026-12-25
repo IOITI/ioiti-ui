@@ -302,7 +302,10 @@ tr:is([data-arrived], [data-landed]) > :last-child::after {
   border-radius: inherit;
 }
 
-[data-landed]:not(tr) {
+/* Around the one box it holds, where it only holds it: its corners are that box's (land.ts). The mark stays on the part,
+   which what it holds may be drawn again in as it loads. */
+[data-landed]:not(tr, [data-landed="inner"]),
+[data-landed="inner"]:not(tr) > :only-child {
   animation: ioiti-mark-outline 2400ms linear;
 }
 

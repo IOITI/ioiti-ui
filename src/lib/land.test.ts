@@ -69,6 +69,26 @@ describe('landing on a part of a page', () => {
     expect(row).toHaveAttribute('data-landed')
   })
 
+  it('is outlined along the corners of what it holds, where it only holds one box', () => {
+    const at = (element: Element, top: number, bottom: number) =>
+      (element.getBoundingClientRect = () => ({ top, bottom, left: 0, right: 400, height: bottom - top }) as DOMRect)
+    const holding = (count: number, bottom = 80) => {
+      const place = part(80, 'div')
+      at(place, 0, 80)
+      for (let index = 0; index < count; index += 1) at(place.appendChild(document.createElement('section')), 0, bottom)
+      return place
+    }
+    const landed = (place: HTMLElement) => (markLanded(place), place.getAttribute('data-landed'))
+    expect(landed(holding(1))).toBe('inner')
+    // More than one, or one that leaves it some room: the place is what one sees.
+    expect(landed(holding(2))).toBe('')
+    expect(landed(holding(1, 60))).toBe('')
+    // Corners of its own: its outline has them.
+    const rounded = holding(1)
+    rounded.style.borderTopLeftRadius = '12px'
+    expect(landed(rounded)).toBe('')
+  })
+
   it('does nothing for a part that is not there', () => {
     landOn(null)
     landOn(document.getElementById('nowhere'))

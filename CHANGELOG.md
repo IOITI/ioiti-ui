@@ -20,13 +20,13 @@ What is not released yet is under [Unreleased]. The versions before 0.24.0 keep 
   another question (other days); a list the page makes itself (a filter of its rows) takes a `key`.
 - `LiveList` and `LiveListItem`: the same for a list, whose items are its children.
 - `Freshness`: whether what a page shows is live. Its dot beats once for each answer of the server; once two are missing it
-  is grey and says how old the figures are ("12 s ago"); after six, a failure or a stream closed, "Cut off", which a screen
-  reader hears, as it does their return. It follows a query the page asks again (`query` and `every`), or a stream
-  (`connected`, `at`). Time spent with the tab hidden is not counted.
+  is grey and says how old the figures are ("12 s ago"); after six, a failure, no network or a stream closed, "Cut off",
+  which a screen reader hears, as it does their return. It follows a query the page asks again (`query` and `every`), or a
+  stream (`connected`, `at`). Time spent with the tab hidden is not counted.
 - `QueryState`: `every`, how often its query is asked again (its `refetchInterval`). Once two answers are missing, the
   `SignedValue`, `LiveValue`, `KpiTile`, `KpiStrip`, `StatCard` and `LiveLineChart` it holds are muted and said stale by
-  themselves, unless their own `stale` says otherwise. `QueryLike` has a `dataUpdatedAt` for it, which TanStack Query's
-  result has already.
+  themselves, unless their own `stale` says otherwise. `QueryLike` has a `dataUpdatedAt` for it, and an `isPaused` (no
+  network), which TanStack Query's result has already.
 - `useFreshness` (`FreshnessSource`, `FreshnessReading`, `FreshnessState`): the same for a figure of the application's own.
 - `KpiTile`, `KpiStrip`, `StatCard`, `LiveLineChart`: `stale`, as `SignedValue` and `LiveValue` have it. The button of a
   `LiveLineChart` then says "Waiting", no longer "Live" (`chart.waiting` and `chart.pauseWaiting` in the catalogue).
@@ -34,7 +34,8 @@ What is not released yet is under [Unreleased]. The versions before 0.24.0 keep 
 - `Button`: `done` and `doneText`, once the action it started is done (`done={save.isSuccess}`). A check is drawn beside
   "Saved" for 1.5 s, at full strength though the button may be disabled by then, and a screen reader hears it. The button
   is as wide as the widest of its words from the start.
-- `landOn`: brings an element in sight and marks it for a moment, for what an action made or the first field to correct.
+- `landOn`: brings an element in sight and marks it for a moment, for what an action made or the first field to correct. One
+  that only holds a panel is outlined along that panel's corners.
 - `field.saved` in the catalogue.
 - `motionEntrances` (its type, `MotionEntrance`): how each role arrives and leaves, for a layer an application draws of its
   own (`<motion.div {...motionEntrances.floating('bottom')}>`): what opens beside its trigger (`floating`), a `tooltip`, a
