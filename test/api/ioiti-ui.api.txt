@@ -3571,6 +3571,17 @@ type WeekDay = 0 | 1 | 2 | 3 | 4 | 5 | 6
 
 function withAlpha(colour: string, alpha: number): string
 
+component WorkState(props: WorkStateProps): JSX.Element
+
+interface WorkStateProps {
+  children: ReactNode
+  className?: string
+  done: boolean
+  doneText?: string
+  pending: boolean
+  work: ReactNode
+}
+
 component WorldClock(props: WorldClockProps): JSX.Element
 
 interface WorldClockCity {

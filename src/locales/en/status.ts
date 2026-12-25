@@ -45,6 +45,10 @@ export const status = {
   /** "Try again": the button beside its failure, where the query can be asked again. */
   tryAgain: 'Try again',
 
+  // WorkState.
+  /** "Finished": said to a screen reader as work ends well in front of it, where the application says nothing (`doneText`). */
+  finished: 'Finished',
+
   // StatusHistory.
   /** "No history yet": what a strip without a slot says. */
   historyEmpty: 'No history yet',

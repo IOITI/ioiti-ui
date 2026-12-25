@@ -511,6 +511,7 @@ exports[`the English catalogue > has the keys it had: a word added or taken away
     "cutOff",
     "cutOffSaid",
     "dismiss",
+    "finished",
     "healthDisabled",
     "healthDown",
     "healthOk",

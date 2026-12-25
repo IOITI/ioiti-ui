@@ -141,10 +141,10 @@ function Shell<S extends string>({
   const wide = isWide?.(pathname) ?? false
   const [mobileOpen, setMobileOpen] = useState(false)
   // Once it is in front of the reader, a chip that comes into it unfolds.
-  const [topBar] = useState(() => ({ drawn: false }))
+  const topBar = useRef(false)
   useEffect(() => {
-    topBar.drawn = true
-  }, [topBar])
+    topBar.current = true
+  }, [])
   // The phone's drawer, which the button that opens it names, and says open or closed.
   const drawerId = useId()
   const main = useRef<HTMLElement>(null)

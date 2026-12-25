@@ -18,6 +18,12 @@ What is not released yet is under [Unreleased]. The versions before 0.24.0 keep 
   draws a change at once there too.
 - `Badge`: `done`, for a state that has ended well: a check in the dot's place, drawn as it comes true in front of the
   reader, simply there otherwise.
+- `WorkState` (`WorkStateProps`): work that ends in front of the reader and leaves something, a run and its report. Ended
+  well (`done`), the `ProgressBar` it holds fills to its end and a check is drawn, then the box opens to the result, whose
+  blocks come one after the other: about 700 ms, the result in the page from the first moment. Failed or stopped, what it
+  leaves takes the work's place in a fade. Over before it was shown, its result alone. A screen reader hears its end once
+  (`doneText`), and the focus goes from a button of the work to what it left.
+- `status.finished` in the catalogue ("Finished").
 - `motionEntrances.fold`: how what unfolds in the page arrives and leaves, by its height, or by its width
   (`fold('width')`).
 

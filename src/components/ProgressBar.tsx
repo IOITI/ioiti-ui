@@ -1,12 +1,14 @@
-import { useId, useRef } from 'react'
+import { useContext, useId, useRef } from 'react'
 import type { ReactNode } from 'react'
 
 import { cn } from '../lib/utils.js'
+import { DrawnCheck } from './DrawnCheck.js'
 import { useLinkComponent } from './link-context.js'
 import { RankedRows } from './live-rows.js'
 import { useFormat } from './locale-context.js'
 import { METER_FILL, METER_TRACK } from './meter-tones.js'
 import type { MeterTone } from './meter-tones.js'
+import { WorkEndedContext } from './work-context.js'
 
 /** The props of `ProgressBar`. */
 export interface ProgressBarProps {
@@ -26,12 +28,15 @@ export interface ProgressBarProps {
 }
 
 /**
- * How far a piece of work has come: a file imported, a run computed. For a ratio against a limit (a quota
- * used), `Meter`.
+ * How far a piece of work has come: a file imported, a run computed. In a `WorkState`, it fills to its end as the work ends
+ * well, a check drawn in place of its figure. For a ratio against a limit (a quota used), `Meter`.
  */
-export function ProgressBar({ label, value, max = 100, valueText, tone = 'neutral', size = 'md', className }: ProgressBarProps) {
+export function ProgressBar({ label, value: givenValue, max = 100, valueText, tone: givenTone = 'neutral', size = 'md', className }: ProgressBarProps) {
   const id = useId()
   const { formatPercent } = useFormat()
+  const ended = useContext(WorkEndedContext)
+  const value = ended ? max : givenValue
+  const tone = ended ? 'success' : givenTone
   const known = value !== undefined && Number.isFinite(value)
   const ratio = known ? Math.min(Math.max(value / max, 0), 1) : 0
   const said = known ? (valueText ?? formatPercent(Math.round(ratio * 100), false, 0)) : valueText
@@ -41,10 +46,14 @@ export function ProgressBar({ label, value, max = 100, valueText, tone = 'neutra
         <span id={id} className="text-text-secondary">
           {label}
         </span>
-        {said && (
-          <span aria-hidden className="tabular-nums text-muted-foreground">
-            {said}
-          </span>
+        {ended ? (
+          <DrawnCheck className="size-4 shrink-0 self-center text-positive" />
+        ) : (
+          said && (
+            <span aria-hidden className="tabular-nums text-muted-foreground">
+              {said}
+            </span>
+          )
         )}
       </div>
       <div
@@ -58,7 +67,7 @@ export function ProgressBar({ label, value, max = 100, valueText, tone = 'neutra
       >
         {known ? (
           <div
-            className={cn('h-full rounded-full motion-safe:transition-[width] motion-safe:duration-300 motion-safe:ease-soft', METER_FILL[tone])}
+            className={cn('h-full rounded-full motion-safe:transition-[width,background-color] motion-safe:duration-300 motion-safe:ease-soft', METER_FILL[tone])}
             style={{ width: `${ratio * 100}%` }}
           />
         ) : (

@@ -18,7 +18,7 @@ const TOGETHER = 12
 export const sizeOf = (box: HTMLElement, side: Side): number => Number.parseFloat(getComputedStyle(box)[side])
 
 const gliding = new WeakMap<HTMLElement, Animation>()
-const waiting = new Map<HTMLElement, { side: Side; from: number }>()
+const waiting = new Map<HTMLElement, { side: Side; from: number; delay: number }>()
 
 /** Leaves a box at the size it has: its glide ended before its time. */
 export function endGlide(box: HTMLElement): void {
@@ -34,18 +34,21 @@ function start(): void {
   for (const [box] of boxes) endGlide(box)
   if (boxes.length > TOGETHER || document.hidden || isMotionReduced()) return
   const sizes = boxes.map(([box, { side }]) => sizeOf(box, side))
-  boxes.forEach(([box, { side, from }], index) => {
+  boxes.forEach(([box, { side, from, delay }], index) => {
     const to = sizes[index]
     if (!(Math.abs(to - from) >= 1)) return
-    const glide = box.animate([{ [side]: `${from}px` }, { [side]: `${to}px` }], GLIDE)
+    const glide = box.animate([{ [side]: `${from}px` }, { [side]: `${to}px` }], { ...GLIDE, delay, fill: 'backwards' })
     gliding.set(box, glide)
     box.setAttribute(GLIDING_ATTRIBUTE, '')
     glide.onfinish = () => endGlide(box)
   })
 }
 
-/** Glides a box, just changed, from the size it had (`sizeOf`, read before the change) to the one it has now. */
-export function glideSize(box: HTMLElement, side: Side, from: number): void {
+/**
+ * Glides a box, just changed, from the size it had (`sizeOf`, read before the change) to the one it has now, after *delay*
+ * milliseconds at the size it had.
+ */
+export function glideSize(box: HTMLElement, side: Side, from: number, delay = 0): void {
   if (waiting.size === 0) queueMicrotask(start)
-  waiting.set(box, { side, from })
+  waiting.set(box, { side, from, delay })
 }

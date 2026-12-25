@@ -41,7 +41,7 @@ export interface StateChipProps {
 export function StateChip({ href, tone, icon, label, hint }: StateChipProps) {
   const Link = useLinkComponent()
   const bar = useContext(TopBarContext)
-  const [comes] = useState(() => bar?.drawn ?? false)
+  const [comes] = useState(() => bar?.current ?? false)
   // Cut at its edge while it unfolds alone: its focus ring is drawn around it.
   const [open, setOpen] = useState(!comes)
   return (

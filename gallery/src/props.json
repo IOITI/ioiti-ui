@@ -9812,6 +9812,46 @@
    }
   ]
  },
+ "WorkState": {
+  "entry": "ioiti-ui",
+  "file": "src/components/WorkState.tsx",
+  "props": [
+   {
+    "name": "pending",
+    "type": "boolean",
+    "required": true,
+    "description": "Whether the work is under way: `work` is then what is shown."
+   },
+   {
+    "name": "done",
+    "type": "boolean",
+    "required": true,
+    "description": "Whether it ended well. Not while it runs, nor once it failed or was stopped."
+   },
+   {
+    "name": "work",
+    "type": "ReactNode",
+    "required": true,
+    "description": "The work as it runs: its ProgressBar, what it is at, the button that stops it."
+   },
+   {
+    "name": "children",
+    "type": "ReactNode",
+    "required": true,
+    "description": "What it leaves: its result; what went wrong once it failed; what starts it, before it has run."
+   },
+   {
+    "name": "doneText",
+    "type": "string",
+    "description": "What a screen reader hears as it ends well (\"Report ready\"); \"Finished\" by default, in the provider's language."
+   },
+   {
+    "name": "className",
+    "type": "string",
+    "description": "The classes of the box its parts are in, the work's and the result's alike: a page's column by default."
+   }
+  ]
+ },
  "WorldClock": {
   "entry": "ioiti-ui",
   "file": "src/components/ui/airport-matrix-clock.tsx",

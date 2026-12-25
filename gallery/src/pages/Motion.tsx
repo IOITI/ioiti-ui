@@ -24,6 +24,7 @@ import { useState } from 'react'
 
 import { useGalleryMotion } from '../motion-context'
 import { Demo, Rule } from '../parts'
+import WorkStateReport from '../components/states/work-state/report'
 import { ChartsScene, StatesScene } from './LivingScenes'
 import { DoneScene, FigureScene, FreshnessScene, LandingScene, RolesScene, RowsScene } from './MotionScenes'
 
@@ -163,6 +164,16 @@ export function Motion() {
         className="block"
       >
         <ChartsScene />
+      </Demo>
+
+      <Demo
+        id="work"
+        title="Finished work opens its report"
+        description="Its bar fills to its end and a check is drawn, then the box opens to the result, whose blocks come one after the other: 700 ms in all, the result in the page from the first moment. Stop it, and nothing is said to be done."
+        names={['WorkState', 'ProgressBar']}
+        className="block"
+      >
+        <WorkStateReport />
       </Demo>
 
       <Columns>

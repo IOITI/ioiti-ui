@@ -173,6 +173,50 @@ test.describe('a state that changes', () => {
   })
 })
 
+test.describe('work that ends in front of the reader', () => {
+  const scene = (page: Page) => page.locator('#work')
+
+  test('fills its bar, then opens to its result, which is in the page from the first moment', { tag: ['@smoke'] }, async ({ page }) => {
+    await page.goto('/foundations/motion')
+    await arrived(page)
+    await scene(page).getByRole('button', { name: 'Make it again' }).click()
+    await expect(scene(page).getByRole('progressbar')).toBeVisible()
+    // Where the bar stood as the result came into the page, and every height the scene has until it rests.
+    const seen = await scene(page).evaluate(async (section) => {
+      const heights = new Set<string>()
+      let bar: string | null | undefined
+      let until = performance.now() + 5_000
+      while (performance.now() < until) {
+        await new Promise(requestAnimationFrame)
+        heights.add(section.getBoundingClientRect().height.toFixed(0))
+        if (bar === undefined && section.querySelector('[role="img"]')) {
+          bar = section.querySelector('[role="progressbar"]')?.getAttribute('aria-valuenow') ?? null
+          until = performance.now() + 1_200
+        }
+      }
+      return { heights: heights.size, bar }
+    })
+    expect(seen.bar).toBe('24')
+    expect(seen.heights).toBeGreaterThan(4)
+    await expect(scene(page).getByRole('progressbar', { includeHidden: true })).toHaveCount(0)
+    await expect(page.locator('[data-ioiti-announcer="polite"]')).toHaveText('Report ready')
+  })
+
+  test('stopped, is not said done, and its focus is not lost', async ({ page }) => {
+    await page.goto('/foundations/motion')
+    await arrived(page)
+    await scene(page).getByRole('button', { name: 'Make it again' }).click()
+    await scene(page).getByRole('button', { name: 'Stop' }).focus()
+    await page.keyboard.press('Enter')
+    await expect(scene(page).getByText('Stopped before the end')).toBeVisible()
+    expect(await page.evaluate(() => document.activeElement?.closest('#work') !== null)).toBe(true)
+    // The next stop of the keyboard is the button of what it left.
+    await page.keyboard.press('Tab')
+    await expect(scene(page).getByRole('button', { name: 'Make it again' })).toBeFocused()
+    await expect(page.locator('[data-ioiti-announcer="polite"]')).not.toHaveText('Report ready')
+  })
+})
+
 test.describe('what changes by itself', () => {
   test('a row that comes is marked for a moment as the others glide to their place; one that leaves fades, then they close up', { tag: ['@smoke'] }, async ({ page }) => {
     await page.goto('/foundations/motion')

@@ -185,6 +185,7 @@ Each is imported from `ioiti-ui` unless its line says otherwise.
 - `Loader`: A wait without a known end: a press, a short request.
 - `Skeleton`: Content on its way, drawn as high as it will be.
 - `ProgressBar`: Work whose progress is known, said in words beside the bar. How much of a limit is used is a Meter.
+- `WorkState`: Work that leaves something, a run and its report: its progress, then its result in its place.
 - `QueryState`: Data a page fetches, given its query: its loading, its failure, a failed refresh, an earlier answer dimmed, and nothing in it.
 - `Freshness`: Whether the server still answers: a beat at each answer, then the figures’ age.
 - `EmptyState`: A page, a panel or a table with nothing to show yet, and the way to something.

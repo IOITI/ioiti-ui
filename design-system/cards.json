@@ -270,6 +270,11 @@
   "height": 200
  },
  {
+  "name": "WorkState",
+  "group": "Feedback",
+  "height": 240
+ },
+ {
   "name": "Skeleton",
   "group": "Feedback",
   "height": 160

@@ -13,6 +13,7 @@ const states: CategoryInfo = {
       { family: 'loader', when: 'A wait without a known end: a press, a short request.' },
       { family: 'skeleton', when: 'Content on its way, drawn as high as it will be.' },
       { family: 'progress-bar', when: 'Work whose progress is known, said in words beside the bar. How much of a limit is used is a [Meter](/components/figures/meter).' },
+      { family: 'work-state', when: 'Work that leaves something, a run and its report: its progress, then its result in its place.' },
       { family: 'query-state', when: 'Data a page fetches, given its query: its loading, its failure, a failed refresh, an earlier answer dimmed, and nothing in it.' },
       { family: 'freshness', when: 'Whether the server still answers: a beat at each answer, then the figures’ age.' },
       { family: 'empty-state', when: 'A page, a panel or a table with nothing to show yet, and the way to something.' },
@@ -55,6 +56,16 @@ const states: CategoryInfo = {
         { id: 'tones', title: 'Tones and sizes', description: 'Neutral while it runs, success once done, warning and danger when it goes wrong; sm in a card or a row.' },
         { id: 'indeterminate', title: 'Of unknown length', description: 'Without a value, the fill breathes: work under way whose end is not known.' },
         { id: 'running', title: 'Work under way', description: 'The value as the work gives it, then its outcome in its tone. A ratio against a limit is a Meter.' },
+      ],
+    },
+    {
+      slug: 'work-state',
+      name: 'WorkState',
+      names: ['WorkState'],
+      keywords: ['job', 'run', 'progress', 'result', 'report', 'import', 'finished', 'done'],
+      examples: [
+        { id: 'report', title: 'A report that is made', description: 'work while it runs, its children once it is over. As it ends well the bar fills and a check is drawn, then the box opens to the result, whose blocks come one after the other. Stopped, what it leaves takes its place in a fade. Make it again to see it.' },
+        { id: 'failed', title: 'What fails', description: 'done stays false: no bar is filled, and what went wrong takes the work’s place with a way on.' },
       ],
     },
     {

@@ -33,6 +33,8 @@ export const status: Messages['status'] = {
   refreshFailed: 'Actualisation impossible : affichage des dernières données reçues',
   tryAgain: 'Réessayer',
 
+  finished: 'Terminé',
+
   historyEmpty: 'Aucun historique pour l’instant',
   // The unit is always said, the times between brackets (« à » would not do before a day): « 23 heures de
   // fonctionnement, 1 heure de fonctionnement dégradé (14:00) ».

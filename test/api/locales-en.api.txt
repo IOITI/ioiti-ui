@@ -434,6 +434,7 @@ const en: {
     loadFailed: string
     refreshFailed: string
     tryAgain: string
+    finished: string
     historyEmpty: string
     historyUp: ({…}: {
       count: number
