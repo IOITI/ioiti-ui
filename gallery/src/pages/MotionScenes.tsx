@@ -159,30 +159,33 @@ export function LandingScene() {
         </>
       }
     >
-      <div className="grid gap-6 sm:grid-cols-[minmax(0,1fr)_10.5rem]">
-        <Table density="compact" maxHeight="8.5rem" aria-label="Orders to land on">
-          <TableHead>
-            <TableRow>
-              <TableHeaderCell>Order</TableHeaderCell>
-              <TableHeaderCell>Customer</TableHeaderCell>
-              <TableHeaderCell numeric>Amount</TableHeaderCell>
-            </TableRow>
-          </TableHead>
-          <TableBody ref={rows}>
-            {ORDERS.map((order) => (
-              <TableRow key={order.id}>
-                <TableCell className="font-mono">{order.id}</TableCell>
-                <TableCell>{order.customer}</TableCell>
-                <TableCell numeric>{formatMoney(order.amount, 'EUR')}</TableCell>
+      {/* The field beside the table where the card has room for both, not the window: under it in a narrow one. */}
+      <div className="@container">
+        <div className="grid gap-6 @min-[26rem]:grid-cols-[minmax(0,1fr)_10.5rem]">
+          <Table density="compact" maxHeight="8.5rem" aria-label="Orders to land on">
+            <TableHead>
+              <TableRow>
+                <TableHeaderCell>Order</TableHeaderCell>
+                <TableHeaderCell>Customer</TableHeaderCell>
+                <TableHeaderCell numeric>Amount</TableHeaderCell>
               </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-        {/* A little room around it, which its outline goes along. */}
-        <div ref={field} className="-m-2 self-start rounded-xl p-2">
-          <Field label="Postcode" htmlFor="landing-postcode">
-            <Input id="landing-postcode" defaultValue="7500" />
-          </Field>
+            </TableHead>
+            <TableBody ref={rows}>
+              {ORDERS.map((order) => (
+                <TableRow key={order.id}>
+                  <TableCell className="font-mono">{order.id}</TableCell>
+                  <TableCell>{order.customer}</TableCell>
+                  <TableCell numeric>{formatMoney(order.amount, 'EUR')}</TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+          {/* A little room around it, which its outline goes along. */}
+          <div ref={field} className="-m-2 self-start rounded-xl p-2">
+            <Field label="Postcode" htmlFor="landing-postcode">
+              <Input id="landing-postcode" defaultValue="7500" />
+            </Field>
+          </div>
         </div>
       </div>
     </Scene>
