@@ -12,10 +12,10 @@ function Amount({ value }: { value: number }) {
   return <span className="tabular-nums">{formatMoney(value, 'EUR')}</span>
 }
 
-// Sortable where the server sorts by it: the table asks, the server sorts.
+// Sortable where the server sorts by it: the table asks, the server sorts. An item's name opens its page, and grows into its title.
 const COLUMNS: ColumnDef<Item>[] = [
-  { id: 'id', header: 'Id', accessorKey: 'id', sortable: true, cell: ({ row }) => <TextLink href={`/items/${row.id}`}>{row.id}</TextLink> },
-  { id: 'name', header: 'Item', accessorKey: 'name', sortable: true },
+  { id: 'name', header: 'Item', accessorKey: 'name', sortable: true, cell: ({ row }) => <TextLink variant="hover" href={`/items/${row.id}`}>{row.name}</TextLink> },
+  { id: 'id', header: 'Id', accessorKey: 'id', sortable: true },
   { id: 'owner', header: 'Owner', accessorKey: 'owner', sortable: true },
   { id: 'status', header: 'Status', accessorKey: 'status', cell: ({ row }) => STATUS_LABEL[row.status] },
   { id: 'amount', header: 'Amount', accessorKey: 'amount', sortable: true, align: 'right', cell: ({ row }) => <Amount value={row.amount} /> },

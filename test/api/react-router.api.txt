@@ -21,7 +21,7 @@ interface AddressWriteOptions {
 
 component RouterAppShell<S extends string = string>(props: RouterAppShellProps<S>): JSX.Element
 
-type RouterAppShellProps<S extends string = string> = Omit<AppShellProps<S>, "pathname" | "hash" | "search" | "children"> & {
+type RouterAppShellProps<S extends string = string> = Omit<AppShellProps<S>, "pathname" | "hash" | "search" | "visitKey" | "returned" | "children"> & {
   children?: ReactNode
 }
 

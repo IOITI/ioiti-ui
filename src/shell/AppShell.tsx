@@ -17,9 +17,10 @@ import { cn } from '../lib/utils.js'
 import { menuEntry, sidebarSections } from './navigation.js'
 import type { Menu } from './navigation.js'
 import { ErrorState } from './ErrorState.js'
-import { useFollowedLink } from './followed-link.js'
+import { followedLinks } from './followed-link.js'
 import { usePageArrival } from './page-arrival.js'
 import { PageTrailProvider, TopBarTrail } from './PageTrail.js'
+import { OpenedNameContext } from './page-trail-context.js'
 import { TopBarContext } from './top-bar-context.js'
 
 export interface AppShellProps<S extends string = string> {
@@ -38,6 +39,16 @@ export interface AppShellProps<S extends string = string> {
    * the menu the page is, for a menu whose entries say values of the query (a page's tab, `/orders?tab=open`).
    */
   search?: string
+  /**
+   * Which visit to a page this is, among those the browser keeps (the router's `useLocation().key`; RouterAppShell gives
+   * it): the shell keeps how far down each was scrolled and the link it was left by, while it is open, for `returned`.
+   */
+  visitKey?: string
+  /**
+   * Whether the page was come back to, by Back or Forward (the router's `useNavigationType() === 'POP'`; RouterAppShell gives
+   * it): it is then where it was scrolled, once its content is there, the row that was opened marked for a moment.
+   */
+  returned?: boolean
   /** The page. */
   children: ReactNode
   /** The name at the top of the sidebar; IoitiProvider's `appName` by default. */
@@ -136,6 +147,8 @@ function Shell<S extends string>({
   className,
   errorFallback,
   pending = false,
+  visitKey,
+  returned = false,
 }: AppShellProps<S>) {
   const providedName = useAppName()
   const words = useMessages().shell
@@ -166,8 +179,14 @@ function Shell<S extends string>({
   const page = pageOf ? pageOf(pathname) : pathname
   const frameName = `ioiti-page-${useId()}`
 
-  usePageArrival({ main, takeLink: useFollowedLink(frame), menu, page, pathname, search })
-  useScrollToPart(main, page, hash)
+  const [links] = useState(followedLinks)
+  useEffect(() => {
+    const element = frame.current
+    element?.addEventListener('click', links.follow)
+    return () => element?.removeEventListener('click', links.follow)
+  }, [links])
+  const takeReturn = usePageArrival({ main, links, menu, page, pathname, search, visitKey, returned })
+  useScrollToPart(main, page, hash, takeReturn)
 
   const current = menuEntry(menu, pathname, search)
   const sections = useMemo(() => sidebarSections(menu), [menu])
@@ -253,15 +272,17 @@ function Shell<S extends string>({
                 Clipped, not scrolled: what sticks to the top of the page still does. */}
             <div className={cn('relative mx-auto w-full overflow-x-clip p-4 sm:p-6', PAGE_STACK, wide ? 'max-w-none' : 'max-w-7xl')}>
               <MainScrollContext.Provider value={main}>
-                {/* A page that throws as it draws shows what went wrong in its place, the shell kept; another page
-                    clears it (resetKeys). The router's error page, where one is given, catches it first. */}
-                {errorFallback === false ? (
-                  children
-                ) : (
-                  <ErrorBoundary resetKeys={[pathname]} fallback={errorFallback ?? pageFallback}>
-                    {children}
-                  </ErrorBoundary>
-                )}
+                <OpenedNameContext value={links.nameOf}>
+                  {/* A page that throws as it draws shows what went wrong in its place, the shell kept; another page
+                      clears it (resetKeys). The router's error page, where one is given, catches it first. */}
+                  {errorFallback === false ? (
+                    children
+                  ) : (
+                    <ErrorBoundary resetKeys={[pathname]} fallback={errorFallback ?? pageFallback}>
+                      {children}
+                    </ErrorBoundary>
+                  )}
+                </OpenedNameContext>
               </MainScrollContext.Provider>
             </div>
           </main>
@@ -279,10 +300,12 @@ const pageFallback: NonNullable<ErrorBoundaryProps['fallback']> = ({ error, rese
  * The part of the page an address shows (`#rules`), scrolled to the top of the page once it is there: the browser
  * does it for a page it loads, not for one a router draws. A part drawn late (a page loading, its data arriving) is
  * waited for, 3 s at most, and while the page and the part stay the same. It is outlined for a moment (land.ts): on a page
- * that shows it already, or that cannot scroll as far, nothing else says where the link led.
+ * that shows it already, or that cannot scroll as far, nothing else says where the link led. A page that has just been come
+ * back to (*takeReturn*) is left where it was.
  */
-function useScrollToPart(main: RefObject<HTMLElement | null>, page: string, hash: string | undefined) {
+function useScrollToPart(main: RefObject<HTMLElement | null>, page: string, hash: string | undefined, takeReturn: () => boolean) {
   useLayoutEffect(() => {
+    const returned = takeReturn()
     const scroller = main.current
     const id = hash ? safeDecode(hash.replace(/^#/, '')) : ''
     if (!scroller || !id) return
@@ -297,9 +320,9 @@ function useScrollToPart(main: RefObject<HTMLElement | null>, page: string, hash
       ends.push(markLanded(part))
     }
 
-    const found = find()
+    const found = returned ? null : find()
     if (found) show(found)
-    else {
+    else if (!returned) {
       const observer = new MutationObserver(() => {
         const part = find()
         if (!part) return
@@ -322,7 +345,7 @@ function useScrollToPart(main: RefObject<HTMLElement | null>, page: string, hash
     ownerDocument.addEventListener('click', again)
     ends.push(() => ownerDocument.removeEventListener('click', again))
     return () => ends.forEach((end) => end())
-  }, [main, page, hash])
+  }, [main, page, hash, takeReturn])
 }
 
 function safeDecode(text: string): string {

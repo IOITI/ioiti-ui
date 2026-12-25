@@ -24,6 +24,11 @@ What is not released yet is under [Unreleased]. The versions before 0.24.0 keep 
   leaves takes the work's place in a fade. Over before it was shown, its result alone. A screen reader hears its end once
   (`doneText`), and the focus goes from a button of the work to what it left.
 - `status.finished` in the catalogue ("Finished").
+- `PageHeader`: `title` may be left out while its record loads. The name of the row that led to it stands in its place, in
+  the trail and in the browser's tab, a skeleton where nothing said it. A link says its words are the name of its page with
+  `data-page-name`, which `TextLink variant="hover"` writes by itself.
+- `AppShell`: `visitKey` and `returned`, for Back and Forward: which visit to a page it is, and whether one came back to it.
+  `RouterAppShell` gives both.
 - `motionEntrances.fold`: how what unfolds in the page arrives and leaves, by its height, or by its width
   (`fold('width')`).
 
@@ -46,6 +51,11 @@ What is not released yet is under [Unreleased]. The versions before 0.24.0 keep 
   above, as in the menu; from the right for a page under it or for a neighbour its link says is next (`rel="next"`), from
   the left on the way back up or for the one before (`rel="prev"`). Any other rises 6 px, as every page did. Back and
   Forward are still at once.
+- `AppShell`: the name of a row grows into the title of the page it opens, where both say the same words. Any link that is
+  its words alone does so, in sight in the page.
+- `RouterAppShell`: Back and Forward bring a page back as it was left: where it was scrolled, once its content is there, the
+  row that was opened marked for a moment and its link in focus. The reader who scrolls, presses or types meanwhile keeps
+  the page where they are. It opened at its top.
 - `Badge` and `StatusBadge`: one whose word changes glides to its new width (in a table, it takes it at once), and one
   whose tone changes fades to its new colours. Both were at once.
 - `StateChip`: one that comes into the top bar in front of the reader unfolds there. It was there at once.

@@ -335,7 +335,6 @@
   "OTPInput.value",
   "PageHeader.actions",
   "PageHeader.description",
-  "PageHeader.title",
   "PageTrailProvider.children",
   "PageTrailProvider.menu",
   "PageTrailProvider.pathname",

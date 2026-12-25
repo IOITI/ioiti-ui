@@ -27,7 +27,8 @@ export function ItemPage() {
   return (
     <>
       <PageHeader
-        title={item.data?.name ?? 'Item'}
+        // None while it is asked for: the name of the row that led here stands in its place.
+        title={item.data?.name}
         description={item.data ? `${item.data.id}, last changed on ${item.data.updated}.` : undefined}
         actions={
           item.data &&

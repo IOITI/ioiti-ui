@@ -335,6 +335,7 @@ interface AppShellProps<S extends string = string> {
   pageOf?: (pathname: string) => string
   pathname: string
   pending?: boolean
+  returned?: boolean
   search?: string
   shortcutsDialog?: boolean
   sidebarFooter?: ReactNode
@@ -342,6 +343,7 @@ interface AppShellProps<S extends string = string> {
   tabTitle?: boolean
   topBarChips?: ReactNode
   topBarEnd?: ReactNode
+  visitKey?: string
 }
 
 component AttachmentChip(props: AttachmentChipProps): JSX.Element
@@ -2213,7 +2215,7 @@ interface PageHeaderProps {
   description?: ReactNode
   name?: string
   parents?: Crumb[]
-  title: string
+  title?: string
 }
 
 interface PageName {
@@ -3532,7 +3534,7 @@ function useNavigateTo(): NavigateTo
 
 function useNow(interval?: number): number
 
-function usePageName(title: string, parents?: Crumb[]): void
+function usePageName(title: string | undefined, parents?: Crumb[]): void
 
 function usePageTrail(): Crumb[]
 
@@ -3557,7 +3559,7 @@ function useSidebar(): {
   collapsed: boolean
 }
 
-function useTabTitle(title: string): void
+function useTabTitle(title: string | undefined): void
 
 function useTheme(): ThemeState
 

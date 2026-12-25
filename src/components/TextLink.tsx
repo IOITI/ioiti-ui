@@ -6,7 +6,10 @@ import { useLinkComponent } from './link-context.js'
 const LOOK = {
   /** In running text: underlined, and in the accent where the theme has one. */
   inline: 'underline underline-offset-2 accent:text-brand-text',
-  /** In a list or a table, where every name is a link: underlined under the pointer, in the accent then. */
+  /**
+   * In a list or a table, where every name is a link: underlined under the pointer, in the accent then. Its words are the
+   * name of its page (`data-page-name`): they stand in its title while its record loads.
+   */
   hover: 'underline-offset-2 hover:underline accent:hover:text-brand-text',
   /** A panel's own way further ("View all"): small and quiet until hovered. */
   quiet: 'text-xs text-muted-foreground hover:text-foreground accent:hover:text-brand-text',
@@ -33,6 +36,6 @@ export function TextLink({ href, reloadDocument = false, variant = 'inline', cla
   return (
     // The application's link, held in context (LinkProvider), or `a`: the same component at every render.
     // oxlint-disable-next-line react/static-components
-    <Link href={href} className={cn(LOOK[variant], className)} {...props} />
+    <Link href={href} data-page-name={variant === 'hover' ? '' : undefined} className={cn(LOOK[variant], className)} {...props} />
   )
 }

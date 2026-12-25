@@ -2,9 +2,11 @@ import type { ReactNode } from 'react'
 
 import { cn } from '../lib/utils.js'
 import type { Crumb } from '../shell/navigation.js'
-import { usePageName, useTabTitle } from '../shell/page-trail-context.js'
+import { useOpenedName, usePageName, useTabTitle } from '../shell/page-trail-context.js'
 import { SECTION, SECTION_SIZE } from '../lib/recipes.js'
+import { useMessages } from './locale-context.js'
 import { SectionContext, under } from './section-context.js'
+import { Skeleton } from './ui/skeleton.js'
 
 /** The props of `Panel`. */
 export interface PanelProps {
@@ -84,7 +86,11 @@ export function PanelInset({ className, children }: PanelInsetProps) {
 
 /** The props of `PageHeader`. */
 export interface PageHeaderProps {
-  title: string
+  /**
+   * Its heading. None while its record loads: the name of the row that led to it stands there meanwhile (a link whose
+   * words are the name of its page: `TextLink variant="hover"`, or `data-page-name`), a skeleton where nothing said it.
+   */
+  title?: string
   /**
    * What the trail of the top bar and the browser's tab call the page, where it is deeper than its heading
    * says: a tab of a record, or a record of a tab, under the record's own header ("Exceptions", then
@@ -104,16 +110,28 @@ export interface PageHeaderProps {
 /**
  * The title of a page and what it does. On a page deeper than the menu, its
  * name (its title, unless it is given one) also ends the trail of the top
- * bar, which every page has, and names the browser's tab.
+ * bar, which every page has, and names the browser's tab. The name of a row
+ * that opens its page grows into its title, where both say the same words.
  */
-export function PageHeader({ title, name, description, actions, parents }: PageHeaderProps) {
+export function PageHeader({ title: givenTitle, name, description, actions, parents }: PageHeaderProps) {
+  const opened = useOpenedName()
+  const words = useMessages().status
+  const title = givenTitle ?? opened
   usePageName(name ?? title, parents)
   useTabTitle(name ?? title)
 
   return (
     <div className="flex flex-wrap items-end justify-between gap-4">
       <div className="min-w-0">
-        <h1 className="text-balance break-words text-2xl tracking-tight">{title}</h1>
+        <h1 className="text-balance break-words text-2xl tracking-tight">
+          {title ?? (
+            // As high as a line of it: nothing under it moves as its name comes.
+            <span className="flex h-lh items-center">
+              <span className="sr-only">{words.loading}</span>
+              <Skeleton className="h-6 w-56 max-w-full rounded-lg" />
+            </span>
+          )}
+        </h1>
         {description && <p className="mt-1 text-pretty text-sm text-muted-foreground">{description}</p>}
       </div>
       {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}

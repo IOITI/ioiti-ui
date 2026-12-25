@@ -25,7 +25,7 @@ import { useState } from 'react'
 import { useGalleryMotion } from '../motion-context'
 import { Demo, Rule } from '../parts'
 import WorkStateReport from '../components/states/work-state/report'
-import { ChartsScene, StatesScene } from './LivingScenes'
+import { ChartsScene, OpeningScene, StatesScene } from './LivingScenes'
 import { DoneScene, FigureScene, FreshnessScene, LandingScene, RolesScene, RowsScene } from './MotionScenes'
 
 const USES: Record<keyof typeof motionTransitions, string> = {
@@ -246,6 +246,16 @@ export function Motion() {
         <RolesScene />
       </Demo>
 
+      <Demo
+        id="row"
+        title="A row opens its page"
+        description="Press an order: its name goes to the title of its page and grows into it, where both say the same words. It stands there while the order is asked for. Then come Back: this page is where you left it, the row marked, its link in focus."
+        names={['TextLink', 'PageHeader', 'AppShell']}
+        className="block"
+      >
+        <OpeningScene />
+      </Demo>
+
       <Panel
         title="Changing page"
         description="The page left fades out in 150 ms as the new one comes from where it stands beside it, its blocks one after the other; the sidebar and the top bar stay as they are, and in use."
@@ -262,7 +272,7 @@ export function Motion() {
             <span className="text-muted-foreground">Try it:</span>
             <TextLink href="/foundations/type">Type, above this page</TextLink>
             <TextLink href="/foundations/conventions">Conventions, below it</TextLink>
-            <TextLink href="/patterns/list">A list, whose orders are under it</TextLink>
+            <TextLink href="/patterns/list/2026-0160">An order, whose neighbours come from their sides</TextLink>
             <TextLink href="?query=another">This page, another query (nothing moves)</TextLink>
           </p>
           <CodeBlock language="tsx" code={`// React Router: nothing to do, its changes of page are React transitions.

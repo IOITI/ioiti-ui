@@ -1,6 +1,23 @@
 // What the Motion page plays of what stays and moves to its new place, what opens from where it is, and what answers under
 // the hand: a motion each, at the press of a button.
-import { Badge, BarChart, Button, KpiTile, LineChart, RequestStatus, Sparkline, StatusBadge, useFormat } from 'ioiti-ui'
+import {
+  Badge,
+  BarChart,
+  Button,
+  KpiTile,
+  LineChart,
+  RequestStatus,
+  Sparkline,
+  StatusBadge,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeaderCell,
+  TableRow,
+  TextLink,
+  useFormat,
+} from 'ioiti-ui'
 import type { BadgeTone, HealthStatus, RequestLifecycleStatus } from 'ioiti-ui'
 import { useEffect, useState } from 'react'
 
@@ -99,5 +116,38 @@ export function StatesScene() {
       </p>
       <RequestStatus status={request} title={title} description={description} subject="2026-0042, €84.00" />
     </Scene>
+  )
+}
+
+/** Orders of the patterns' shop, named here as their pages name them. */
+const LATEST = [
+  { id: '2026-0164', customer: 'Acme' },
+  { id: '2026-0163', customer: 'Globex' },
+  { id: '2026-0162', customer: 'Initech' },
+]
+
+/** Rows that open their pages, in the gallery itself: the browser's Back comes back here. */
+export function OpeningScene() {
+  return (
+    <Table density="compact" aria-label="The latest orders">
+      <TableHead>
+        <TableRow>
+          <TableHeaderCell>Order</TableHeaderCell>
+          <TableHeaderCell>Customer</TableHeaderCell>
+        </TableRow>
+      </TableHead>
+      <TableBody>
+        {LATEST.map(({ id, customer }) => (
+          <TableRow key={id}>
+            <TableCell>
+              <TextLink variant="hover" href={`/patterns/list/${id}`}>
+                {id}
+              </TextLink>
+            </TableCell>
+            <TableCell>{customer}</TableCell>
+          </TableRow>
+        ))}
+      </TableBody>
+    </Table>
   )
 }

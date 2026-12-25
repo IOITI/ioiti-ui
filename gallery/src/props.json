@@ -927,6 +927,16 @@
     "description": "The address's query (the router's `useLocation().search`: `?tab=open`; RouterAppShell gives it): which entry of the menu the page is, for a menu whose entries say values of the query (a page's tab, `/orders?tab=open`)."
    },
    {
+    "name": "visitKey",
+    "type": "string",
+    "description": "Which visit to a page this is, among those the browser keeps (the router's `useLocation().key`; RouterAppShell gives it): the shell keeps how far down each was scrolled and the link it was left by, while it is open, for `returned`."
+   },
+   {
+    "name": "returned",
+    "type": "boolean",
+    "description": "Whether the page was come back to, by Back or Forward (the router's `useNavigationType() === 'POP'`; RouterAppShell gives it): it is then where it was scrolled, once its content is there, the row that was opened marked for a moment."
+   },
+   {
     "name": "children",
     "type": "ReactNode",
     "required": true,
@@ -6100,7 +6110,7 @@
    {
     "name": "title",
     "type": "string",
-    "required": true
+    "description": "Its heading. None while its record loads: the name of the row that led to it stands there meanwhile (a link whose words are the name of its page: `TextLink variant=\"hover\"`, or `data-page-name`), a skeleton where nothing said it."
    },
    {
     "name": "name",

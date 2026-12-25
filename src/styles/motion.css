@@ -170,6 +170,55 @@
   }
 }
 
+/* The name of a row grows into the title of the page it opens, where both say the same words (AppShell marks the link
+   followed, then the title: data-opening). They have one name for the browser while it changes the page, and only then, as
+   what floats over the page has (over-page). One picture, the title's, goes from the link's place and size to its own; the
+   link's, alone where the page says something else, leaves with its page. It rests hidden, and is held shown by an
+   animation: WebKit drew it in its place at once before it moved. */
+:root:active-view-transition:not([data-look-change]) [data-opening] {
+  view-transition-name: ioiti-title;
+}
+
+/* As wide as its words, whose size the picture then keeps. */
+h1[data-opening] {
+  width: fit-content;
+}
+
+::view-transition-group(ioiti-title) {
+  animation-duration: 320ms;
+  animation-timing-function: var(--ease-soft);
+}
+
+::view-transition-image-pair(ioiti-title) {
+  opacity: 0;
+  animation: 320ms linear both ioiti-shown;
+}
+
+::view-transition-old(ioiti-title) {
+  display: none;
+}
+
+::view-transition-old(ioiti-title):only-child {
+  display: block;
+  animation: 150ms var(--ease-exit) both ioiti-fade-out;
+}
+
+::view-transition-new(ioiti-title) {
+  animation: none;
+}
+
+/* A browser that takes no picture of the link: the title comes with its page. */
+::view-transition-new(ioiti-title):only-child {
+  animation: 240ms var(--ease-soft) both ioiti-fade-in;
+}
+
+@keyframes ioiti-shown {
+  from,
+  to {
+    opacity: 1;
+  }
+}
+
 /* The shell is never a picture. React leaves the document out when only the page changed, and takes
    it in when something drawn elsewhere changed with it (a card of the page left, closing): it then
    stays as it is, live, its own motion (the pill of the page shown) seen as it moves. */

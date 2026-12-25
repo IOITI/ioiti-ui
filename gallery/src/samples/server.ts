@@ -81,12 +81,18 @@ export async function listOrders({ status, from, to, q = '', sort, offset, limit
   return { items: sorted.slice(offset, offset + limit), total: left.length }
 }
 
+/** An order, and those placed just after it and just before. */
+export interface OrderAndNeighbours extends ShopOrder {
+  newer?: string
+  older?: string
+}
+
 /** One order, with its lines: 404 for one the shop does not have. */
-export async function getOrder(id: string): Promise<ShopOrder> {
+export async function getOrder(id: string): Promise<OrderAndNeighbours> {
   await wait()
-  const order = ORDERS.find((each) => each.id === id)
-  if (!order) throw new ServerError(404, `There is no order ${id}.`)
-  return order
+  const at = ORDERS.findIndex((each) => each.id === id)
+  if (at < 0) throw new ServerError(404, `There is no order ${id}.`)
+  return { ...ORDERS[at]!, newer: ORDERS[at - 1]?.id, older: ORDERS[at + 1]?.id }
 }
 
 /** Cancels an order: 409 for one that has left the warehouse. */

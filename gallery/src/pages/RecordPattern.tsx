@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import {
   Badge,
   Button,
+  ButtonLink,
   Columns,
   ConfirmAction,
   DescriptionList,
@@ -19,15 +20,18 @@ import {
   useFormat,
 } from 'ioiti-ui'
 import { useAction } from 'ioiti-ui/react-query'
+import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { useState } from 'react'
 import { useParams } from 'react-router'
 
 import { cancelOrder, getOrder, isNotFound } from '../samples/server'
 
 // One record at its own address (/patterns/list/2026-0142, under the list in the menu, which the trail says of
-// itself): its name in the title once it is known, a 404 said as such, and an action confirmed with a gesture, its failure said in the dialog.
+// itself): its name in the title, its neighbours, which come from their side (`rel`), a 404 said as such, and an action
+// confirmed with a gesture, its failure said in the dialog.
 
 const LIST = { label: 'List page', href: '/patterns/list' }
+const addressOf = (id: string) => `${LIST.href}/${id}`
 const STATUS = { open: 'Open', late: 'Late', sent: 'Sent', cancelled: 'Cancelled' } as const
 const TONE = { open: 'neutral', late: 'danger', sent: 'success', cancelled: 'neutral' } as const
 
@@ -55,14 +59,32 @@ export function RecordPattern() {
   return (
     <>
       <PageHeader
-        title={order.data ? `Order ${order.data.id}` : 'Order'}
-        description={order.data ? `Placed by ${order.data.customer} on ${order.data.day}.` : undefined}
+        // None while it is asked for: the name of the row that led here stands in its place.
+        title={order.data?.id}
+        description={order.data ? `An order placed by ${order.data.customer} on ${order.data.day}.` : undefined}
         actions={
-          cancellable && (
-            <Button variant="outline" onClick={() => setConfirming(true)}>
-              Cancel the order
-            </Button>
-          )
+          <>
+            {order.data && (
+              // Named by their orders, whose pages are too: those are named while they are asked for.
+              <nav aria-label="The orders placed just after and just before" className="flex items-center">
+                {order.data.newer && (
+                  <ButtonLink variant="ghost" size="sm" rel="prev" data-page-name="" href={addressOf(order.data.newer)} leftIcon={<ChevronLeft />}>
+                    {order.data.newer}
+                  </ButtonLink>
+                )}
+                {order.data.older && (
+                  <ButtonLink variant="ghost" size="sm" rel="next" data-page-name="" href={addressOf(order.data.older)} rightIcon={<ChevronRight />}>
+                    {order.data.older}
+                  </ButtonLink>
+                )}
+              </nav>
+            )}
+            {cancellable && (
+              <Button variant="outline" onClick={() => setConfirming(true)}>
+                Cancel the order
+              </Button>
+            )}
+          </>
         }
       />
       <QueryState query={order} skeleton={<Skeleton className="h-64 w-full rounded-2xl" />}>

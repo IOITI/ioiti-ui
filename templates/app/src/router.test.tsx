@@ -38,13 +38,13 @@ describe('the pages, through the router', () => {
 
   it('draws the items from the server, each leading to its own page', async () => {
     open('/items')
-    const link = await within(screen.getByRole('main')).findByRole('link', { name: 'IT-1042' })
+    const link = await within(screen.getByRole('main')).findByRole('link', { name: 'Spring catalogue print run' })
     expect(link.getAttribute('href')).toBe('/items/IT-1042')
   })
 
   it('draws an item at its address, and marks it done', async () => {
     open('/items/IT-1042')
-    // Its name once the server answered: "Item" while it is asked.
+    // Its name once the server answered: no row led here, which would have said it.
     expect(await within(screen.getByRole('main')).findByRole('heading', { level: 1, name: 'Spring catalogue print run' })).toBeTruthy()
     fireEvent.click(await screen.findByRole('button', { name: 'Mark as done' }))
     expect(await screen.findByText('IT-1042 is done')).toBeTruthy()

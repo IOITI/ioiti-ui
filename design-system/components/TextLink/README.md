@@ -9,5 +9,5 @@ A link made of words, through the application's router: underlined in text, unde
 <TextLink href="/components/tables" variant="quiet">View all</TextLink>
 ```
 
-- `inline` in running text: underlined, in the accent's `brand-text` where one is chosen. `hover` where every name in a list or a table is a link. `quiet` for a panel's "View all": `text-xs`, `muted-foreground`, `foreground` under the pointer.
+- `inline` in running text: underlined, in the accent's `brand-text` where one is chosen. `hover` where every name in a list or a table is a link: its words are the title of the page it opens, and grow into it (`data-page-name`, which another link may say). `quiet` for a panel's "View all": `text-xs`, `muted-foreground`, `foreground` under the pointer.
 - It is drawn by the application's link (`LinkProvider`), a plain `<a>` without one: opened in another tab with ⌘ or Ctrl. A link drawn as a button is a `ButtonLink`.

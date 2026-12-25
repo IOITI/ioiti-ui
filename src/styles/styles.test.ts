@@ -209,7 +209,7 @@ describe('the stylesheets, as an application builds them', () => {
     expect(added.length).toBeGreaterThan(0)
     for (const block of added) {
       expect(block, block.slice(0, 80)).toMatch(
-        /^(:root\[data-(accent|material|reduced-motion)=|:root:is\(\[data-material=|@supports not \(\(backdrop-filter|@media \(prefers-reduced-(transparency|motion)|@media \(prefers-contrast: more\)|@keyframes ioiti-|\[data-table-frame|tr:is\(\[data-arrived\]|tr\[data-arrived\]|\[data-(arrived|landed)\]:not\(tr|\[data-leaving\]|::view-transition|:root\[data-page-way\]::view-transition|:root(:not\()?\[data-look-change\]|code,\s*kbd,\s*samp,\s*pre,\s*\.font-mono|::selection|:root\[data-accent\] ::selection|:root ::-webkit-scrollbar-track|@supports \(-moz-appearance|\.np404-glass)/,
+        /^(:root\[data-(accent|material|reduced-motion)=|:root:is\(\[data-material=|@supports not \(\(backdrop-filter|@media \(prefers-reduced-(transparency|motion)|@media \(prefers-contrast: more\)|@keyframes ioiti-|\[data-table-frame|tr:is\(\[data-arrived\]|tr\[data-arrived\]|\[data-(arrived|landed)\]:not\(tr|\[data-leaving\]|::view-transition|:root\[data-page-way\]::view-transition|:root:active-view-transition:not\(\[data-look-change\]\) \[data-opening\]|h1\[data-opening\]|:root(:not\()?\[data-look-change\]|code,\s*kbd,\s*samp,\s*pre,\s*\.font-mono|::selection|:root\[data-accent\] ::selection|:root ::-webkit-scrollbar-track|@supports \(-moz-appearance|\.np404-glass)/,
       )
     }
   })
@@ -333,6 +333,24 @@ describe('the motion, as an application builds it', () => {
     expect(named).toContain('view-transition-class: ioiti-layer')
     // Nothing outside a transition: a name would make the layer the root of its glass's backdrop.
     expect(css).not.toMatch(/\.over-page\s*\{/)
+  })
+
+  it('names what opens a page, and that page\'s title, while it changes only: one picture goes from one to the other', async () => {
+    const css = await build([])
+
+    expect(rule(css, ':root:active-view-transition:not([data-look-change]) [data-opening]')).toContain('view-transition-name: ioiti-title')
+    expect(css.match(/view-transition-name: ioiti-title/g)).toHaveLength(1)
+    // As wide as its words for that moment, or they would be drawn at another size on their way.
+    expect(rule(css, 'h1[data-opening]')).toContain('width: fit-content')
+    expect(rule(css, '::view-transition-group(ioiti-title)')).toContain(`animation-duration: ${length(motionTransitions.easeSoft)}`)
+    // Hidden at rest, held shown by its animation: WebKit draws a picture before its animation has reached the screen.
+    const pair = rule(css, '::view-transition-image-pair(ioiti-title)')
+    expect(pair).toContain('opacity: 0')
+    expect(pair).toContain(`${length(motionTransitions.easeSoft)} linear both ioiti-shown`)
+    // The title's picture alone where both are there; the row's leaves as its page does where the title says something else.
+    expect(rule(css, '::view-transition-old(ioiti-title)')).toContain('display: none')
+    expect(rule(css, '::view-transition-old(ioiti-title):only-child')).toContain(`${length(motionTransitions.easeExit)} var(--ease-exit) both ioiti-fade-out`)
+    expect(rule(css, '::view-transition-new(ioiti-title):only-child')).toContain('var(--ease-soft) both ioiti-fade-in')
   })
 
   it('changes a look in one cross-fade of the whole page, the components\' own transitions held still meanwhile', async () => {

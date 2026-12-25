@@ -25,9 +25,10 @@ function Amount({ value }: { value: number }) {
   return <span className="tabular-nums">{formatMoney(value, 'EUR')}</span>
 }
 
-// Sortable where the server sorts by it: the table asks, it sorts nothing itself.
+// Sortable where the server sorts by it: the table asks, it sorts nothing itself. An order is named as its page names it:
+// its name grows into that page's title, and stands there while the order is asked for (RecordPattern).
 const COLUMNS: ColumnDef<ShopOrder>[] = [
-  { id: 'id', header: 'Order', accessorKey: 'id', sortable: true, cell: ({ row }) => <TextLink href={`/patterns/list/${row.id}`}>{row.id}</TextLink> },
+  { id: 'id', header: 'Order', accessorKey: 'id', sortable: true, cell: ({ row }) => <TextLink variant="hover" href={`/patterns/list/${row.id}`}>{row.id}</TextLink> },
   { id: 'customer', header: 'Customer', accessorKey: 'customer', sortable: true },
   { id: 'day', header: 'Placed', accessorKey: 'day', sortable: true },
   { id: 'status', header: 'Status', accessorKey: 'status', cell: ({ row }) => <Badge tone={TONE[row.status]}>{TABS.find((tab) => tab.id === row.status)?.label}</Badge> },

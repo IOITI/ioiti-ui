@@ -69,11 +69,16 @@ const playing = (page: Page, name: string) =>
     name,
   )
 
+/** Whether this browser changes a page in a view transition, and says while it does: one that does not changes it at once. */
+const changesPages = (page: Page) =>
+  page.evaluate(() => 'startViewTransition' in document && CSS.supports('selector(:active-view-transition)'))
+
 test.describe('a change of page', () => {
   test('comes from where it stands in the menu: below the one left, above it, or under it', { tag: ['@smoke'] }, async ({ page }) => {
     const menu = page.getByRole('navigation', { name: 'Main' })
     await page.goto('/')
     await arrived(page)
+    test.skip(!(await changesPages(page)), 'no view transitions here: pages change at once')
     await watchMoves(page)
     await menu.getByRole('link', { name: 'All components' }).click()
     await expect(page.getByRole('heading', { level: 1, name: 'Components' })).toBeVisible()
@@ -103,6 +108,63 @@ test.describe('a change of page', () => {
     await page.waitForFunction(() => (window as unknown as { moves: string[] }).moves !== undefined)
     await page.waitForTimeout(1000)
     expect(await movesSeen(page)).toEqual([])
+  })
+})
+
+test.describe('a row that opens its page', () => {
+  const listed = (page: Page) => page.getByRole('table').getByRole('link', { name: '2026-0157' })
+
+  /** The list, read down to its 8th order. */
+  async function readDown(page: Page) {
+    await page.goto('/patterns/list')
+    await arrived(page)
+    await listed(page).evaluate((link) => link.scrollIntoView({ block: 'center', behavior: 'instant' }))
+  }
+
+  test("its name grows into the page's title", { tag: ['@smoke'] }, async ({ page }) => {
+    await readDown(page)
+    test.skip(!(await changesPages(page)), 'no view transitions here: pages change at once')
+    const row = (await listed(page).boundingBox())!
+    const from = await listed(page).evaluate(async (link: HTMLElement) => {
+      link.click()
+      for (let frame = 0; frame < 120; frame += 1) {
+        await new Promise(requestAnimationFrame)
+        const moved = document.getAnimations().find((each) => (each.effect as KeyframeEffect).pseudoElement === '::view-transition-group(ioiti-title)')
+        if (!moved) continue
+        const [first] = (moved.effect as KeyframeEffect).getKeyframes()
+        const { m41: x, m42: y } = new DOMMatrix(String(first.transform))
+        return { x, y, width: Number.parseFloat(String(first.width)) }
+      }
+      return null
+    })
+    // From the row's place and size, to the pixel a picture is cut at.
+    for (const side of ['x', 'y', 'width'] as const) expect(Math.abs((from?.[side] ?? Number.NaN) - row[side]), side).toBeLessThanOrEqual(1)
+    // Its title from the first moment, before the server has answered.
+    await expect(page.getByRole('heading', { level: 1, name: '2026-0157' })).toBeVisible()
+    await expect(page.locator('[data-opening]')).toHaveCount(0)
+  })
+
+  test('is where one left it as one comes back, and marked', { tag: ['@smoke'] }, async ({ page }) => {
+    await readDown(page)
+    const main = page.getByRole('main')
+    const top = await main.evaluate((frame) => frame.scrollTop)
+    expect(top).toBeGreaterThan(100)
+    await listed(page).click()
+    await expect(page.getByRole('heading', { level: 1, name: '2026-0157' })).toBeVisible()
+    await page.goBack()
+    await expect(page.locator('tr[data-landed]').getByRole('link')).toHaveText('2026-0157')
+    await expect(listed(page)).toBeFocused()
+    expect(await main.evaluate((frame) => frame.scrollTop)).toBe(top)
+    // Its mark goes as any does.
+    await expect(page.locator('tr[data-landed]')).toHaveCount(0)
+  })
+
+  test('fades under reduced motion: its name does not travel', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await readDown(page)
+    await listed(page).click()
+    await expect(page.getByRole('heading', { level: 1, name: '2026-0157' })).toBeVisible()
+    await expect(page.locator('[data-opening]')).toHaveCount(0)
   })
 })
 
