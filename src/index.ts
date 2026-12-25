@@ -8,6 +8,8 @@ export { isPlainClick } from './lib/links.js'
 export { announce } from './lib/announce.js'
 export type { Politeness } from './lib/announce.js'
 export { motionTransitions } from './lib/motion-tokens.js'
+export { motionEntrances } from './lib/motion-recipes.js'
+export type { MotionEntrance } from './lib/motion-recipes.js'
 export {
   ACCENTS,
   accentName,

@@ -11,6 +11,31 @@ What is not released yet is under [Unreleased]. The versions before 0.24.0 keep 
 
 ## [Unreleased]
 
+### Added
+
+- `motionEntrances` (its type, `MotionEntrance`): how each role arrives and leaves, for a layer an application draws of its
+  own (`<motion.div {...motionEntrances.floating('bottom')}>`): what opens beside its trigger (`floating`), a `tooltip`, a
+  `dialog`, a toast or a bar over the page (`bar`), a `scrim`.
+
+### Changed
+
+- `Popover`, `DropdownMenu`, `MultiSelect`, `Combobox`, `SelectMenu`, `SplitButton`, `DatePicker`, `LookPicker`,
+  `NotificationBell`, `PeekCard`, `Tooltip`, `Dialog`, `ProductTour`, `SpotlightSearch`, `Toast`, `UndoToast`,
+  `SelectionBasket`, `SaveBar`, a `DataTable`'s filters and the tips of a folded `Sidebar` arrive and leave as their role
+  does (`motionEntrances`), where each had a size and a distance of its own (0.94 to 0.98, up to 24 px). They grow from
+  0.97: 4 px from their trigger, on whichever side they are, 2 px for a tooltip, 16 px from the edge of the page for a
+  toast or a bar.
+
+### Fixed
+
+- `DataTable`: an opened row folds as it closes, in the table and in the cards. It went at once: its closing was written,
+  and nothing kept it on the page to play it. It no longer jumps by its padding's height as it opens.
+
+### Upgrading
+
+- `DataTable`: a test that closes a row, then expects what it held to be gone, waits for it (`waitFor`), as for everything
+  that leaves.
+
 ## [1.9.0] - 2026-12-22
 
 ### Added

@@ -10,6 +10,10 @@
                       its 150 ms kept
    - ease-exit        easeExit's: what leaves, quicker than it arrived
    - animate-reveal   content arriving where a skeleton was (QueryState)
+   - animate-arrive   a row coming into a live list (TableBody, DataTable, LiveList)
+   - animate-beat     a ring leaving a dot, once: an answer, a value came
+   - --live-mark      the colour that says "this one": the accent, the ink where
+                      there is none; what is new, where a link led
    - over-page        a layer fixed over the page, kept above it while it changes
 
    A test holds the curves to motionTransitions' (src/styles/styles.test.ts).
@@ -21,7 +25,8 @@
    `data-reduced-motion` on <html>, `always`, or `never` to move whatever the
    system says (src/lib/motion.ts). Movement goes and fades stay, as in
    framer-motion, which MotionConfig reduces: here the loops stop (a spinner,
-   a ping, a pulse), a page arriving no longer rises, and Tailwind's
+   a ping, a pulse) and a beat with them, a page or a row arriving no longer
+   comes from a few pixels away, and Tailwind's
    motion-safe: and motion-reduce: follow IoitiProvider as well as the system.
    --------------------------------------------------------------------------- */
 
@@ -35,10 +40,33 @@
      glass's backdrop: a layer opened in one without a portal (as LookPicker's choices were) went under the blocks
      after it, and its glass blurred nothing of them. */
   --animate-reveal: ioiti-reveal 200ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  --animate-arrive: ioiti-arrive 320ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  /* On a ring of no opacity of its own: nothing of it is seen before, nor after, nor where motion is reduced. */
+  --animate-beat: ioiti-beat 700ms cubic-bezier(0.22, 1, 0.36, 1);
+  --live-mark: var(--brand, var(--foreground));
 
   @keyframes ioiti-reveal {
     from {
       opacity: 0;
+    }
+  }
+
+  @keyframes ioiti-arrive {
+    from {
+      opacity: 0;
+      translate: 0 -6px;
+    }
+  }
+
+  @keyframes ioiti-beat {
+    from {
+      opacity: 0.55;
+      scale: 1;
+    }
+
+    to {
+      opacity: 0;
+      scale: 2.8;
     }
   }
 }
@@ -191,8 +219,98 @@
 }
 
 /* -----------------------------------------------------------------------------
+   What changed by itself, marked for a moment: a row that came into a live list
+   (data-arrived), the part of a page a link led to (data-landed). The mark is
+   held for nearly half its 2.4 s, then fades; the attributes are set and taken
+   away by src/lib/mark.ts, as long after (a test holds the two together).
+
+   A row stands on the ground of a hovered one, which every text of a row reads
+   on in every look: the accent's tint, as strong as a chosen item's, took some
+   of them under 4.5:1. What says it is new is a bar of the mark's colour at its
+   start, 3:1 on that ground. Its first cell draws the bar: a row's own shadow is
+   not drawn where the borders of its table collapse. What is no table's row (an
+   item of a LiveList, a card of DataTable) draws both under its content, on a
+   layer that goes past it by --mark-reach, for its text to stay where it is.
+
+   A part a link led to is outlined, unless it is a table's row. A fade each, so
+   they stay where motion is reduced.
+   --------------------------------------------------------------------------- */
+
+tr:is([data-arrived], [data-landed]) {
+  animation: ioiti-mark-ground 2400ms linear;
+}
+
+tr[data-arrived] {
+  animation: var(--animate-arrive), ioiti-mark-ground 2400ms linear;
+}
+
+tr:is([data-arrived], [data-landed]) > :first-child {
+  animation: ioiti-mark-bar 2400ms linear;
+}
+
+[data-arrived]:not(tr) {
+  position: relative;
+  isolation: isolate;
+  animation: var(--animate-arrive);
+}
+
+[data-arrived]:not(tr)::before {
+  content: "";
+  position: absolute;
+  inset: 0 calc(-1 * var(--mark-reach, 0px));
+  z-index: -1;
+  border-radius: inherit;
+  pointer-events: none;
+  animation:
+    ioiti-mark-ground 2400ms linear,
+    ioiti-mark-bar 2400ms linear;
+}
+
+[data-landed]:not(tr) {
+  animation: ioiti-mark-outline 2400ms linear;
+}
+
+/* What leaves a live list, before the others close up (src/components/live-rows.tsx, which takes it away as long after). */
+[data-leaving] {
+  pointer-events: none;
+  animation: ioiti-fade-out 150ms var(--ease-exit) both;
+}
+
+@keyframes ioiti-mark-ground {
+  0%,
+  45% {
+    background-color: var(--surface-hover);
+  }
+}
+
+@keyframes ioiti-mark-bar {
+  0%,
+  45% {
+    box-shadow: inset 2px 0 0 0 var(--live-mark);
+  }
+
+  100% {
+    box-shadow: inset 2px 0 0 0 transparent;
+  }
+}
+
+@keyframes ioiti-mark-outline {
+  0%,
+  45% {
+    outline: 2px solid var(--live-mark);
+    outline-offset: 2px;
+  }
+
+  100% {
+    outline: 2px solid transparent;
+    outline-offset: 2px;
+  }
+}
+
+/* -----------------------------------------------------------------------------
    Motion reduced: the loops stop (their utilities read these variables,
-   animate-spin, animate-ping…), and a page arriving fades in without rising.
+   animate-spin, animate-ping…), a beat too, and a page or a row arriving fades
+   in where it is.
    --------------------------------------------------------------------------- */
 
 @media (prefers-reduced-motion: reduce) {
@@ -201,6 +319,8 @@
     --animate-ping: none;
     --animate-pulse: none;
     --animate-bounce: none;
+    --animate-beat: none;
+    --animate-arrive: ioiti-reveal 320ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
   }
 
   :root:not([data-reduced-motion="never"])::view-transition-new(.ioiti-page) {
@@ -213,6 +333,8 @@
   --animate-ping: none;
   --animate-pulse: none;
   --animate-bounce: none;
+  --animate-beat: none;
+  --animate-arrive: ioiti-reveal 320ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
 
 :root[data-reduced-motion="always"]::view-transition-new(.ioiti-page) {

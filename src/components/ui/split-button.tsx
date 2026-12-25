@@ -11,6 +11,7 @@ import { createPortal } from 'react-dom';
 import { AnimatePresence, motion, useReducedMotionConfig } from 'framer-motion';
 import { ChevronDown } from 'lucide-react';
 import { useAnchoredLayer } from '../../lib/anchor.js';
+import { motionEntrances } from '../../lib/motion-recipes.js';
 import { motionTransitions } from '../../lib/motion-tokens.js';
 import { FLOATING, MENU_ROW, TONE_SOLID } from '../../lib/recipes.js';
 import { cn } from '../../lib/utils.js';
@@ -464,25 +465,9 @@ export function SplitButton({
             aria-activedescendant={options[activeIndex] && !options[activeIndex].disabled ? `${idPrefix}-${activeIndex}` : undefined}
             tabIndex={-1}
             onKeyDown={handleMenuKeyDown}
-            initial={{
-              opacity: 0,
-              scale: 0.96,
-              y: layer.side === 'top' ? 4 : -4,
-            }}
-            animate={{
-              opacity: 1,
-              scale: 1,
-              y: 0,
-            }}
-            exit={{
-              opacity: 0,
-              scale: 0.97,
-              // ioiti-ui: it leaves quicker than it came (easeExit), as everything that floats.
-              transition: reduceMotion
-                ? { duration: 0 }
-                : motionTransitions.easeExit,
-            }}
-            transition={menuTransition}
+            // ioiti-ui: arrives and leaves as everything that floats beside its trigger (motion-recipes.ts); where motion is
+            // reduced it fades, as they do (EasyUI's appeared at once).
+            {...motionEntrances.floating(layer.side)}
             className={cn(
               // ioiti-ui: what floats beside its trigger (recipes.ts), glass under the glass material (glass-float).
               FLOATING,

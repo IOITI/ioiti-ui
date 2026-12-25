@@ -11,7 +11,7 @@ import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { ArrowRight } from 'lucide-react';
 import { cn } from '../../lib/utils.js';
-import { motionTransitions } from '../../lib/motion-tokens.js';
+import { motionEntrances } from '../../lib/motion-recipes.js';
 import { FLOATING } from '../../lib/recipes.js';
 import { useLinkComponent } from '../link-context.js';
 // ioiti-ui: its link's words in the provider's language (`layout`).
@@ -200,20 +200,8 @@ export const PeekCard: React.FC<PeekCardProps> = ({
                 <motion.div
                   ref={cardRef}
                   id={id}
-                  initial={{
-                    opacity: 0,
-                    y: place.side === 'top' ? 6 : -6,
-                    scale: 0.96,
-                  }}
-                  animate={{ opacity: 1, y: 0, scale: 1 }}
-                  exit={{
-                    opacity: 0,
-                    y: place.side === 'top' ? 4 : -4,
-                    scale: 0.96,
-                    // ioiti-ui: easeExit, as everything that floats.
-                    transition: motionTransitions.easeExit,
-                  }}
-                  transition={motionTransitions.springSnappy}
+                  // ioiti-ui: arrives and leaves as everything that floats beside its trigger (motion-recipes.ts).
+                  {...motionEntrances.floating(place.side)}
                   onPointerEnter={() => {
                     if (closeTimer.current) window.clearTimeout(closeTimer.current);
                     closeTimer.current = null;

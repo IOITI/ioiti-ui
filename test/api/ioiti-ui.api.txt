@@ -1954,6 +1954,21 @@ interface MeterProps {
 
 type MeterTone = "neutral" | "success" | "warning" | "danger"
 
+interface MotionEntrance {
+  animate: TargetAndTransition
+  exit: TargetAndTransition
+  initial: TargetAndTransition
+  transition: Transition
+}
+
+const motionEntrances: {
+  floating: (side?: Side) => MotionEntrance
+  tooltip: (side?: Side) => MotionEntrance
+  dialog: () => MotionEntrance
+  bar: (edge?: "top" | "bottom") => MotionEntrance
+  scrim: () => MotionEntrance
+}
+
 const motionTransitions: {
   springGentle: Transition
   springSmooth: Transition
@@ -3688,6 +3703,9 @@ interface ShortcutOptions {
 
 // src/components/ui/date-picker.tsx
 type Side = "bottom" | "top"
+
+// src/lib/motion-recipes.ts
+type Side = "top" | "bottom" | "left" | "right"
 
 // src/components/Slider.tsx
 interface SliderBase extends DataAttributes {

@@ -94,6 +94,13 @@ otherwise).
   transitions while one plays, and only then, as a name at rest would make the layer the root of its glass's
   backdrop, which would then blur nothing of the page. The sidebar's trigger gives when pressed (`motion-safe:`). What a component does of
   its own (a box drawing its mark, the island growing) keeps EasyUI's motion.
+- **One entrance per role** (1.10.0). A layer spreads its role's entrance (`motionEntrances`,
+  `src/lib/motion-recipes.ts`) in place of a size and a distance of its own: EasyUI's grew from 0.94 (the tooltip, the
+  toast), 0.95 (the bell's panel, `selection-basket`), 0.96 (`settle-modal`, `date-picker`, `combobox`, `peek-card`,
+  `split-button`'s menu, `product-tour`'s card) or 0.98 (`spring-select`, `spotlight-search`), over 0 to 24 px. All grow
+  from 0.97 and shrink to 0.98, 4 px from their trigger on whichever side they are (`spring-select` came from above on
+  either, the bell's panel rose toward the bell), a tooltip 2, a dialog 6, a toast or a bar 16 from its edge.
+  `split-button`'s menu fades where motion is reduced, as the others. `check-source` refuses an entrance of its own.
 - **Text by its role** (0.22.0). Every size is one of the design's (`design-system/guide/README.md`, Type): what is
   read or acted on (an option, a row, a message, a label of a choice, a button from `sm`) is `text-sm`; what is typed
   in a field `text-base sm:text-sm`; what supports it (a caption, a description, a timestamp, a group's heading) is
@@ -965,6 +972,9 @@ otherwise).
   with no `total` or no `onStateChange` says so once in development (`devWarn`).
 - `sidebar` (1.0.0): ⌘B (Ctrl+B) closes the drawer it opened on a phone: its shortcut names the drawer as the layer it
   opens (`useShortcut`'s `layer`), heard while that is the dialog open, where every shortcut waited.
+- `advanced-data-table` (1.10.0): an opened row folds as it closes, in the table and in the cards (`RowDetails`): EasyUI
+  wrote its `exit`, which nothing played, no `AnimatePresence` holding what leaves. What pads it is inside what folds: on
+  it, its padding kept it 48 px high where its height was 0, and it opened by a jump of as much.
 
 ## ioiti-ui's own changes
 

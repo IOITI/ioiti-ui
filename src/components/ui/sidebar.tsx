@@ -8,6 +8,7 @@ import { ChevronRight, PanelLeft, X } from "lucide-react";
 import { useControllableState } from "../../lib/controllable.js";
 import { ariaKeyShortcuts, keysText } from "../../lib/keys.js";
 import { isPlainClick } from "../../lib/links.js";
+import { motionEntrances } from "../../lib/motion-recipes.js";
 import { motionTransitions } from "../../lib/motion-tokens.js";
 // ioiti-ui: the drawer keeps the focus as every layer over the page does (focus-scope.ts), and has a close button.
 import { useFocusScope } from "../../lib/focus-scope.js";
@@ -292,11 +293,8 @@ export function Sidebar({
             <motion.div
               aria-hidden
               className={cn("absolute inset-0", SCRIM)}
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              // ioiti-ui: the scrims' motion: easeFast arriving, easeExit leaving.
-              exit={{ opacity: 0, transition: motionTransitions.easeExit }}
-              transition={motionTransitions.easeFast}
+              // ioiti-ui: the scrims' motion (motion-recipes.ts).
+              {...motionEntrances.scrim()}
               onClick={() => setMobileOpen(false)}
             />
             <motion.aside
@@ -878,11 +876,8 @@ function Panel({
                 style={{ left: tip.x, top: tip.y }}
               >
                 <motion.div
-                  initial={{ opacity: 0, x: -4 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  // ioiti-ui: the motion of everything that floats: springSnappy arriving, easeExit leaving.
-                  exit={{ opacity: 0, transition: motionTransitions.easeExit }}
-                  transition={motionTransitions.springSnappy}
+                  // ioiti-ui: arrives and leaves as every tooltip (motion-recipes.ts).
+                  {...motionEntrances.tooltip("right")}
                   className={cn("whitespace-nowrap px-2 py-1 text-xs font-medium", TOOLTIP)}
                 >
                   {tip.label}

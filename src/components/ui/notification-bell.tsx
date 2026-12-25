@@ -11,6 +11,7 @@ import { isPlainClick } from '../../lib/links.js';
 // ioiti-ui: its list a stop of the keyboard while it scrolls holding no control.
 import { useScrollRegion } from '../../lib/scroll-region.js';
 import { cn } from '../../lib/utils.js';
+import { motionEntrances } from '../../lib/motion-recipes.js';
 import { motionTransitions } from '../../lib/motion-tokens.js';
 import { CLOSE_SM, FLOATING, PRESSABLE, TONE_LINE, TONE_MARK, TONE_SOFT, TONE_SOLID } from '../../lib/recipes.js';
 import { useLinkComponent } from '../link-context.js';
@@ -260,11 +261,9 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({
             // ioiti-ui: where the focus is in it, for it to stay in it when what holds it goes.
             onFocus={followFocus}
             style={layer.style}
-            initial={{ opacity: 0, y: 8, scale: 0.95 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            // ioiti-ui: it leaves quicker than it came (easeExit), as everything that floats.
-            exit={{ opacity: 0, y: 8, scale: 0.95, transition: motionTransitions.easeExit }}
-            transition={motionTransitions.springSnappy}
+            // ioiti-ui: arrives and leaves as everything that floats beside its trigger (motion-recipes.ts): from the bell,
+            // where EasyUI's rose toward it.
+            {...motionEntrances.floating(layer.side)}
             role="dialog"
             aria-label={words.notifications}
             // ioiti-ui: on a phone the panel spans the screen but its edges (centred on the bell, it went past the edge).

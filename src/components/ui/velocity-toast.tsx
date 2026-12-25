@@ -4,7 +4,7 @@ import React, { useEffect, useRef, useState, useCallback } from 'react';
 import { motion, AnimatePresence, useMotionValue, useTransform } from 'framer-motion';
 import { Check, X, AlertTriangle, AlertCircle, Info } from 'lucide-react';
 import { cn } from '../../lib/utils.js';
-import { motionTransitions } from '../../lib/motion-tokens.js';
+import { motionEntrances } from '../../lib/motion-recipes.js';
 import { CLOSE_SM, PRESSABLE, TOAST, TONE_TEXT } from '../../lib/recipes.js';
 // ioiti-ui: its tone, the package's word for a status (StatusTone, docs/conventions.md), where EasyUI's took a
 // `variant`.
@@ -210,12 +210,8 @@ export const Toast: React.FC<ToastProps> = ({
       <AnimatePresence onExitComplete={onExitComplete}>
         {isVisible && (
           <motion.div
-            // Entry: starts further out for a higher perceived velocity, then settles
-            initial={{ opacity: 0, y: isTop ? -22 : 22, scale: 0.94 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            // ioiti-ui: it leaves quicker than it came (easeExit), as everything that floats.
-            exit={{ opacity: 0, scale: 0.96, y: isTop ? -12 : 12, transition: motionTransitions.easeExit }}
-            transition={motionTransitions.springSnappy}
+            // ioiti-ui: from the edge it leaves by, as every toast and bar (motion-recipes.ts); EasyUI's came from further out.
+            {...motionEntrances.bar(isTop ? 'top' : 'bottom')}
             onMouseEnter={() => setIsHovered(true)}
             onMouseLeave={() => setIsHovered(false)}
             onFocus={() => setIsFocused(true)}

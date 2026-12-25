@@ -6,7 +6,7 @@ import { createPortal } from 'react-dom'
 import { useAnchoredLayer } from '../lib/anchor.js'
 import type { AnchorAlign, AnchorSide } from '../lib/anchor.js'
 import { useControllableState } from '../lib/controllable.js'
-import { motionTransitions } from '../lib/motion-tokens.js'
+import { motionEntrances } from '../lib/motion-recipes.js'
 import { FLOATING } from '../lib/recipes.js'
 import { assignRef } from '../lib/refs.js'
 import { cn } from '../lib/utils.js'
@@ -35,9 +35,6 @@ export interface PopoverProps {
   width?: 'trigger' | number | 'auto'
   className?: string
 }
-
-/** The direction it comes from: a few pixels from its trigger's side. */
-const FROM: Record<AnchorSide, { x?: number; y?: number }> = { bottom: { y: -4 }, top: { y: 4 }, left: { x: 4 }, right: { x: -4 } }
 
 /**
  * A panel that opens beside a button: filters, a few settings, a form of one field. In `document.body`, out
@@ -99,7 +96,6 @@ export function Popover({
   } as TriggerProps)
 
   const widthStyle = width === 'trigger' ? { width: triggerWidth } : typeof width === 'number' ? { width } : { minWidth: 192 }
-  const from = FROM[layer.side]
 
   return (
     <>
@@ -121,10 +117,7 @@ export function Popover({
                 tabIndex={-1}
                 onKeyDown={layer.onLayerKeyDown}
                 style={{ ...layer.style, ...widthStyle }}
-                initial={{ opacity: 0, scale: 0.97, ...from }}
-                animate={{ opacity: 1, scale: 1, x: 0, y: 0 }}
-                exit={{ opacity: 0, scale: 0.98, transition: motionTransitions.easeExit }}
-                transition={motionTransitions.springSnappy}
+                {...motionEntrances.floating(layer.side)}
                 className={cn(
                   FLOATING,
                   'z-50 overflow-auto p-3 text-sm outline-none',

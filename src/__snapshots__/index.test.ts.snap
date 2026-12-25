@@ -225,6 +225,7 @@ exports[`the package's interface > is the list of names it was 1`] = `
   "menuEntry",
   "menuSections",
   "mergeMessages",
+  "motionEntrances",
   "motionTransitions",
   "nextPreference",
   "param",

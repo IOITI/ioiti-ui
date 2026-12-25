@@ -8,7 +8,7 @@ import { useAnchoredLayer } from "../../lib/anchor.js";
 // ioiti-ui: held by its caller or by itself, as every control (useControllableState): its own copy is gone.
 import { useControllableState } from "../../lib/controllable.js";
 import { fieldBorder, invalidOf } from "../../lib/field-border.js";
-import { motionTransitions } from "../../lib/motion-tokens.js";
+import { motionEntrances } from "../../lib/motion-recipes.js";
 import { DISABLED, FLOATING } from "../../lib/recipes.js";
 import { cn } from "../../lib/utils.js";
 import { Calendar, type CalendarOptions, type DateRange } from "./calendar.js";
@@ -167,11 +167,8 @@ function PickerShell({
                 onKeyDown={layer.onLayerKeyDown}
                 // A click on its empty space keeps the focus in it, and its keys (Escape) with it.
                 tabIndex={-1}
-                initial={{ opacity: 0, scale: 0.96 }}
-                animate={{ opacity: 1, scale: 1 }}
-                // ioiti-ui: the motion of everything that floats: springSnappy arriving, easeExit leaving.
-                exit={{ opacity: 0, scale: 0.97, transition: motionTransitions.easeExit }}
-                transition={motionTransitions.springSnappy}
+                // ioiti-ui: arrives and leaves as everything that floats beside its trigger (motion-recipes.ts).
+                {...motionEntrances.floating(layer.side)}
                 style={{
                   ...layer.style,
                   transformOrigin: `${layer.side === "top" ? "bottom" : "top"} ${align === "end" ? "right" : "left"}`,

@@ -13,6 +13,7 @@ import { matchRanges, rank, searchIndex, searchWords } from '../../lib/search.js
 import { findEntry, forgetEntry, readRemembered, rememberEntry, rememberedKey, scopeTrail } from '../../lib/spotlight.js';
 import type { RememberedEntry } from '../../lib/spotlight.js';
 import { cn } from '../../lib/utils.js';
+import { motionEntrances } from '../../lib/motion-recipes.js';
 import { motionTransitions } from '../../lib/motion-tokens.js';
 import { DIALOG, PRESSABLE, SCRIM } from '../../lib/recipes.js';
 import { Hint } from '../Hint.js';
@@ -752,11 +753,8 @@ function Palette({
     >
       {/* Calm backdrop. ioiti-ui: lighter under the glass material, and the dialog glass (glass-float). */}
       <motion.div
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        // ioiti-ui: the scrims' motion: easeFast arriving, easeExit leaving.
-        exit={{ opacity: 0, transition: motionTransitions.easeExit }}
-        transition={motionTransitions.easeFast}
+        // ioiti-ui: the scrims' motion (motion-recipes.ts).
+        {...motionEntrances.scrim()}
         onClick={finish}
         className={cn('fixed inset-0', SCRIM)}
       />
@@ -770,11 +768,8 @@ function Palette({
         aria-label={label}
         onKeyDown={onKeyDown}
         onMouseDown={keepFocus}
-        initial={{ opacity: 0, scale: 0.98, y: -6 }}
-        animate={{ opacity: 1, scale: 1, y: 0 }}
-        // ioiti-ui: it leaves quicker than it came (easeExit), as everything that floats.
-        exit={{ opacity: 0, scale: 0.98, y: -6, transition: motionTransitions.easeExit }}
-        transition={motionTransitions.springSnappy}
+        // ioiti-ui: from above, as what floats under its trigger (motion-recipes.ts): asked by a key, it is there at once.
+        {...motionEntrances.floating('bottom')}
         className={cn(
           DIALOG,
           'relative w-full max-w-lg overflow-hidden z-10',

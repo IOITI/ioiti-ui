@@ -10,7 +10,7 @@ import {
   X
 } from 'lucide-react';
 import { cn } from '../../lib/utils.js';
-import { motionTransitions } from '../../lib/motion-tokens.js';
+import { motionEntrances } from '../../lib/motion-recipes.js';
 import { CLOSE_SM, PRESSABLE, TONE_LINE, TONE_SOFT, TOAST } from '../../lib/recipes.js';
 import { useLinkComponent } from '../link-context.js';
 // ioiti-ui: its words in the provider's language (`table`), its count in its locale.
@@ -110,11 +110,8 @@ export const SelectionBasket: React.FC<SelectionBasketProps> = ({
       {isVisible && (
         <div className={cn('pointer-events-none font-sans select-none', wrapperClass)}>
           <motion.div
-            initial={{ opacity: 0, y: 24, scale: 0.95 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            // ioiti-ui: the motion of everything that floats, without the overshoot a gesture's return keeps.
-            exit={{ opacity: 0, y: 16, scale: 0.95, transition: motionTransitions.easeExit }}
-            transition={motionTransitions.springSnappy}
+            // ioiti-ui: from the edge it leaves by, as every toast and bar (motion-recipes.ts).
+            {...motionEntrances.bar('bottom')}
             className={cn(
               // ioiti-ui: a bar that floats over the page, a toast's surface (TOAST), its own padding round its
               // buttons; glass under the glass material (glass-float).

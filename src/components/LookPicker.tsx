@@ -5,7 +5,7 @@ import type { ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 
 import { useAnchoredLayer } from '../lib/anchor.js'
-import { motionTransitions } from '../lib/motion-tokens.js'
+import { motionEntrances } from '../lib/motion-recipes.js'
 import { FLOATING, PRESSABLE } from '../lib/recipes.js'
 import { accentName, ACCENTS, lookLabel, materialName, MATERIALS } from '../lib/theme.js'
 import { cn } from '../lib/utils.js'
@@ -82,10 +82,7 @@ export function LookPicker({ className }: LookPickerProps) {
                 // Taken by a click on the panel itself, so that it does not count as a press elsewhere.
                 tabIndex={-1}
                 onKeyDown={layer.onLayerKeyDown}
-                initial={{ opacity: 0, scale: 0.96 }}
-                animate={{ opacity: 1, scale: 1 }}
-                exit={{ opacity: 0, scale: 0.97, transition: motionTransitions.easeExit }}
-                transition={motionTransitions.springSnappy}
+                {...motionEntrances.floating(layer.side)}
                 style={{ ...layer.style, transformOrigin: layer.side === 'top' ? 'bottom right' : 'top right' }}
                 className={cn(FLOATING, 'z-50 w-72 space-y-3 overflow-auto p-3 outline-none')}
               >

@@ -12,6 +12,7 @@ import {
   Undo2
 } from 'lucide-react';
 import { cn } from '../../lib/utils.js';
+import { motionEntrances } from '../../lib/motion-recipes.js';
 import { motionTransitions } from '../../lib/motion-tokens.js';
 import { CLOSE_SM, PRESSABLE, TOAST, TONE_TEXT } from '../../lib/recipes.js';
 // ioiti-ui: its words in the provider's language; a toast without a title said to its developer.
@@ -213,11 +214,8 @@ export const UndoToast: React.FC<UndoToastProps> = ({
         {isVisible && (
           <motion.div
             layout
-            initial={{ opacity: 0, y: position.startsWith('top') ? -16 : 16, scale: 0.96 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            // ioiti-ui: it leaves quicker than it came (easeExit), as everything that floats.
-            exit={{ opacity: 0, scale: 0.94, y: position.startsWith('top') ? -10 : 10, transition: motionTransitions.easeExit }}
-            transition={motionTransitions.springSnappy}
+            // ioiti-ui: from the edge it leaves by, as every toast and bar (motion-recipes.ts).
+            {...motionEntrances.bar(position.startsWith('top') ? 'top' : 'bottom')}
             // ioiti-ui: the time runs on under the pointer (EasyUI's stopped there); it stops only while the keyboard
             // is in it, the time to reach Undo for who cannot see the bar or point at it. A pointer moves the focus in
             // only by pressing Undo or Close, which end it.

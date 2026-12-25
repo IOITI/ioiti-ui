@@ -167,6 +167,37 @@ describe('the data table, as the pages use it', () => {
     expect(screen.getByText('Inside Row 2')).toBeInTheDocument()
   })
 
+  it('folds a row as it closes, its place kept until it has: in the table and in the cards', async () => {
+    const user = userEvent.setup()
+    const table = (layout: 'table' | 'cards') => (
+      <AdvancedDataTable<Row>
+        key={layout}
+        data={ROWS.slice(0, 2)}
+        columns={COLUMNS}
+        getRowId={(row) => row.id}
+        selectable={false}
+        defaultViewMode={layout}
+        rowLabel={(row) => row.name}
+        renderSubComponent={(row) => <p>Inside {row.name}</p>}
+      />
+    )
+    const { rerender } = render(table('table'))
+    for (const layout of ['table', 'cards'] as const) {
+      rerender(table(layout))
+      await user.click(screen.getByRole('button', { name: 'Open Row 1' }))
+      const details = screen.getByText('Inside Row 1').closest('[data-row-details]') as HTMLElement
+      // Nothing of its own keeps it open: its padding is within what folds.
+      expect(details.className, layout).toBe('overflow-hidden')
+
+      await user.click(screen.getByRole('button', { name: 'Close Row 1' }))
+      expect(screen.getByRole('button', { name: 'Open Row 1' }), layout).toHaveAttribute('aria-expanded', 'false')
+      // Still there, on its way out, then gone.
+      expect(screen.getByText('Inside Row 1'), layout).toBeInTheDocument()
+      await waitFor(() => expect(screen.queryByText('Inside Row 1'), layout).not.toBeInTheDocument())
+      if (layout === 'table') expect(screen.getAllByRole('row')).toHaveLength(3)
+    }
+  })
+
   it('keeps an opened row to the width its frame shows, in view while the table scrolls sideways', async () => {
     const user = userEvent.setup()
     // jsdom lays nothing out: the table's frame says it shows 420 px, whatever its table's width.

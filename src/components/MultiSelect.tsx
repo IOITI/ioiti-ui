@@ -10,7 +10,7 @@ import { useControllableState } from '../lib/controllable.js'
 import { dataAttributes } from '../lib/data-attributes.js'
 import type { DataAttributes } from '../lib/data-attributes.js'
 import { fieldBorder, invalidOf } from '../lib/field-border.js'
-import { motionTransitions } from '../lib/motion-tokens.js'
+import { motionEntrances } from '../lib/motion-recipes.js'
 import { CLOSE_SM, FLOATING, MENU_ROW } from '../lib/recipes.js'
 import { useForwardedRef } from '../lib/refs.js'
 import { cn } from '../lib/utils.js'
@@ -313,10 +313,7 @@ export function MultiSelect({
               <motion.div
                 ref={layerRef}
                 style={{ ...layer.style, width }}
-                initial={{ opacity: 0, y: layer.side === 'top' ? 4 : -4 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, transition: motionTransitions.easeExit }}
-                transition={motionTransitions.springSnappy}
+                {...motionEntrances.floating(layer.side)}
                 className={cn('z-50 overflow-auto p-1', FLOATING)}
               >
                 {full && (

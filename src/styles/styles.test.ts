@@ -209,7 +209,7 @@ describe('the stylesheets, as an application builds them', () => {
     expect(added.length).toBeGreaterThan(0)
     for (const block of added) {
       expect(block, block.slice(0, 80)).toMatch(
-        /^(:root\[data-(accent|material|reduced-motion)=|:root:is\(\[data-material=|@supports not \(\(backdrop-filter|@media \(prefers-reduced-(transparency|motion)|@media \(prefers-contrast: more\)|@keyframes ioiti-|::view-transition|:root(:not\()?\[data-look-change\]|code,\s*kbd,\s*samp,\s*pre,\s*\.font-mono|::selection|:root\[data-accent\] ::selection|:root ::-webkit-scrollbar-track|@supports \(-moz-appearance|\.np404-glass)/,
+        /^(:root\[data-(accent|material|reduced-motion)=|:root:is\(\[data-material=|@supports not \(\(backdrop-filter|@media \(prefers-reduced-(transparency|motion)|@media \(prefers-contrast: more\)|@keyframes ioiti-|tr:is\(\[data-arrived\]|tr\[data-arrived\]|\[data-(arrived|landed)\]:not\(tr\)|\[data-leaving\]|::view-transition|:root(:not\()?\[data-look-change\]|code,\s*kbd,\s*samp,\s*pre,\s*\.font-mono|::selection|:root\[data-accent\] ::selection|:root ::-webkit-scrollbar-track|@supports \(-moz-appearance|\.np404-glass)/,
       )
     }
   })
@@ -255,6 +255,33 @@ describe('the motion, as an application builds it', () => {
     // blurring nothing of them.
     expect(css).toMatch(/--animate-reveal: ioiti-reveal [^;]* backwards;/)
     expect(css).not.toMatch(/--animate-reveal:[^;]*\b(both|forwards)\b/)
+  })
+
+  it('brings a row in as it brings content in, and beats once: nothing is left of either once it has run', async () => {
+    const css = await build(['animate-beat'])
+
+    expect(css).toContain(`--animate-arrive: ioiti-arrive ${length(motionTransitions.easeSoft)} ${curve(motionTransitions.easeSoft)} backwards;`)
+    expect(css).toContain(`--animate-beat: ioiti-beat 700ms ${curve(motionTransitions.easeSoft)};`)
+    // Kept to its end, an arrival would leave each row a layer of its own, as a reveal did.
+    expect(css).not.toMatch(/--animate-(arrive|beat):[^;]*\b(both|forwards|infinite)\b/)
+    expect(rule(css, '.animate-beat')).toContain('animation: var(--animate-beat)')
+  })
+
+  it('marks what changed by itself in the accent, the ink where there is none, and fades to the ground it had', async () => {
+    const css = await build([])
+
+    expect(css).toContain('--live-mark: var(--brand, var(--foreground));')
+    // A table's row: its ground, with its first cell's bar (a row draws no shadow where its borders collapse).
+    expect(rule(css, 'tr[data-arrived]')).toContain('animation: var(--animate-arrive), ioiti-mark-ground 2400ms linear')
+    expect(rule(css, 'tr:is([data-arrived], [data-landed]) > :first-child')).toContain('animation: ioiti-mark-bar 2400ms linear')
+    // The ground has no end written: it fades to the row's own, hovered or chosen meanwhile.
+    expect(css).toMatch(/@keyframes ioiti-mark-ground \{\s*0%, 45% \{\s*background-color: var\(--surface-hover\);\s*\}\s*\}/)
+    for (const name of ['bar', 'outline']) expect(css, name).toMatch(new RegExp(`@keyframes ioiti-mark-${name} \\{[^@]*100% \\{[^}]*transparent`))
+  })
+
+  it('lets a row that leaves fade out as anything that leaves', async () => {
+    const css = await build([])
+    expect(rule(css, '[data-leaving]')).toContain(`animation: ioiti-fade-out ${length(motionTransitions.easeExit)} var(--ease-exit) both`)
   })
 
   it('is reduced where the system asks or IoitiProvider says so: motion-safe: and motion-reduce: follow both', async () => {
@@ -315,5 +342,14 @@ describe('the motion, as an application builds it', () => {
 
     expect(css).toMatch(/@media \(prefers-reduced-motion: reduce\) \{\s*:root:not\(\[data-reduced-motion="never"\]\) \{[^}]*--animate-spin: none;/)
     expect(css).toMatch(/:root\[data-reduced-motion="always"\] \{[^}]*--animate-pulse: none;/)
+  })
+
+  it('stops a beat and lets a row only fade in where motion is reduced, whoever asks for it', async () => {
+    const css = await build([])
+    const asked = /@media \(prefers-reduced-motion: reduce\) \{\s*:root:not\(\[data-reduced-motion="never"\]\) \{([^}]*)\}/.exec(css)?.[1] ?? ''
+    for (const reduced of [asked, rule(css, ':root[data-reduced-motion="always"]')]) {
+      expect(reduced).toContain('--animate-beat: none;')
+      expect(reduced).toMatch(/--animate-arrive: ioiti-reveal [^;]* backwards;/)
+    }
   })
 })

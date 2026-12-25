@@ -132,6 +132,7 @@ const RECIPE_RULES = [
   [/backdrop-blur|backdrop-filter|backdropFilter/, 'a blur of its own: the design blurs glass-tile and glass-float (and the scrim, SCRIM)'],
   [/\buseReducedMotion\b(?!Config)/, "framer's useReducedMotion follows the system only: useReducedMotionConfig"],
   [/(?<![\w-])(?:aria-)?disabled:opacity-(?!50(?![\d]))/, 'disabled is 50% (DISABLED in recipes.ts)'],
+  [/\b(?:initial|exit)=\{\{[^}]*\bscale:\s*0?\.9/, 'an entrance of its own: motionEntrances (src/lib/motion-recipes.ts), one for each role'],
 ]
 // Where a rule does not apply: the recipes themselves, the looks' swatches (copies of accents.css and glass.css,
 // tested), the motion tokens; and the 404's illustration, EasyUI's drawing kept as it was on purpose (its colours,
@@ -142,7 +143,10 @@ const RECIPE_EXEMPT = {
   // The colours a canvas chart is given where no stylesheet is read: a copy of theme.css's own, held to it by
   // gallery/src/tokens.test.ts, and the colour it makes see-through for a canvas.
   [join('src', 'lib', 'chart-canvas.ts')]: /colour written by hand/,
-  [join('src', 'components', 'ui', 'not-found.tsx')]: /colour written by hand|palette's colour|white or black|shadow of its own|curve of its own|spring written by hand|blur of its own/,
+  [join('src', 'components', 'ui', 'not-found.tsx')]: /colour written by hand|palette's colour|white or black|shadow of its own|curve of its own|spring written by hand|blur of its own|entrance of its own/,
+  // What appears in the page, not over it: a file in its list, the word of a drag come to its end.
+  [join('src', 'components', 'ui', 'animated-file-upload.tsx')]: /entrance of its own/,
+  [join('src', 'components', 'ui', 'drag-to-confirm.tsx')]: /entrance of its own/,
 }
 const SPRING_BY_HAND = /\b(?:stiffness|damping|bounce)\s*:/
 for (const file of filesUnder('src')) {

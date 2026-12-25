@@ -5,7 +5,7 @@ import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X } from 'lucide-react';
 import { cn } from '../../lib/utils.js';
-import { motionTransitions } from '../../lib/motion-tokens.js';
+import { motionEntrances } from '../../lib/motion-recipes.js';
 import { CLOSE_MD, DIALOG, SCRIM } from '../../lib/recipes.js';
 // ioiti-ui: held by its caller or by itself, as every layer (useControllableState).
 import { useControllableState } from '../../lib/controllable.js';
@@ -168,21 +168,16 @@ export const Dialog: React.FC<DialogProps> = ({
           {/* Backdrop fades in softly. ioiti-ui: lighter under the glass material, and the panel glass (glass-float). */}
           <motion.div
             className={cn('absolute inset-0', SCRIM)}
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            // ioiti-ui: the scrims' motion: easeFast arriving, easeExit leaving.
-            exit={{ opacity: 0, transition: motionTransitions.easeExit }}
-            transition={motionTransitions.easeFast}
+            // ioiti-ui: the scrims' motion (motion-recipes.ts).
+            {...motionEntrances.scrim()}
             onClick={() => closeOnBackdrop && onClose()}
           />
 
           {/* Panel: scale + slight travel for the "settle" feel. ioiti-ui: from what opened it, no overshoot. */}
           <motion.div
             ref={panelRef}
-            initial={{ opacity: 0, scale: 0.96, y: 6 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.98, transition: motionTransitions.easeExit }}
-            transition={motionTransitions.springGentle}
+            // ioiti-ui: as every dialog (motion-recipes.ts).
+            {...motionEntrances.dialog()}
             style={{ transformOrigin: origin }}
             className={cn(
               // ioiti-ui: no taller than the screen; what does not fit scrolls inside it (a phone, a long form).

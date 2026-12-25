@@ -3,7 +3,7 @@ import { useContext, useEffect, useId, useLayoutEffect, useRef } from 'react'
 import type { ReactNode } from 'react'
 
 import { announce } from '../lib/announce.js'
-import { motionTransitions } from '../lib/motion-tokens.js'
+import { motionEntrances } from '../lib/motion-recipes.js'
 import { TOAST } from '../lib/recipes.js'
 import { cn } from '../lib/utils.js'
 import { useMessages } from './locale-context.js'
@@ -91,10 +91,7 @@ export function SaveBar({
           ref={bar}
           role="region"
           aria-label={label}
-          initial={{ opacity: 0, y: 16 }}
-          animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0, y: 16, transition: motionTransitions.easeExit }}
-          transition={motionTransitions.springSheet}
+          {...motionEntrances.bar('bottom')}
           className={cn(
             // A bar that floats over the page: a toast's surface and padding.
             TOAST,

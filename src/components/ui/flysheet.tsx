@@ -9,6 +9,7 @@ import { X } from "lucide-react";
 import { useControllableState } from "../../lib/controllable.js";
 // ioiti-ui: the focus kept as every layer keeps it (useFocusScope): its own trap and its list of the sheets open are gone.
 import { useFocusScope } from "../../lib/focus-scope.js";
+import { motionEntrances } from "../../lib/motion-recipes.js";
 import { motionTransitions } from "../../lib/motion-tokens.js";
 import { CLOSE_MD, SCRIM } from "../../lib/recipes.js";
 import { useScrollRegion } from "../../lib/scroll-region.js";
@@ -695,11 +696,8 @@ export function SheetContent({
                   aria-hidden
                   // ioiti-ui: lighter under the glass material, as the other dialogs' scrims.
                   className={cn("absolute inset-0", SCRIM)}
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  // ioiti-ui: the scrims' motion: easeFast arriving, easeExit leaving.
-                  exit={{ opacity: 0, transition: motionTransitions.easeExit }}
-                  transition={motionTransitions.easeFast}
+                  // ioiti-ui: the scrims' motion (motion-recipes.ts).
+                  {...motionEntrances.scrim()}
                   onClick={() => closesOutside && setOpen(false, { reason: "outside-click" })}
                 />
               )}

@@ -8,6 +8,7 @@ import { useAnchoredLayer } from '../lib/anchor.js'
 import type { AnchorAlign, AnchorSide } from '../lib/anchor.js'
 import { useControllableState } from '../lib/controllable.js'
 import { isPlainClick } from '../lib/links.js'
+import { motionEntrances } from '../lib/motion-recipes.js'
 import { motionTransitions } from '../lib/motion-tokens.js'
 import { FLOATING, MENU_ROW } from '../lib/recipes.js'
 import { assignRef } from '../lib/refs.js'
@@ -399,10 +400,7 @@ function MenuLayer({ id, open, onClose, items, label, triggerRef, point, side, a
           onKeyDown={onKeyDown}
           onContextMenu={(event) => event.preventDefault()}
           style={layer.style}
-          initial={{ opacity: 0, scale: 0.97, y: layer.side === 'top' ? 4 : -4 }}
-          animate={{ opacity: 1, scale: 1, y: 0 }}
-          exit={{ opacity: 0, scale: 0.98, transition: motionTransitions.easeExit }}
-          transition={motionTransitions.springSnappy}
+          {...motionEntrances.floating(layer.side)}
           className={cn(FLOATING, 'z-50 min-w-48 max-w-xs overflow-auto p-1 outline-none')}
         >
           <AnimatePresence initial={false} mode="popLayout">

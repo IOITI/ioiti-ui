@@ -283,6 +283,36 @@ describe('every look: a theme, an accent, a material', () => {
   }
 })
 
+// A row that came into a live list stands on a hovered row's ground for a moment, a bar of the accent at its start
+// (motion.css, data-arrived). Its text there is every text's (lookPairs has each on --surface-hover); what it also
+// holds is a badge's or a figure's tone on its own faint ground (TONE_SOFT: 5 % of it in light, 10 % in dark).
+describe('the mark of a row that came by itself', () => {
+  const TONES = ['--positive', '--negative', '--warning', '--info']
+  const faint = (tone: NonNullable<ReturnType<typeof parseColor>>, share: number, under: NonNullable<ReturnType<typeof parseColor>>) =>
+    ({ r: tone.r * share + under.r * (1 - share), g: tone.g * share + under.g * (1 - share), b: tone.b * share + under.b * (1 - share), a: 1 })
+
+  it('is drawn as this reads it', () => {
+    const motion = read('motion.css')
+    expect(motion).toContain('--live-mark: var(--brand, var(--foreground));')
+    expect(motion).toMatch(/@keyframes ioiti-mark-ground \{\s*0%,\s*45% \{\s*background-color: var\(--surface-hover\);/)
+    expect(motion).toMatch(/@keyframes ioiti-mark-bar \{\s*0%,\s*45% \{\s*box-shadow: inset 2px 0 0 0 var\(--live-mark\);/)
+  })
+
+  for (const look of LOOKS) {
+    it(`holds its badges at 4.5:1 and its bar at 3:1 on the row's ground: ${named(look)}`, () => {
+      const tokens = lookTokens(SHEETS, look)
+      const ground = colourOf(tokens, '--surface-hover')!
+      expect(ground.a).toBe(1)
+      for (const name of TONES) {
+        const tone = colourOf(tokens, name)!
+        expect(contrast(tone, faint(tone, look.theme === 'light' ? 0.05 : 0.1, ground)), name).toBeGreaterThanOrEqual(4.5)
+      }
+      const bar = colourOf(tokens, '--brand') ?? colourOf(tokens, '--foreground')!
+      expect(contrast(bar, ground), 'the bar').toBeGreaterThanOrEqual(3)
+    })
+  }
+})
+
 // A table's headings that stay in sight (Table's maxHeight) stand on a ground of their own, opaque, in the colour of
 // the panel they are in: the surface as a veil over the page (half in light, a quarter in dark), and under glass the
 // card's veil over the glass's base colour (TABLE_HEAD_STAYS, src/lib/recipes.ts). Their text is the head's.

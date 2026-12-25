@@ -12,6 +12,7 @@ import { useControllableState } from '../../lib/controllable.js';
 import { fieldBorder, invalidOf } from '../../lib/field-border.js';
 import { fold } from '../../lib/search.js';
 import { cn } from '../../lib/utils.js';
+import { motionEntrances } from '../../lib/motion-recipes.js';
 import { motionTransitions } from '../../lib/motion-tokens.js';
 import { DISABLED, FLOATING, MENU_ROW } from '../../lib/recipes.js';
 // ioiti-ui: its words in the provider's language (`select`).
@@ -411,14 +412,9 @@ export const SelectMenu: React.FC<SelectMenuProps> = ({
                 ref={layerRef}
                 // ioiti-ui: a press in it leaves the focus on the trigger, which holds the keys; a click still chooses.
                 onMouseDown={(e) => e.preventDefault()}
-                initial={{ opacity: 0, y: -6, scale: 0.98 }}
-                animate={{ opacity: 1, y: 0, scale: 1 }}
-                // ioiti-ui: it leaves quicker than it came (easeExit), as everything that floats.
-                exit={{ opacity: 0, y: -4, scale: 0.98, transition: motionTransitions.easeExit }}
-                transition={motionTransitions.springSnappy}
-                // The container itself rides the spring: a tiny upward slide that
-                // "settles" with the snappy spring, plus a slight overshoot via the
-                // scale: 0.98 -> 1 motion.
+                // ioiti-ui: arrives and leaves as everything that floats beside its trigger (motion-recipes.ts), where EasyUI's
+                // came from above whichever side it was on.
+                {...motionEntrances.floating(layer.side)}
                 // ioiti-ui: at its place beside the trigger, as wide as it, grown from its side of it.
                 style={{ ...layer.style, width, transformOrigin: layer.side === 'top' ? 'bottom' : 'top' }}
                 // ioiti-ui: glass under the glass material (glass-float). The list scrolls inside it, 15rem high at most

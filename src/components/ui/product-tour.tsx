@@ -16,6 +16,7 @@ import {
 import { useControllableState } from "../../lib/controllable.js";
 // ioiti-ui: the focus kept as every layer over the page keeps it (useFocusScope): its own trap is gone.
 import { currentFocusScope, useFocusScope } from "../../lib/focus-scope.js";
+import { motionEntrances } from "../../lib/motion-recipes.js";
 import { motionTransitions } from "../../lib/motion-tokens.js";
 import { DIALOG, SCRIM_FILL } from "../../lib/recipes.js";
 import { cn } from "../../lib/utils.js";
@@ -441,6 +442,7 @@ export function ProductTour({
 
   if (!mounted) return null;
   const isLast = index === steps.length - 1;
+  const arriving = motionEntrances.dialog();
   const titleId = `${uid}-title`;
 
   return createPortal(
@@ -451,10 +453,8 @@ export function ProductTour({
           // ioiti-ui: among the layers over the page (z-50, the hints above it), kept above it while a page
           // changes (over-page, motion.css).
           className="fixed inset-0 z-50 over-page"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0, transition: motionTransitions.easeExit }}
-          transition={motionTransitions.easeFast}
+          // ioiti-ui: the scrims' motion (motion-recipes.ts).
+          {...motionEntrances.scrim()}
         >
           {/* Dim layer with a springy cutout (blocks interaction with the page) */}
           <svg
@@ -496,9 +496,10 @@ export function ProductTour({
             // ioiti-ui: the surface, the text and the glass of a dialog.
             className={cn(DIALOG, "absolute left-0 top-0 w-[calc(100vw-24px)] max-w-[440px] overflow-hidden sm:w-[340px] sm:max-w-none")}
             style={{ x: cx, y: cy }}
-            initial={{ opacity: 0, scale: 0.96 }}
-            animate={{ opacity: ready ? 1 : 0, scale: ready ? 1 : 0.96 }}
-            transition={motionTransitions.easeFast}
+            // ioiti-ui: as every dialog (motion-recipes.ts), but that it does not rise: its place is the step's (cx, cy).
+            initial={{ opacity: 0, scale: arriving.initial.scale }}
+            animate={{ opacity: ready ? 1 : 0, scale: ready ? 1 : arriving.initial.scale }}
+            transition={arriving.transition}
           >
             <div className="flex items-center justify-between px-4 pt-3 text-xs tabular-nums text-muted-foreground">
               <span>{words.position({ step: index + 1, count: steps.length })}</span>

@@ -4,7 +4,7 @@ import React, { useState, useRef, useId, useEffect, useLayoutEffect } from 'reac
 import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { cn } from '../../lib/utils.js';
-import { motionTransitions } from '../../lib/motion-tokens.js';
+import { motionEntrances } from '../../lib/motion-recipes.js';
 import { TOOLTIP } from '../../lib/recipes.js';
 
 export type TooltipSide = 'top' | 'right' | 'bottom' | 'left';
@@ -32,13 +32,6 @@ export interface TooltipProps {
   /** Force the tooltip to always be visible (for design previews) */
   forceOpen?: boolean;
 }
-
-const sideTransform: Record<TooltipSide, { x: number; y: number }> = {
-  top: { x: 0, y: 8 },
-  right: { x: -8, y: 0 },
-  bottom: { x: 0, y: -8 },
-  left: { x: 8, y: 0 },
-};
 
 const arrowStyles: Record<TooltipSide, { position: string; borderColorSide: string }> = {
   top: {
@@ -237,8 +230,6 @@ export const Tooltip: React.FC<TooltipProps> = ({
     'aria-describedby': [(children.props as any)['aria-describedby'], descriptionId].filter(Boolean).join(' '),
   } as any);
 
-  const offsetT = sideTransform[place?.side ?? side];
-
   return (
     <span className={cn('relative inline-flex', wrapperClassName)}>
       {trigger}
@@ -258,11 +249,9 @@ export const Tooltip: React.FC<TooltipProps> = ({
                 id={id}
                 role="tooltip"
                 aria-hidden="true"
-                initial={{ opacity: 0, scale: 0.94, x: offsetT.x, y: offsetT.y }}
-                animate={{ opacity: 1, scale: 1, x: 0, y: 0 }}
-                // ioiti-ui: it leaves quicker than it came (easeExit), as everything that floats.
-                exit={{ opacity: 0, scale: 0.96, x: offsetT.x * 0.5, y: offsetT.y * 0.5, transition: motionTransitions.easeExit }}
-                transition={motionTransitions.springSnappy}
+                // ioiti-ui: arrives and leaves as every tooltip (motion-recipes.ts): 2 px from what it names, where EasyUI's
+                // came 8 px.
+                {...motionEntrances.tooltip(place?.side ?? side)}
                 // ioiti-ui: the pointer over it keeps it (it took no pointer, and closed as the pointer went for it);
                 // leaving it closes it as leaving the trigger does.
                 onMouseEnter={stayOpen}

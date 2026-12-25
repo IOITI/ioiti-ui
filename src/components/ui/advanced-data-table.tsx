@@ -26,6 +26,7 @@ import { devWarn } from '../../lib/dev.js';
 import { fieldBorder } from '../../lib/field-border.js';
 // ioiti-ui: the filters' lists float as everything that floats.
 import { useAnchoredLayer } from '../../lib/anchor.js';
+import { motionEntrances } from '../../lib/motion-recipes.js';
 import { motionTransitions } from '../../lib/motion-tokens.js';
 import { CLOSE_SM, DISABLED, FLOATING, MENU_ROW, PRESSABLE, SECTION } from '../../lib/recipes.js';
 import { SelectionBasket } from './selection-basket.js';
@@ -553,10 +554,7 @@ function FilterList<T>({ column }: { column: ColumnDef<T> }) {
               // A press on its empty space keeps the focus in it, and its keys with it.
               tabIndex={-1}
               onKeyDown={layer.onLayerKeyDown}
-              initial={{ opacity: 0, scale: 0.98, y: layer.side === 'top' ? 4 : -4 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.98, transition: motionTransitions.easeExit }}
-              transition={motionTransitions.springSnappy}
+              {...motionEntrances.floating(layer.side)}
               style={{ ...layer.style, transformOrigin: layer.side === 'top' ? 'bottom left' : 'top left' }}
               // 256 px wide, 8 px from each edge of a narrower window.
               className={cn('z-50 flex w-64 max-w-[calc(100vw-1rem)] flex-col overflow-hidden font-sans outline-none select-none', FLOATING)}
@@ -669,6 +667,26 @@ export const DataTableFilters: React.FC<DataTableFiltersProps> = ({ className })
     </div>
   );
 };
+
+/**
+ * ioiti-ui: what an opened row holds, unfolding as it opens and folding as it closes. What pads it is inside it: on it, its
+ * padding kept it 48 px high where its height was 0, and it opened and closed by a jump of as much.
+ */
+function RowDetails({ children, style }: { children: React.ReactNode; style?: React.CSSProperties }) {
+  return (
+    <motion.div
+      initial={{ opacity: 0, height: 0 }}
+      animate={{ opacity: 1, height: 'auto' }}
+      exit={{ opacity: 0, height: 0, transition: motionTransitions.easeExit }}
+      transition={motionTransitions.springSnappy}
+      style={style}
+      data-row-details=""
+      className="overflow-hidden"
+    >
+      {children}
+    </motion.div>
+  );
+}
 
 export interface DataTableContentProps {
   className?: string;
@@ -899,17 +917,14 @@ export const DataTableContent: React.FC<DataTableContentProps> = ({
                 </div>
               )}
 
-              {renderSubComponent && isExpanded && (
-                <motion.div
-                  initial={{ opacity: 0, height: 0 }}
-                  animate={{ opacity: 1, height: 'auto' }}
-                  exit={{ opacity: 0, height: 0 }}
-                  transition={motionTransitions.springSnappy}
-                  className="pt-2.5 sm:pt-3 border-t border-border/40 overflow-hidden"
-                >
-                  {renderSubComponent(row)}
-                </motion.div>
-              )}
+              {/* ioiti-ui: it folds as it closes: EasyUI's `exit` was never played, nothing holding what leaves. */}
+              <AnimatePresence initial={false}>
+                {renderSubComponent && isExpanded && (
+                  <RowDetails key="details">
+                    <div className="pt-2.5 sm:pt-3 border-t border-border/40">{renderSubComponent(row)}</div>
+                  </RowDetails>
+                )}
+              </AnimatePresence>
             </div>
           );
         })}
@@ -1055,25 +1070,19 @@ export const DataTableContent: React.FC<DataTableContentProps> = ({
                   })}
                 </tr>
 
-                {/* Sub-component Expansion Drawer */}
-                {renderSubComponent && isExpanded && (
-                  <tr className="bg-surface-raised/15">
-                    <td colSpan={visibleColumns.length + (selectable ? 2 : 1)} className="p-0 border-b border-border/40">
-                      <motion.div
-                        initial={{ opacity: 0, height: 0 }}
-                        animate={{ opacity: 1, height: 'auto' }}
-                        exit={{ opacity: 0, height: 0 }}
-                        transition={motionTransitions.springSnappy}
-                        // ioiti-ui: held at the frame's left edge while the table scrolls under it, at its width.
-                        style={frameWidth ? { position: 'sticky', left: 0, width: frameWidth } : undefined}
-                        data-row-details=""
-                        className="p-3.5 sm:p-6 overflow-hidden border-t border-border/40"
-                      >
-                        {renderSubComponent(row)}
-                      </motion.div>
-                    </td>
-                  </tr>
-                )}
+                {/* Sub-component Expansion Drawer. ioiti-ui: it folds as it closes, its row kept until it has. */}
+                <AnimatePresence initial={false}>
+                  {renderSubComponent && isExpanded && (
+                    <tr key="details" className="bg-surface-raised/15">
+                      <td colSpan={visibleColumns.length + (selectable ? 2 : 1)} className="p-0 border-b border-border/40">
+                        {/* ioiti-ui: held at the frame's left edge while the table scrolls under it, at its width. */}
+                        <RowDetails style={frameWidth ? { position: 'sticky', left: 0, width: frameWidth } : undefined}>
+                          <div className="p-3.5 sm:p-6 border-t border-border/40">{renderSubComponent(row)}</div>
+                        </RowDetails>
+                      </td>
+                    </tr>
+                  )}
+                </AnimatePresence>
               </React.Fragment>
             );
           })}
