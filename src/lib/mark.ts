@@ -31,3 +31,21 @@ export function mark(element: Element, as: Mark): void {
     setTimeout(() => unmark(element), MARK_MS),
   )
 }
+
+/**
+ * Marks *element* at once, or as the page is looked at again where its tab is hidden: what came meanwhile is what one
+ * comes back to see. Gives what stops the wait.
+ */
+export function markOnceSeen(element: Element, as: Mark): () => void {
+  if (!document.hidden) {
+    mark(element, as)
+    return () => {}
+  }
+  const seen = () => {
+    if (document.hidden) return
+    document.removeEventListener('visibilitychange', seen)
+    mark(element, as)
+  }
+  document.addEventListener('visibilitychange', seen)
+  return () => document.removeEventListener('visibilitychange', seen)
+}

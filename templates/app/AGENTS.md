@@ -211,6 +211,7 @@ Each is imported from `ioiti-ui` unless its line says otherwise.
 
 - `Table`: A short list of records or figures, to read.
 - `DataTable`, `AdvancedDataTable`: Records to search, sort, filter, select and open, a page at a time.
+- `LiveList`: Lines that come and go by themselves, each change seen; a Table or a DataTable does it too (`live`).
 - `SelectionBasket`: What a selection of rows can do, while there is one.
 - `ShowMore`: A list or a table cut short: how many are shown of how many, and the others on demand.
 - `DescriptionList`: One record’s terms and their details, or figures side by side.

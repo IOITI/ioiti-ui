@@ -974,7 +974,9 @@ otherwise).
   opens (`useShortcut`'s `layer`), heard while that is the dialog open, where every shortcut waited.
 - `advanced-data-table` (1.10.0): an opened row folds as it closes, in the table and in the cards (`RowDetails`): EasyUI
   wrote its `exit`, which nothing played, no `AnimatePresence` holding what leaves. What pads it is inside what folds: on
-  it, its padding kept it 48 px high where its height was 0, and it opened by a jump of as much.
+  it, its padding kept it 48 px high where its height was 0, and it opened by a jump of as much. `live` (rows that come
+  and go by themselves): its rows, their details and its cards are drawn through `LiveRows` and `LiveRow`
+  (`src/components/live-rows.tsx`), which leave them as they were without it.
 
 ## ioiti-ui's own changes
 

@@ -209,7 +209,7 @@ describe('the stylesheets, as an application builds them', () => {
     expect(added.length).toBeGreaterThan(0)
     for (const block of added) {
       expect(block, block.slice(0, 80)).toMatch(
-        /^(:root\[data-(accent|material|reduced-motion)=|:root:is\(\[data-material=|@supports not \(\(backdrop-filter|@media \(prefers-reduced-(transparency|motion)|@media \(prefers-contrast: more\)|@keyframes ioiti-|tr:is\(\[data-arrived\]|tr\[data-arrived\]|\[data-(arrived|landed)\]:not\(tr\)|\[data-leaving\]|::view-transition|:root(:not\()?\[data-look-change\]|code,\s*kbd,\s*samp,\s*pre,\s*\.font-mono|::selection|:root\[data-accent\] ::selection|:root ::-webkit-scrollbar-track|@supports \(-moz-appearance|\.np404-glass)/,
+        /^(:root\[data-(accent|material|reduced-motion)=|:root:is\(\[data-material=|@supports not \(\(backdrop-filter|@media \(prefers-reduced-(transparency|motion)|@media \(prefers-contrast: more\)|@keyframes ioiti-|\[data-table-frame|tr:is\(\[data-arrived\]|tr\[data-arrived\]|\[data-(arrived|landed)\]:not\(tr\)|\[data-leaving\]|::view-transition|:root(:not\()?\[data-look-change\]|code,\s*kbd,\s*samp,\s*pre,\s*\.font-mono|::selection|:root\[data-accent\] ::selection|:root ::-webkit-scrollbar-track|@supports \(-moz-appearance|\.np404-glass)/,
       )
     }
   })
@@ -271,12 +271,22 @@ describe('the motion, as an application builds it', () => {
     const css = await build([])
 
     expect(css).toContain('--live-mark: var(--brand, var(--foreground));')
-    // A table's row: its ground, with its first cell's bar (a row draws no shadow where its borders collapse).
     expect(rule(css, 'tr[data-arrived]')).toContain('animation: var(--animate-arrive), ioiti-mark-ground 2400ms linear')
-    expect(rule(css, 'tr:is([data-arrived], [data-landed]) > :first-child')).toContain('animation: ioiti-mark-bar 2400ms linear')
-    // The ground has no end written: it fades to the row's own, hovered or chosen meanwhile.
+    expect(rule(css, 'tr:is([data-arrived], [data-landed]) > :first-child::before, [data-arrived]:not(tr)::before')).toContain('animation: ioiti-mark-ground 2400ms linear, ioiti-mark-bar 2400ms linear')
+    // The ground and the bar have no end written: they fade to the row's own, hovered or chosen meanwhile.
     expect(css).toMatch(/@keyframes ioiti-mark-ground \{\s*0%, 45% \{\s*background-color: var\(--surface-hover\);\s*\}\s*\}/)
-    for (const name of ['bar', 'outline']) expect(css, name).toMatch(new RegExp(`@keyframes ioiti-mark-${name} \\{[^@]*100% \\{[^}]*transparent`))
+    expect(css).toMatch(/@keyframes ioiti-mark-bar \{\s*0%, 45% \{\s*border-left-color: var\(--live-mark\);\s*\}\s*\}/)
+    // An outline fades in its place: its end is written, or it would shrink away.
+    expect(css).toMatch(/@keyframes ioiti-mark-outline \{[^@]*100% \{[^}]*transparent/)
+  })
+
+  it('gives a mark its room beside a table without moving it: what its frame takes from its margin, it pads', async () => {
+    const css = await build([])
+    const room = rule(css, '[data-table-frame~="flush"]:has(> table > tbody[data-live], > table > tbody > [data-landed])')
+    expect(room).toContain('margin-inline: calc(-1 * var(--mark-reach))')
+    expect(room).toContain('padding-inline: var(--mark-reach)')
+    // A frame that scrolls down on purpose (maxHeight) goes on.
+    expect(rule(css, '[data-table-frame]:not([data-table-frame~="capped"]):has(> table > tbody[data-live])')).toContain('overflow-y: hidden')
   })
 
   it('lets a row that leaves fade out as anything that leaves', async () => {

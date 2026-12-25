@@ -1,0 +1,168 @@
+import { act, render, screen, within } from '@testing-library/react'
+import { createRef } from 'react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
+import { LEAVING_MS } from '../lib/live-rows.js'
+import { MARK_MS } from '../lib/mark.js'
+import { expectAccessible } from '../../test/a11y.js'
+import { IoitiProvider } from './IoitiProvider.js'
+import { LiveList, LiveListItem } from './LiveList.js'
+import { Table, TableBody, TableCell, TableRow } from './Table.js'
+
+const ROW = 40
+const glides = vi.fn<(row: string, frames: Keyframe[]) => void>()
+let hidden = false
+
+// jsdom lays nothing out and animates nothing: here a row is 40 px tall, under those before it.
+beforeEach(() => {
+  vi.useFakeTimers()
+  glides.mockClear()
+  hidden = false
+  vi.spyOn(document, 'hidden', 'get').mockImplementation(() => hidden)
+  vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(ROW)
+  vi.spyOn(HTMLElement.prototype, 'offsetTop', 'get').mockImplementation(function (this: HTMLElement) {
+    return this.matches('li, tr') ? [...this.parentElement!.children].indexOf(this) * ROW : 0
+  })
+  HTMLElement.prototype.animate = function (frames) {
+    glides(this.textContent, frames as Keyframe[])
+    return {} as Animation
+  }
+})
+
+afterEach(() => {
+  vi.useRealTimers()
+  vi.restoreAllMocks()
+  Reflect.deleteProperty(HTMLElement.prototype, 'animate')
+})
+
+const Signals = ({ names }: { names: string }) => (
+  <LiveList aria-label="Signals">
+    {[...names].map((name) => (
+      <LiveListItem key={name}>{name}</LiveListItem>
+    ))}
+  </LiveList>
+)
+const items = () => [...screen.getByRole('list', { name: 'Signals' }).children]
+const item = (name: string) => screen.getByText(name)
+const pass = (ms: number) => act(() => vi.advanceTimersByTime(ms))
+/** What glided, and from how many pixels off its place. */
+const glided = () => glides.mock.calls.map(([row, [from]]) => [row, String(from.transform)])
+
+describe('a live list', () => {
+  it('marks the one that comes, for a moment, and lets the others glide to make it room', () => {
+    const { rerender } = render(<Signals names="abc" />)
+    expect(items().some((row) => row.hasAttribute('data-arrived'))).toBe(false)
+
+    rerender(<Signals names="nabc" />)
+    expect(items().map((row) => row.textContent)).toEqual(['n', 'a', 'b', 'c'])
+    expect(items().filter((row) => row.hasAttribute('data-arrived'))).toEqual([item('n')])
+    expect(glided()).toEqual([['a', 'translateY(-40px)'], ['b', 'translateY(-40px)'], ['c', 'translateY(-40px)']])
+
+    pass(MARK_MS)
+    expect(item('n')).not.toHaveAttribute('data-arrived')
+  })
+
+  it('lets the one that goes fade first, out of reach, then closes up', () => {
+    const { rerender } = render(<Signals names="abc" />)
+    rerender(<Signals names="ac" />)
+    expect(item('b')).toHaveAttribute('data-leaving')
+    expect(item('b')).toHaveAttribute('inert')
+    expect(glided()).toEqual([])
+
+    pass(LEAVING_MS)
+    expect(items().map((row) => row.textContent)).toEqual(['a', 'c'])
+    expect(glided()).toEqual([['c', 'translateY(40px)']])
+  })
+
+  it('fills its end from out of sight, unmarked, coming with the row above it', () => {
+    const { rerender } = render(<Signals names="abcd" />)
+    rerender(<Signals names="acde" />)
+    pass(LEAVING_MS)
+    expect(items().map((row) => row.textContent)).toEqual(['a', 'c', 'd', 'e'])
+    expect(item('e')).not.toHaveAttribute('data-arrived')
+    expect(glided().at(-1)).toEqual(['e', 'translateY(40px)'])
+    expect(glides.mock.calls.at(-1)?.[1]).toEqual([expect.objectContaining({ opacity: 0 }), expect.objectContaining({ opacity: 1 })])
+  })
+
+  it('leaves alone the rows a page scrolled out of sight', () => {
+    const many = Array.from({ length: 60 }, (_, at) => String.fromCharCode(0x4e00 + at)).join('')
+    const { rerender } = render(<Signals names={many} />)
+    rerender(<Signals names={`n${many}`} />)
+    // jsdom's window is 768 px high: nineteen rows and a part of one.
+    expect(glided()).toHaveLength(Math.ceil(768 / ROW))
+  })
+
+  it('marks what came while its tab was hidden once it is looked at, and glides nothing meanwhile', () => {
+    const { rerender } = render(<Signals names="abc" />)
+    hidden = true
+    rerender(<Signals names="nabc" />)
+    // The list is given again meanwhile: the mark still waits.
+    rerender(<Signals names="nabc" />)
+    pass(MARK_MS)
+    expect(item('n')).not.toHaveAttribute('data-arrived')
+    expect(glided()).toEqual([])
+
+    hidden = false
+    act(() => document.dispatchEvent(new Event('visibilitychange')))
+    expect(item('n')).toHaveAttribute('data-arrived')
+  })
+
+  it('still marks, and fades, where motion is reduced; nothing glides', () => {
+    const still = (names: string) => (
+      <IoitiProvider reducedMotion="always">
+        <Signals names={names} />
+      </IoitiProvider>
+    )
+    const { rerender } = render(still('abc'))
+    rerender(still('nabc'))
+    expect(item('n')).toHaveAttribute('data-arrived')
+    rerender(still('nab'))
+    expect(item('c')).toHaveAttribute('data-leaving')
+    pass(LEAVING_MS)
+    expect(items()).toHaveLength(3)
+    expect(glided()).toEqual([])
+  })
+
+  it('gives each item’s element to its ref, and nothing of its own to a list in an item', () => {
+    const ref = createRef<HTMLLIElement>()
+    const nested = (rows: string) => (
+      <LiveList aria-label="Signals">
+        <LiveListItem key="a">a</LiveListItem>
+        <LiveListItem key="b">b</LiveListItem>
+        {rows && (
+          <LiveListItem key="n" ref={ref}>
+            <Table aria-label="Fills">
+              <TableBody>
+                <TableRow>
+                  <TableCell>12</TableCell>
+                </TableRow>
+              </TableBody>
+            </Table>
+          </LiveListItem>
+        )}
+      </LiveList>
+    )
+    const { rerender } = render(nested(''))
+    rerender(nested('n'))
+    expect(ref.current).toHaveAttribute('data-arrived')
+    expect(within(ref.current!).getByRole('row')).not.toHaveAttribute('data-arrived')
+  })
+
+  it('is a list as any other to a screen reader, as its items come and go', async () => {
+    vi.useRealTimers()
+    const { container, rerender } = render(<Signals names="abc" />)
+    rerender(<Signals names="nabc" />)
+    expect(screen.getAllByRole('listitem')).toHaveLength(4)
+    await expectAccessible(container)
+  })
+})
+
+it('an item outside a live list is a plain one', () => {
+  render(
+    <ul>
+      <LiveListItem className="py-1">alone</LiveListItem>
+    </ul>,
+  )
+  expect(screen.getByRole('listitem')).toHaveClass('py-1')
+  expect(screen.getByRole('listitem').getAttributeNames()).toEqual(['class'])
+})

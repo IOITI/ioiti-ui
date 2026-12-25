@@ -314,6 +314,11 @@
     "description": "Other rows are on their way while those there stay, dimmed and said busy (another page asked of the server, a refresh): `loading` is for no rows yet."
    },
    {
+    "name": "live",
+    "type": "boolean",
+    "description": "Its rows come and go by themselves, as the page polls its server: one that comes is marked for a moment, the others glide to their new place, one that leaves fades first. What the reader chooses (the search, a filter, the sort, a page) is made at once, the server's answer to it too. Its rows need an id of their own: theirs, or `getRowId`'s."
+   },
+   {
     "name": "error",
     "type": "string | null"
    },
@@ -2739,6 +2744,12 @@
     "description": "Other rows are on their way while those there stay, dimmed and said busy (another page asked of the server, a refresh): `loading` is for no rows yet."
    },
    {
+    "name": "live",
+    "type": "boolean",
+    "default": "false",
+    "description": "Its rows come and go by themselves, as the page polls its server: one that comes is marked for a moment, the others glide to their new place, one that leaves fades first. What the reader chooses (the search, a filter, the sort, a page) is made at once, the server's answer to it too. Its rows need an id of their own: theirs, or `getRowId`'s."
+   },
+   {
     "name": "error",
     "type": "string | null"
    },
@@ -5057,6 +5068,24 @@
     "default": "\"\""
    }
   ]
+ },
+ "LiveList": {
+  "entry": "ioiti-ui",
+  "file": "src/components/LiveList.tsx",
+  "props": [],
+  "inherits": {
+   "count": 280,
+   "element": "ul"
+  }
+ },
+ "LiveListItem": {
+  "entry": "ioiti-ui",
+  "file": "src/components/LiveList.tsx",
+  "props": [],
+  "inherits": {
+   "count": 281,
+   "element": "li"
+  }
  },
  "LiveValue": {
   "entry": "ioiti-ui",
@@ -9010,7 +9039,14 @@
  "TableBody": {
   "entry": "ioiti-ui",
   "file": "src/components/Table.tsx",
-  "props": [],
+  "props": [
+   {
+    "name": "live",
+    "type": "boolean",
+    "default": "false",
+    "description": "Its rows come and go by themselves, as the page polls its server: one that comes is marked for a moment, the others glide to their new place, one that leaves fades first. Each row a child of its own, with a `key` that is its id. Give the body a `key` for each list the page shows (a filter, a day): what the reader asked for is no news."
+   }
+  ],
   "inherits": {
    "count": 280,
    "element": "tbody"

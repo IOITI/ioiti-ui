@@ -980,6 +980,7 @@ interface DataTableProps<T = any> {
   initialFilters?: Record<string, string[]>
   initialSearch?: string
   isRowSelectable?: (row: T) => boolean
+  live?: boolean
   loading?: boolean
   loadingMore?: boolean
   onLoadMore?: () => void
@@ -1793,6 +1794,14 @@ interface LiveLineChartProps {
   unit?: string
   windowSeconds?: number
 }
+
+component LiveList(props: LiveListProps): JSX.Element
+
+component LiveListItem(props: LiveListItemProps): JSX.Element
+
+type LiveListItemProps = ComponentProps<"li">
+
+type LiveListProps = ComponentProps<"ul">
 
 component LiveValue(props: LiveValueProps): JSX.Element
 
@@ -3144,7 +3153,9 @@ interface TableAddressOptions {
 
 component TableBody(props: TableBodyProps): JSX.Element
 
-type TableBodyProps = ComponentProps<"tbody">
+interface TableBodyProps extends ComponentProps<"tbody"> {
+  live?: boolean
+}
 
 component TableCell(props: TableCellProps): JSX.Element
 

@@ -13,6 +13,11 @@ What is not released yet is under [Unreleased]. The versions before 0.24.0 keep 
 
 ### Added
 
+- `TableBody` and `DataTable`: `live`, for rows that come and go by themselves, on a page that polls its server. One that
+  comes is marked for a moment (the ground of a hovered row, a 2 px bar of the accent at its start: 2.4 s), the others
+  glide to their new place, one that leaves fades first. What the reader does is made at once: a `DataTable` knows its own
+  search, filters, sort and pages, and the server's answer to them; a page's own table takes a `key` for each list.
+- `LiveList` and `LiveListItem`: the same for a list, whose items are its children.
 - `motionEntrances` (its type, `MotionEntrance`): how each role arrives and leaves, for a layer an application draws of its
   own (`<motion.div {...motionEntrances.floating('bottom')}>`): what opens beside its trigger (`floating`), a `tooltip`, a
   `dialog`, a toast or a bar over the page (`bar`), a `scrim`.

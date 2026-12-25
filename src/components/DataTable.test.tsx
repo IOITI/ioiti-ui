@@ -844,3 +844,89 @@ describe('a data table whose pages the server gives', () => {
     warn.mockRestore()
   })
 })
+
+describe('a live data table', () => {
+  const live = (data: Row[], props: Partial<Parameters<typeof AdvancedDataTable<Row>>[0]> = {}) => (
+    <AdvancedDataTable<Row> live data={data} columns={[{ ...COLUMNS[0], sortable: true }, COLUMNS[1]]} getRowId={(row) => row.id} rowLabel={(row) => row.name} selectable={false} defaultPageSize={5} {...props} />
+  )
+  const NEW: Row = { id: 'n', name: 'Row new', kind: 'even', group: 'a' }
+  const marked = () => [...document.querySelectorAll('[data-arrived]')].map((row) => row.textContent)
+  const leaving = () => [...document.querySelectorAll('[data-leaving]')].map((row) => row.textContent)
+
+  it('marks a row the page brings, in the table and in the cards', () => {
+    const { rerender, unmount } = render(live(ROWS))
+    expect(marked()).toEqual([])
+    rerender(live([NEW, ...ROWS]))
+    expect(marked()).toEqual(['Row neweven'])
+    // The fifth went to the next page, at once.
+    expect(shown().at(-1)).toBe('Row 4odd')
+    expect(leaving()).toEqual([])
+    unmount()
+
+    const { rerender: again } = render(live(ROWS, { defaultViewMode: 'cards' }))
+    again(live([NEW, ...ROWS], { defaultViewMode: 'cards' }))
+    expect(marked()).toEqual([expect.stringContaining('Row new')])
+  })
+
+  it('makes what the reader does at once: a sort, a page, a search are no news', async () => {
+    const user = userEvent.setup()
+    render(live(ROWS))
+    const first = shown()
+    await user.click(screen.getByRole('button', { name: 'Next page' }))
+    expect(shown()).not.toEqual(first)
+    await user.click(screen.getByRole('button', { name: 'Previous page' }))
+    await user.click(within(screen.getByRole('columnheader', { name: 'Name' })).getByRole('button'))
+    expect(shown()).not.toEqual(first)
+    await user.type(screen.getByPlaceholderText('Search…'), 'Row 1')
+    expect(shown()).toHaveLength(4)
+    expect(marked()).toEqual([])
+    expect(leaving()).toEqual([])
+  })
+
+  it('lets a row that goes fade with what it holds open; the next page’s takes the room, and is no news', async () => {
+    const user = userEvent.setup()
+    const opened = { renderSubComponent: (row: Row) => <p>What {row.name} holds</p> }
+    const { rerender } = render(live(ROWS, opened))
+    for (const name of ['Row 1', 'Row 2']) await user.click(screen.getByRole('button', { name: `Open ${name}` }))
+
+    rerender(live(ROWS.filter((row) => row.id !== 'r2'), opened))
+    expect(leaving()).toEqual(['Row 2odd', 'What Row 2 holds'])
+    expect(shown()).toHaveLength(5)
+    await waitFor(() => expect(leaving()).toEqual([]))
+    expect(shown()).toEqual(['Row 1even', 'Row 3even', 'Row 4odd', 'Row 5even', 'Row 6odd'])
+    expect(marked()).toEqual([])
+    // The one beside it is open still.
+    expect(screen.getByText('What Row 1 holds')).toBeInTheDocument()
+  })
+
+  it('makes the server’s answer to a choice at once, and marks what it brings of itself', () => {
+    const page = (number: number, rows: Row[], refreshing = false) =>
+      live(rows, { paging: 'server', total: 12, state: { search: '', filters: {}, sort: null, page: number }, onStateChange: () => {}, refreshing })
+    const { rerender } = render(page(1, ROWS.slice(0, 5)))
+    rerender(page(2, ROWS.slice(0, 5), true))
+    rerender(page(2, ROWS.slice(3, 8)))
+    expect(marked()).toEqual([])
+    expect(leaving()).toEqual([])
+
+    rerender(page(2, [NEW, ...ROWS.slice(3, 7)]))
+    expect(marked()).toEqual(['Row neweven'])
+  })
+
+  it('marks none of the rows its reader asked more of', () => {
+    const more = { total: 12, onLoadMore: () => {}, defaultPageSize: 20 }
+    const { rerender } = render(live(ROWS.slice(0, 7), more))
+    rerender(live(ROWS.slice(0, 7), { ...more, loadingMore: true }))
+    rerender(live(ROWS, more))
+    expect(shown()).toHaveLength(12)
+    expect(marked()).toEqual([])
+  })
+
+  it('tells its developer once, where its rows have no id to be known by', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const { rerender } = render(live(ROWS, { getRowId: undefined }))
+    expect(warn).not.toHaveBeenCalled()
+    rerender(<DataTable live data={[{ name: 'one' }]} columns={[{ id: 'name', header: 'Name', accessorKey: 'name' }]} />)
+    expect(warn.mock.calls).toEqual([[expect.stringMatching(/^ioiti-ui: a live list has rows it knows by their place alone/)]])
+    warn.mockRestore()
+  })
+})

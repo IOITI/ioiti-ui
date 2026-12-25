@@ -35,6 +35,8 @@ import type { SelectionActionItem } from './selection-basket.js';
 import { DrawCheckbox } from './draw-checkbox.js';
 import { Skeleton } from './skeleton.js';
 import { Hint } from '../Hint.js';
+import type { LiveGiven } from '../../lib/live-rows.js';
+import { LiveRow, LiveRows } from '../live-rows.js';
 // ioiti-ui: its words in the provider's language (`table`), its counts in its locale.
 import { useFormat, useMessages } from '../locale-context.js';
 
@@ -144,6 +146,11 @@ export interface DataTableContextValue<T = any> {
 }
 
 const DataTableContext = createContext<DataTableContextValue | null>(null);
+
+// ioiti-ui: of a live table, for the rows its content draws alone: what the reader chose, so that a change of the rows that
+// comes with a choice, or answers it, is made at once; every row its pages are made of, so that one that comes from the
+// next page is no news.
+const LiveTableContext = createContext<Omit<LiveGiven, 'children'> | undefined>(undefined);
 
 export function useDataTable<T = any>() {
   const ctx = useContext(DataTableContext);
@@ -733,6 +740,11 @@ export const DataTableContent: React.FC<DataTableContentProps> = ({
     error,
     clearFilters,
   } = useDataTable();
+  const live = useContext(LiveTableContext);
+  // ioiti-ui: the rows of a live table are drawn by LiveRows (live-rows.tsx), in the element that holds them: a row that
+  // comes is marked, the others glide, one that leaves fades.
+  const cardsRef = useRef<HTMLDivElement>(null);
+  const bodyRef = useRef<HTMLTableSectionElement>(null);
   // ioiti-ui: rows that stay while others come are dimmed, and said busy.
   const busy = refreshing ? { 'aria-busy': true as const } : {};
   const dimmed = refreshing && 'opacity-60 transition-opacity';
@@ -840,94 +852,97 @@ export const DataTableContent: React.FC<DataTableContentProps> = ({
   // CARDS VIEW
   if (viewMode === 'cards') {
     return (
-      <div {...busy} className={cn('p-3.5 sm:p-6 space-y-2.5 sm:space-y-3 font-sans', dimmed, className)}>
-        {paginatedData.map((row, index) => {
-          const rowId = getRowId(row, index);
-          const isSelected = selectedRowIds.has(rowId);
-          const isExpanded = expandedRowIds.has(rowId);
-          const primaryCol = visibleColumns[0];
-          const primaryVal = primaryCol?.accessorKey
-            ? row[primaryCol.accessorKey]
-            : primaryCol?.accessorFn
-            ? primaryCol.accessorFn(row)
-            : null;
-          const remainingCols = visibleColumns.slice(1);
+      <div ref={cardsRef} {...busy} className={cn('p-3.5 sm:p-6 space-y-2.5 sm:space-y-3 font-sans', dimmed, className)}>
+        <LiveRows list={cardsRef} live={live}>
+          {paginatedData.map((row, index) => {
+            const rowId = getRowId(row, index);
+            const isSelected = selectedRowIds.has(rowId);
+            const isExpanded = expandedRowIds.has(rowId);
+            const primaryCol = visibleColumns[0];
+            const primaryVal = primaryCol?.accessorKey
+              ? row[primaryCol.accessorKey]
+              : primaryCol?.accessorFn
+              ? primaryCol.accessorFn(row)
+              : null;
+            const remainingCols = visibleColumns.slice(1);
 
-          return (
-            <div
-              key={rowId}
-              onClick={expandOnClick(rowId)}
-              className={cn(
-                'rounded-xl border border-border/60 bg-surface/30 p-4 space-y-2.5 sm:space-y-3 transition-colors',
-                isSelected && 'bg-surface-raised/40 border-foreground/30 accent:border-brand',
-                expandOnClick(rowId) && 'cursor-pointer'
-              )}
-            >
-              <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
-                  {selectable && isRowSelectable(row) && (
-                    <DrawCheckbox
-                      checked={isSelected}
-                      onChange={() => toggleRowSelection(rowId)}
-                      aria-label={selectLabel(row, rowId)}
-                      className="shrink-0"
-                    />
+            return (
+              <LiveRow key={rowId}>
+                <div
+                  onClick={expandOnClick(rowId)}
+                  className={cn(
+                    'rounded-xl border border-border/60 bg-surface/30 p-4 space-y-2.5 sm:space-y-3 transition-colors',
+                    isSelected && 'bg-surface-raised/40 border-foreground/30 accent:border-brand',
+                    expandOnClick(rowId) && 'cursor-pointer'
                   )}
-                  <span className="font-medium text-sm text-foreground truncate">
-                    {primaryCol?.cell
-                      ? primaryCol.cell({ row, value: primaryVal })
-                      : String(primaryVal ?? '')}
-                  </span>
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
+                      {selectable && isRowSelectable(row) && (
+                        <DrawCheckbox
+                          checked={isSelected}
+                          onChange={() => toggleRowSelection(rowId)}
+                          aria-label={selectLabel(row, rowId)}
+                          className="shrink-0"
+                        />
+                      )}
+                      <span className="font-medium text-sm text-foreground truncate">
+                        {primaryCol?.cell
+                          ? primaryCol.cell({ row, value: primaryVal })
+                          : String(primaryVal ?? '')}
+                      </span>
+                    </div>
+
+                    {renderSubComponent && (
+                      <button
+                        type="button"
+                        onClick={() => toggleRowExpansion(rowId)}
+                        className={cn('p-1 rounded-md text-muted-foreground hover:text-foreground transition-colors shrink-0', PRESSABLE)}
+                        aria-expanded={isExpanded}
+                        aria-label={expandLabel(row, isExpanded)}
+                      >
+                        <motion.div animate={{ rotate: isExpanded ? 90 : 0 }} transition={motionTransitions.springSnappy}>
+                          <ChevronRight className="size-4" />
+                        </motion.div>
+                      </button>
+                    )}
+                  </div>
+
+                  {remainingCols.length > 0 && (
+                    <div className="grid grid-cols-2 gap-2.5 sm:gap-3 pt-2.5 sm:pt-3 border-t border-border/40 text-sm">
+                      {remainingCols.map((col) => {
+                        const value = col.accessorKey
+                          ? row[col.accessorKey]
+                          : col.accessorFn
+                          ? col.accessorFn(row)
+                          : null;
+                        return (
+                          <div key={col.id} className="min-w-0">
+                            <span className="text-xs text-muted-foreground block truncate font-normal">
+                              {col.header}
+                            </span>
+                            <div className="text-foreground/80 truncate mt-0.5">
+                              {col.cell ? col.cell({ row, value }) : String(value ?? '—')}
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+
+                  {/* ioiti-ui: it folds as it closes: EasyUI's `exit` was never played, nothing holding what leaves. */}
+                  <AnimatePresence initial={false}>
+                    {renderSubComponent && isExpanded && (
+                      <RowDetails key="details">
+                        <div className="pt-2.5 sm:pt-3 border-t border-border/40">{renderSubComponent(row)}</div>
+                      </RowDetails>
+                    )}
+                  </AnimatePresence>
                 </div>
-
-                {renderSubComponent && (
-                  <button
-                    type="button"
-                    onClick={() => toggleRowExpansion(rowId)}
-                    className={cn('p-1 rounded-md text-muted-foreground hover:text-foreground transition-colors shrink-0', PRESSABLE)}
-                    aria-expanded={isExpanded}
-                    aria-label={expandLabel(row, isExpanded)}
-                  >
-                    <motion.div animate={{ rotate: isExpanded ? 90 : 0 }} transition={motionTransitions.springSnappy}>
-                      <ChevronRight className="size-4" />
-                    </motion.div>
-                  </button>
-                )}
-              </div>
-
-              {remainingCols.length > 0 && (
-                <div className="grid grid-cols-2 gap-2.5 sm:gap-3 pt-2.5 sm:pt-3 border-t border-border/40 text-sm">
-                  {remainingCols.map((col) => {
-                    const value = col.accessorKey
-                      ? row[col.accessorKey]
-                      : col.accessorFn
-                      ? col.accessorFn(row)
-                      : null;
-                    return (
-                      <div key={col.id} className="min-w-0">
-                        <span className="text-xs text-muted-foreground block truncate font-normal">
-                          {col.header}
-                        </span>
-                        <div className="text-foreground/80 truncate mt-0.5">
-                          {col.cell ? col.cell({ row, value }) : String(value ?? '—')}
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
-
-              {/* ioiti-ui: it folds as it closes: EasyUI's `exit` was never played, nothing holding what leaves. */}
-              <AnimatePresence initial={false}>
-                {renderSubComponent && isExpanded && (
-                  <RowDetails key="details">
-                    <div className="pt-2.5 sm:pt-3 border-t border-border/40">{renderSubComponent(row)}</div>
-                  </RowDetails>
-                )}
-              </AnimatePresence>
-            </div>
-          );
-        })}
+              </LiveRow>
+            );
+          })}
+        </LiveRows>
       </div>
     );
   }
@@ -936,7 +951,7 @@ export const DataTableContent: React.FC<DataTableContentProps> = ({
   return (
     // ioiti-ui: positioned, so that the cells' words for screen readers (sr-only) stay in the frame that scrolls them.
     // ioiti-ui: a thin scrollbar, not none: a table wider than its box says it goes on past the edge.
-    <div ref={setFrame} {...busy} className={cn('relative overflow-x-auto [scrollbar-width:thin] font-sans', dimmed, className)}>
+    <div ref={setFrame} data-table-frame="" {...busy} className={cn('relative overflow-x-auto [scrollbar-width:thin] font-sans', dimmed, className)}>
       <table className="w-full border-collapse text-left font-sans text-sm min-w-[500px] sm:min-w-full">
         <thead>
           <tr className="border-b border-border/40 bg-surface-raised/20 text-xs text-muted-foreground select-none">
@@ -997,95 +1012,101 @@ export const DataTableContent: React.FC<DataTableContentProps> = ({
           </tr>
         </thead>
 
-        <tbody className="divide-y divide-border/40">
-          {paginatedData.map((row, index) => {
-            const rowId = getRowId(row, index);
-            const isSelected = selectedRowIds.has(rowId);
-            const isExpanded = expandedRowIds.has(rowId);
+        <tbody ref={bodyRef} data-live={live ? '' : undefined} className="divide-y divide-border/40">
+          <LiveRows list={bodyRef} live={live}>
+            {paginatedData.map((row, index) => {
+              const rowId = getRowId(row, index);
+              const isSelected = selectedRowIds.has(rowId);
+              const isExpanded = expandedRowIds.has(rowId);
 
-            return (
-              <React.Fragment key={rowId}>
-                <tr
-                  onClick={expandOnClick(rowId)}
-                  className={cn(
-                    'transition-colors hover:bg-surface-hover group',
-                    isSelected && 'bg-surface-hover accent:bg-brand-soft',
-                    expandOnClick(rowId) && 'cursor-pointer',
-                    isExpanded && expandOnRowClick && 'bg-surface-raised/25'
-                  )}
-                >
-                  {/* Checkbox Cell */}
-                  {selectable && (
-                    <td className="w-10 sm:w-12 px-3.5 sm:px-6 py-3 sm:py-3.5">
-                      {isRowSelectable(row) && (
-                        <DrawCheckbox
-                          checked={isSelected}
-                          onChange={() => toggleRowSelection(rowId)}
-                          aria-label={selectLabel(row, rowId)}
-                        />
+              return (
+                <React.Fragment key={rowId}>
+                  <LiveRow>
+                    <tr
+                      onClick={expandOnClick(rowId)}
+                      className={cn(
+                        'transition-colors hover:bg-surface-hover group',
+                        isSelected && 'bg-surface-hover accent:bg-brand-soft',
+                        expandOnClick(rowId) && 'cursor-pointer',
+                        isExpanded && expandOnRowClick && 'bg-surface-raised/25'
                       )}
-                    </td>
-                  )}
+                    >
+                      {/* Checkbox Cell */}
+                      {selectable && (
+                        <td className="w-10 sm:w-12 px-3.5 sm:px-6 py-3 sm:py-3.5">
+                          {isRowSelectable(row) && (
+                            <DrawCheckbox
+                              checked={isSelected}
+                              onChange={() => toggleRowSelection(rowId)}
+                              aria-label={selectLabel(row, rowId)}
+                            />
+                          )}
+                        </td>
+                      )}
 
-                  {/* Expand Toggle Cell */}
-                  {renderSubComponent && (
-                    <td className="w-7 sm:w-8 px-1.5 sm:px-2 py-3 sm:py-3.5">
-                      <button
-                        type="button"
-                        onClick={() => toggleRowExpansion(rowId)}
-                        className={cn('p-1 rounded-md text-muted-foreground hover:text-foreground transition-colors', PRESSABLE)}
-                        aria-expanded={isExpanded}
-                        aria-label={expandLabel(row, isExpanded)}
-                      >
-                        <motion.div
-                          animate={{ rotate: isExpanded ? 90 : 0 }}
-                          transition={motionTransitions.springSnappy}
-                        >
-                          <ChevronRight className="size-4" />
-                        </motion.div>
-                      </button>
-                    </td>
-                  )}
+                      {/* Expand Toggle Cell */}
+                      {renderSubComponent && (
+                        <td className="w-7 sm:w-8 px-1.5 sm:px-2 py-3 sm:py-3.5">
+                          <button
+                            type="button"
+                            onClick={() => toggleRowExpansion(rowId)}
+                            className={cn('p-1 rounded-md text-muted-foreground hover:text-foreground transition-colors', PRESSABLE)}
+                            aria-expanded={isExpanded}
+                            aria-label={expandLabel(row, isExpanded)}
+                          >
+                            <motion.div
+                              animate={{ rotate: isExpanded ? 90 : 0 }}
+                              transition={motionTransitions.springSnappy}
+                            >
+                              <ChevronRight className="size-4" />
+                            </motion.div>
+                          </button>
+                        </td>
+                      )}
 
-                  {/* Data Cells */}
-                  {visibleColumns.map((col) => {
-                    const value = col.accessorKey
-                      ? row[col.accessorKey]
-                      : col.accessorFn
-                      ? col.accessorFn(row)
-                      : null;
+                      {/* Data Cells */}
+                      {visibleColumns.map((col) => {
+                        const value = col.accessorKey
+                          ? row[col.accessorKey]
+                          : col.accessorFn
+                          ? col.accessorFn(row)
+                          : null;
 
-                    return (
-                      <td
-                        key={col.id}
-                        className={cn(
-                          'px-3.5 sm:px-5 py-3 sm:py-3.5 text-foreground/80 whitespace-nowrap',
-                          col.align === 'right' && 'text-right tabular-nums',
-                          col.align === 'center' && 'text-center'
-                        )}
-                      >
-                        {col.cell ? col.cell({ row, value }) : String(value ?? '')}
-                      </td>
-                    );
-                  })}
-                </tr>
-
-                {/* Sub-component Expansion Drawer. ioiti-ui: it folds as it closes, its row kept until it has. */}
-                <AnimatePresence initial={false}>
-                  {renderSubComponent && isExpanded && (
-                    <tr key="details" className="bg-surface-raised/15">
-                      <td colSpan={visibleColumns.length + (selectable ? 2 : 1)} className="p-0 border-b border-border/40">
-                        {/* ioiti-ui: held at the frame's left edge while the table scrolls under it, at its width. */}
-                        <RowDetails style={frameWidth ? { position: 'sticky', left: 0, width: frameWidth } : undefined}>
-                          <div className="p-3.5 sm:p-6 border-t border-border/40">{renderSubComponent(row)}</div>
-                        </RowDetails>
-                      </td>
+                        return (
+                          <td
+                            key={col.id}
+                            className={cn(
+                              'px-3.5 sm:px-5 py-3 sm:py-3.5 text-foreground/80 whitespace-nowrap',
+                              col.align === 'right' && 'text-right tabular-nums',
+                              col.align === 'center' && 'text-center'
+                            )}
+                          >
+                            {col.cell ? col.cell({ row, value }) : String(value ?? '')}
+                          </td>
+                        );
+                      })}
                     </tr>
-                  )}
-                </AnimatePresence>
-              </React.Fragment>
-            );
-          })}
+                  </LiveRow>
+
+                  {/* Sub-component Expansion Drawer. ioiti-ui: it folds as it closes, its row kept until it has. */}
+                  <AnimatePresence initial={false}>
+                    {renderSubComponent && isExpanded && (
+                      <LiveRow key="details" marks={false}>
+                        <tr className="bg-surface-raised/15">
+                          <td colSpan={visibleColumns.length + (selectable ? 2 : 1)} className="p-0 border-b border-border/40">
+                            {/* ioiti-ui: held at the frame's left edge while the table scrolls under it, at its width. */}
+                            <RowDetails style={frameWidth ? { position: 'sticky', left: 0, width: frameWidth } : undefined}>
+                              <div className="p-3.5 sm:p-6 border-t border-border/40">{renderSubComponent(row)}</div>
+                            </RowDetails>
+                          </td>
+                        </tr>
+                      </LiveRow>
+                    )}
+                  </AnimatePresence>
+                </React.Fragment>
+              );
+            })}
+          </LiveRows>
         </tbody>
       </table>
     </div>
@@ -1329,6 +1350,12 @@ export interface DataTableProps<T = any> {
    * server, a refresh): `loading` is for no rows yet.
    */
   refreshing?: boolean;
+  /**
+   * ioiti-ui: its rows come and go by themselves, as the page polls its server: one that comes is marked for a moment, the
+   * others glide to their new place, one that leaves fades first. What the reader chooses (the search, a filter, the sort,
+   * a page) is made at once, the server's answer to it too. Its rows need an id of their own: theirs, or `getRowId`'s.
+   */
+  live?: boolean;
   error?: string | null;
   /**
    * ioiti-ui: who pages, sorts and filters. `client`, the default: the table, over `data`. `server`: `data` is one page
@@ -1380,6 +1407,7 @@ export function DataTable<T = any>({
   // ioiti-ui: `loading`, the package's word for content not there yet, where EasyUI's said `isLoading`.
   loading,
   refreshing,
+  live = false,
   error,
   paging = 'client',
   total,
@@ -1393,6 +1421,7 @@ export function DataTable<T = any>({
   const server = paging === 'server';
   // ioiti-ui: a page that asks the server for its pages gives what the table cannot work out.
   if (server && (total === undefined || !onStateChange)) devWarn('data-table-server');
+  if (live && data.length > 0 && getRowId(data[0], 0) === 'row-0') devWarn('live-rows-ids');
   const [viewMode, setViewMode] = useState<DataTableViewMode>(() => {
     if (defaultViewMode === 'auto') {
       if (typeof window !== 'undefined' && window.innerWidth < 640) {
@@ -1670,6 +1699,15 @@ export function DataTable<T = any>({
     error,
     accentColor,
   };
+  const liveRows = live
+    ? {
+        view: JSON.stringify([searchTerm, activeFilters, tableState.sort, currentPage, pageSize]),
+        server,
+        asking: loadingMore,
+        busy: Boolean(refreshing),
+        among: server ? undefined : new Set(filteredData.map(getRowId)),
+      }
+    : undefined;
 
   return (
     <DataTableContext.Provider value={contextValue}>
@@ -1683,14 +1721,16 @@ export function DataTable<T = any>({
           className
         )}
       >
-        {children || (
-          <>
-            <DataTableToolbar />
-            <DataTableFilters />
-            <DataTableContent />
-            <DataTablePagination />
-          </>
-        )}
+        <LiveTableContext.Provider value={liveRows}>
+          {children || (
+            <>
+              <DataTableToolbar />
+              <DataTableFilters />
+              <DataTableContent />
+              <DataTablePagination />
+            </>
+          )}
+        </LiveTableContext.Provider>
       </div>
       {/* ioiti-ui: after the frame, not in it: its overflow would hold the basket, which sticks to the bottom of the screen. */}
       {selectionBasket && selectable && (

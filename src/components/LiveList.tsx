@@ -1,0 +1,41 @@
+import type { ComponentProps } from 'react'
+
+import { useForwardedRef } from '../lib/refs.js'
+import { cn } from '../lib/utils.js'
+import { LiveRow, LiveRows } from './live-rows.js'
+
+/** The props of `LiveList`: a `<ul>`'s. */
+export type LiveListProps = ComponentProps<'ul'>
+
+/**
+ * A list whose items come and go by themselves, as a page polls its server or hears its events: one that comes is
+ * marked for a moment, the others glide to their new place, one that leaves fades first. Its items are its children,
+ * each a `LiveListItem` with a `key` of its own (its id, never its place). What was there as it was drawn is no news,
+ * nor is another list in its place: fewer than half of its items there before, or a `key` of its own for each list a
+ * page shows (a filter, a day).
+ */
+export function LiveList({ ref, className, children, ...props }: LiveListProps) {
+  const [list, setList] = useForwardedRef(ref)
+  return (
+    <ul ref={setList} className={cn('divide-y divide-border/40 text-sm', className)} {...props}>
+      <LiveRows live list={list}>
+        {children}
+      </LiveRows>
+    </ul>
+  )
+}
+
+/** The props of `LiveListItem`: a `<li>`'s. */
+export type LiveListItemProps = ComponentProps<'li'>
+
+/**
+ * An item of a `LiveList`. Its mark goes 12 px past its text on each side, within the padding of what holds the list; an
+ * item with a padding of its own keeps it in (`[--mark-reach:0px]`).
+ */
+export function LiveListItem({ className, ...props }: LiveListItemProps) {
+  return (
+    <LiveRow>
+      <li className={cn('py-2.5 [--mark-reach:0.75rem]', className)} {...props} />
+    </LiveRow>
+  )
+}

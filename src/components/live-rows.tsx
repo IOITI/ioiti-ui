@@ -1,0 +1,140 @@
+// A list whose rows come and go by themselves, drawn so that the change is seen: a row that comes is marked, those that
+// stay glide to their new place, one that leaves fades first. Shared by TableBody, DataTable and LiveList; internal.
+import { useReducedMotionConfig } from 'framer-motion'
+import { cloneElement, Component, useContext, useLayoutEffect, useState } from 'react'
+import type { ReactElement, ReactNode, Ref, RefObject } from 'react'
+
+import { devWarn } from '../lib/dev.js'
+import { closedUp, firstRows, glideFrom, LEAVING_MS, nextRows, placesIn } from '../lib/live-rows.js'
+import type { LiveGiven, LivePlace, LiveState } from '../lib/live-rows.js'
+import { markOnceSeen } from '../lib/mark.js'
+import { useForwardedRef } from '../lib/refs.js'
+import { LiveRowContext } from './live-context.js'
+
+interface RowsProps extends LiveGiven {
+  list: RefObject<HTMLElement | null>
+  /** Motion is reduced: no row glides. */
+  still: boolean
+}
+
+/** What a list is made from, of what it is given. */
+const givenOf = ({ children, view, server, asking, busy, among }: LiveGiven): LiveGiven => ({ children, view, server, asking, busy, among })
+
+// A class for getSnapshotBeforeUpdate alone: where the rows stand is read as the change is written, the last moment
+// they are where they were. A hook reads the page after, or as it renders, which may be long before.
+class Rows extends Component<RowsProps, LiveState, Map<Element, number> | null> {
+  state = firstRows(givenOf(this.props))
+  /** The rows that fade, by their key, each with what takes it away. */
+  private readonly fading = new Map<string, ReturnType<typeof setTimeout>>()
+
+  static getDerivedStateFromProps(given: LiveGiven, state: LiveState): LiveState | null {
+    // Its own change (rows gone): it was given nothing new.
+    const { children, view, asking, busy } = given
+    if (children === state.children && view === state.view && asking === state.asking && busy === state.busy) return null
+    return nextRows(givenOf(given), state)
+  }
+
+  getSnapshotBeforeUpdate(_: RowsProps, before: LiveState) {
+    const { list, still } = this.props
+    return list.current && !still && this.state.moved && this.state.rows !== before.rows ? placesIn(list.current) : null
+  }
+
+  componentDidUpdate(_: RowsProps, before: LiveState, places: Map<Element, number> | null) {
+    if (places && this.props.list.current) glideFrom(this.props.list.current, places)
+    if (this.state.rows === before.rows) return
+    this.takeAway()
+    if (this.state.rows.some((row) => row.place.news && row.child.key === null)) devWarn('live-rows-ids')
+  }
+
+  // Shown again after an <Activity> hid it, or taken away.
+  componentDidMount() {
+    this.takeAway()
+  }
+
+  componentWillUnmount() {
+    for (const timer of this.fading.values()) clearTimeout(timer)
+    this.fading.clear()
+  }
+
+  /** Takes away the rows that have begun to fade, together, once they have. */
+  private takeAway() {
+    const going = new Set(this.state.rows.filter((row) => row.place.leaving && !this.fading.has(row.key)).map((row) => row.key))
+    if (going.size === 0) return
+    const timer = setTimeout(() => {
+      for (const key of going) this.fading.delete(key)
+      this.setState((state) => closedUp(state, going))
+    }, LEAVING_MS)
+    for (const key of going) this.fading.set(key, timer)
+  }
+
+  render() {
+    return this.state.rows.map(({ key, child, place }) => (
+      <LiveRowContext.Provider key={key} value={place}>
+        {child}
+      </LiveRowContext.Provider>
+    ))
+  }
+}
+
+interface LiveRowsProps {
+  /** The element whose children the rows are: a `<tbody>`, a `<ul>`, the stack of a table's cards. */
+  list: RefObject<HTMLElement | null>
+  /** Whether they come and go by themselves, with what the reader chose of them where the list knows it; as any rows without. */
+  live: boolean | Omit<LiveGiven, 'children'> | undefined
+  children: ReactNode
+}
+
+/** The rows of a list, in the element that holds them. Where motion is reduced, none glides: the fades stay. */
+export function LiveRows({ list, live, children }: LiveRowsProps) {
+  const still = useReducedMotionConfig() ?? false
+  if (!live) return children
+  return (
+    <Rows {...(live === true ? {} : live)} list={list} still={still}>
+      {children}
+    </Rows>
+  )
+}
+
+interface RowProps {
+  ref?: Ref<HTMLElement>
+  children?: ReactNode
+  inert?: boolean
+  'data-leaving'?: ''
+}
+
+interface LiveRowProps {
+  /** Marked as it comes by itself: not what a row holds under it, a row of its own. */
+  marks?: boolean
+  children: ReactElement<RowProps>
+}
+
+/**
+ * A row, around its element: in a live list, marked where it came by itself, and out of reach while it fades. In any
+ * other, the element alone.
+ */
+export function LiveRow({ marks = true, children }: LiveRowProps) {
+  const place = useContext(LiveRowContext)
+  if (!place) return children
+  return (
+    <PlacedRow place={place} marks={marks}>
+      {children}
+    </PlacedRow>
+  )
+}
+
+function PlacedRow({ place, marks, children }: LiveRowProps & { place: LivePlace }) {
+  const [element, setElement] = useForwardedRef(children.props.ref)
+  // Known as the row is first drawn: its list calls it news for that change alone, and its mark may wait longer.
+  const [news] = useState(place.news && marks)
+  useLayoutEffect(() => {
+    if (news && element.current) return markOnceSeen(element.current, 'arrived')
+  }, [news, element])
+  // A ref callback, which React calls once the row is drawn, not while it draws it.
+  // oxlint-disable-next-line react/refs
+  return cloneElement(children, {
+    ref: setElement,
+    ...(place.leaving ? { inert: true, 'data-leaving': '' as const } : {}),
+    // What it holds is in no live list: a table in one of its cells is as any other.
+    children: <LiveRowContext.Provider value={null}>{children.props.children}</LiveRowContext.Provider>,
+  })
+}

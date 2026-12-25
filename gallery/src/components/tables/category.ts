@@ -12,6 +12,7 @@ const tables: CategoryInfo = {
     rows: [
       { family: 'table', when: 'A short list of records or figures, to read.' },
       { family: 'data-table', when: 'Records to search, sort, filter, select and open, a page at a time.' },
+      { family: 'live-list', when: 'Lines that come and go by themselves, each change seen; a [Table](/components/tables/table) or a [DataTable](/components/tables/data-table) does it too (`live`).' },
       { family: 'selection-basket', when: 'What a selection of rows can do, while there is one.' },
       { family: 'show-more', when: 'A list or a table cut short: how many are shown of how many, and the others on demand.' },
       { family: 'description-list', when: 'One record’s terms and their details, or figures side by side.' },
@@ -38,6 +39,7 @@ const tables: CategoryInfo = {
         { id: 'tight', title: 'A long list of figures', description: 'density="tight": the sizes of regular in rows half as tall, a line above each. For figures a page folds away (a chart’s, in a Disclosure), not for records to read.' },
         { id: 'totals', title: 'What the columns come to', description: 'TableFoot: the totals under a full line, in a weight that sets them apart; their row named by its first cell, a header cell.' },
         { id: 'capped', title: 'No taller than its panel allows', description: 'maxHeight: the rows scroll in the frame, under headings that stay in sight. A stop of the keyboard while it scrolls, as a table wider than its room.' },
+        { id: 'live', title: 'Rows that come by themselves', description: 'live, on its body, for a page that polls its server: a row that comes is marked for a moment, the others glide to their new place, one that leaves fades first. Each row has its id for a key.' },
       ],
     },
     {
@@ -53,6 +55,18 @@ const tables: CategoryInfo = {
         { id: 'held-selection', title: 'A selection the page holds', description: 'selectedRowIds and onSelectionChange: the page knows what is selected; isRowSelectable leaves out the rows that cannot be (orders already sent).' },
         { id: 'partial', title: 'Some of the rows there are', description: 'total, where data holds only some of the rows (the newest): the table says what it holds of how many, in the page’s own words too (totalNote), and onLoadMore asks for more. It searches, sorts and pages over what it holds.' },
         { id: 'server', title: 'Paged by the server', description: 'paging="server": data is one page as the server gave it, total what its search and filters leave, filterCounts the rows each option would leave. The page asks by the state it holds (its page size among it); refreshing keeps the rows there, dimmed, while the next come.' },
+        { id: 'live', title: 'As the page polls', description: 'live: a row the server brings is marked for a moment, the others glide, one that is gone fades first. What the reader does (a search, a filter, a sort, a page) is made at once: it is no news.' },
+      ],
+    },
+    {
+      slug: 'live-list',
+      name: 'LiveList',
+      names: ['LiveList', 'LiveListItem'],
+      keywords: ['feed', 'stream', 'poll', 'realtime', 'events'],
+      examples: [
+        { id: 'arrivals', title: 'The latest, as they come', description: 'An item that comes is marked for a moment, on the ground of a hovered row with a bar at its start; the others glide to make it room, and the oldest one goes.' },
+        { id: 'leaving', title: 'What leaves', description: 'It fades where it is, then the others close up.' },
+        { id: 'chosen', title: 'What the reader asks for is no news', description: 'A key for each list the page shows: another filter is another list, drawn at once and marked nowhere.' },
       ],
     },
     {

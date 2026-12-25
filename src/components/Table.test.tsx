@@ -1,9 +1,12 @@
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { useState } from 'react'
 import type { ReactNode } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { Table, TableBody, TableCell, TableFoot, TableHead, TableHeaderCell, TableRow } from './Table.js'
+import type { TableProps } from './Table.js'
+import { Dialog } from './ui/settle-modal.js'
 
 function Orders({ cell = 'Atelier Brun', ...props }: { cell?: ReactNode; 'aria-label'?: string; 'aria-labelledby'?: string }) {
   return (
@@ -277,5 +280,69 @@ describe('a table in a frame of capped height', () => {
     const frame = screen.getByRole('table').parentElement
     await waitFor(() => expect(frame).toHaveAttribute('tabindex', '0'))
     expect(screen.getByRole('region', { name: 'Gaps' })).toBe(frame)
+  })
+})
+
+describe('a table whose rows come and go by themselves', () => {
+  const body = (ids: string, live = true) => (
+    <Table aria-label="Orders">
+      <TableBody live={live}>
+        {[...ids].map((id) => (
+          <TableRow key={id}>
+            <TableCell>{id}</TableCell>
+          </TableRow>
+        ))}
+      </TableBody>
+    </Table>
+  )
+  const marked = () => screen.getAllByRole('row').filter((row) => row.hasAttribute('data-arrived')).map((row) => row.textContent)
+
+  it('marks the one that comes, and lets the one that goes fade first', async () => {
+    const { rerender } = render(body('abc'))
+    rerender(body('nabc'))
+    expect(marked()).toEqual(['n'])
+    rerender(body('nac'))
+    expect(screen.getByRole('row', { name: 'b' })).toHaveAttribute('data-leaving')
+    await waitFor(() => expect(screen.queryByRole('row', { name: 'b' })).not.toBeInTheDocument())
+  })
+
+  it('does neither where it is not said live: its rows as any table’s', () => {
+    const { container, rerender } = render(body('abc', false))
+    rerender(body('nac', false))
+    expect(screen.getAllByRole('row').map((row) => row.textContent)).toEqual(['n', 'a', 'c'])
+    expect(container.querySelector('[data-live], [data-arrived], [data-leaving]')).toBeNull()
+  })
+
+  it('tells its frame where its marks go: past the rows whose text begins at their edge, and whether it scrolls down', () => {
+    const frame = (props: TableProps) => {
+      const { container, unmount } = render(<Table aria-label="Orders" {...props} />)
+      const said = container.querySelector('[data-table-frame]')?.getAttribute('data-table-frame')
+      unmount()
+      return said
+    }
+    expect(frame({})).toBe('flush')
+    expect(frame({ density: 'tight', maxHeight: 200 })).toBe('flush capped')
+    expect(frame({ density: 'dense' })).toBe('')
+  })
+
+  it('does not keep the dialog it is in from closing', async () => {
+    const user = userEvent.setup()
+    function Held() {
+      const [open, setOpen] = useState(true)
+      const [ids, setIds] = useState('abc')
+      return (
+        <Dialog open={open} onOpenChange={setOpen} title="Orders">
+          {body(ids)}
+          <button type="button" onClick={() => setIds('nac')}>
+            Poll
+          </button>
+        </Dialog>
+      )
+    }
+    render(<Held />)
+    await user.click(screen.getByRole('button', { name: 'Poll' }))
+    expect(marked()).toEqual(['n'])
+    await user.keyboard('{Escape}')
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
   })
 })

@@ -2,7 +2,7 @@
 
 The plain table of the pages: `Table`, `TableHead`, `TableBody`, `TableFoot`, `TableRow`, `TableHeaderCell`, `TableCell`, in four densities.
 
-**You provide** `aria-label` (every table is named), the rows; `density="dense"` for figures side by side (`regular` is the default, for records in a panel; `compact`, the same in `small`, only for a screen of data that asks for it); `density="tight"` for a long list of figures a page folds away; `numeric` on the cells of figures; `TableFoot` for the totals; `maxHeight` for a frame no taller than that.
+**You provide** `aria-label` (every table is named), the rows; `density="dense"` for figures side by side (`regular` is the default, for records in a panel; `compact`, the same in `small`, only for a screen of data that asks for it); `density="tight"` for a long list of figures a page folds away; `numeric` on the cells of figures; `TableFoot` for the totals; `maxHeight` for a frame no taller than that; `live` on `TableBody` where its rows come and go by themselves.
 
 ```tsx
 <Table aria-label="Latest orders">
@@ -17,4 +17,5 @@ The plain table of the pages: `Table`, `TableHead`, `TableBody`, `TableFoot`, `T
 - `tight` is `regular` in rows half as tall, a line above each: for figures read down a column (a chart's, in a `Disclosure`), not for records.
 - Totals go in a `TableFoot`, under a full line of `border` and in `medium`: its row named by its first cell, a `TableHeaderCell`.
 - A long list in a panel takes `maxHeight`: its rows scroll in the frame, under headings that stay in sight on the panel's own colour. In a panel inside another, the headings show as a faint band. A list cut short instead is a `ShowMore` under it.
+- A page that polls its server makes its rows `live`, on `TableBody`: one that comes is marked for a moment, the others glide, one that leaves fades first. Each row has its id for a `key`. The body takes a `key` for each list the page shows (a filter, a day): what the reader asks for is no news.
 - Its frame is a stop of the keyboard while it scrolls, sideways or down, and holds no control: a region named as the table is.

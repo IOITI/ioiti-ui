@@ -90,10 +90,10 @@ describe('the catalogue', () => {
     for (const { to } of FORMER_ADDRESSES) expect(FAMILIES.some((placed) => placed.path === to), to).toBe(true)
   })
 
-  it('gives each category 3 to 10 families, and unique addresses', () => {
+  it('gives each category 3 to 11 families, and unique addresses', () => {
     for (const category of CATEGORIES) {
       expect(category.families.length, category.slug).toBeGreaterThanOrEqual(3)
-      expect(category.families.length, category.slug).toBeLessThanOrEqual(10)
+      expect(category.families.length, category.slug).toBeLessThanOrEqual(11)
       const slugs = category.families.map((family) => family.slug)
       expect(new Set(slugs).size, category.slug).toBe(slugs.length)
     }

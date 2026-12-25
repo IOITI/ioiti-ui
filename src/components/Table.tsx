@@ -2,8 +2,10 @@ import { createContext, useContext, useRef } from 'react'
 import type { ComponentProps, ReactNode } from 'react'
 
 import { TABLE_DENSITY, TABLE_FRAME, TABLE_HEAD_STAYS } from '../lib/recipes.js'
+import { useForwardedRef } from '../lib/refs.js'
 import { useScrollRegion } from '../lib/scroll-region.js'
 import { cn } from '../lib/utils.js'
+import { LiveRow, LiveRows } from './live-rows.js'
 import { useMessages } from './locale-context.js'
 
 /**
@@ -47,6 +49,9 @@ export function Table({ density = 'regular', wrapperClassName, maxHeight, classN
     <div
       ref={frame}
       {...region}
+      // Where a row's mark goes (motion.css): past the row, whose text begins at its edge but in the narrow cells of
+      // `dense`; and whether the frame scrolls down on purpose.
+      data-table-frame={cn(density !== 'dense' && 'flush', maxHeight !== undefined && 'capped')}
       className={cn(TABLE_FRAME, maxHeight !== undefined && 'overflow-y-auto', wrapperClassName)}
       style={maxHeight === undefined ? undefined : { maxHeight }}
     >
@@ -74,14 +79,26 @@ export function TableHead({ className, children, ...props }: TableHeadProps) {
   )
 }
 
-/** The props of `TableBody`: a `<tbody>`'s. */
-export type TableBodyProps = ComponentProps<'tbody'>
+/** The props of `TableBody`: a `<tbody>`'s, and whether its rows come and go by themselves. */
+export interface TableBodyProps extends ComponentProps<'tbody'> {
+  /**
+   * Its rows come and go by themselves, as the page polls its server: one that comes is marked for a moment, the others
+   * glide to their new place, one that leaves fades first. Each row a child of its own, with a `key` that is its id. Give
+   * the body a `key` for each list the page shows (a filter, a day): what the reader asked for is no news.
+   */
+  live?: boolean
+}
 
-export function TableBody({ className, children, ...props }: TableBodyProps) {
+export function TableBody({ live = false, ref, className, children, ...props }: TableBodyProps) {
   const density = useContext(DensityContext)
+  const [body, setBody] = useForwardedRef(ref)
   return (
-    <tbody className={cn(TABLE_DENSITY[density].body, className)} {...props}>
-      <PartContext.Provider value="body">{children}</PartContext.Provider>
+    <tbody ref={setBody} data-live={live ? '' : undefined} className={cn(TABLE_DENSITY[density].body, className)} {...props}>
+      <PartContext.Provider value="body">
+        <LiveRows list={body} live={live}>
+          {children}
+        </LiveRows>
+      </PartContext.Provider>
     </tbody>
   )
 }
@@ -107,7 +124,11 @@ export function TableRow({ className, ...props }: TableRowProps) {
   const part = useContext(PartContext)
   const recipe = TABLE_DENSITY[density]
   // A row of the foot is set apart by the foot's own line, not by a row's.
-  return <tr className={cn(part === 'head' ? recipe.headRow : part === 'body' ? recipe.row : '', className)} {...props} />
+  return (
+    <LiveRow>
+      <tr className={cn(part === 'head' ? recipe.headRow : part === 'body' ? recipe.row : '', className)} {...props} />
+    </LiveRow>
+  )
 }
 
 interface CellProps {

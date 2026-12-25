@@ -295,7 +295,7 @@ describe('the mark of a row that came by itself', () => {
     const motion = read('motion.css')
     expect(motion).toContain('--live-mark: var(--brand, var(--foreground));')
     expect(motion).toMatch(/@keyframes ioiti-mark-ground \{\s*0%,\s*45% \{\s*background-color: var\(--surface-hover\);/)
-    expect(motion).toMatch(/@keyframes ioiti-mark-bar \{\s*0%,\s*45% \{\s*box-shadow: inset 2px 0 0 0 var\(--live-mark\);/)
+    expect(motion).toMatch(/@keyframes ioiti-mark-bar \{\s*0%,\s*45% \{\s*border-left-color: var\(--live-mark\);/)
   })
 
   for (const look of LOOKS) {

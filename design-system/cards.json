@@ -455,6 +455,11 @@
   "height": 972
  },
  {
+  "name": "LiveList",
+  "group": "Data display",
+  "height": 268
+ },
+ {
   "name": "ChangeList",
   "group": "Data display",
   "height": 208
