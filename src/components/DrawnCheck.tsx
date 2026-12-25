@@ -1,0 +1,40 @@
+import { motion, useReducedMotionConfig } from 'framer-motion'
+
+import { motionTransitions } from '../lib/motion-tokens.js'
+
+/** The props of `DrawnCheck`. */
+export interface DrawnCheckProps {
+  /** Its size and its colour (`size-4 text-positive`). */
+  className?: string
+  /** How long it waits before it is drawn, in seconds: what holds it, there first. */
+  delay?: number
+}
+
+/**
+ * A check drawn as something is done (saved, copied, sent): its short stroke, then its long one, as a hand does, in 320 ms;
+ * there at once where motion is reduced. For the eye alone: what it says is in words beside it, or announced.
+ */
+export function DrawnCheck({ className, delay = 0 }: DrawnCheckProps) {
+  const reduced = useReducedMotionConfig()
+  return (
+    <svg
+      aria-hidden
+      width={24}
+      height={24}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={2}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+    >
+      <motion.path
+        d="M4 12l5 5L20 6"
+        initial={reduced ? false : { pathLength: 0 }}
+        animate={{ pathLength: 1 }}
+        transition={{ ...motionTransitions.easeSoft, delay }}
+      />
+    </svg>
+  )
+}

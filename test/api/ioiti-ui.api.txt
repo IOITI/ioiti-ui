@@ -513,6 +513,8 @@ interface ButtonLinkProps extends Omit<ComponentProps<"a">, "href" | "className"
 
 interface ButtonProps extends Omit<HTMLMotionProps<"button">, "children"> {
   children?: ReactNode
+  done?: boolean
+  doneText?: string
   fullWidth?: boolean
   leftIcon?: ReactNode
   loadingText?: string
@@ -1686,7 +1688,7 @@ interface IoitiProviderProps {
   weekStartsOn?: WeekDay
 }
 
-function isPlainClick(event: MouseEvent): boolean
+function isPlainClick(event: Pick<MouseEvent, "button" | "metaKey" | "ctrlKey" | "shiftKey" | "altKey">): boolean
 
 component Kbd(props: KbdProps): JSX.Element
 
@@ -1728,6 +1730,8 @@ interface KpiStripProps {
 component KpiTile(props: KpiTileProps): JSX.Element
 
 type KpiTileProps = KpiTileBaseProps & KpiTileToneProps
+
+function landOn(element: Element | null | undefined, options?: ScrollIntoViewOptions): void
 
 function lastDays(days: number, today?: Date): DateRange
 

@@ -63,6 +63,7 @@ export type { AddressCodec, RangeCodecOptions, TableAddressOptions } from './lib
 export { formatTimeRange, resolveTimeRange } from './lib/date-math.js'
 export type { TimeRange, TimeUnit } from './lib/date-math.js'
 export { useNow } from './lib/now.js'
+export { landOn } from './lib/land.js'
 export { readChartColours, useChartColours, withAlpha } from './lib/chart-canvas.js'
 export type { ChartColours } from './lib/chart-canvas.js'
 export type { Check, CheckState } from './lib/checks.js'

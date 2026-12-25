@@ -1,9 +1,8 @@
-import { ButtonLink, Field, NumberInput, SaveBar, useToast } from 'ioiti-ui'
+import { ButtonLink, Field, NumberInput, SaveBar } from 'ioiti-ui'
 import { RouterLeaveGuard } from 'ioiti-ui/react-router'
 import { useState } from 'react'
 
 export default function RouterLeaveGuardUnsaved() {
-  const toast = useToast()
   const [saved, setSaved] = useState(500)
   const [limit, setLimit] = useState<number | null>(500)
   const [saving, setSaving] = useState(false)
@@ -13,7 +12,6 @@ export default function RouterLeaveGuardUnsaved() {
     window.setTimeout(() => {
       setSaved(limit ?? 0)
       setSaving(false)
-      toast({ title: 'Saved', tone: 'success' })
     }, 700)
   }
   return (

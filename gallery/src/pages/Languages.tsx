@@ -114,7 +114,7 @@ export function LanguagesAndFormats() {
         id="formats"
         title="The formats, in three locales"
         description="What the package's formats write for the same values: separators, the sign's place, the months, the clock, the units. The functions exported alone write English as Britain does; useFormat() gives the provider's."
-        className="scroll-mt-20"
+        className="scroll-mt-14"
       >
         <Table aria-label="The formats in three locales" density="compact">
           <TableHead>
@@ -157,15 +157,15 @@ export function LanguagesAndFormats() {
         </div>
       </Demo>
 
-      <Panel id="own-words" title="Words of the application's own" description="Over the language's, namespace by namespace; a component's prop over both." className="scroll-mt-20">
+      <Panel id="own-words" title="Words of the application's own" description="Over the language's, namespace by namespace; a component's prop over both." className="scroll-mt-14">
         <CodeBlock language="tsx" copyable={false} code={OWN_WORDS} />
       </Panel>
 
-      <Panel id="hooks" title="In a component of the application's own" description="The same formats and the same words as the package's components." className="scroll-mt-20">
+      <Panel id="hooks" title="In a component of the application's own" description="The same formats and the same words as the package's components." className="scroll-mt-14">
         <CodeBlock language="tsx" copyable={false} code={HOOKS} />
       </Panel>
 
-      <Panel id="typed" title="A number typed" description="Read as the locale writes it, and as people type it whatever their locale (NumberInput reads it so)." className="scroll-mt-20">
+      <Panel id="typed" title="A number typed" description="Read as the locale writes it, and as people type it whatever their locale (NumberInput reads it so)." className="scroll-mt-14">
         <CodeBlock language="ts" copyable={false} code={TYPED} />
       </Panel>
 

@@ -6,6 +6,8 @@ export const field = {
   save: 'Save',
   /** "Saving": SaveBar's Save button while the save is on its way. */
   saving: 'Saving',
+  /** "Saved": the same button once it is saved, for a second before the bar leaves. */
+  saved: 'Saved',
   /** "Cancel": InlineEdit's button that gives up what was typed. */
   cancel: 'Cancel',
 

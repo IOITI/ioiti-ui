@@ -25,7 +25,7 @@ export function ExamplePanel({ info, example, title, description, action, code =
   const { language } = useGalleryLanguage()
   const lang = language === 'en' ? undefined : LANGUAGES[language].lang
   return (
-    <Panel id={id ?? info.id} title={title ?? info.title} description={description ?? info.description} action={action} className="scroll-mt-20">
+    <Panel id={id ?? info.id} title={title ?? info.title} description={description ?? info.description} action={action} className="scroll-mt-14">
       <div data-example={info.id} lang={lang} className="min-w-0">
         {!example ? (
           <p className="text-sm text-negative">No file for this example.</p>

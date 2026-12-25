@@ -1,11 +1,13 @@
 'use client';
 
-import React, { forwardRef } from 'react';
+import React, { forwardRef, useEffect, useState } from 'react';
 import { motion, type HTMLMotionProps } from 'framer-motion';
 import { Loader2 } from 'lucide-react';
+import { announce } from '../../lib/announce.js';
 import { cn } from '../../lib/utils.js';
 import { motionTransitions } from '../../lib/motion-tokens.js';
 import { TONE_LINE, TONE_SOFT } from '../../lib/recipes.js';
+import { DrawnCheck } from '../DrawnCheck.js';
 
 export type ButtonVariant =
   | 'default'
@@ -34,6 +36,17 @@ export interface ButtonProps
   pending?: boolean;
   /** Text or element displayed during loading */
   loadingText?: string;
+  /**
+   * ioiti-ui: the action is done (a mutation's `isSuccess`): as it becomes so, or as `pending` ends with it, a check is
+   * drawn beside `doneText` for a moment, then the button is itself again. Not for one done before the button was drawn.
+   * Given, true or false, the button is as wide as the widest of its words from the start: nothing beside it moves.
+   */
+  done?: boolean;
+  /**
+   * ioiti-ui: what it says once done ("Saved"), heard by a screen reader too. Without it the check stands before the
+   * button's own words, and what was done is to be said elsewhere.
+   */
+  doneText?: string;
   /** Icon placed before the button children */
   leftIcon?: React.ReactNode;
   /** Icon placed after the button children */
@@ -134,6 +147,29 @@ export function buttonClassName({
   );
 }
 
+/** ioiti-ui: how long a button says its action is done, in milliseconds: the check drawn, then time to read it. */
+const DONE_MS = 1500;
+
+/** ioiti-ui: what a button shows of its action: its own words, under way, or done. */
+type ButtonFace = 'rest' | 'pending' | 'done';
+
+/** ioiti-ui: whether a button says its action is done: for a moment as it becomes so, and no longer than it is. */
+function useSaysDone(done: boolean, words: string | undefined): boolean {
+  const [was, setWas] = useState(done);
+  const [says, setSays] = useState(false);
+  if (was !== done) {
+    setWas(done);
+    setSays(done);
+  }
+  useEffect(() => {
+    if (!says) return;
+    if (words) announce(words);
+    const timer = setTimeout(() => setSays(false), DONE_MS);
+    return () => clearTimeout(timer);
+  }, [says, words]);
+  return says;
+}
+
 export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
   (
     {
@@ -142,6 +178,8 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
       // ioiti-ui: `pending`, the package's word for an action under way, where EasyUI's said `isLoading`.
       pending: isLoading = false,
       loadingText,
+      done,
+      doneText,
       leftIcon,
       rightIcon,
       fullWidth = false,
@@ -154,6 +192,26 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
     ref
   ) => {
     const isDisabled = disabled || isLoading;
+    const saysDone = useSaysDone(Boolean(done) && !isLoading, doneText);
+    const face: ButtonFace = isLoading ? 'pending' : saysDone ? 'done' : 'rest';
+
+    // ioiti-ui: what each face holds: an icon, or the spinner or the check in its place, then the words (none in a button
+    // that is an icon: the spinner stood beside it). A face not shown keeps its room without moving, its check drawn as it
+    // is shown.
+    const faceOf = (each: ButtonFace) => {
+      const shown = each === face;
+      const said = each === 'pending' ? loadingText : each === 'done' ? doneText : undefined;
+      const words = size === 'icon' && each !== 'rest' ? null : said || children;
+      return (
+        <>
+          {each === 'pending' && <Loader2 className={cn('shrink-0', shown && 'animate-spin', SPINNER_SIZE[size ?? 'md'])} />}
+          {each === 'done' && (shown ? <DrawnCheck className={cn('shrink-0', SPINNER_SIZE[size ?? 'md'])} /> : <span className={cn('shrink-0', SPINNER_SIZE[size ?? 'md'])} />)}
+          {each === 'rest' && leftIcon && <span className={buttonIconClassName(size)}>{leftIcon}</span>}
+          {words && <span className={BUTTON_LABEL_CLASS}>{words}</span>}
+          {each === 'rest' && rightIcon && <span className={buttonIconClassName(size)}>{rightIcon}</span>}
+        </>
+      );
+    };
 
     return (
       <motion.button
@@ -167,7 +225,12 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
           variant,
           size,
           fullWidth,
-          className: cn(isDisabled && 'opacity-50 cursor-not-allowed pointer-events-none', className),
+          className: cn(
+            // ioiti-ui: what it has done is said at full strength, even with nothing left to press it for.
+            isDisabled && (saysDone ? 'cursor-not-allowed pointer-events-none' : 'opacity-50 cursor-not-allowed pointer-events-none'),
+            done !== undefined && 'transition-[color,background-color,border-color,opacity]',
+            className
+          ),
         })}
         {...props}
       >
@@ -179,22 +242,26 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
           />
         )}
 
-        {/* Loading Spinner or Left Icon */}
-        {isLoading ? (
-          <Loader2 className={cn('animate-spin shrink-0', SPINNER_SIZE[size ?? 'md'])} />
+        {/* ioiti-ui: told whether its action is done, its faces lie one over another, so that it is as wide as the widest;
+            the one shown fades in, what it stands in for gone at once: two words are never read through each other. */}
+        {done === undefined ? (
+          faceOf(face)
         ) : (
-          leftIcon && <span className={buttonIconClassName(size)}>{leftIcon}</span>
+          <span className="grid min-w-0 gap-[inherit]">
+            {(['rest', 'pending', 'done'] as const).map((each) => (
+              <span
+                key={each}
+                className={cn(
+                  'col-start-1 row-start-1 inline-flex min-w-0 items-center justify-center gap-[inherit]',
+                  each === face ? 'transition-opacity duration-150 ease-fast' : 'opacity-0'
+                )}
+                style={each === face ? undefined : { visibility: 'hidden' }}
+              >
+                {faceOf(each)}
+              </span>
+            ))}
+          </span>
         )}
-
-        {/* Button Content */}
-        {isLoading && loadingText ? (
-          <span className={BUTTON_LABEL_CLASS}>{loadingText}</span>
-        ) : (
-          children && <span className={BUTTON_LABEL_CLASS}>{children}</span>
-        )}
-
-        {/* Right Icon */}
-        {!isLoading && rightIcon && <span className={buttonIconClassName(size)}>{rightIcon}</span>}
       </motion.button>
     );
   }

@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import { changeLook, LOOK_CHANGE_ATTRIBUTE, LOOK_CHANGE_WAIT } from './motion.js'
+import { applyReducedMotion, changeLook, isMotionReduced, LOOK_CHANGE_ATTRIBUTE, LOOK_CHANGE_WAIT } from './motion.js'
 
 const html = document.documentElement
 
@@ -27,6 +27,26 @@ afterEach(() => {
   delete (document as { startViewTransition?: unknown }).startViewTransition
   html.removeAttribute(LOOK_CHANGE_ATTRIBUTE)
   vi.useRealTimers()
+})
+
+describe('whether movement is reduced', () => {
+  afterEach(() => {
+    applyReducedMotion('user')
+    vi.unstubAllGlobals()
+  })
+
+  it("is the system's word, or the application's over it", () => {
+    // jsdom has no matchMedia: a browser that cannot say it moves.
+    expect(isMotionReduced()).toBe(false)
+    let reduced = true
+    vi.stubGlobal('matchMedia', () => ({ matches: reduced }))
+    expect(isMotionReduced()).toBe(true)
+    applyReducedMotion('never')
+    expect(isMotionReduced()).toBe(false)
+    reduced = false
+    applyReducedMotion('always')
+    expect(isMotionReduced()).toBe(true)
+  })
 })
 
 describe('a change of look', () => {

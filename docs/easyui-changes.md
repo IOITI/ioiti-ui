@@ -982,6 +982,10 @@ otherwise).
   left: 19 went backwards through nine digits to 20, and a figure that gained a digit was drawn anew. A change that comes
   before the last has settled is shown at once. On the design's curve (`easeSoft`), or on a spring where `stiffness`,
   `damping` or `mass` is given (`springGentle`'s for those that are not).
+- `button` (1.10.0): `done` and `doneText`, what it says once its action is done; its icon and its words drawn by one
+  function for the three faces it may have, which lie one over another in a button given `done`.
+- `request-status` (1.10.0): its checks (sent, its reference copied) are the package's drawn one
+  (`src/components/DrawnCheck.tsx`), from the short stroke to the long one, where EasyUI's went backwards.
 - `live-line-chart`, `stat-card` (1.10.0): their latest point, and the dot of the live chart's button, beat once as a value
   comes (`useBeat`, `src/lib/beat.ts`), where EasyUI's pulsed for ever, whether or not one did. `stat-card`: `stale`, by
   itself in a `QueryState` that says how often it asks.

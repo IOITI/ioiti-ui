@@ -1,8 +1,7 @@
-import { Field, Input, SaveBar, useToast } from 'ioiti-ui'
+import { Field, Input, SaveBar } from 'ioiti-ui'
 import { useState } from 'react'
 
 export default function SaveBarFailed() {
-  const toast = useToast()
   const [saved, setSaved] = useState('shop@example.com')
   // Typed, not saved yet.
   const [sender, setSender] = useState('orders@example.com')
@@ -21,7 +20,6 @@ export default function SaveBarFailed() {
         return
       }
       setSaved(sender)
-      toast({ title: 'Sender changed', tone: 'success' })
     }, 700)
   }
   return (

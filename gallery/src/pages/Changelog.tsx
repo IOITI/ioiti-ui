@@ -82,7 +82,7 @@ export function Changelog() {
           id={version.id}
           title={<InlineMarkdown text={version.title} links="hover" />}
           description={version.date}
-          className="scroll-mt-20"
+          className="scroll-mt-14"
         >
           {version.blocks.length ? <MarkdownBlocks blocks={version.blocks} /> : <EmptyText>Nothing yet.</EmptyText>}
         </Panel>

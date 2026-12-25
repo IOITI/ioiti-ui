@@ -1,10 +1,9 @@
-import { Field, NumberInput, SaveBar, ToastProvider, useToast } from 'ioiti-ui'
+import { Field, NumberInput, SaveBar } from 'ioiti-ui'
 import { useState } from 'react'
 import { createRoot } from 'react-dom/client'
 
 /** A setting changed and not saved: the bar is there until it is saved or discarded. */
 function Unsaved() {
-  const toast = useToast()
   const [saved, setSaved] = useState(500)
   // Changed already, so that the bar shows: Discard or Save, then change the limit again to bring it back.
   const [limit, setLimit] = useState<number | null>(550)
@@ -27,7 +26,6 @@ function Unsaved() {
           window.setTimeout(() => {
             setSaved(limit ?? 0)
             setSaving(false)
-            toast({ title: 'Saved', tone: 'success' })
           }, 700)
         }}
       />
@@ -35,8 +33,4 @@ function Unsaved() {
   )
 }
 
-createRoot(document.getElementById('root')!).render(
-  <ToastProvider>
-    <Unsaved />
-  </ToastProvider>,
-)
+createRoot(document.getElementById('root')!).render(<Unsaved />)

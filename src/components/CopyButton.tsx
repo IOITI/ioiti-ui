@@ -1,9 +1,10 @@
-import { Check, Copy, TriangleAlert } from 'lucide-react'
+import { Copy, TriangleAlert } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 
 import { announce } from '../lib/announce.js'
 import { PRESSABLE } from '../lib/recipes.js'
 import { cn, copyToClipboard } from '../lib/utils.js'
+import { DrawnCheck } from './DrawnCheck.js'
 import { Hint } from './Hint.js'
 import { useMessages } from './locale-context.js'
 
@@ -24,7 +25,7 @@ export interface CopyButtonProps {
 }
 
 /**
- * Copies a value to the clipboard, and says it did: a check for two seconds, and the words for a screen reader, in the
+ * Copies a value to the clipboard, and says it did: a check, drawn, for two seconds, and the words for a screen reader, in the
  * provider's language.
  */
 export function CopyButton({ value, label: givenLabel, showLabel = false, size = 'md', onCopy, className }: CopyButtonProps) {
@@ -50,7 +51,7 @@ export function CopyButton({ value, label: givenLabel, showLabel = false, size =
 
   const icon =
     outcome === 'copied' ? (
-      <Check className="text-positive" aria-hidden />
+      <DrawnCheck className="text-positive" />
     ) : outcome === 'failed' ? (
       <TriangleAlert className="text-warning" aria-hidden />
     ) : (

@@ -31,6 +31,7 @@ const actions: CategoryInfo = {
         { id: 'sizes', title: 'Sizes', description: 'xs on a line of text or a row of a table, sm beside a section’s heading, md on its own, lg alone on a page. Its icon is as tall as its words, at every size.' },
         { id: 'icons', title: 'With an icon', description: 'An icon before the words says what kind of action it is; after them, where it leads or that it opens more. Icon alone: size="icon" with an aria-label, or an IconButton.' },
         { id: 'states', title: 'Busy and disabled', description: 'Busy, it says what it does and cannot be pressed twice; disabled, it says why in a Hint beside it rather than in a title.' },
+        { id: 'done', title: 'Done', description: 'done, a mutation’s isSuccess: as its action ends, a check is drawn beside “Saved” for a moment, though nothing is left to press it for. Its width is the same throughout, so nothing beside it moves.' },
         { id: 'long-words', title: 'Words longer than its room', description: 'Held narrower than its words, they end in an ellipsis and its icons stay whole; fullWidth fills a narrow column (a phone’s form).' },
       ],
     },

@@ -16,6 +16,16 @@ export function applyReducedMotion(setting: ReducedMotion, root: HTMLElement = d
   else root.setAttribute(REDUCED_MOTION_ATTRIBUTE, setting)
 }
 
+/**
+ * Whether movement is reduced now, as IoitiProvider says or else the system: for what moves outside React (a page that
+ * scrolls to one of its parts). In a component, framer-motion's `useReducedMotionConfig()` says it.
+ */
+export function isMotionReduced(root: HTMLElement = document.documentElement): boolean {
+  const setting = root.getAttribute(REDUCED_MOTION_ATTRIBUTE)
+  if (setting) return setting === 'always'
+  return window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
+}
+
 /** On <html> while the look changes: the page's own transitions hold still meanwhile (motion.css). */
 export const LOOK_CHANGE_ATTRIBUTE = 'data-look-change'
 

@@ -110,7 +110,7 @@ const layout: CategoryInfo = {
       names: ['SaveBar'],
       keywords: ['unsaved', 'save', 'discard', 'dirty', 'bottom bar'],
       examples: [
-        { id: 'unsaved', title: 'Unsaved changes', description: 'At the bottom of the page while there is something to save: what, Discard and Save, and why it cannot be saved yet (empty the limit). It stays in sight as the page scrolls; the toasts rise above it.' },
+        { id: 'unsaved', title: 'Unsaved changes', description: 'At the bottom of the page while there is something to save: what, Discard and Save, and why it cannot be saved yet (empty the limit). It stays in sight as the page scrolls; the toasts rise above it. Saved, it says so for a second, then leaves.' },
         { id: 'failed', title: 'A save that failed', description: 'What the server answered stays in the bar, said at once to a screen reader, until the next try: here the first save fails.' },
         { id: 'states', title: 'Its states', description: 'Saving (its buttons wait), not valid yet (Save disabled, the reason in error), with another action before Discard, and words of the page’s own.' },
       ],

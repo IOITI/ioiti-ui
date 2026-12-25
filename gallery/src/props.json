@@ -1496,6 +1496,11 @@
     "description": "An action under way, started by this button (a save, a send): its spinner and `loadingText` shown, and it cannot be pressed again meanwhile (`loading` is for content not there yet)."
    },
    {
+    "name": "done",
+    "type": "boolean",
+    "description": "The action is done (a mutation's `isSuccess`): as it becomes so, or as `pending` ends with it, a check is drawn beside `doneText` for a moment, then the button is itself again. Not for one done before the button was drawn. Given, true or false, the button is as wide as the widest of its words from the start: nothing beside it moves."
+   },
+   {
     "name": "children",
     "type": "ReactNode",
     "description": "Button content"
@@ -1534,6 +1539,11 @@
     "name": "loadingText",
     "type": "string",
     "description": "Text or element displayed during loading"
+   },
+   {
+    "name": "doneText",
+    "type": "string",
+    "description": "What it says once done (\"Saved\"), heard by a screen reader too. Without it the check stands before the button's own words, and what was done is to be said elsewhere."
    },
    {
     "name": "leftIcon",
@@ -7311,7 +7321,7 @@
     "name": "pending",
     "type": "boolean",
     "default": "false",
-    "description": "The save is on its way: Save says so, and neither Save nor Discard can be pressed meanwhile."
+    "description": "The save is on its way: Save says so, and neither Save nor Discard can be pressed meanwhile. Closed as it ends, the bar says \"Saved\" for a second before it leaves."
    },
    {
     "name": "saveDisabled",

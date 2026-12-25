@@ -28,6 +28,11 @@ What is not released yet is under [Unreleased]. The versions before 0.24.0 keep 
 - `useFreshness` (`FreshnessSource`, `FreshnessReading`, `FreshnessState`): the same for a figure of the application's own.
 - `KpiTile`, `KpiStrip`, `StatCard`: `stale`, as `SignedValue` and `LiveValue` have it.
 - `status.live`, `status.cutOff`, `status.cutOffSaid` and `status.liveAgain` in the catalogue.
+- `Button`: `done` and `doneText`, once the action it started is done (`done={save.isSuccess}`). A check is drawn beside
+  "Saved" for 1.5 s, at full strength though the button may be disabled by then, and a screen reader hears it. The button
+  is as wide as the widest of its words from the start.
+- `landOn`: brings an element in sight and marks it for a moment, for what an action made or the first field to correct.
+- `field.saved` in the catalogue.
 - `motionEntrances` (its type, `MotionEntrance`): how each role arrives and leaves, for a layer an application draws of its
   own (`<motion.div {...motionEntrances.floating('bottom')}>`): what opens beside its trigger (`floating`), a `tooltip`, a
   `dialog`, a toast or a bar over the page (`bar`), a `scrim`.
@@ -45,11 +50,20 @@ What is not released yet is under [Unreleased]. The versions before 0.24.0 keep 
   gained a digit (999.90 to 1,000.30) was drawn anew: its places are now counted from the last digit, and those it gains
   open. A change that comes before the last one has settled (320 ms) is shown at once. `stiffness`, `damping` or `mass`,
   given, move the digits on that spring; without them they follow the design's curve.
+- `AppShell`: the part of a page its address names (`#part`) is outlined for a moment (2 px of the accent, 2.4 s), a table's
+  row marked as one that came; one taller than half of the page's frame is not. It stops at the page's own padding, 16 px
+  under the top bar on a phone and 24 px from 640 px up, where it touched it.
+- `SaveBar`: closed as its save ends (`pending`), it says "Saved" for a second, then leaves; closed while the save is still
+  on its way, it waits for its end. Discarded, or closed without a save, it leaves at once, as before.
+- `CopyButton` and `RequestStatus`: their check is drawn, from its short stroke to its long one.
+- `isPlainClick` takes the browser's own event as well as React's.
 - `LiveLineChart` and `StatCard`: their latest point, and the dot beside "Live", beat once as a value comes. They pulsed
   for ever, whether or not one did.
 
 ### Fixed
 
+- `Button`: an icon-only one (`size="icon"`) shows its spinner in the place of its icon while it is `pending`. The two stood
+  side by side.
 - `DataTable`: an opened row folds as it closes, in the table and in the cards. It went at once: its closing was written,
   and nothing kept it on the page to play it. It no longer jumps by its padding's height as it opens.
 
@@ -57,6 +71,9 @@ What is not released yet is under [Unreleased]. The versions before 0.24.0 keep 
 
 - `DataTable`: a test that closes a row, then expects what it held to be gone, waits for it (`waitFor`), as for everything
   that leaves.
+- `AppShell`: a page that outlines by hand the part its address names no longer needs to. Where a part has a margin of its
+  own for a bar that sticks (`scroll-mt-*`), it stops 16 or 24 px lower: take as much off it.
+- `SaveBar`: a toast that says "Saved" beside it may go. A test that finds that word finds two.
 
 ## [1.9.0] - 2026-12-22
 

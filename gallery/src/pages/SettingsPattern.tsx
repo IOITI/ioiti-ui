@@ -13,7 +13,6 @@ import {
   Slider,
   Switch,
   useFormat,
-  useToast,
 } from 'ioiti-ui'
 import type { Change, Formatters } from 'ioiti-ui'
 import { RouterLeaveGuard } from 'ioiti-ui/react-router'
@@ -76,7 +75,6 @@ function changesOf(saved: Settings, draft: Settings, { formatMoney }: Formatters
  * the bottom of the page, and leaving it asks first.
  */
 export function SettingsPattern() {
-  const toast = useToast()
   const formats = useFormat()
   const [saved, setSaved] = useState(SAVED)
   const [draft, setDraft] = useState(SAVED)
@@ -90,7 +88,6 @@ export function SettingsPattern() {
     window.setTimeout(() => {
       setSaved(draft)
       setSaving(false)
-      toast({ title: 'Settings saved', tone: 'success' })
     }, 800)
   }
 

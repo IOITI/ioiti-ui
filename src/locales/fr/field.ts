@@ -3,6 +3,7 @@ import type { Messages } from '../en.js'
 export const field: Messages['field'] = {
   save: 'Enregistrer',
   saving: 'Enregistrement…',
+  saved: 'Enregistré',
   cancel: 'Annuler',
 
   addValue: 'Ajouter une valeur',

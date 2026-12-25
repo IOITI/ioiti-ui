@@ -391,6 +391,7 @@ const en: {
   field: {
     save: string
     saving: string
+    saved: string
     cancel: string
     addValue: string
     edit: (label: string) => string

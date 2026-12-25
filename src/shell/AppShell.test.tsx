@@ -655,9 +655,36 @@ describe('a part of a page an address shows (#part)', () => {
     )
   }
 
-  it('is scrolled to on the page loaded with it', () => {
+  it('is scrolled to on the page loaded with it, and outlined for a moment', () => {
     renderParts('/timing#by-day')
     expect(scrolled).toEqual(['by-day'])
+    expect(screen.getByRole('heading', { name: 'By day' })).toHaveAttribute('data-landed')
+    // Its outline is not cut by the frame's edge: the frame stops it where the page's first part stands.
+    expect(screen.getByRole('main')).toHaveClass('scroll-pt-4', 'sm:scroll-pt-6')
+  })
+
+  it('is outlined again as the same link is followed again, which changes no address; not from another link', async () => {
+    const user = userEvent.setup()
+    window.history.replaceState(null, '', '/timing#by-day')
+    render(
+      <AppShell menu={MENU} pathname="/timing" hash="#by-day" shortcutsDialog={false}>
+        <a href="#by-day">By day, below</a>
+        <a href="#elsewhere">Elsewhere</a>
+        <a href="#by-day" onClick={(event) => event.preventDefault()}>
+          Scrolled there by its own code
+        </a>
+        <h2 id="by-day">By day</h2>
+      </AppShell>,
+    )
+    const part = screen.getByRole('heading', { name: 'By day' })
+    const again = vi.spyOn(part, 'setAttribute')
+    await user.click(screen.getByRole('link', { name: 'By day, below' }))
+    expect(again).toHaveBeenCalledWith('data-landed', '')
+    again.mockClear()
+    await user.click(screen.getByRole('link', { name: 'Scrolled there by its own code' }))
+    await user.click(screen.getByRole('link', { name: 'Elsewhere' }))
+    expect(again).not.toHaveBeenCalled()
+    window.history.replaceState(null, '', '/')
   })
 
   it('is scrolled to from a link on another page, once the page has drawn it', async () => {
@@ -667,6 +694,7 @@ describe('a part of a page an address shows (#part)', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Load' }))
     expect(await screen.findByRole('heading', { name: 'Late orders' })).toBeInTheDocument()
     await vi.waitFor(() => expect(scrolled).toEqual(['late']))
+    expect(screen.getByRole('heading', { name: 'Late orders' })).toHaveAttribute('data-landed')
   })
 })
 

@@ -2,10 +2,11 @@
 
 import React, { useState } from 'react';
 import { motion, AnimatePresence, useReducedMotionConfig } from 'framer-motion';
-import { Check, AlertCircle, Copy, Send, Hourglass, CircleHelp, ArrowRight, X } from 'lucide-react';
+import { AlertCircle, Copy, Send, Hourglass, CircleHelp, ArrowRight, X } from 'lucide-react';
 import { cn, copyToClipboard } from '../../lib/utils.js';
 import { motionTransitions } from '../../lib/motion-tokens.js';
 import { CLOSE_SM, TONE_LINE, TONE_SOFT } from '../../lib/recipes.js';
+import { DrawnCheck } from '../DrawnCheck.js';
 import { useLinkComponent } from '../link-context.js';
 // ioiti-ui: its buttons named in the provider's language.
 import { useMessages } from '../locale-context.js';
@@ -119,14 +120,8 @@ export const RequestStatus: React.FC<RequestStatusProps> = ({
               transition={motionTransitions.springSnappy}
               className={cn(BADGE, TONE_SOFT.positive, TONE_LINE.positive)}
             >
-              <svg className="size-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <motion.path
-                  d="M20 6L9 17l-5-5"
-                  initial={{ pathLength: reduce ? 1 : 0 }}
-                  animate={{ pathLength: 1 }}
-                  transition={{ ...motionTransitions.easeSoft, delay: 0.1 }}
-                />
-              </svg>
+              {/* ioiti-ui: the package's drawn check, from its short stroke to its long one (EasyUI's went backwards). */}
+              <DrawnCheck className="size-6" delay={0.1} />
             </motion.div>
           )}
 
@@ -207,7 +202,7 @@ export const RequestStatus: React.FC<RequestStatusProps> = ({
                 >
                   <span className="truncate">{reference.value}</span>
                   {copied ? (
-                    <Check className="size-3.5 shrink-0 text-positive" />
+                    <DrawnCheck className="size-3.5 shrink-0 text-positive" />
                   ) : (
                     <Copy className="size-3.5 shrink-0 text-muted-foreground" />
                   )}

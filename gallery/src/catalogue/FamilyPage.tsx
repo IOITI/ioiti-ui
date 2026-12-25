@@ -61,11 +61,11 @@ export function FamilyPage({ category, family, examples }: FamilyPageProps) {
         <ExamplePanel key={example.id} info={example} example={examples[exampleKey(family, example)]} />
       ))}
 
-      <Panel id="guidelines" title="Guidelines" className="scroll-mt-20">
+      <Panel id="guidelines" title="Guidelines" className="scroll-mt-14">
         {readme ? <Guidelines markdown={readme} /> : <EmptyText>No guidelines yet.</EmptyText>}
       </Panel>
 
-      <Panel id="props" title="Props" description="Read from the package's types." className="scroll-mt-20">
+      <Panel id="props" title="Props" description="Read from the package's types." className="scroll-mt-14">
         <PropsTables names={family.names} />
       </Panel>
     </>

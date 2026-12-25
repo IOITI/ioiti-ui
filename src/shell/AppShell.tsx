@@ -9,6 +9,7 @@ import { MainScrollContext } from '../components/main-scroll-context.js'
 import { ShortcutsDialog } from '../components/ShortcutsDialog.js'
 import { ThemeToggle } from '../components/ThemeToggle.js'
 import { Sidebar, SidebarTrigger, useSidebar } from '../components/ui/sidebar.js'
+import { markLanded } from '../lib/land.js'
 import { isPlainClick } from '../lib/links.js'
 import { PAGE_STACK } from '../lib/recipes.js'
 import { useScrollRegion } from '../lib/scroll-region.js'
@@ -226,7 +227,14 @@ function Shell<S extends string>({
             against the page would otherwise make the window itself scroll, onto nothing. The
             transition takes it whole, cut to what it shows. */}
         <ViewTransition key={page} name={frameName} default="none" enter="ioiti-page" exit="ioiti-page" share="ioiti-page">
-          <main ref={main} id={mainId} {...pageStop} aria-busy={pending || undefined} className="relative flex-1 overflow-y-auto">
+          <main
+            ref={main}
+            id={mainId}
+            {...pageStop}
+            aria-busy={pending || undefined}
+            // A part scrolled to stops where the page's first one stands, its outline in sight.
+            className="relative flex-1 scroll-pt-4 overflow-y-auto sm:scroll-pt-6"
+          >
             {/* The page never scrolls sideways: what is wider than the screen scrolls in a frame of its
                 own (Table), and what would still stand beyond the page (text for screen readers placed
                 out of a frame) is cut at its edge, where on a phone the page slid sideways onto nothing.
@@ -258,35 +266,50 @@ const pageFallback: NonNullable<ErrorBoundaryProps['fallback']> = ({ error, rese
 /**
  * The part of the page an address shows (`#rules`), scrolled to the top of the page once it is there: the browser
  * does it for a page it loads, not for one a router draws. A part drawn late (a page loading, its data arriving) is
- * waited for, 3 s at most, and while the page and the part stay the same.
+ * waited for, 3 s at most, and while the page and the part stay the same. It is outlined for a moment (land.ts): on a page
+ * that shows it already, or that cannot scroll as far, nothing else says where the link led.
  */
 function useScrollToPart(main: RefObject<HTMLElement | null>, page: string, hash: string | undefined) {
   useLayoutEffect(() => {
     const scroller = main.current
     const id = hash ? safeDecode(hash.replace(/^#/, '')) : ''
     if (!scroller || !id) return
+    const { ownerDocument } = scroller
     const find = () => {
-      const part = scroller.ownerDocument.getElementById(id)
+      const part = ownerDocument.getElementById(id)
       return part && scroller.contains(part) ? part : null
     }
-    const show = (part: HTMLElement) => part.scrollIntoView?.({ block: 'start' })
+    const ends: (() => void)[] = []
+    const show = (part: HTMLElement) => {
+      part.scrollIntoView?.({ block: 'start' })
+      ends.push(markLanded(part))
+    }
+
     const found = find()
-    if (found) {
-      show(found)
-      return
+    if (found) show(found)
+    else {
+      const observer = new MutationObserver(() => {
+        const part = find()
+        if (!part) return
+        observer.disconnect()
+        show(part)
+      })
+      observer.observe(scroller, { childList: true, subtree: true })
+      const giveUp = window.setTimeout(() => observer.disconnect(), 3000)
+      ends.push(() => observer.disconnect(), () => window.clearTimeout(giveUp))
     }
-    const observer = new MutationObserver(() => {
+
+    // The same link followed again leaves the address as it is: the browser scrolls to the part, and only the click says
+    // so. One a component has answered itself (ScrollProgressNav, whose pill says where one is) is left to it.
+    const again = (event: globalThis.MouseEvent) => {
+      const link = event.target instanceof Element ? event.target.closest('a') : null
+      if (event.defaultPrevented || !isPlainClick(event) || link?.href !== ownerDocument.location.href) return
       const part = find()
-      if (!part) return
-      observer.disconnect()
-      show(part)
-    })
-    observer.observe(scroller, { childList: true, subtree: true })
-    const giveUp = window.setTimeout(() => observer.disconnect(), 3000)
-    return () => {
-      observer.disconnect()
-      window.clearTimeout(giveUp)
+      if (part) ends.push(markLanded(part))
     }
+    ownerDocument.addEventListener('click', again)
+    ends.push(() => ownerDocument.removeEventListener('click', again))
+    return () => ends.forEach((end) => end())
   }, [main, page, hash])
 }
 

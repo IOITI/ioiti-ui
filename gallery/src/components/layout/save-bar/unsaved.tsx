@@ -1,8 +1,7 @@
-import { Field, NumberInput, SaveBar, useToast } from 'ioiti-ui'
+import { Field, NumberInput, SaveBar } from 'ioiti-ui'
 import { useState } from 'react'
 
 export default function SaveBarUnsaved() {
-  const toast = useToast()
   const [saved, setSaved] = useState(500)
   const [limit, setLimit] = useState<number | null>(500)
   const [saving, setSaving] = useState(false)
@@ -11,7 +10,6 @@ export default function SaveBarUnsaved() {
     window.setTimeout(() => {
       setSaved(limit ?? 0)
       setSaving(false)
-      toast({ title: 'Saved', tone: 'success' })
     }, 700)
   }
   return (

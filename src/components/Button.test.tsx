@@ -1,6 +1,6 @@
-import { fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { ChevronsUpDown, Pencil } from 'lucide-react'
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { ButtonLink } from './ButtonLink.js'
 import { Button } from './ui/button.js'
@@ -22,6 +22,16 @@ describe('Button', () => {
     expect(iconBox('Edit')).toHaveClass("[&>svg:not([class*='size-'])]:size-3.5")
     // Its own size is not one the rule picks.
     expect(screen.getByRole('button', { name: 'Own size' }).querySelector('svg')).toHaveClass('size-5')
+  })
+
+  it('shows its spinner in the place of its icon where it is one, not beside it', () => {
+    render(
+      <Button size="icon" pending aria-label="Edit">
+        <Pencil />
+      </Button>,
+    )
+    const icons = screen.getByRole('button', { name: 'Edit' }).querySelectorAll('svg')
+    expect([...icons].map((icon) => icon.classList.contains('animate-spin'))).toEqual([true])
   })
 
   it('cuts words longer than its room short, its icons kept whole', () => {
@@ -69,6 +79,103 @@ describe('Button', () => {
     expect(screen.getByRole('link', { name: 'Orders' }).querySelector('svg')!.parentElement).toHaveClass(
       "[&>svg:not([class*='size-'])]:size-3.5",
     )
+  })
+})
+
+describe('a button told whether its action is done', () => {
+  const save = (props: { pending?: boolean; done?: boolean; disabled?: boolean; doneText?: string } = {}) => (
+    <Button leftIcon={<Pencil />} loadingText="Saving" doneText="Saved" done={false} {...props}>
+      Save
+    </Button>
+  )
+  const button = () => screen.getByRole('button')
+  /** The check drawn, not the room kept for it. */
+  const check = () => button().querySelector('path[d^="M4 12"]')
+  const heard = () => document.querySelector('[data-ioiti-announcer="polite"]')?.textContent ?? ''
+  const wait = (ms: number) => act(() => vi.advanceTimersByTime(ms))
+
+  afterEach(() => vi.useRealTimers())
+
+  it('draws its check as the action ends done, says so for a moment, then is itself again', () => {
+    vi.useFakeTimers()
+    const { rerender } = render(save())
+    expect(button()).toHaveAccessibleName('Save')
+    rerender(save({ pending: true }))
+    expect(button()).toHaveAccessibleName('Saving')
+    expect(button()).toBeDisabled()
+    expect(check()).toBeNull()
+
+    // TanStack Query's result: isPending false and isSuccess true at once, the form no longer changed.
+    rerender(save({ done: true, disabled: true }))
+    expect(button()).toHaveAccessibleName('Saved')
+    expect(check()).not.toBeNull()
+    // Nothing left to press it for, what it did is still said at full strength.
+    expect(button()).toBeDisabled()
+    expect(button()).not.toHaveClass('opacity-50')
+    wait(60)
+    expect(heard()).toBe('Saved')
+
+    wait(1439)
+    expect(button()).toHaveAccessibleName('Saved')
+    wait(1)
+    expect(button()).toHaveAccessibleName('Save')
+    expect(button()).toHaveClass('opacity-50')
+    expect(check()).toBeNull()
+    // Still done, as a mutation is until the next one: said once.
+    rerender(save({ done: true }))
+    expect(button()).toHaveAccessibleName('Save')
+  })
+
+  it('says it again for the next one, and not while that one is under way', () => {
+    const { rerender } = render(save({ pending: true }))
+    rerender(save({ done: true }))
+    expect(button()).toHaveAccessibleName('Saved')
+    rerender(save({ pending: true }))
+    expect(button()).toHaveAccessibleName('Saving')
+    rerender(save({ done: true }))
+    expect(button()).toHaveAccessibleName('Saved')
+  })
+
+  it('says nothing of an action that failed, nor of one done before it was drawn', () => {
+    const { rerender, unmount } = render(save({ pending: true }))
+    rerender(save({ pending: false }))
+    expect(button()).toHaveAccessibleName('Save')
+    unmount()
+    render(save({ done: true }))
+    expect(button()).toHaveAccessibleName('Save')
+  })
+
+  it('keeps the room of its widest words from the start, in one cell; a button told nothing is as it was', () => {
+    const { rerender } = render(save())
+    const cell = button().firstElementChild!
+    expect([...cell.children].map((face) => face.textContent)).toEqual(['Save', 'Saving', 'Saved'])
+    for (const face of cell.children) expect(face).toHaveClass('col-start-1', 'row-start-1')
+    // Out of sight and unheard, the spinner still: it turns while it is shown.
+    expect([...cell.children].map((face) => (face as HTMLElement).style.visibility)).toEqual(['', 'hidden', 'hidden'])
+    expect(button().querySelector('.animate-spin')).toBeNull()
+    rerender(save({ pending: true }))
+    expect(button().querySelector('.animate-spin')).not.toBeNull()
+
+    rerender(<Button loadingText="Saving">Save</Button>)
+    expect(button().children).toHaveLength(1)
+    expect(button()).toHaveTextContent(/^Save$/)
+  })
+
+  it('draws its check before its own words where it has none for it, and alone in a button that is an icon', async () => {
+    const { rerender } = render(save({ pending: true, doneText: undefined }))
+    rerender(save({ done: true, doneText: undefined }))
+    expect(button()).toHaveAccessibleName('Save')
+    expect(check()).not.toBeNull()
+
+    const icon = (done: boolean) => (
+      <Button key="icon" size="icon" aria-label="Save" done={done} doneText="Saved">
+        <Pencil />
+      </Button>
+    )
+    rerender(icon(false))
+    rerender(icon(true))
+    expect(check()!.closest('span')!.children).toHaveLength(1)
+    await waitFor(() => expect(heard()).toBe('Saved'))
   })
 })
 

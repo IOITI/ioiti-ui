@@ -25,7 +25,7 @@ interface DemoProps {
 export function Demo({ id, title, description, names, from = 'ioiti-ui', className, children }: DemoProps) {
   const pages = FAMILIES.filter(({ family }) => names.some((name) => family.names[0] === name))
   return (
-    <Panel id={id} title={title} description={description} className="scroll-mt-20">
+    <Panel id={id} title={title} description={description} className="scroll-mt-14">
       <div className={className ?? 'flex flex-wrap items-center gap-3'}>{children}</div>
       <CodeBlock className="mt-5" language="ts" copyable={false} code={`import { ${names.join(', ')} } from '${from}'`} />
       {pages.length > 0 && (
