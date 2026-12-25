@@ -70,13 +70,26 @@ const playing = (page: Page, name: string) =>
   )
 
 test.describe('a change of page', () => {
-  test('rises a few pixels as it fades in', async ({ page }) => {
+  test('comes from where it stands in the menu: below the one left, above it, or under it', { tag: ['@smoke'] }, async ({ page }) => {
+    const menu = page.getByRole('navigation', { name: 'Main' })
     await page.goto('/')
     await arrived(page)
     await watchMoves(page)
-    await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'All components' }).click()
+    await menu.getByRole('link', { name: 'All components' }).click()
     await expect(page.getByRole('heading', { level: 1, name: 'Components' })).toBeVisible()
-    await expect.poll(() => movesSeen(page)).not.toEqual([])
+    await expect.poll(() => movesSeen(page)).toContain('translate: 0px 12px → 0px')
+    // Nothing of it is left once the page is there.
+    await expect(page.locator('html[data-page-way]')).toHaveCount(0)
+
+    await watchMoves(page)
+    await menu.getByRole('link', { name: 'Getting started' }).click()
+    await expect.poll(() => movesSeen(page)).toContain('translate: 0px -12px → 0px')
+
+    await page.goto('/patterns/list')
+    await arrived(page)
+    await watchMoves(page)
+    await page.getByRole('table').getByRole('link').first().click()
+    await expect.poll(() => movesSeen(page)).toContain('translate: 14px → 0px')
   })
 
   test('only fades under reduced motion: nothing moves', async ({ page }) => {

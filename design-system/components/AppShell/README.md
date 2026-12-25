@@ -16,7 +16,7 @@ The frame of every page: the sidebar with the application's menu, the top bar wi
 - The sidebar is beside the page from 768px, a drawer below; ⌘B (Ctrl+B) folds it, and with `collapsedStorageKey` every page opens it as the reader left it. Under glass the sidebar and the top bar are `glass-bar`, unblurred over the still backdrop; what floats from them is drawn in `document.body`.
 - An entry ends with a count (`badge: 38`), quiet, or a state in a word in its tone (`badge: 'Degraded', badgeTone: 'warning'`, or `danger`), with a dot.
 - The shell puts `page-gap` between the page's blocks: a page returns them side by side, no margins of its own.
-- A change of page fades the page alone; the sidebar and the top bar stay still and in use.
+- A change of page moves the page alone; the sidebar and the top bar stay still and in use. The page comes from where it stands beside the one left: from below or above, as in the menu; from the right for a page under it, from the left on the way back up; its blocks one after the other, within 480 ms. A link to a neighbour says so (`rel="next"`, `rel="prev"`), and its page comes from that side. Any other rises a few pixels; Back and Forward are at once.
 - A page deeper than the menu (`/orders/42`) stands under the entry its address starts with; its `PageHeader` names it in the trail.
 - A page's tab kept in the query is an entry of its own when its `path` says the values (`/ops?tab=history`): the longest path wins, then the entry that says more of the query.
 - An entry under another may be at its parent's address: it is the parent's first page ("Rules › Library"), and the trail says the parent without a link. A parent with a page of its own is a link in the trail.

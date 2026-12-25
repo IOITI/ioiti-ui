@@ -17,6 +17,8 @@ import { cn } from '../lib/utils.js'
 import { menuEntry, sidebarSections } from './navigation.js'
 import type { Menu } from './navigation.js'
 import { ErrorState } from './ErrorState.js'
+import { useFollowedLink } from './followed-link.js'
+import { usePageArrival } from './page-arrival.js'
 import { PageTrailProvider, TopBarTrail } from './PageTrail.js'
 import { TopBarContext } from './top-bar-context.js'
 
@@ -147,6 +149,7 @@ function Shell<S extends string>({
   }, [])
   // The phone's drawer, which the button that opens it names, and says open or closed.
   const drawerId = useId()
+  const frame = useRef<HTMLDivElement>(null)
   const main = useRef<HTMLElement>(null)
   // Another page opens at its top: where the one left was scrolled to means nothing there. A change
   // of the query alone leaves the page where it is. Before the browser paints: no frame of the new
@@ -163,6 +166,7 @@ function Shell<S extends string>({
   const page = pageOf ? pageOf(pathname) : pathname
   const frameName = `ioiti-page-${useId()}`
 
+  usePageArrival({ main, takeLink: useFollowedLink(frame), menu, page, pathname, search })
   useScrollToPart(main, page, hash)
 
   const current = menuEntry(menu, pathname, search)
@@ -187,7 +191,7 @@ function Shell<S extends string>({
   }
 
   return (
-    <div className={cn('flex h-dvh overflow-hidden', className)}>
+    <div ref={frame} className={cn('flex h-dvh overflow-hidden', className)}>
       {/* The first stop of the keyboard, shown once it has the focus. */}
       <a
         href={`#${mainId}`}

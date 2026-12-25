@@ -646,6 +646,72 @@ describe("the page's frame", () => {
 })
 
 
+describe('another page', () => {
+  const root = document.documentElement
+  /** What a browser was asked to move: jsdom, which draws nothing, has no `animate`. */
+  const asked: { block: Element; from: Keyframe; delay: number | undefined }[] = []
+
+  beforeEach(() => {
+    asked.length = 0
+    Element.prototype.animate = function (this: Element, frames: Keyframe[], options: KeyframeAnimationOptions) {
+      asked.push({ block: this, from: frames[0], delay: options.delay })
+      return { cancel: () => {}, onfinish: null } as unknown as Animation
+    } as Element['animate']
+    // jsdom has no view transitions: here every change of page is in one.
+    vi.spyOn(root, 'matches').mockImplementation((selector) => selector === ':active-view-transition')
+  })
+  afterEach(() => {
+    vi.restoreAllMocks()
+    Reflect.deleteProperty(Element.prototype, 'animate')
+    root.removeAttribute('data-page-way')
+    root.removeAttribute('data-reduced-motion')
+  })
+
+  const goTo = async (user: ReturnType<typeof userEvent.setup>, name: string) => {
+    asked.length = 0
+    await user.click(screen.getAllByRole('link', { name })[0])
+  }
+
+  it('comes from where it stands beside the one left, its blocks one after the other', async () => {
+    const user = userEvent.setup()
+    renderShell({ path: '/library/assets/blue-logo' })
+
+    await goTo(user, 'To the orders')
+    expect(await screen.findByRole('heading', { name: 'Orders' })).toBeInTheDocument()
+    // Orders is above Assets in the menu.
+    expect(root).toHaveAttribute('data-page-way', 'above')
+    expect(asked.map(({ block, from }) => [block.textContent, from.translate])).toEqual([['Orders', '0px -12px']])
+
+    await goTo(user, 'Dashboard')
+    expect(root).toHaveAttribute('data-page-way', 'above')
+  })
+
+  it('stays where it is as its query alone changes', async () => {
+    const user = userEvent.setup()
+    renderShell({ path: '/library/assets/blue-logo' })
+    await goTo(user, 'The back')
+    expect(screen.getByLabelText('address')).toHaveTextContent('/library/assets/blue-logo?side=back')
+    expect(asked).toEqual([])
+    expect(root).not.toHaveAttribute('data-page-way')
+  })
+
+  it('arrives without moving where motion is reduced, and at once where the browser changes it so', async () => {
+    const user = userEvent.setup()
+    renderShell({ path: '/library/assets/blue-logo' })
+    // As IoitiProvider writes it.
+    root.dataset.reducedMotion = 'always'
+    await goTo(user, 'To the orders')
+    expect(root).not.toHaveAttribute('data-page-way')
+    expect(asked).toEqual([])
+
+    root.removeAttribute('data-reduced-motion')
+    vi.mocked(root.matches).mockReturnValue(false)
+    await goTo(user, 'Dashboard')
+    expect(root).not.toHaveAttribute('data-page-way')
+    expect(asked).toEqual([])
+  })
+})
+
 describe('a part of a page an address shows (#part)', () => {
   const scrolled: string[] = []
   beforeEach(() => {

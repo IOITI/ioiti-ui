@@ -209,7 +209,7 @@ describe('the stylesheets, as an application builds them', () => {
     expect(added.length).toBeGreaterThan(0)
     for (const block of added) {
       expect(block, block.slice(0, 80)).toMatch(
-        /^(:root\[data-(accent|material|reduced-motion)=|:root:is\(\[data-material=|@supports not \(\(backdrop-filter|@media \(prefers-reduced-(transparency|motion)|@media \(prefers-contrast: more\)|@keyframes ioiti-|\[data-table-frame|tr:is\(\[data-arrived\]|tr\[data-arrived\]|\[data-(arrived|landed)\]:not\(tr|\[data-leaving\]|::view-transition|:root(:not\()?\[data-look-change\]|code,\s*kbd,\s*samp,\s*pre,\s*\.font-mono|::selection|:root\[data-accent\] ::selection|:root ::-webkit-scrollbar-track|@supports \(-moz-appearance|\.np404-glass)/,
+        /^(:root\[data-(accent|material|reduced-motion)=|:root:is\(\[data-material=|@supports not \(\(backdrop-filter|@media \(prefers-reduced-(transparency|motion)|@media \(prefers-contrast: more\)|@keyframes ioiti-|\[data-table-frame|tr:is\(\[data-arrived\]|tr\[data-arrived\]|\[data-(arrived|landed)\]:not\(tr|\[data-leaving\]|::view-transition|:root\[data-page-way\]::view-transition|:root(:not\()?\[data-look-change\]|code,\s*kbd,\s*samp,\s*pre,\s*\.font-mono|::selection|:root\[data-accent\] ::selection|:root ::-webkit-scrollbar-track|@supports \(-moz-appearance|\.np404-glass)/,
       )
     }
   })
@@ -317,6 +317,8 @@ describe('the motion, as an application builds it', () => {
     // Hidden at rest, the new page is shown by its animation's end, kept to the end of the transition.
     expect(css).toMatch(/@keyframes ioiti-rise-in \{[^@]*to \{\s*opacity: 1;/)
     expect(css).toMatch(/@keyframes ioiti-fade-in \{[^@]*to \{\s*opacity: 1;/)
+    // A page that comes from its side moves its blocks itself: its picture only fades.
+    expect(rule(css, ':root[data-page-way]::view-transition-new(.ioiti-page)')).toContain('animation-name: ioiti-fade-in')
     expect(rule(css, '::view-transition')).toContain('pointer-events: none')
     expect(rule(css, ':root:not([data-look-change])::view-transition-old(root)')).toContain('display: none')
     expect(rule(css, ':root:not([data-look-change])::view-transition-old(.ioiti-layer)')).toContain('display: none')

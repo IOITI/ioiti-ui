@@ -248,19 +248,21 @@ export function Motion() {
 
       <Panel
         title="Changing page"
-        description="The page left fades out in 150 ms as the new one fades in and rises 6 px in 240 ms; the sidebar and the top bar stay as they are, and in use."
+        description="The page left fades out in 150 ms as the new one comes from where it stands beside it, its blocks one after the other; the sidebar and the top bar stay as they are, and in use."
       >
         <div className="space-y-4 text-sm">
           <p className="text-muted-foreground">
-            A change of the query alone, a page's own updates, Back and Forward, and a browser without view transitions
-            change the page at once. What is fixed over the page stays above it while it changes: a dialog, a sheet, the
-            drawer, the toasts. Where motion is reduced, the new page fades in without rising.
+            From below or from above, as in the menu; from the right for a page under the one left, or the next one; from
+            the left on the way back up, or for the one before. Any other rises 6 px. A change of the query alone, a page's
+            own updates, Back and Forward, and a browser without view transitions change the page at once. What is fixed
+            over the page stays above it while it changes: a dialog, a sheet, the drawer, the toasts. Where motion is
+            reduced, the new page fades in without moving.
           </p>
           <p className="flex flex-wrap gap-x-4 gap-y-2">
             <span className="text-muted-foreground">Try it:</span>
-            <TextLink href="/foundations/type">Type</TextLink>
-            <TextLink href="/foundations/colours">Colours</TextLink>
-            <TextLink href="/components/overlays">Overlays</TextLink>
+            <TextLink href="/foundations/type">Type, above this page</TextLink>
+            <TextLink href="/foundations/conventions">Conventions, below it</TextLink>
+            <TextLink href="/patterns/list">A list, whose orders are under it</TextLink>
             <TextLink href="?query=another">This page, another query (nothing moves)</TextLink>
           </p>
           <CodeBlock language="tsx" code={`// React Router: nothing to do, its changes of page are React transitions.

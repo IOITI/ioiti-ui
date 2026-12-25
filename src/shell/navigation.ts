@@ -98,7 +98,8 @@ function withoutTrailingSlash(pathname: string): string {
   return pathname.replace(/\/+$/, '') || '/'
 }
 
-function isUnder(path: string, entryPath: string): boolean {
+/** Whether *path* is a page's address, or one under it (`/orders/42` is under `/orders`). */
+export function isUnder(path: string, entryPath: string): boolean {
   return entryPath === '/' ? path === '/' : path === entryPath || path.startsWith(`${entryPath}/`)
 }
 

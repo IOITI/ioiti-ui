@@ -42,6 +42,10 @@ What is not released yet is under [Unreleased]. The versions before 0.24.0 keep 
 - `QueryState` with `every`: the figures of the `KpiTile`, `KpiStrip` and `LiveLineChart` it holds, their changes and a
   `SignedValue` given as a tile's value move the digits that changed as an answer comes. The answer to another question
   (other days), and one in another unit or with other decimals, are drawn at once.
+- `AppShell`: another page comes from where it stands beside the one left, its blocks one after the other: from below or
+  above, as in the menu; from the right for a page under it or for a neighbour its link says is next (`rel="next"`), from
+  the left on the way back up or for the one before (`rel="prev"`). Any other rises 6 px, as every page did. Back and
+  Forward are still at once.
 - `Badge` and `StatusBadge`: one whose word changes glides to its new width (in a table, it takes it at once), and one
   whose tone changes fades to its new colours. Both were at once.
 - `StateChip`: one that comes into the top bar in front of the reader unfolds there. It was there at once.

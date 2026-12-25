@@ -105,6 +105,10 @@
    group, once; within one page (`pageOf`: a tab, a sheet, a
    redirect) nothing moves. A change of the query alone, Back and Forward, and a
    browser without view transitions change the page at once.
+
+   A page the menu places beside the one left (below it, above it, under it: the
+   shell's data-page-way) comes from there: its picture only fades, its blocks
+   moving in it, one after the other (src/lib/in-turn.ts).
    --------------------------------------------------------------------------- */
 
 /* The shell stays in use while a page arrives: a click goes through to it. */
@@ -132,6 +136,10 @@
 ::view-transition-new(.ioiti-page) {
   opacity: 0;
   animation: 240ms var(--ease-soft) both ioiti-rise-in;
+}
+
+:root[data-page-way]::view-transition-new(.ioiti-page) {
+  animation-name: ioiti-fade-in;
 }
 
 @keyframes ioiti-fade-out {
