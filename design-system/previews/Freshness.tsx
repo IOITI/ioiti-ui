@@ -29,10 +29,9 @@ function Preview() {
       >
         <QueryState query={query} every={EVERY}>
           {({ orders }) => (
-            <KpiGrid columns={3}>
+            <KpiGrid columns={2}>
               <KpiTile label="Orders" value={orders} change={6.5} />
               <KpiTile label="Revenue" value={`${(orders * 85.2).toLocaleString('en-GB', { maximumFractionDigits: 0 })} €`} />
-              <KpiTile label="To pack" value={(orders * 5) % 17} />
             </KpiGrid>
           )}
         </QueryState>
