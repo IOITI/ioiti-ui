@@ -11,6 +11,8 @@ What is not released yet is under [Unreleased]. The versions before 0.24.0 keep 
 
 ## [Unreleased]
 
+## [1.10.0] - 2026-12-25
+
 ### Added
 
 - `TableBody` and `DataTable`: `live`, for rows that come and go by themselves, on a page that polls its server. One that
@@ -2258,7 +2260,8 @@ tokens and the same shell, in both themes (`docs/fidelity.md`).
 - **`ioiti-ui/vite`**: `ioiti()`, the pre-paint script in the pages, no font as a `data:` URI, one React.
 - **The gallery** (`npm run gallery`) and **the starter template** (`templates/app`).
 
-[Unreleased]: https://github.com/IOITI/ioiti-ui/compare/v1.9.0...main
+[Unreleased]: https://github.com/IOITI/ioiti-ui/compare/v1.10.0...main
+[1.10.0]: https://github.com/IOITI/ioiti-ui/releases/tag/v1.10.0
 [1.9.0]: https://github.com/IOITI/ioiti-ui/releases/tag/v1.9.0
 [1.9.0-rc.1]: https://github.com/IOITI/ioiti-ui/releases/tag/v1.9.0-rc.1
 [1.8.0]: https://github.com/IOITI/ioiti-ui/releases/tag/v1.8.0
