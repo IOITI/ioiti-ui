@@ -12,7 +12,7 @@ const tables: CategoryInfo = {
     rows: [
       { family: 'table', when: 'A short list of records or figures, to read.' },
       { family: 'data-table', when: 'Records to search, sort, filter, select and open, a page at a time.' },
-      { family: 'live-list', when: 'Lines that come and go by themselves, each change seen; a [Table](/components/tables/table) or a [DataTable](/components/tables/data-table) does it too (`live`).' },
+      { family: 'live-list', when: 'Lines that come and go by themselves, each change seen (a [Table](/components/tables/table) or a [DataTable](/components/tables/data-table): `live`).' },
       { family: 'selection-basket', when: 'What a selection of rows can do, while there is one.' },
       { family: 'show-more', when: 'A list or a table cut short: how many are shown of how many, and the others on demand.' },
       { family: 'description-list', when: 'One record’s terms and their details, or figures side by side.' },

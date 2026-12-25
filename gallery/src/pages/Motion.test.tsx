@@ -1,9 +1,10 @@
-import { render, screen, waitFor } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { IoitiProvider } from 'ioiti-ui'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import { describe, expect, it } from 'vitest'
 
+import { GalleryProviders } from '../GalleryProviders'
 import { routes } from '../router'
 
 describe('the Motion page', () => {
@@ -34,5 +35,38 @@ describe('the Motion page', () => {
     const between = (from: number, to?: number) => shares.slice(from, to).filter((share) => share > 5 && share < 95)
     expect(between(0, there).length).toBeGreaterThan(2)
     expect(between(there).length).toBeGreaterThan(2)
+  })
+
+  it('plays each layer on its stage: it comes, stays a moment, and is gone', async () => {
+    const user = userEvent.setup()
+    const { container } = render(
+      <GalleryProviders>
+        <RouterProvider router={createMemoryRouter(routes, { initialEntries: ['/foundations/motion'] })} />
+      </GalleryProviders>,
+    )
+    const table = await screen.findByRole('table', { name: 'How each layer arrives and leaves' })
+    const plays = within(table).getAllByRole('button')
+    expect(plays).toHaveLength(6)
+    for (const play of [plays[0], plays[5]]) {
+      await user.click(play)
+      expect(container.querySelectorAll('[data-role]')).toHaveLength(1)
+      await waitFor(() => expect(container.querySelector('[data-role]')).toBeNull(), { timeout: 4000 })
+    }
+  })
+
+  it('reduces the motion of the whole gallery with its switch, and gives it back', async () => {
+    const user = userEvent.setup()
+    render(
+      <GalleryProviders>
+        <RouterProvider router={createMemoryRouter(routes, { initialEntries: ['/foundations/motion'] })} />
+      </GalleryProviders>,
+    )
+    const reduce = await screen.findByRole('switch', { name: 'Motion reduced' })
+    const said = () => document.documentElement.dataset.reducedMotion
+    expect(said()).toBeUndefined()
+    await user.click(reduce)
+    expect(said()).toBe('always')
+    await user.click(reduce)
+    expect(said()).toBeUndefined()
   })
 })

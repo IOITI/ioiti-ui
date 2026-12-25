@@ -102,8 +102,12 @@ Calm, the same everywhere, and only where it says what changed.
 
 - An entrance settles in about 300ms without overshoot (easeSoft, `cubic-bezier(0.22, 1, 0.36, 1)`, 320ms); a quick property change takes easeFast (`cubic-bezier(0.2, 0, 0, 1)`, 200ms; every `transition-*` class, 150ms); **what leaves is quicker** (easeExit, `cubic-bezier(0.4, 0, 1, 1)`, 150ms). A distance is a few pixels.
 - What floats arrives with springSnappy (stiffness 380, damping 30, mass 0.5) and leaves with easeExit; a dialog grows from what opened it; a sheet slides with springSheet (400 / 38 / 0.85). Never a spring or a curve written by hand: take them from `motionTransitions`, or `ease-soft`, `ease-fast`, `ease-exit` in classes.
+- **One entrance for each role** (`motionEntrances`), from 97% of its size: beside its trigger, 4px nearer to it; a tooltip, 2px; a dialog, 6px lower; a toast or a bar, 16px from the edge it leaves by; a scrim fades.
+- **What changes by itself says so once, then is still.** A row that comes into a list that polls is marked for 2.4s, on the ground of a hovered row with a 2px bar at its start (`brand`, ink in the neutral look), while the others glide to their place in 320ms; one that leaves fades first. A figure moves the digits that changed alone: up for a rise, down for a fall. The part a link leads to is outlined for as long as a row is marked. What the reader did is no news: it is made at once.
+- **A dot beats once for each answer** of the server, never for ever: one that pulses all day says the same of a server that has stopped. Once two answers are missing the figures are muted and their age said; after six it is cut off.
+- **An action that is done says so where it was asked**: a check drawn beside "Saved" for 1.5s, then the button is itself again.
 - A change of page fades the old page out (150ms) as the new one fades in and rises 6px (240ms); the shell stays still and in use. A change of look is one cross-fade of the whole page (260ms).
-- **Reduced when asked**: movement goes, fades stay, loops (spinners, pings) stop. A click is answered at once; an animation never delays what was asked.
+- **Reduced when asked**: movement goes, fades stay (a row's mark, an outline), loops (spinners, pings) and beats stop. A click is answered at once; an animation never delays what was asked.
 
 ## Focus and interaction
 

@@ -33,7 +33,16 @@ which removes it (`docs/stability.md`).
 - `loading`: content that is not there yet (a table's rows, a palette's results); its place says so.
 - `pending`: an action under way that the person started (a save, a send); the control that started it says so, and
   cannot be pressed again meanwhile.
+- `done`: that action has ended well (`done={save.isSuccess}`); the control that started it says so for a moment, then is
+  itself again.
 - A query keeps its own word (`QueryState`'s `isPending`, as TanStack Query names it).
+
+## By itself
+
+- `live`: what it shows changes by itself (the rows of a page that asks its server again); what comes is marked, the
+  rest glides to its place.
+- `every`: how often it is asked again, in milliseconds: the query's own `refetchInterval`, or `false` while it is not.
+- `stale`: what it shows may no longer be true; a figure is muted. A `QueryState` given `every` says it to those it holds.
 
 ## Names
 

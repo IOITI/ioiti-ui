@@ -4,8 +4,9 @@ import type { ReactNode } from 'react'
 
 import { GalleryLanguageContext, LANGUAGE_KEY, LANGUAGES, readLanguage } from './language-context'
 import type { GalleryLanguage } from './language-context'
+import { GalleryMotionContext } from './motion-context'
 
-/** The gallery's IoitiProvider, in the language chosen (kept in this browser). */
+/** The gallery's IoitiProvider, in the language chosen (kept in this browser), its motion reduced where that is chosen. */
 export function GalleryProviders({ children }: { children: ReactNode }) {
   const [language, setChosen] = useState<GalleryLanguage>(readLanguage)
   const state = useMemo(
@@ -22,12 +23,16 @@ export function GalleryProviders({ children }: { children: ReactNode }) {
     }),
     [language],
   )
+  const [reduced, setReduced] = useState(false)
+  const motion = useMemo(() => ({ reduced, setReduced }), [reduced])
   const { locale, messages } = LANGUAGES[language]
   return (
     <GalleryLanguageContext.Provider value={state}>
-      <IoitiProvider appName="ioiti-ui" locale={locale} messages={messages}>
-        {children}
-      </IoitiProvider>
+      <GalleryMotionContext.Provider value={motion}>
+        <IoitiProvider appName="ioiti-ui" locale={locale} messages={messages} reducedMotion={reduced ? 'always' : 'user'}>
+          {children}
+        </IoitiProvider>
+      </GalleryMotionContext.Provider>
     </GalleryLanguageContext.Provider>
   )
 }

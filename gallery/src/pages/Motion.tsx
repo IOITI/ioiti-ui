@@ -5,18 +5,14 @@ import {
   Button,
   cn,
   CodeBlock,
+  Columns,
   IconButton,
   Meter,
   motionTransitions,
   PageHeader,
   Panel,
   SegmentedControl,
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeaderCell,
-  TableRow,
+  Switch,
   TextLink,
   ThemeToggle,
   useMessages,
@@ -26,7 +22,9 @@ import {
 import { MousePointerClick } from 'lucide-react'
 import { useState } from 'react'
 
+import { useGalleryMotion } from '../motion-context'
 import { Demo, Rule } from '../parts'
+import { DoneScene, FigureScene, FreshnessScene, LandingScene, RolesScene, RowsScene } from './MotionScenes'
 
 const USES: Record<keyof typeof motionTransitions, string> = {
   springGentle: 'Tabs, an accordion, a dialog growing in: about 400 ms, no overshoot.',
@@ -146,43 +144,76 @@ function Moments() {
   )
 }
 
-const FAMILIES = [
-  { family: 'A dialog', what: 'Dialog, ConfirmAction', arriving: 'springGentle, from what opened it', leaving: 'easeExit' },
-  { family: 'A sheet, the drawer', what: 'Sheet, the sidebar on a phone', arriving: 'springSheet, from its side', leaving: 'springSheet, back to its side' },
-  { family: 'A scrim', what: 'Behind a dialog, a sheet, the drawer, the palette', arriving: 'easeFast', leaving: 'easeExit' },
-  { family: 'What floats', what: 'Popovers, menus, the palette, tooltips, peek cards', arriving: 'springSnappy', leaving: 'easeExit' },
-  { family: 'A toast, a bar', what: 'The toasts, the selection basket', arriving: 'springSnappy, from the edge it leaves by', leaving: 'easeExit' },
-]
-
 export function Motion() {
+  const { reduced, setReduced } = useGalleryMotion()
   return (
     <>
-      <PageHeader title="Motion" description="Soft, physical, immediate, controlled: springs that settle without bouncing, and only where they say something." />
+      <PageHeader
+        title="Motion"
+        description="Calm, and only where it says something. Play each, then again with motion reduced, as a system may ask."
+        actions={<Switch label="Motion reduced" checked={reduced} onChange={setReduced} />}
+      />
+
+      <Columns>
+        <Demo
+          id="rows"
+          title="What comes by itself"
+          description="A list or a table that polls, given live: the row that comes is marked for 2.4 s, the others glide to their place, the one that leaves fades first. What the reader does is made at once."
+          names={['LiveList', 'Table', 'DataTable']}
+          className="block"
+        >
+          <RowsScene />
+        </Demo>
+        <Demo
+          id="landing"
+          title="Where one is led"
+          description="The part a link names is outlined for a moment, a row marked as one that came. AppShell does it for the address, landOn for what a page brings one to."
+          names={['landOn']}
+          className="block"
+        >
+          <LandingScene />
+        </Demo>
+        <Demo
+          id="freshness"
+          title="Whether it is live"
+          description="One beat for each answer of the server, and none by itself. Stop it: after two missing answers the figures are muted and their age said, after six it is cut off."
+          names={['Freshness', 'QueryState']}
+          className="block"
+        >
+          <FreshnessScene />
+        </Demo>
+        <Demo
+          id="figure"
+          title="A figure that changes"
+          description="The digits that changed move alone, one step: up for a rise, down for a fall. A digit more opens its place."
+          names={['AnimatedNumber', 'SignedValue']}
+          className="block"
+        >
+          <FigureScene />
+        </Demo>
+        <Demo
+          id="done"
+          title="An action that is done"
+          description="Its check is drawn beside “Saved” for a moment, then the button is itself again, its width the same throughout. The bar of unsaved changes says as much before it leaves."
+          names={['Button', 'CopyButton', 'SaveBar']}
+          className="block"
+        >
+          <DoneScene />
+        </Demo>
+        <Panel title="Within a page" description="A value slides to its place, a toast leaves before the next one comes, a control gives when pressed.">
+          <Moments />
+        </Panel>
+      </Columns>
 
       <Demo
-        id="transitions"
-        title="The transitions"
-        description="Press one: the square moves with it. Everything that floats, slides or fades in front of the page uses these; what a component does of its own (a box drawing its mark) may keep its own."
-        names={['motionTransitions']}
-        className="flex flex-col items-stretch gap-3"
+        id="layers"
+        title="What opens over the page"
+        description="One entrance for each role, the same in every component. Press one: it comes, stays a moment, and leaves quicker than it came."
+        names={['motionEntrances']}
+        className="block"
       >
-        {(Object.keys(motionTransitions) as (keyof typeof motionTransitions)[]).map((name) => (
-          <Mover key={name} name={name} />
-        ))}
+        <RolesScene />
       </Demo>
-
-      <Panel title="In CSS" description="The same curves, for the stylesheets: a utility each, a test holding them to framer-motion's.">
-        <div className="flex flex-col gap-3">
-          {CURVES.map((curve) => (
-            <CssMover key={curve.name} {...curve} />
-          ))}
-        </div>
-        <div className="mt-5">
-          <CodeBlock language="tsx" code={`<div className="transition-colors">       {/* easeFast's curve, 150 ms: every transition-* class */}
-<div className="transition-opacity duration-300 ease-soft">
-<div className="motion-safe:transition-[width] motion-safe:ease-soft">  {/* not where motion is reduced */}`} />
-        </div>
-      </Panel>
 
       <Panel
         title="Changing page"
@@ -213,31 +244,29 @@ startTransition(() => setPathname(next))`} />
         <LookTrial />
       </Panel>
 
-      <Panel title="Within a page" description="Motion says what changed: a value slides to its place, a toast leaves before the next one comes, a control gives when pressed.">
-        <Moments />
-      </Panel>
+      <Demo
+        id="transitions"
+        title="The transitions"
+        description="Press one: the square moves with it. Everything that floats, slides or fades in front of the page uses these; what a component does of its own (a box drawing its mark) may keep its own."
+        names={['motionTransitions']}
+        className="flex flex-col items-stretch gap-3"
+      >
+        {(Object.keys(motionTransitions) as (keyof typeof motionTransitions)[]).map((name) => (
+          <Mover key={name} name={name} />
+        ))}
+      </Demo>
 
-      <Panel title="What floats" description="One motion for each kind of thing in front of the page." density="compact">
-        <Table aria-label="The motion of what floats">
-          <TableHead>
-            <TableRow>
-              <TableHeaderCell>Kind</TableHeaderCell>
-              <TableHeaderCell>Where</TableHeaderCell>
-              <TableHeaderCell>Arriving</TableHeaderCell>
-              <TableHeaderCell>Leaving</TableHeaderCell>
-            </TableRow>
-          </TableHead>
-          <TableBody>
-            {FAMILIES.map((row) => (
-              <TableRow key={row.family}>
-                <TableCell className="font-medium">{row.family}</TableCell>
-                <TableCell>{row.what}</TableCell>
-                <TableCell className="font-mono text-xs">{row.arriving}</TableCell>
-                <TableCell className="font-mono text-xs">{row.leaving}</TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
+      <Panel title="In CSS" description="The same curves, for the stylesheets: a utility each, a test holding them to framer-motion's.">
+        <div className="flex flex-col gap-3">
+          {CURVES.map((curve) => (
+            <CssMover key={curve.name} {...curve} />
+          ))}
+        </div>
+        <div className="mt-5">
+          <CodeBlock language="tsx" code={`<div className="transition-colors">       {/* easeFast's curve, 150 ms: every transition-* class */}
+<div className="transition-opacity duration-300 ease-soft">
+<div className="motion-safe:transition-[width] motion-safe:ease-soft">  {/* not where motion is reduced */}`} />
+        </div>
       </Panel>
 
       <Panel title="Rules">
@@ -245,11 +274,16 @@ startTransition(() => setPathname(next))`} />
           <Rule title="Reduced when asked">
             Where the system asks, or IoitiProvider's reducedMotion says so, movement goes and fades stay:
             framer-motion's (MotionConfig) and the stylesheets' (motion-safe:, motion-reduce:), the loops of
-            spinners stopped, a page arriving without rising, the rolling numbers plain text.
+            spinners stopped, a page or a row arriving where it is, the beat of what is live gone, a figure simply
+            another. What says what happened stays: the mark of a row, an outline, a word.
           </Rule>
           <Rule title="Motion says what changed">
             A tab's background slides to the tab chosen, a dialog grows from what opened it, a toast comes from where
             it will leave. Nothing moves for decoration.
+          </Rule>
+          <Rule title="Once, never for ever">
+            What changes by itself says so once, then is still: a row's mark fades, a dot beats at an answer. What
+            pulses all day says nothing, least of all that the server has stopped.
           </Rule>
           <Rule title="Never in the way">
             A click is answered at once; an animation never delays what was asked, the shell stays in use while a page

@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { Button, CodeBlock, DateRangeFilter, ErrorText, FilterBar, PageHeader, Panel, param, QueryState, rangeParams, Skeleton, StatusBadge, Tabs } from 'ioiti-ui'
+import { Button, CodeBlock, DateRangeFilter, ErrorText, FilterBar, PageHeader, Panel, param, QueryState, rangeParams, Skeleton, StatusBadge, Tabs, TextLink } from 'ioiti-ui'
 import { useAction } from 'ioiti-ui/react-query'
 import { useAddressParam, useAddressRange } from 'ioiti-ui/react-router'
 import { useLocation } from 'react-router'
@@ -110,6 +110,31 @@ export function DataAndAddress() {
       >
         <TheAddress />
       </Demo>
+      <Panel
+        id="polling"
+        title="A query asked again by itself"
+        description="Told how often it is asked (every, its refetchInterval), QueryState mutes the figures it holds once the answers stop. Freshness says whether they come, and a list given live marks what they bring."
+      >
+        <CodeBlock
+          language="tsx"
+          copyable={false}
+          code={`const orders = useQuery({ queryKey: ['orders'], queryFn: readOrders, refetchInterval: 5_000 })
+
+<PageHeader title="Orders" actions={<Freshness query={orders} every={5_000} />} />
+<QueryState query={orders} every={5_000}>
+  {(list) => (
+    <LiveList>
+      {list.map((order) => <LiveListItem key={order.id}>{order.customer}</LiveListItem>)}
+    </LiveList>
+  )}
+</QueryState>`}
+        />
+        <p className="mt-3 text-sm text-muted-foreground">
+          Played on the page of <TextLink href="/foundations/motion">Motion</TextLink>; each on its own page:{' '}
+          <TextLink href="/components/states/freshness">Freshness</TextLink>,{' '}
+          <TextLink href="/components/tables/live-list">LiveList</TextLink>.
+        </p>
+      </Panel>
       <Panel id="events" title="A server's events" description="useEventStream: each named event handed its data parsed, whether the stream is there, and a word once it is back after a cut.">
         <CodeBlock
           language="tsx"
@@ -119,7 +144,10 @@ export function DataAndAddress() {
 }, {
   // What was sent while it was cut is lost: read it again.
   onReconnect: () => void queryClient.invalidateQueries({ queryKey: ['bars', id] }),
-})`}
+})
+
+// Whether it is there, for the reader; at, the moment its last event came.
+<Freshness connected={connected} at={at} />`}
         />
       </Panel>
       <Panel title="Rules">
@@ -127,6 +155,7 @@ export function DataAndAddress() {
           <Rule title="Give the query, not its parts">QueryState reads a query (or several) by its shape. No isPending, error and hasData copied out of it, no {'{data && …}'} inside, no opacity-60 written around an earlier answer.</Rule>
           <Rule title="Say an error once">How a refusal reads (a conflict, a right the person lacks) is written once, IoitiProvider&apos;s describeError, and every failure the package shows says it so.</Rule>
           <Rule title="Every action says how it went">Pending on its button, done in a toast, failed in a toast or where it was asked: never silent.</Rule>
+          <Rule title="Say when it stops">A page that asks again, or that a stream feeds, says when no answer comes: a figure that may no longer be true does not look as if it were.</Rule>
           <Rule title="What the reader chose is in the address">A tab, a range of days, a table&apos;s search and page: read from the address, written back, no copy to keep in step.</Rule>
         </ul>
       </Panel>

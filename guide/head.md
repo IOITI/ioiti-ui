@@ -25,7 +25,10 @@ have been written before the component was, and is no model to copy.
 - **What a control means, or why it is disabled**: a `Hint` (`IconButton` has its own, `hint`), never a `title`.
 - **What leads to a page**: `ButtonLink`, `TextLink`, an `href` on a tab or a menu entry. Only actions are buttons.
 - **Data that is fetched**: `QueryState query={…}` (loading, failed, an earlier answer dimmed, `empty`), its data
-  to a function child; an action, `useAction` (`ioiti-ui/react-query`), its error `ErrorText error={…}`.
+  to a function child; an action, `useAction` (`ioiti-ui/react-query`), its error `ErrorText error={…}`, its
+  `Button pending={…} done={…}`.
+- **Data that polls**: rows `live` (`TableBody`, `DataTable`, `LiveList`), keyed by id; `every` on its `QueryState`; a
+  `Freshness`, never a pulsing dot.
 - **Controls above what they govern**: `FilterBar`; parts side by side: `Columns`. The page is a column already.
 - **What the reader chose** (a tab, a range, a table's search and page): in the address, `useAddressParam`,
   `useAddressRange`, `useAddressTable` (`ioiti-ui/react-router`).

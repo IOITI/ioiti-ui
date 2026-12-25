@@ -66,3 +66,16 @@ export function useShopDay(every: number) {
     },
   }
 }
+
+/** What useMutation (or useAction) gives, its server's answer made up: isPending, then isSuccess until the next one. */
+export function useAnswer(onSuccess?: () => void) {
+  const [status, setStatus] = useState<'idle' | 'pending' | 'success'>('idle')
+  const mutate = () => {
+    setStatus('pending')
+    window.setTimeout(() => {
+      setStatus('success')
+      onSuccess?.()
+    }, 900)
+  }
+  return { mutate, isPending: status === 'pending', isSuccess: status === 'success' }
+}

@@ -315,9 +315,18 @@ On by default, and reduced where the system asks: movement goes, fades stay, the
 - **A change of look** (a theme, an accent, a material) is one cross-fade of the whole page.
 - **What floats** (dialogs, sheets, popovers, tooltips, toasts) arrives with `springSnappy` and leaves quicker with
   `easeExit`; a dialog grows from what opened it.
+- **What changes by itself** says so once. Given `live`, a `TableBody` or a `DataTable` marks the row that comes for a
+  moment as the others glide to their place, and a `LiveList` does the same for a list. `AnimatedNumber` and
+  `SignedValue animate` move the digits that changed alone.
+- **Whether it is live**: a `Freshness` beats once for each answer of the server; `QueryState every={5_000}` mutes the
+  figures it holds once the answers stop.
+- **The part of a page a link leads to** (`#part`) is outlined for a moment by `AppShell`; `landOn(element)` does the
+  same for a row an action made, or a field to correct.
+- **An action that is done**: `<Button pending={save.isPending} done={save.isSuccess} doneText="Saved">` draws its check.
 
-An application's own motion takes the same: `motionTransitions` for framer-motion, `ease-soft`, `ease-fast` and
-`ease-exit` for its classes, `motion-safe:` for what moves. `IoitiProvider`'s `reducedMotion` reduces it
+An application's own motion takes the same: `motionTransitions` for framer-motion, `motionEntrances` for a layer of its
+own (`<motion.div {...motionEntrances.floating('bottom')}>`), `ease-soft`, `ease-fast` and `ease-exit` for its classes,
+`motion-safe:` for what moves. `IoitiProvider`'s `reducedMotion` reduces it
 everywhere (`always`) or nowhere (`never`). A layer an application fixes over its pages takes `over-page` on
 its container: a change of page would cover it otherwise while it plays. It names the layer only then, as a
 view-transition name at rest would take the blur of its glass away.

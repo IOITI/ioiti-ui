@@ -1,6 +1,7 @@
 // What moves, and what reduced motion keeps still (AGENTS.md, "Motion is a token, and calm"): a change of page fades
-// the next one in as it rises a few pixels; reduced, it only fades. A spinner's loop stops. Jsdom has no view
-// transitions and no stylesheets: only a browser can say it.
+// the next one in as it rises a few pixels; reduced, it only fades. What changes by itself (a row that comes, a figure,
+// a dot that beats) moves once, then is still; reduced, it is marked and moves nothing. A spinner's loop stops. Jsdom has
+// no view transitions, no stylesheets and lays nothing out: only a browser can say it.
 import type { Page } from '@playwright/test'
 
 import { arrived, expect, test } from './fixtures'
@@ -27,6 +28,43 @@ async function watchMoves(page: Page) {
 }
 
 const movesSeen = (page: Page) => page.evaluate(() => (window as unknown as { moves: string[] }).moves)
+
+/**
+ * Presses a button of the page, by its words, then reads at each frame where everything in *scope* is drawn: how many
+ * things were drawn somewhere between the place they had and the one they have. What jumps has only the two. Read from
+ * where things are, as framer-motion writes some of its moves by hand, which getAnimations() does not tell.
+ */
+const glides = (page: Page, press: string, scope: string) =>
+  page.evaluate(
+    async ([words, within]) => {
+      const places = new Map<Element, Set<string>>()
+      const read = () => {
+        for (const each of document.querySelectorAll(`${within}, ${within} *`)) {
+          const box = each.getBoundingClientRect()
+          if (box.width === 0) continue
+          places.set(each, (places.get(each) ?? new Set()).add(`${box.left.toFixed(1)},${box.top.toFixed(1)}`))
+        }
+      }
+      const button = [...document.querySelectorAll<HTMLElement>('main button')].find((each) => each.textContent?.trim() === words)
+      if (!button) throw new Error(`no button "${words}"`)
+      read()
+      button.click()
+      const until = performance.now() + 700
+      while (performance.now() < until) {
+        await new Promise(requestAnimationFrame)
+        read()
+      }
+      return [...places.values()].filter((each) => each.size > 2).length
+    },
+    [press, scope] as const,
+  )
+
+/** Whether an animation of the stylesheets, by its name, is playing. */
+const playing = (page: Page, name: string) =>
+  page.evaluate(
+    (wanted) => document.getAnimations().some((each) => each instanceof CSSAnimation && each.animationName === wanted && each.playState === 'running'),
+    name,
+  )
 
 test.describe('a change of page', () => {
   test('rises a few pixels as it fades in', async ({ page }) => {
@@ -67,5 +105,108 @@ test.describe("a spinner's loop", () => {
     await page.goto('/components/states/loader')
     await arrived(page)
     expect(await spinning(page)).toBe('none')
+  })
+})
+
+test.describe('what changes by itself', () => {
+  test('a row that comes is marked for a moment as the others glide to their place; one that leaves fades, then they close up', { tag: ['@smoke'] }, async ({ page }) => {
+    await page.goto('/foundations/motion')
+    await arrived(page)
+    const rows = page.locator('#rows').getByRole('listitem')
+    await expect(rows).toHaveCount(5)
+    expect(await glides(page, 'An order comes in', '#rows li')).toBeGreaterThan(4)
+    await expect(rows).toHaveCount(5)
+    await expect(rows.first()).toContainText('2026-0043')
+    await expect(rows.first()).toHaveAttribute('data-arrived', '')
+    await expect(page.locator('#rows [data-arrived]')).toHaveCount(1)
+    await expect(page.locator('#rows [data-arrived]')).toHaveCount(0, { timeout: 4000 })
+    // The second goes: those under it alone move.
+    expect(await glides(page, 'The second is sent', '#rows li:first-child')).toBe(0)
+    await expect(rows.nth(1)).toContainText('2026-0041')
+  })
+
+  test('the rows of a table too, which holds them where they are once they have come', { tag: ['@smoke'] }, async ({ page, browserName }) => {
+    await page.goto('/components/tables/table')
+    await arrived(page)
+    const example = '[data-example="live"]'
+    const rows = page.locator(`${example} tbody tr`)
+    const count = await rows.count()
+    const moved = await glides(page, 'An order comes in', `${example} tbody tr`)
+    // A browser may not move a row of a table: it jumps there, as rows always did.
+    if (browserName === 'chromium') expect(moved).toBeGreaterThan(4)
+    await expect(rows.first()).toHaveAttribute('data-arrived', '')
+    await expect(page.locator(`${example} [data-arrived]`)).toHaveCount(0, { timeout: 4000 })
+    await expect(rows).toHaveCount(count)
+    // Each under the last one, none left where it was.
+    const tops = await rows.evaluateAll((all) => all.map((row) => row.getBoundingClientRect().top))
+    expect(tops).toEqual([...tops].sort((a, b) => a - b))
+  })
+
+  test('a figure moves the digits that changed, and those alone', { tag: ['@smoke'] }, async ({ page }) => {
+    await page.goto('/foundations/motion')
+    await arrived(page)
+    // Written once for a screen reader, drawn once digit by digit.
+    const reads = (figure: string) => expect(page.locator('#figure').getByText(figure, { exact: true }).first()).toBeAttached()
+    await reads('999.90')
+    // Every digit, and one more; then the tenths alone.
+    const all = await glides(page, 'Up', '#figure p')
+    await reads('1,000.30')
+    const tenths = await glides(page, 'Up', '#figure p')
+    await reads('1,000.70')
+    expect(tenths).toBeGreaterThan(0)
+    expect(tenths).toBeLessThan(all)
+  })
+
+  test('a dot beats at each answer of the server, and no longer once it stops', async ({ page }) => {
+    await page.clock.install()
+    await page.goto('/foundations/motion')
+    await arrived(page)
+    const scene = page.locator('#freshness')
+    await page.clock.runFor(2100)
+    await expect.poll(() => playing(page, 'ioiti-beat')).toBe(true)
+    await expect(scene.getByText('Live', { exact: true })).toBeVisible()
+    await scene.getByRole('button', { name: 'Stop the server' }).click()
+    await expect.poll(() => playing(page, 'ioiti-beat')).toBe(false)
+    // Two answers missing, then six.
+    await page.clock.runFor(4100)
+    await expect(scene.getByText(/ago/)).toBeVisible()
+    expect(await playing(page, 'ioiti-beat')).toBe(false)
+    await page.clock.runFor(8100)
+    await expect(scene.getByText('Cut off', { exact: true })).toBeVisible()
+    expect(await playing(page, 'ioiti-beat')).toBe(false)
+    await scene.getByRole('button', { name: 'Start it again' }).click()
+    await page.clock.runFor(100)
+    await expect(scene.getByText('Live', { exact: true })).toBeVisible()
+    await expect.poll(() => playing(page, 'ioiti-beat')).toBe(true)
+  })
+
+  test('the part a link leads to is brought into view and outlined for a moment', { tag: ['@smoke'] }, async ({ page }) => {
+    await page.goto('/foundations/motion')
+    await arrived(page)
+    await page.getByRole('link', { name: 'A part elsewhere' }).click()
+    await expect(page).toHaveURL(/\/components\/states\/freshness#stream$/)
+    const part = page.locator('#stream')
+    await expect(part).toHaveAttribute('data-landed', '')
+    await expect(part).toBeInViewport()
+    expect(await playing(page, 'ioiti-mark-outline')).toBe(true)
+    await expect(part).not.toHaveAttribute('data-landed', { timeout: 4000 })
+    await expect(part).toHaveCSS('outline-style', 'none')
+  })
+
+  test('under reduced motion nothing glides nor beats, and a mark still says what came', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await page.goto('/foundations/motion')
+    await arrived(page)
+    expect(await glides(page, 'An order comes in', '#rows li')).toBe(0)
+    await expect(page.locator('#rows [data-arrived]')).toHaveCount(1)
+    expect(await playing(page, 'ioiti-mark-ground')).toBe(true)
+    expect(await glides(page, 'The second is sent', '#rows li')).toBe(0)
+    expect(await glides(page, 'Up', '#figure p')).toBe(0)
+    expect(await glides(page, 'A dialog', '#layers [data-role]')).toBe(0)
+    // The time of an answer and more.
+    for (let look = 0; look < 12; look += 1) {
+      expect(await playing(page, 'ioiti-beat')).toBe(false)
+      await page.waitForTimeout(200)
+    }
   })
 })

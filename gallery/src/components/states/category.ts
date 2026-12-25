@@ -14,7 +14,7 @@ const states: CategoryInfo = {
       { family: 'skeleton', when: 'Content on its way, drawn as high as it will be.' },
       { family: 'progress-bar', when: 'Work whose progress is known, said in words beside the bar. How much of a limit is used is a [Meter](/components/figures/meter).' },
       { family: 'query-state', when: 'Data a page fetches, given its query: its loading, its failure, a failed refresh, an earlier answer dimmed, and nothing in it.' },
-      { family: 'freshness', when: 'Whether a page’s server still answers: a dot that beats at each answer, then the age of its figures.' },
+      { family: 'freshness', when: 'Whether the server still answers: a beat at each answer, then the figures’ age.' },
       { family: 'empty-state', when: 'A page, a panel or a table with nothing to show yet, and the way to something.' },
       { family: 'empty-text', when: 'Nothing to show, in one quiet line; what went wrong with an action, under its button (`ErrorText`).' },
       { family: 'error-state', when: 'A page, or a part of one, that failed: what went wrong, and the way on.' },

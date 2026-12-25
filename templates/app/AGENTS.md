@@ -47,7 +47,10 @@ have been written before the component was, and is no model to copy.
 - **What a control means, or why it is disabled**: a `Hint` (`IconButton` has its own, `hint`), never a `title`.
 - **What leads to a page**: `ButtonLink`, `TextLink`, an `href` on a tab or a menu entry. Only actions are buttons.
 - **Data that is fetched**: `QueryState query={…}` (loading, failed, an earlier answer dimmed, `empty`), its data
-  to a function child; an action, `useAction` (`ioiti-ui/react-query`), its error `ErrorText error={…}`.
+  to a function child; an action, `useAction` (`ioiti-ui/react-query`), its error `ErrorText error={…}`, its
+  `Button pending={…} done={…}`.
+- **Data that polls**: rows `live` (`TableBody`, `DataTable`, `LiveList`), keyed by id; `every` on its `QueryState`; a
+  `Freshness`, never a pulsing dot.
 - **Controls above what they govern**: `FilterBar`; parts side by side: `Columns`. The page is a column already.
 - **What the reader chose** (a tab, a range, a table's search and page): in the address, `useAddressParam`,
   `useAddressRange`, `useAddressTable` (`ioiti-ui/react-router`).
@@ -183,7 +186,7 @@ Each is imported from `ioiti-ui` unless its line says otherwise.
 - `Skeleton`: Content on its way, drawn as high as it will be.
 - `ProgressBar`: Work whose progress is known, said in words beside the bar. How much of a limit is used is a Meter.
 - `QueryState`: Data a page fetches, given its query: its loading, its failure, a failed refresh, an earlier answer dimmed, and nothing in it.
-- `Freshness`: Whether a page’s server still answers: a dot that beats at each answer, then the age of its figures.
+- `Freshness`: Whether the server still answers: a beat at each answer, then the figures’ age.
 - `EmptyState`: A page, a panel or a table with nothing to show yet, and the way to something.
 - `EmptyText`, `ErrorText`: Nothing to show, in one quiet line; what went wrong with an action, under its button (`ErrorText`).
 - `ErrorState`, `ErrorBoundary`: A page, or a part of one, that failed: what went wrong, and the way on.
@@ -212,7 +215,7 @@ Each is imported from `ioiti-ui` unless its line says otherwise.
 
 - `Table`: A short list of records or figures, to read.
 - `DataTable`, `AdvancedDataTable`: Records to search, sort, filter, select and open, a page at a time.
-- `LiveList`: Lines that come and go by themselves, each change seen; a Table or a DataTable does it too (`live`).
+- `LiveList`: Lines that come and go by themselves, each change seen (a Table or a DataTable: `live`).
 - `SelectionBasket`: What a selection of rows can do, while there is one.
 - `ShowMore`: A list or a table cut short: how many are shown of how many, and the others on demand.
 - `DescriptionList`: One record’s terms and their details, or figures side by side.

@@ -97,7 +97,8 @@ E2E_SOURCE=1 E2E_PORT=4181 npm run e2e -- a11y.spec   # on the source (vite's de
 - **Motion is a token, and calm.** framer-motion takes `motionTransitions` (`src/lib/motion-tokens.ts`), the
   stylesheets the same curves (`ease-soft`, `ease-fast`, `ease-exit`: `motion.css`, a test holding them equal):
   no spring or curve written by hand in ioiti-ui's own code. An entrance settles in about 300 ms without
-  overshoot (a gesture's return excepted), an exit is quicker (`easeExit`), a distance a few pixels. Reduced
+  overshoot (a gesture's return excepted), an exit is quicker (`easeExit`), a distance a few pixels; a layer takes its
+  role's (`motionEntrances`, `src/lib/motion-recipes.ts`), never a scale or a distance of its own (`check-source`). Reduced
   (the system, or IoitiProvider's `reducedMotion`, `data-reduced-motion` on `<html>`), movement goes and fades
   stay: framer's by MotionConfig, the stylesheets' by `motion-safe:` and `motion-reduce:` (written again to
   follow both) and the loops' `--animate-*`. A layer fixed over the page (a dialog, a sheet, the drawer, the
@@ -105,6 +106,13 @@ E2E_SOURCE=1 E2E_PORT=4181 npm run e2e -- a11y.spec   # on the source (vite's de
   document, would cover it. It names the layer while a view transition plays only, never at rest, which would
   take the blur of its glass away. `motion.css` only
   adds, as the accents and glass.
+- **What changes by itself says so once, then is still.** A row that comes into a `live` list (`src/components/live-rows.tsx`,
+  the one place where rows glide) and a part one is led to (`landOn`, `src/lib/land.ts`; AppShell's `#part`) are marked for
+  2.4 s by an attribute, `data-arrived` or `data-landed` (`src/lib/mark.ts`), drawn by `motion.css` on the ground of a
+  hovered row, where text holds 4.5:1 in every look (not on the accent's tint, where it does not). A dot beats once for
+  each answer (`animate-beat`), never for ever; whether an answer is fresh is one rule (`src/lib/freshness.ts`), which
+  `QueryState every` says to the figures it holds. An action that is done draws `DrawnCheck`. What the reader did is no
+  news: it is made at once. No row is read out: a list that polls would talk all day.
 - **A layer placed beside its trigger** (a popover, a menu, a list) is placed by `src/lib/anchor.ts`
   (`useAnchoredLayer`): in `document.body`, following its trigger, its Escape and Tab its own inside a dialog.
   No new placement written by hand.
@@ -148,7 +156,8 @@ E2E_SOURCE=1 E2E_PORT=4181 npm run e2e -- a11y.spec   # on the source (vite's de
 - **A name follows the conventions** (`docs/conventions.md`, a page of the gallery's foundations): `value`,
   `defaultValue`, `onChange` for a value, `open`, `defaultOpen`, `onOpenChange` for what opens, held by
   `useControllableState` (`src/lib/controllable.ts`), never by hand; `loading` for content not there yet, `pending` for
-  an action under way; `aria-*` as ARIA writes them; `href` for a link; `showCloseButton`; `density="compact"`; a
+  an action under way, `done` once it has ended well; `live` for what changes by itself, `every` for how often it is
+  asked again, `stale` for a figure that may no longer be true; `aria-*` as ARIA writes them; `href` for a link; `showCloseButton`; `density="compact"`; a
   state's tone a `StatusTone`, a figure's a `SignTone` (`src/lib/tones.ts`). A component is named by its role
   (`Dialog`, `Sheet`), never by how it moves. A control takes what a native one does (`id` and `ref` on what takes the
   focus, `name` sent by a form, a hidden input where it has none of its own, `aria-label|labelledby|describedby|invalid`,
