@@ -3,7 +3,7 @@
 import * as React from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { CircleAlert, CircleCheck, Info, TriangleAlert, X, type LucideIcon } from "lucide-react";
-import { motionTransitions } from "../../lib/motion-tokens.js";
+import { motionEntrances } from "../../lib/motion-recipes.js";
 import { CLOSE_MD, TONE_LINE, TONE_SOFT, TONE_TEXT, type Tone } from "../../lib/recipes.js";
 // ioiti-ui: its tone, the package's word for a status (StatusTone, docs/conventions.md).
 import type { StatusTone } from "../../lib/tones.js";
@@ -61,11 +61,8 @@ export function Alert({
       {visible && (
         <motion.div
           key="alert"
-          initial={false}
-          animate={{ height: "auto", opacity: 1 }}
-          exit={{ height: 0, opacity: 0 }}
-          // ioiti-ui: it only leaves (initial={false}), with the design's exit, quicker than an entrance.
-          transition={motionTransitions.easeExit}
+          // ioiti-ui: it folds as every part does (motion-recipes.ts); it only leaves (AnimatePresence's initial={false}).
+          {...motionEntrances.fold()}
           className="overflow-hidden"
         >
           <div

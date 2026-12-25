@@ -257,10 +257,14 @@ describe('QueryState given a query', () => {
 
     await waitFor(() => expect(box).toHaveAttribute('aria-busy', 'true'))
     expect(box).toHaveClass('*:opacity-60')
+    // In a fade, for whose time alone its parts take a transition over their own.
+    expect(box).toHaveAttribute('data-dimming')
+    await waitFor(() => expect(box).not.toHaveAttribute('data-dimming'))
     expect(screen.getByText('a')).toBeInTheDocument()
     await act(async () => answers.asked[1].resolve([{ id: 'a', name: 'A' }, { id: 'b', name: 'B' }]))
     await waitFor(() => expect(box).not.toHaveAttribute('aria-busy'))
     expect(box).not.toHaveClass('*:opacity-60')
+    expect(box).toHaveAttribute('data-dimming')
     // The same box, and the row that was there drawn once: only the new one is.
     expect(screen.getByRole('region', { name: 'Runs' }).parentElement).toBe(box)
     expect(drawn).toEqual(['a', 'b'])

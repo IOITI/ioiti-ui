@@ -12,6 +12,7 @@ import { useControllableState } from '../../lib/controllable.js';
 // ioiti-ui: the focus kept as every layer over the page keeps it; a dialog without a name said to its developer.
 import { devWarn } from '../../lib/dev.js';
 import { useFocusScope } from '../../lib/focus-scope.js';
+import { useGlidingHeight } from '../../lib/gliding-height.js';
 // ioiti-ui: its close button named in the provider's language.
 import { useMessages } from '../locale-context.js';
 // ioiti-ui: its parts (Section) are h3s, under its title.
@@ -105,6 +106,11 @@ export const Dialog: React.FC<DialogProps> = ({
   // opens (the effect below moves it into the dialog), as the panel's transform origin; from its centre
   // when nothing did.
   const panelRef = useRef<HTMLDivElement>(null);
+  // ioiti-ui: it glides to the height of what it holds as that changes (an answer that comes, a part shown on demand),
+  // where it jumped; cut at its edge meanwhile, without a scrollbar, its buttons going with that edge.
+  const contentRef = useRef<HTMLDivElement>(null);
+  const footerRef = useRef<HTMLDivElement>(null);
+  useGlidingHeight(panelRef, contentRef, { on: open, foot: footerRef });
   const [origin, setOrigin] = useState<string | undefined>(undefined);
   useLayoutEffect(() => {
     if (!open) return;
@@ -182,7 +188,7 @@ export const Dialog: React.FC<DialogProps> = ({
             className={cn(
               // ioiti-ui: no taller than the screen; what does not fit scrolls inside it (a phone, a long form).
               DIALOG,
-              'relative w-full max-h-[calc(100dvh-2rem)] overflow-y-auto p-6 sm:p-8 focus:outline-none',
+              'relative w-full max-h-[calc(100dvh-2rem)] overflow-y-auto data-gliding:overflow-y-hidden p-6 sm:p-8 focus:outline-none',
               sizeMap[size],
               className
             )}
@@ -199,7 +205,7 @@ export const Dialog: React.FC<DialogProps> = ({
             )}
 
             {/* ioiti-ui: the content arrives with the panel, not a layer after it. */}
-            <div>
+            <div ref={contentRef}>
               {title && (
                 <h2
                   id={titleId}
@@ -219,7 +225,7 @@ export const Dialog: React.FC<DialogProps> = ({
                 </div>
               )}
 
-              {footer && <div className="mt-6 flex justify-end gap-2">{footer}</div>}
+              {footer && <div ref={footerRef} className="relative mt-6 flex justify-end gap-2">{footer}</div>}
             </div>
           </motion.div>
         </div>

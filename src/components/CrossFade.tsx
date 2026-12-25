@@ -1,10 +1,10 @@
 import { AnimatePresence, motion, useIsPresent } from 'framer-motion'
 import type { ReactNode, Ref } from 'react'
 
+import { HALF_GONE } from '../lib/crossing.js'
 import { motionTransitions } from '../lib/motion-tokens.js'
 
-/** The one that comes starts as the other is half gone: two texts at full strength in one place are neither's. */
-const COMES = { ...motionTransitions.easeSoft, delay: 0.08 }
+const COMES = { ...motionTransitions.easeSoft, delay: HALF_GONE }
 
 export interface CrossFadeProps {
   /** What it shows, by a name of its own: another name, and the one fades out as the other fades in. */

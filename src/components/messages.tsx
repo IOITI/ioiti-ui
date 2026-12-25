@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 
 import { cn } from '../lib/utils.js'
 import { useDescribeError } from './error-context.js'
+import { Unfold } from './Unfold.js'
 
 /** The props of `EmptyText`. */
 export interface EmptyTextProps {
@@ -30,8 +31,8 @@ export interface ErrorTextProps {
 
 /**
  * What went wrong with an action, where it was asked (under its button): read out at once. Given the action's
- * error, it shows only while there is one. A line of its own that may stand in a paragraph (a `<span>` shown as a
- * block; `className="inline"` for one inside a sentence).
+ * error, it shows only while there is one, what is around it making room for it as it comes and goes. A line of its own
+ * that may stand in a paragraph (a `<span>` shown as a block; `className="inline"` for one inside a sentence).
  */
 export function ErrorText({ className, children, ...given }: ErrorTextProps) {
   const describe = useDescribeError()
@@ -39,10 +40,18 @@ export function ErrorText({ className, children, ...given }: ErrorTextProps) {
   const watches = Object.hasOwn(given, 'error')
   const errors: readonly unknown[] = Array.isArray(given.error) ? given.error : [given.error]
   const error = errors.find((each) => each != null && each !== '')
-  if (watches && error === undefined) return null
+  const look = cn('block text-sm text-negative', className)
+  const said = children ?? (error === undefined ? null : describe(error))
+  if (watches) {
+    return (
+      <Unfold as="span" role="alert" className={look}>
+        {error !== undefined && said}
+      </Unfold>
+    )
+  }
   return (
-    <span role="alert" className={cn('block text-sm text-negative', className)}>
-      {children ?? (error === undefined ? null : describe(error))}
+    <span role="alert" className={look}>
+      {said}
     </span>
   )
 }

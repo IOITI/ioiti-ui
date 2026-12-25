@@ -12,7 +12,7 @@ import { motionEntrances } from "../../lib/motion-recipes.js";
 import { motionTransitions } from "../../lib/motion-tokens.js";
 // ioiti-ui: the drawer keeps the focus as every layer over the page does (focus-scope.ts), and has a close button.
 import { useFocusScope } from "../../lib/focus-scope.js";
-import { CLOSE_MD, PRESSABLE, SCRIM, TOOLTIP } from "../../lib/recipes.js";
+import { CHEVRON, CLOSE_MD, PRESSABLE, SCRIM, TOOLTIP } from "../../lib/recipes.js";
 import { cn } from "../../lib/utils.js";
 import { DropdownMenu, type DropdownMenuItem } from "../DropdownMenu.js";
 import { Kbd } from "../Kbd.js";
@@ -599,7 +599,8 @@ function Panel({
             {!collapsed && hasChildren && !linked && (
               <ChevronRight
                 className={cn(
-                  "relative size-3.5 shrink-0 text-muted-foreground motion-safe:transition-transform duration-200 ease-fast",
+                  "relative size-3.5 shrink-0 text-muted-foreground",
+                  CHEVRON,
                   isOpen && "rotate-90"
                 )}
               />
@@ -640,7 +641,7 @@ function Panel({
               aria-controls={isOpen ? childrenId : undefined}
               className="relative -ml-8 grid h-9 w-8 shrink-0 cursor-pointer place-items-center rounded-lg text-muted-foreground outline-none transition-colors hover:text-foreground"
             >
-              <ChevronRight aria-hidden className={cn("size-3.5 motion-safe:transition-transform duration-200 ease-fast", isOpen && "rotate-90")} />
+              <ChevronRight aria-hidden className={cn("size-3.5", CHEVRON, isOpen && "rotate-90")} />
             </button>
           )}
         </div>
@@ -649,10 +650,8 @@ function Panel({
           {isOpen && (
             <motion.div
               id={childrenId}
-              initial={{ height: 0, opacity: 0 }}
-              animate={{ height: "auto", opacity: 1 }}
-              exit={{ height: 0, opacity: 0, transition: motionTransitions.easeExit }}
-              transition={motionTransitions.easeSoft}
+              // ioiti-ui: it unfolds as every part does (motion-recipes.ts).
+              {...motionEntrances.fold()}
               className="overflow-hidden"
             >
               <div className="ml-[19px] mt-0.5 space-y-0.5 border-l border-border py-0.5 pl-3">
@@ -772,7 +771,7 @@ function Panel({
                       <span className="truncate">{section.title}</span>
                       <ChevronRight
                         aria-hidden
-                        className={cn("size-3 shrink-0 motion-safe:transition-transform duration-200 ease-fast", !folded && "rotate-90")}
+                        className={cn("size-3 shrink-0", CHEVRON, !folded && "rotate-90")}
                       />
                       {/* ioiti-ui: folded, it says that an entry under it has a badge to read, in the gravest tone. */}
                       {folded && counted && (
@@ -793,10 +792,7 @@ function Panel({
                     {!folded && (
                       <motion.div
                         id={listId}
-                        initial={{ height: 0, opacity: 0 }}
-                        animate={{ height: "auto", opacity: 1 }}
-                        exit={{ height: 0, opacity: 0, transition: motionTransitions.easeExit }}
-                        transition={motionTransitions.easeSoft}
+                        {...motionEntrances.fold()}
                         className="space-y-0.5 overflow-hidden"
                       >
                         {section.items.map((item) => renderItem(item))}

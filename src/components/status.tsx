@@ -14,6 +14,7 @@ import { AnimatedNumber } from './ui/animated-number.js'
 import { Badge } from './ui/badge.js'
 import { Button } from './ui/button.js'
 import { Skeleton } from './ui/skeleton.js'
+import { Unfold } from './Unfold.js'
 
 const HEALTH_TONE: Record<HealthStatus, StatusTone> = {
   ok: 'success',
@@ -244,6 +245,28 @@ function useRevealOfWhatReplaces(marker: RefObject<HTMLTemplateElement | null>, 
   }, [marker, waiting])
 }
 
+/** How long the parts of a QueryState take to dim, or to clear, in milliseconds: `duration-200`, and a frame or two. */
+const DIMMING_MS = 240
+
+/**
+ * The parts of *box* dim, and clear, in a fade: a quick answer is no blink. For that time alone they take the transition of
+ * their strength (`data-dimming`), over one of their own, which they have again after. Nothing is drawn again for it.
+ */
+function useDimming(box: RefObject<HTMLElement | null>, dimmed: boolean) {
+  const was = useRef(dimmed)
+  useLayoutEffect(() => {
+    if (was.current === dimmed) return
+    was.current = dimmed
+    const element = box.current
+    if (!element) return
+    element.setAttribute('data-dimming', '')
+    const timer = setTimeout(() => element.removeAttribute('data-dimming'), DIMMING_MS)
+    return () => clearTimeout(timer)
+  }, [box, dimmed])
+}
+
+const DIMMING = 'data-dimming:*:transition-opacity data-dimming:*:duration-200 data-dimming:*:ease-fast'
+
 /**
  * Loading and failure states shared by the pages. Given a query (or several), it reads their states from them and
  * hands their data to its children; or the states are given by hand. A failed refresh never blanks what is on screen,
@@ -276,6 +299,8 @@ export function QueryState<const T = unknown>({
   const refreshing = asked !== null && hasData && asked.some((each) => each.isPlaceholderData)
   const marker = useRef<HTMLTemplateElement>(null)
   useRevealOfWhatReplaces(marker, waiting)
+  const box = useRef<HTMLDivElement>(null)
+  useDimming(box, refreshing)
   // What it tells the figures it holds; what is told around it, where it asks nothing again.
   const asksAgain = asked !== null && Boolean(every)
   const fresh = useFreshness(asksAgain ? { queries: asked, every } : undefined)
@@ -300,23 +325,25 @@ export function QueryState<const T = unknown>({
     </>
   ) : (
     <>
-      {error != null && (
-        <Alert
-          key="error"
-          tone="danger"
-          role="alert"
-          action={
-            retry && (
-              <Button variant="outline" size="sm" onClick={retry}>
-                {words.tryAgain}
-              </Button>
-            )
-          }
-        >
-          <AlertTitle>{hasData ? words.refreshFailed : words.loadFailed}</AlertTitle>
-          <AlertDescription>{describe(error)}</AlertDescription>
-        </Alert>
-      )}
+      {/* A refresh that fails: said above what is there, which makes room for it. */}
+      <Unfold key="error">
+        {error != null && (
+          <Alert
+            tone="danger"
+            role="alert"
+            action={
+              retry && (
+                <Button variant="outline" size="sm" onClick={retry}>
+                  {words.tryAgain}
+                </Button>
+              )
+            }
+          >
+            <AlertTitle>{hasData ? words.refreshFailed : words.loadFailed}</AlertTitle>
+            <AlertDescription>{describe(error)}</AlertDescription>
+          </Alert>
+        )}
+      </Unfold>
       {hasData && (
         <Fragment key="data">
           {holdsNothing && empty !== undefined ? empty : typeof children === 'function' ? children(data) : children}
@@ -330,7 +357,7 @@ export function QueryState<const T = unknown>({
   // paging, a chart's zoom), and that dims its parts while the next answer comes. It lays nothing out (`contents`)
   // unless the page's classes give it another display, which drops `contents` as they merge.
   return (
-    <div className={cn('contents', className, refreshing && '*:opacity-60')} aria-busy={refreshing || undefined}>
+    <div ref={box} className={cn('contents', DIMMING, className, refreshing && '*:opacity-60')} aria-busy={refreshing || undefined}>
       <FreshnessContext value={fresh}>
         <EarlierContext value={refreshing || earlierAround}>
           <AskedAgainContext value={askedAgain}>

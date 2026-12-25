@@ -21,6 +21,14 @@ describe('a layer placed beside what opened it', () => {
     expect(place.top).toBe(700 - 6 - 300)
   })
 
+  it('goes at once to the side it will rest on, its height on its way there', () => {
+    // It grows from 100 pixels to 300: room for the one under its trigger, not for the other.
+    const place = placeBeside(rect(200, 500), { width: 240, height: 100, rest: 300 }, 'bottom', 'start', 6, VIEW)
+    expect(place.side).toBe('top')
+    // Its foot against its trigger, as high as it is by now.
+    expect(place.top).toBe(500 - 6 - 100)
+  })
+
   it('stays on its side, scrolling, where the other has less room still', () => {
     const place = placeBeside(rect(200, 500), { width: 240, height: 600 }, 'bottom', 'start', 6, VIEW)
     expect(place.side).toBe('top')

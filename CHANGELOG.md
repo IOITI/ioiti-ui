@@ -29,6 +29,10 @@ What is not released yet is under [Unreleased]. The versions before 0.24.0 keep 
   `data-page-name`, which `TextLink variant="hover"` writes by itself.
 - `AppShell`: `visitKey` and `returned`, for Back and Forward: which visit to a page it is, and whether one came back to it.
   `RouterAppShell` gives both.
+- `TabPanel` (`TabPanelProps`): the view of a tab where the page draws it itself, under a `Tabs` with
+  `renderContent={false}`. Given the same `tabs` and `value`, it comes from its tab's side as the one before fades, and the
+  box glides to its height, as in a `Tabs` that draws its content. It is its tab's panel, named by it; under tabs that are
+  links, no panel.
 - `motionEntrances.fold`: how what unfolds in the page arrives and leaves, by its height, or by its width
   (`fold('width')`).
 
@@ -60,6 +64,19 @@ What is not released yet is under [Unreleased]. The versions before 0.24.0 keep 
   whose tone changes fades to its new colours. Both were at once.
 - `StateChip`: one that comes into the top bar in front of the reader unfolds there. It was there at once.
 - `RequestStatus`: its badge and its words fade from one step to the next. They were cut.
+- `Tabs`, `StepPanels` and the ends of `TimeRangePicker`: the view chosen comes from its side as the one before fades, in
+  the page and in use at once, and the box glides to its height. It waited for the other to be gone, then the page jumped.
+- `Dialog`: it glides to its new height as what it holds changes, its buttons with its edge. It jumped.
+- `Field`, `FormMessage`, `ErrorText` given an `error`, `ConfirmAction`, `SaveBar`, `SelectMenu`, and a refresh that failed in
+  a `QueryState`: a message unfolds, what is around it making room, and folds away. It pushed the page at once.
+- `Accordion`, `Alert`, `Disclosure`, `ComparisonTable`, `RecoveryLedger`, `InteractiveTimeline`, `AIAgentActivity`,
+  `AIResponse`, the rows and the bar of chosen rows of `DataTable`, the groups of `Sidebar`: what folds opens in 320 ms and
+  shuts in 150 (`motionEntrances.fold`), its chevron turning in 200. Each had times of its own. What `RecoveryLedger`,
+  `AIAgentActivity` and `DataTable`'s bar have open at first is simply there.
+- `QueryState`: what it holds dims, and clears, in a fade as the next answer is asked for and comes. It was at once.
+- What is pressed gives and comes back in one short transition: the pages of a `DataTable`, `ShowMore`, `PromptComposer`'s
+  Send, the choices of a `ComparisonTable`, the buttons of an `AIResponse`, of a `LiveLineChart` and of a `NotFoundState`
+  among them, which snapped.
 
 ### Fixed
 
@@ -73,6 +90,10 @@ What is not released yet is under [Unreleased]. The versions before 0.24.0 keep 
 
 - `KpiTile` and `KpiStrip` in a `QueryState` with `every`: a test that finds a figure by its words finds an element inside
   its line, not the line itself.
+- `Tabs`, `StepPanels`: for 150 ms the view that leaves is in the page beside the one chosen, `inert` and out of a screen
+  reader's reach. A test that finds what both hold by its words finds two; by its role, one.
+- `Tabs` with `renderContent={false}`: put what you draw under them in a `TabPanel` for it to move as the rest does.
+  Nothing else to do: without it, a view changes at once, as before.
 
 ## [1.10.0] - 2026-12-25
 

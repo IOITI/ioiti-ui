@@ -1,7 +1,7 @@
 'use client';
 
 import React, { forwardRef, useId } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion } from 'framer-motion';
 import { ChevronDown, AlertCircle, Eye, EyeOff } from 'lucide-react';
 // ioiti-ui: a choice and a switch held by their caller or by themselves, as every control (useControllableState).
 import { useControllableState } from '../../lib/controllable.js';
@@ -25,6 +25,7 @@ import {
 } from '../field-context.js';
 // ioiti-ui: the password toggle's words in the provider's language (`field`).
 import { useMessages } from '../locale-context.js';
+import { Unfold } from '../Unfold.js';
 // ioiti-ui: the `data-*` attributes a control is given, on its outermost element, as an element takes them.
 import { dataAttributes, type DataAttributes } from '../../lib/data-attributes.js';
 
@@ -152,31 +153,24 @@ export const FormMessage = forwardRef<HTMLParagraphElement, FormMessageProps>(
     // control, which it marks invalid; once it is gone, neither.
     const ownId = useFieldPartId('message', id, Boolean(message));
     return (
-      <AnimatePresence>
+      // ioiti-ui: it unfolds as every message does (Unfold.tsx), the space its item gives it counted.
+      <Unfold>
         {message ? (
-          <motion.div
-            initial={{ opacity: 0, y: -4, height: 0 }}
-            animate={{ opacity: 1, y: 0, height: 'auto' }}
-            exit={{ opacity: 0, y: -4, height: 0 }}
-            transition={motionTransitions.springSnappy}
-            className="overflow-hidden"
+          <p
+            ref={ref}
+            id={ownId}
+            role="alert"
+            className={cn(
+              'text-xs text-negative flex items-center gap-1.5 pt-0.5 font-medium',
+              className
+            )}
+            {...props}
           >
-            <p
-              ref={ref}
-              id={ownId}
-              role="alert"
-              className={cn(
-                'text-xs text-negative flex items-center gap-1.5 pt-0.5 font-medium',
-                className
-              )}
-              {...props}
-            >
-              <AlertCircle className="size-3 shrink-0" />
-              <span>{message}</span>
-            </p>
-          </motion.div>
+            <AlertCircle className="size-3 shrink-0" />
+            <span>{message}</span>
+          </p>
         ) : null}
-      </AnimatePresence>
+      </Unfold>
     );
   }
 );

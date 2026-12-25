@@ -292,6 +292,93 @@ test.describe('work that ends in front of the reader', () => {
   })
 })
 
+test.describe('what changes size', () => {
+  /**
+   * Presses *press*, then reads at each frame how high *box* is, and where *part* of it stands: its left side, and how far
+   * its foot is from the box's. What jumps has two heights: the one it had and the one it has.
+   */
+  const sizes = (page: Page, press: string, box: string, part: string) =>
+    page.evaluate(
+      async ([press, box, part]) => {
+        const frame = document.querySelector<HTMLElement>(box)!
+        const button = document.querySelector<HTMLElement>(press)!
+        button.scrollIntoView({ block: 'nearest', behavior: 'instant' })
+        await new Promise(requestAnimationFrame)
+        const [heights, lefts, feet]: number[][] = [[], [], []]
+        /** Kept when it is another than the last one, to a tenth of a pixel. */
+        const keep = (seen: number[], length: number) => {
+          if (!(Math.abs(length - (seen.at(-1) ?? Number.NaN)) < 0.1)) seen.push(length)
+        }
+        const read = () => {
+          const edge = frame.getBoundingClientRect()
+          keep(heights, edge.height)
+          const held = frame.querySelector(part)?.getBoundingClientRect()
+          if (!held) return
+          keep(lefts, held.left - edge.left)
+          keep(feet, edge.bottom - held.bottom)
+        }
+        read()
+        button.click()
+        const until = performance.now() + 700
+        while (performance.now() < until) {
+          await new Promise(requestAnimationFrame)
+          read()
+        }
+        return { heights, lefts, feet, marked: document.querySelectorAll('[data-gliding]').length }
+      },
+      [press, box, part] as const,
+    )
+  const LINES = '#size [role="tab"]:nth-of-type(2)'
+  const PANEL = '#size [role="tabpanel"]'
+  const VIEW = 'div:not([inert]) > div > dl'
+  const REFUSE = '#size button'
+  const FIELD = '#size .grid > div:nth-of-type(2) > :first-child'
+  const DIALOG = '[role="dialog"] > div:last-child'
+
+  test('glides to its new height: the view of a tab, from its side; a message under its field; a dialog, its buttons with its edge', { tag: ['@smoke'] }, async ({ page }) => {
+    await page.goto('/foundations/motion')
+    await arrived(page)
+    const view = await sizes(page, LINES, PANEL, VIEW)
+    expect(view.heights.length).toBeGreaterThan(4)
+    expect(Math.max(...view.heights)).toBe(view.heights.at(-1))
+    // The view of a tab further on comes from the right, a few pixels, to its place.
+    expect(Math.max(...view.lefts)).toBeGreaterThan(1)
+    expect(Math.max(...view.lefts)).toBeLessThanOrEqual(14)
+    expect(view.lefts.at(-1)).toBeCloseTo(0, 0)
+    // Nothing of it is left once it is there.
+    expect(view.marked).toBe(0)
+
+    const message = await sizes(page, REFUSE, FIELD, '[role="alert"]')
+    expect(message.heights.length).toBeGreaterThan(4)
+    expect(message.marked).toBe(0)
+
+    // A part that opens, by the stylesheet alone, where the browser can animate to a height it is not told.
+    const part = await sizes(page, '#size summary', '#size details', 'p')
+    const canUnfold = await page.evaluate(() => CSS.supports('interpolate-size', 'allow-keywords') && CSS.supports('selector(::details-content)'))
+    if (canUnfold) expect(part.heights.length).toBeGreaterThan(4)
+    else expect(part.heights.length).toBeGreaterThan(1)
+
+    await page.getByRole('button', { name: 'Open the order' }).click()
+    const dialog = page.getByRole('dialog', { name: 'Order 2026-0164' })
+    await expect(dialog).toBeVisible()
+    await arrived(page)
+    const opened = await sizes(page, '[role="dialog"] button:not([aria-label])', DIALOG, 'button:not([aria-label])')
+    expect(opened.heights.length).toBeGreaterThan(4)
+    // Its button stays where it is from the edge: a pixel of rounding, no more.
+    expect(Math.max(...opened.feet) - Math.min(...opened.feet)).toBeLessThanOrEqual(1)
+  })
+
+  test('is there at once under reduced motion', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await page.goto('/foundations/motion')
+    await arrived(page)
+    const view = await sizes(page, LINES, PANEL, VIEW)
+    expect(view.heights).toHaveLength(2)
+    expect(view.lefts).toHaveLength(1)
+    expect((await sizes(page, REFUSE, FIELD, '[role="alert"]')).heights).toHaveLength(2)
+  })
+})
+
 test.describe('what changes by itself', () => {
   test('a row that comes is marked for a moment as the others glide to their place; one that leaves fades, then they close up', { tag: ['@smoke'] }, async ({ page }) => {
     await page.goto('/foundations/motion')

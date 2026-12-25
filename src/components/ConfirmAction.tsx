@@ -7,6 +7,7 @@ import { Alert, AlertDescription } from './ui/alert.js'
 import { Button } from './ui/button.js'
 import { DragToConfirm } from './ui/drag-to-confirm.js'
 import { Dialog } from './ui/settle-modal.js'
+import { Unfold } from './Unfold.js'
 
 /** The props of `ConfirmAction`. */
 export interface ConfirmActionProps {
@@ -113,11 +114,13 @@ export function ConfirmAction({
           </Alert>
         )}
         <div className="text-sm leading-relaxed text-text-secondary">{description}</div>
-        {said && (
-          <Alert tone="danger" role="alert">
-            <AlertDescription>{said}</AlertDescription>
-          </Alert>
-        )}
+        <Unfold>
+          {said && (
+            <Alert tone="danger" role="alert">
+              <AlertDescription>{said}</AlertDescription>
+            </Alert>
+          )}
+        </Unfold>
         {gesture === 'slide' && (
           <DragToConfirm
             // A fresh slider every time the dialog opens or an attempt failed.

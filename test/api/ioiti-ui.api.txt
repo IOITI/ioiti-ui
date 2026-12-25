@@ -1341,7 +1341,7 @@ interface ErrorStateProps {
   title?: string
 }
 
-component ErrorText(props: ErrorTextProps): JSX.Element | null
+component ErrorText(props: ErrorTextProps): JSX.Element
 
 interface ErrorTextProps {
   children?: ReactNode
@@ -3224,6 +3224,15 @@ interface TableProps extends ComponentProps<"table"> {
 component TableRow(props: TableRowProps): JSX.Element
 
 type TableRowProps = ComponentProps<"tr">
+
+component TabPanel(props: TabPanelProps): JSX.Element
+
+interface TabPanelProps {
+  children: ReactNode
+  className?: string
+  tabs: readonly Pick<TabItem, "id" | "label" | "href">[]
+  value: string
+}
 
 component Tabs: FC<TabsProps>
 

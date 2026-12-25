@@ -9,4 +9,5 @@ A task in steps, with `StepPanels` showing the current one; a step done can be g
 <StepPanels current={step}>{STEPS.map((s) => <StepForm key={s.title} step={s} />)}</StepPanels>
 ```
 
+- A panel comes from its step's side as the one before fades, in use at once, and the box glides to its height.
 - Back and Next are buttons under the panels; the last step reviews before anything is sent.

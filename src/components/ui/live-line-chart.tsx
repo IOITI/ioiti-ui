@@ -444,7 +444,7 @@ export function LiveLineChart({
             // ioiti-ui: in the interface's language, as what the button says.
             aria-label={manualPause ? words.resumeLive : stale && !paused ? words.pauseWaiting : words.pauseLive}
             // ioiti-ui: the global focus ring (EasyUI's `focus` hid it behind its own).
-            className={`inline-flex h-8 items-center gap-2 rounded-full bg-foreground/5 pl-3 pr-3.5 text-sm font-medium text-text-secondary transition-[background-color,transform] duration-150 [@media(hover:hover)]:hover:bg-foreground/10 ${PRESSABLE}`}
+            className={`inline-flex h-8 items-center gap-2 rounded-full bg-foreground/5 pl-3 pr-3.5 text-sm font-medium text-text-secondary duration-150 [@media(hover:hover)]:hover:bg-foreground/10 ${PRESSABLE}`}
           >
             {/* ioiti-ui: it beats once as a value comes, where EasyUI's pulsed for ever, whether or not one did. */}
             <LiveDot beat={received} still={paused} className={paused ? "text-warning" : stale ? muted : "text-positive"} />

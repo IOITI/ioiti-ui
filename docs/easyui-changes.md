@@ -1007,6 +1007,22 @@ otherwise).
 - `badge` (1.11.0): `done`, a check in the dot's place (`src/components/DrawnCheck.tsx`). A change of tone fades, and a change
   of word glides to the badge's new width (`src/lib/gliding-size.ts`), at once in a table.
 - `request-status` (1.11.0): its badge and its words fade from one step to the next (`src/components/CrossFade.tsx`).
+- `advanced-data-table`, `ai-agent-activity`, `ai-response`, `alert`, `interactive-timeline`, `recovery-ledger`, `sidebar`,
+  `smart-comparison`, `smooth-accordion` (1.11.0): what folds does so by `motionEntrances.fold`
+  (`src/lib/motion-recipes.ts`), 320 ms open and 150 ms shut, where each had springs or times of its own. What pads it, or
+  rules it, is inside what folds: on it, it kept it a few pixels high at a height of 0. What is open at first in
+  `recovery-ledger` and `ai-agent-activity`, and the bar of chosen rows of `advanced-data-table`, are simply there.
+- The same, with `scroll-progress-nav`, `split-button` and `spring-select` (1.11.0): a chevron turns by the stylesheet, in
+  200 ms (`CHEVRON`, `src/lib/recipes.ts`), where most did by a spring of framer-motion's.
+- `animated-tabs`, `stepper` (1.11.0): the view chosen comes from its side as the one before fades
+  (`src/components/Passage.tsx`), in the page at once, and the box glides to its height. EasyUI's waited for the other to be
+  gone (`mode="wait"`), a tab's rising from below whichever side it was on. The panel of the tabs stays the same element.
+- `settle-modal` (1.11.0): it glides to its new height as what it holds changes (`src/lib/gliding-height.ts`), its footer
+  with its edge.
+- `form`, `spring-select` (1.11.0): a message unfolds and folds away, what is around it making room
+  (`src/components/Unfold.tsx`), where EasyUI's rose in place once the page had jumped.
+- `ai-response`, `live-line-chart`, `not-found`, and what is `PRESSABLE` in the others (1.11.0): a press eases. Their
+  transitions named `transform`, where Tailwind 4 writes `scale`.
 
 ## ioiti-ui's own changes
 

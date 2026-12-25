@@ -8,23 +8,15 @@ import React, {
   useState,
 } from 'react';
 import { createPortal } from 'react-dom';
-import { AnimatePresence, motion, useReducedMotionConfig } from 'framer-motion';
+import { AnimatePresence, motion } from 'framer-motion';
 import { ChevronDown } from 'lucide-react';
 import { useAnchoredLayer } from '../../lib/anchor.js';
 import { motionEntrances } from '../../lib/motion-recipes.js';
-import { motionTransitions } from '../../lib/motion-tokens.js';
-import { FLOATING, MENU_ROW, TONE_SOLID } from '../../lib/recipes.js';
+import { CHEVRON, FLOATING, MENU_ROW, TONE_SOLID } from '../../lib/recipes.js';
 import { cn } from '../../lib/utils.js';
 import { useLinkComponent } from '../link-context.js';
 // ioiti-ui: its words in the provider's language (`field`).
 import { useMessages } from '../locale-context.js';
-
-// -----------------------------------------------------------------------------
-// Motion
-// -----------------------------------------------------------------------------
-
-// ioiti-ui: the motion of everything that floats, the design's own spring (EasyUI's here overshot).
-const springSnappy = motionTransitions.springSnappy;
 
 // -----------------------------------------------------------------------------
 // Types
@@ -175,7 +167,6 @@ export function SplitButton({
 }: SplitButtonProps) {
   // ioiti-ui: the application's link (LinkProvider) unless one is given.
   const LinkComponent = useLinkComponent(linkComponent);
-  const reduceMotion = useReducedMotionConfig();
   // ioiti-ui: named in the provider's language, a function of the label (EasyUI's English was written here), its own
   // prop given over it.
   const words = useMessages().field;
@@ -218,10 +209,6 @@ export function SplitButton({
 
     return indices;
   }, []);
-
-  const menuTransition = reduceMotion
-    ? { duration: 0 }
-    : springSnappy;
 
   // ---------------------------------------------------------------------------
   // Menu helpers
@@ -437,16 +424,7 @@ export function SplitButton({
             VARIANT_STYLES[variant],
           )}
         >
-          <motion.span
-            aria-hidden="true"
-            animate={{
-              rotate: open ? 180 : 0,
-            }}
-            transition={menuTransition}
-            className="flex items-center justify-center"
-          >
-            <ChevronDown className="size-4" />
-          </motion.span>
+          <ChevronDown aria-hidden className={cn('size-4', CHEVRON, open && 'rotate-180')} />
         </button>
       </div>
 

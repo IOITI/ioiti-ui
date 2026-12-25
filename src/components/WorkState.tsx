@@ -3,6 +3,7 @@ import { useLayoutEffect, useRef } from 'react'
 import type { ReactNode, Ref } from 'react'
 
 import { announce } from '../lib/announce.js'
+import { HALF_GONE } from '../lib/crossing.js'
 import { glideSize, sizeOf } from '../lib/gliding-size.js'
 import { comeInTurn } from '../lib/in-turn.js'
 import { motionTransitions } from '../lib/motion-tokens.js'
@@ -13,8 +14,6 @@ import { WorkEndedContext } from './work-context.js'
 
 /** How long work that ended well stays in sight, its bar filling to its end and its check drawn, in seconds. */
 const HOLD = 0.22
-/** How long what comes waits, once the work starts to fade, for it to be half gone. */
-const AFTER = 0.08
 /** How far under its place each block of a result starts, in pixels. */
 const RISE = 8
 
@@ -55,8 +54,8 @@ export function WorkState({ pending, done, work, children, doneText, className }
     was.current = pending
     if (!ended || !root.current || !running.current || !result.current) return
     const fades = done ? HOLD * 1000 : 0
-    glideSize(root.current, 'height', sizeOf(running.current, 'height'), fades)
-    comeInTurn(result.current, { y: done ? RISE : 0, delay: fades + AFTER * 1000 })
+    glideSize(root.current, 'height', sizeOf(running.current, 'height'), { delay: fades })
+    comeInTurn(result.current, { y: done ? RISE : 0, delay: fades + HALF_GONE * 1000 })
     if (running.current.contains(document.activeElement)) result.current.focus({ preventScroll: true })
     if (done) announce(said)
   }, [pending, done, said])

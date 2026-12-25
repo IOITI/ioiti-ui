@@ -6,7 +6,7 @@ import { motion, useReducedMotionConfig } from 'framer-motion';
 import { ArrowUp, ChevronRight } from 'lucide-react';
 import { isPlainClick } from '../../lib/links.js';
 import { Hint } from '../Hint.js';
-import { PRESSABLE } from '../../lib/recipes.js';
+import { CHEVRON, PRESSABLE } from '../../lib/recipes.js';
 import { cn } from '../../lib/utils.js';
 import { motionTransitions } from '../../lib/motion-tokens.js';
 // ioiti-ui: its words in the provider's language (`layout`).
@@ -287,7 +287,7 @@ export const ScrollProgressNav: React.FC<ScrollProgressNavProps> = ({
             aria-label={words.sectionMenu}
             aria-expanded={isExpanded}
           >
-            <ChevronRight className={cn('size-3.5 motion-safe:transition-transform duration-200 ease-fast', isExpanded && 'rotate-90')} />
+            <ChevronRight className={cn('size-3.5', CHEVRON, isExpanded && 'rotate-90')} />
           </button>
         </div>
 

@@ -27,8 +27,7 @@ import { fieldBorder } from '../../lib/field-border.js';
 // ioiti-ui: the filters' lists float as everything that floats.
 import { useAnchoredLayer } from '../../lib/anchor.js';
 import { motionEntrances } from '../../lib/motion-recipes.js';
-import { motionTransitions } from '../../lib/motion-tokens.js';
-import { CLOSE_SM, DISABLED, FLOATING, MENU_ROW, PRESSABLE, SECTION } from '../../lib/recipes.js';
+import { CHEVRON, CLOSE_SM, DISABLED, FLOATING, MENU_ROW, PRESSABLE, SECTION } from '../../lib/recipes.js';
 import { SelectionBasket } from './selection-basket.js';
 import type { SelectionActionItem } from './selection-basket.js';
 // ioiti-ui: every box of the table is the package's checkbox, EasyUI's draw-checkbox.
@@ -346,15 +345,10 @@ export const DataTableToolbar: React.FC<DataTableToolbarProps> = ({
       </div>
 
       {/* Bulk Action Bar */}
-      <AnimatePresence>
+      <AnimatePresence initial={false}>
         {selectedCount > 0 && (
-          <motion.div
-            initial={{ opacity: 0, height: 0 }}
-            animate={{ opacity: 1, height: 'auto' }}
-            exit={{ opacity: 0, height: 0 }}
-            transition={motionTransitions.springSnappy}
-            className="overflow-hidden"
-          >
+          // ioiti-ui: it unfolds as every part does (motion-recipes.ts).
+          <motion.div {...motionEntrances.fold()} className="overflow-hidden">
             <div className="flex flex-wrap items-center justify-between gap-2 p-2 sm:p-2.5 rounded-lg bg-surface-raised/30 border border-border/60 text-xs">
               {/* ioiti-ui: the selection and the bulk actions in the provider's words. */}
               <span className="text-xs text-muted-foreground font-normal tabular-nums">
@@ -548,7 +542,7 @@ function FilterList<T>({ column }: { column: ColumnDef<T> }) {
         <span className="sr-only">
           , {chosen.length > 0 ? table.filterChosen({ chosen: chosen.length, count: options.length }) : table.filterOptionCount(options.length)}
         </span>
-        <ChevronDown aria-hidden className={cn('size-4 shrink-0 motion-safe:transition-transform duration-200 ease-fast', open && 'rotate-180')} />
+        <ChevronDown aria-hidden className={cn('size-4 shrink-0', CHEVRON, open && 'rotate-180')} />
       </button>
       {createPortal(
         <AnimatePresence>
@@ -682,10 +676,7 @@ export const DataTableFilters: React.FC<DataTableFiltersProps> = ({ className })
 function RowDetails({ children, style }: { children: React.ReactNode; style?: React.CSSProperties }) {
   return (
     <motion.div
-      initial={{ opacity: 0, height: 0 }}
-      animate={{ opacity: 1, height: 'auto' }}
-      exit={{ opacity: 0, height: 0, transition: motionTransitions.easeExit }}
-      transition={motionTransitions.springSnappy}
+      {...motionEntrances.fold()}
       style={style}
       data-row-details=""
       className="overflow-hidden"
@@ -841,7 +832,7 @@ export const DataTableContent: React.FC<DataTableContentProps> = ({
         <button
           type="button"
           onClick={clearFilters}
-          className={cn('mt-2 px-3 py-1 rounded-md border border-border bg-surface hover:bg-surface-hover text-sm text-foreground transition-colors', PRESSABLE)}
+          className={cn('mt-2 px-3 py-1 rounded-md border border-border bg-surface hover:bg-surface-hover text-sm text-foreground', PRESSABLE)}
         >
           {words.clearFilters}
         </button>
@@ -897,13 +888,11 @@ export const DataTableContent: React.FC<DataTableContentProps> = ({
                       <button
                         type="button"
                         onClick={() => toggleRowExpansion(rowId)}
-                        className={cn('p-1 rounded-md text-muted-foreground hover:text-foreground transition-colors shrink-0', PRESSABLE)}
+                        className={cn('p-1 rounded-md text-muted-foreground hover:text-foreground shrink-0', PRESSABLE)}
                         aria-expanded={isExpanded}
                         aria-label={expandLabel(row, isExpanded)}
                       >
-                        <motion.div animate={{ rotate: isExpanded ? 90 : 0 }} transition={motionTransitions.springSnappy}>
-                          <ChevronRight className="size-4" />
-                        </motion.div>
+                        <ChevronRight className={cn('size-4', CHEVRON, isExpanded && 'rotate-90')} />
                       </button>
                     )}
                   </div>
@@ -1050,16 +1039,12 @@ export const DataTableContent: React.FC<DataTableContentProps> = ({
                           <button
                             type="button"
                             onClick={() => toggleRowExpansion(rowId)}
-                            className={cn('p-1 rounded-md text-muted-foreground hover:text-foreground transition-colors', PRESSABLE)}
+                            className={cn('p-1 rounded-md text-muted-foreground hover:text-foreground', PRESSABLE)}
                             aria-expanded={isExpanded}
                             aria-label={expandLabel(row, isExpanded)}
                           >
-                            <motion.div
-                              animate={{ rotate: isExpanded ? 90 : 0 }}
-                              transition={motionTransitions.springSnappy}
-                            >
-                              <ChevronRight className="size-4" />
-                            </motion.div>
+                            {/* ioiti-ui: turned by the stylesheet, as every such arrow (CHEVRON), not by a framer-motion part a row. */}
+                            <ChevronRight className={cn('size-4', CHEVRON, isExpanded && 'rotate-90')} />
                           </button>
                         </td>
                       )}
@@ -1176,7 +1161,7 @@ export const DataTablePagination: React.FC<DataTablePaginationProps> = ({
             onClick={partial.onLoadMore}
             disabled={partial.loadingMore}
             aria-busy={partial.loadingMore || undefined}
-            className={cn('rounded-md border border-border bg-surface px-2.5 py-1 text-xs text-foreground transition-colors hover:bg-surface-hover', PRESSABLE)}
+            className={cn('rounded-md border border-border bg-surface px-2.5 py-1 text-xs text-foreground hover:bg-surface-hover', PRESSABLE)}
           >
             {partial.loadingMore ? words.loadingMore : words.loadMore}
           </button>

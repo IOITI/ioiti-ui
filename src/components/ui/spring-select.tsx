@@ -13,8 +13,7 @@ import { fieldBorder, invalidOf } from '../../lib/field-border.js';
 import { fold } from '../../lib/search.js';
 import { cn } from '../../lib/utils.js';
 import { motionEntrances } from '../../lib/motion-recipes.js';
-import { motionTransitions } from '../../lib/motion-tokens.js';
-import { DISABLED, FLOATING, MENU_ROW } from '../../lib/recipes.js';
+import { CHEVRON, DISABLED, FLOATING, MENU_ROW } from '../../lib/recipes.js';
 // ioiti-ui: its words in the provider's language (`select`).
 import { useMessages } from '../locale-context.js';
 // ioiti-ui: what a Field or a FormItem around it tells it (its id, its label, what describes it, whether it is wrong),
@@ -22,6 +21,7 @@ import { useMessages } from '../locale-context.js';
 import { dataAttributes, type DataAttributes } from '../../lib/data-attributes.js';
 import { useForwardedRef } from '../../lib/refs.js';
 import { useFieldControl } from '../field-context.js';
+import { Unfold } from '../Unfold.js';
 
 // ioiti-ui: named after its role, `SelectMenu` (EasyUI's `SpringSelect`, its former name, removed in 1.0).
 export interface SelectMenuOption {
@@ -396,7 +396,7 @@ export const SelectMenu: React.FC<SelectMenuProps> = ({
 
         {/* ioiti-ui: the field's chevron, turned to 180° by the stylesheet (EasyUI's went to 192° on a spring). */}
         <span className="absolute right-3 flex text-muted-foreground">
-          <ChevronDown className={cn('size-4 motion-safe:transition-transform duration-200 ease-fast', open && 'rotate-180')} />
+          <ChevronDown className={cn('size-4', CHEVRON, open && 'rotate-180')} />
         </span>
       </button>
 
@@ -475,19 +475,10 @@ export const SelectMenu: React.FC<SelectMenuProps> = ({
           document.body
         )}
 
-      {error && (
-        <motion.p
-          // ioiti-ui: what describes the trigger (aria-describedby).
-          id={errorId}
-          initial={{ opacity: 0, y: -2 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={motionTransitions.springSnappy}
-          className="text-xs text-negative font-medium mt-1.5"
-          role="alert"
-        >
-          {error}
-        </motion.p>
-      )}
+      {/* ioiti-ui: what describes the trigger (aria-describedby); it unfolds as every message does (Unfold.tsx). */}
+      <Unfold as="p" id={errorId} role="alert" className="text-xs text-negative font-medium mt-1.5">
+        {error}
+      </Unfold>
     </div>
   );
 };

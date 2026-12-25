@@ -191,7 +191,7 @@ export function PromptComposer({
       disabled={!canSend}
       aria-label={words.send}
       className={cn(
-        'grid size-8 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground transition-[opacity,transform] duration-150',
+        'grid size-8 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground',
         PRESSABLE,
         'accent:bg-(image:--brand-fill) accent:text-brand-fill-foreground',
       )}
@@ -275,7 +275,7 @@ export function PromptComposer({
               onClick={onStop}
               aria-label={words.stop}
               className={cn(
-                'grid size-8 shrink-0 place-items-center rounded-full border border-border bg-surface-hover text-foreground transition-transform duration-150',
+                'grid size-8 shrink-0 place-items-center rounded-full border border-border bg-surface-hover text-foreground',
                 PRESSABLE,
               )}
             >

@@ -463,7 +463,9 @@ export function NotFound({
               <button
                 type="button"
                 onClick={onAction}
-                className={`inline-flex h-11 items-center justify-center gap-2 rounded-full bg-neutral-900 px-6 text-sm font-medium text-white shadow-sm transition-[transform,background-color] duration-150 active:scale-[0.97] [-webkit-tap-highlight-color:transparent] [@media(hover:hover)]:hover:bg-neutral-800 dark:bg-white dark:text-neutral-950 dark:[@media(hover:hover)]:hover:bg-neutral-100 ${focus}`}
+                // ioiti-ui: what is pressed eases: `scale` is what Tailwind 4 writes for it, where EasyUI's transitions name
+                // `transform`; so are the others below.
+                className={`inline-flex h-11 items-center justify-center gap-2 rounded-full bg-neutral-900 px-6 text-sm font-medium text-white shadow-sm transition-[scale,background-color] duration-150 active:scale-[0.97] [-webkit-tap-highlight-color:transparent] [@media(hover:hover)]:hover:bg-neutral-800 dark:bg-white dark:text-neutral-950 dark:[@media(hover:hover)]:hover:bg-neutral-100 ${focus}`}
               >
                 <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
                   <path d="M3 11.5 12 4l9 7.5M5.5 10v9.5h13V10" />
@@ -473,7 +475,7 @@ export function NotFound({
             ) : (
               <Anchor
                 href={homeHref}
-                className={`inline-flex h-11 items-center justify-center gap-2 rounded-full bg-neutral-900 px-6 text-sm font-medium text-white shadow-sm transition-[transform,background-color] duration-150 active:scale-[0.97] [-webkit-tap-highlight-color:transparent] [@media(hover:hover)]:hover:bg-neutral-800 dark:bg-white dark:text-neutral-950 dark:[@media(hover:hover)]:hover:bg-neutral-100 ${focus}`}
+                className={`inline-flex h-11 items-center justify-center gap-2 rounded-full bg-neutral-900 px-6 text-sm font-medium text-white shadow-sm transition-[scale,background-color] duration-150 active:scale-[0.97] [-webkit-tap-highlight-color:transparent] [@media(hover:hover)]:hover:bg-neutral-800 dark:bg-white dark:text-neutral-950 dark:[@media(hover:hover)]:hover:bg-neutral-100 ${focus}`}
               >
                 <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
                   <path d="M3 11.5 12 4l9 7.5M5.5 10v9.5h13V10" />
@@ -486,7 +488,7 @@ export function NotFound({
               <button
                 type="button"
                 onClick={effectiveGoBack}
-                className={`inline-flex h-11 items-center justify-center rounded-full bg-black/[0.04] dark:bg-white/[0.04] px-6 text-sm font-medium text-neutral-700 dark:text-neutral-300 ring-1 ring-black/10 dark:ring-white/12 transition-[transform,background-color,color] duration-150 active:scale-[0.97] [-webkit-tap-highlight-color:transparent] [@media(hover:hover)]:hover:bg-black/[0.06] dark:[@media(hover:hover)]:hover:bg-white/[0.08] [@media(hover:hover)]:hover:text-neutral-950 dark:[@media(hover:hover)]:hover:text-white ${focus}`}
+                className={`inline-flex h-11 items-center justify-center rounded-full bg-black/[0.04] dark:bg-white/[0.04] px-6 text-sm font-medium text-neutral-700 dark:text-neutral-300 ring-1 ring-black/10 dark:ring-white/12 transition-[scale,background-color,color] duration-150 active:scale-[0.97] [-webkit-tap-highlight-color:transparent] [@media(hover:hover)]:hover:bg-black/[0.06] dark:[@media(hover:hover)]:hover:bg-white/[0.08] [@media(hover:hover)]:hover:text-neutral-950 dark:[@media(hover:hover)]:hover:text-white ${focus}`}
               >
                 {effectiveBackLabel}
               </button>
@@ -503,7 +505,7 @@ export function NotFound({
                 <li key={s.href}>
                   <Anchor
                     href={s.href}
-                    className={`group flex h-full flex-col rounded-2xl bg-black/[0.03] p-4 ring-1 ring-black/[0.07] transition-[background-color,transform,box-shadow] duration-200 active:scale-[0.985] [-webkit-tap-highlight-color:transparent] [@media(hover:hover)]:hover:bg-black/[0.05] [@media(hover:hover)]:hover:ring-black/[0.14] dark:bg-white/[0.03] dark:ring-white/[0.07] dark:[@media(hover:hover)]:hover:bg-white/[0.06] dark:[@media(hover:hover)]:hover:ring-white/[0.14] ${focus}`}
+                    className={`group flex h-full flex-col rounded-2xl bg-black/[0.03] p-4 ring-1 ring-black/[0.07] transition-[background-color,scale,box-shadow] duration-200 active:scale-[0.985] [-webkit-tap-highlight-color:transparent] [@media(hover:hover)]:hover:bg-black/[0.05] [@media(hover:hover)]:hover:ring-black/[0.14] dark:bg-white/[0.03] dark:ring-white/[0.07] dark:[@media(hover:hover)]:hover:bg-white/[0.06] dark:[@media(hover:hover)]:hover:ring-white/[0.14] ${focus}`}
                   >
                     <span className="flex items-center justify-between gap-2 text-sm font-medium text-neutral-900 dark:text-neutral-100">
                       {s.label}

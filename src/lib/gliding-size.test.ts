@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { endGlide, GLIDING_ATTRIBUTE, glideSize, sizeOf } from './gliding-size.js'
+import { endGlide, GLIDING_ATTRIBUTE, glideSize, heightToCome, sizeOf } from './gliding-size.js'
 
 /** What a browser was asked to move: jsdom, which draws nothing, has no `animate`. */
 const asked: { box: Element; frames: Keyframe[]; glide: { cancel: ReturnType<typeof vi.fn>; onfinish: (() => void) | null } }[] = []
@@ -61,6 +61,34 @@ describe('a box that glides to its size', () => {
     await settled()
     expect(asked[0].glide.cancel).toHaveBeenCalled()
     expect(asked[1].frames).toEqual([{ height: '150px' }, { height: '40px' }])
+  })
+
+  it('takes what stands at its foot with its edge', async () => {
+    const [element, foot] = [box({ height: '120px' }), box({})]
+    const from = sizeOf(element, 'height')
+    element.style.height = '200px'
+    glideSize(element, 'height', from, { foot, delay: 40 })
+    await settled()
+    // Drawn 80 pixels higher than its place, where the edge still is; then it goes down with it.
+    expect(asked.map(({ box, frames }) => [box, frames])).toEqual([
+      [element, [{ height: '120px' }, { height: '200px' }]],
+      [foot, [{ top: '-80px' }, { top: '0px' }]],
+    ])
+    endGlide(element)
+    expect(asked[1].glide.cancel).toHaveBeenCalled()
+  })
+
+  it('tells the layer it is in how much higher that will be', async () => {
+    const [layer, element] = [box({}), box({ height: '120px' })]
+    layer.append(element)
+    change(element, 'height', '200px')
+    await settled()
+    // A quarter of its way.
+    element.style.height = '140px'
+    expect(heightToCome(layer)).toBe(60)
+    element.style.height = '200px'
+    endGlide(element)
+    expect(heightToCome(layer)).toBe(0)
   })
 
   it('stays where it is for less than a pixel, and for a size no one can read', async () => {

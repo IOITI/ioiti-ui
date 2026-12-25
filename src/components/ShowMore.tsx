@@ -43,7 +43,7 @@ export function ShowMore({ shown, total, onShowAll, onShowFewer, children, contr
           onClick={press}
           aria-expanded={all}
           aria-controls={controls}
-          className={cn('rounded-md border border-border bg-surface px-2.5 py-1 text-xs text-foreground transition-colors hover:bg-surface-hover', PRESSABLE)}
+          className={cn('rounded-md border border-border bg-surface px-2.5 py-1 text-xs text-foreground hover:bg-surface-hover', PRESSABLE)}
         >
           {all ? words.showFewer : words.showAll(formatNumber(total))}
         </button>

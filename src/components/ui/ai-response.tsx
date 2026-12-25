@@ -12,9 +12,10 @@ import React, {
 // ioiti-ui: reduced motion as IoitiProvider says it too (useReducedMotionConfig), not the system's alone.
 import { AnimatePresence, motion, useReducedMotionConfig } from "framer-motion";
 import { ArrowUpRight, Check, ChevronDown, CircleAlert, Copy, RotateCcw, ThumbsDown, ThumbsUp, Wrench } from "lucide-react";
+import { motionEntrances } from "../../lib/motion-recipes.js";
 import { motionTransitions } from "../../lib/motion-tokens.js";
 import { useNow } from "../../lib/now.js";
-import { PRESSABLE, SECTION } from "../../lib/recipes.js";
+import { CHEVRON, PRESSABLE, SECTION } from "../../lib/recipes.js";
 import { useScrollRegion } from "../../lib/scroll-region.js";
 import { cn, copyToClipboard } from "../../lib/utils.js";
 import { CodeBlock } from "../CodeBlock.js";
@@ -146,7 +147,6 @@ export function useAIResponseContext() {
 
 // ioiti-ui: the design's curves (motion-tokens.ts) in place of EasyUI's own.
 const EASE_OUT = motionTransitions.easeSoft;
-const SPRING = motionTransitions.springGentle;
 // ioiti-ui: cn (tailwind-merge), as the other copies, so that an accent's class after a base one wins.
 const cx = cn;
 
@@ -174,7 +174,7 @@ function useCopy() {
 const muted = "text-muted-foreground";
 const hair = "ring-1 ring-border";
 const wash = "bg-surface-raised";
-const iconBtn = `grid h-8 min-w-8 place-items-center rounded-lg text-muted-foreground transition-[color,background-color,transform] duration-150 ${PRESSABLE} [-webkit-tap-highlight-color:transparent] max-sm:h-10 max-sm:min-w-10 [@media(hover:hover)]:hover:bg-surface-hover [@media(hover:hover)]:hover:text-foreground`;
+const iconBtn = `grid h-8 min-w-8 place-items-center rounded-lg text-muted-foreground duration-150 ${PRESSABLE} [-webkit-tap-highlight-color:transparent] max-sm:h-10 max-sm:min-w-10 [@media(hover:hover)]:hover:bg-surface-hover [@media(hover:hover)]:hover:text-foreground`;
 
 /* ========================================================================== */
 /*  Markdown (small, streaming-friendly, never touches innerHTML)             */
@@ -733,7 +733,6 @@ export const AIResponseSources: React.FC<AIResponseSourcesProps> = ({
   // ioiti-ui: its words in the provider's language, its title given over them; its numbers in its locale.
   const words = useMessages().ai;
   const { formatNumber } = useFormat();
-  const reduce = useReducedMotionConfig();
   const sources = propSources ?? ctx;
   const [open, setOpen] = useState(defaultExpanded);
   if (!sources?.length) return null;
@@ -746,7 +745,7 @@ export const AIResponseSources: React.FC<AIResponseSourcesProps> = ({
         aria-expanded={open}
         className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg pr-2 text-sm text-muted-foreground transition-colors duration-150 [@media(hover:hover)]:hover:text-foreground"
       >
-        <ChevronDown aria-hidden className={cx("size-3.5 motion-safe:transition-transform duration-200 ease-fast", open && "rotate-180")} />
+        <ChevronDown aria-hidden className={cx("size-3.5", CHEVRON, open && "rotate-180")} />
         {title ?? words.sources}
         <span className="tabular-nums text-muted-foreground">{formatNumber(sources.length)}</span>
       </button>
@@ -754,11 +753,8 @@ export const AIResponseSources: React.FC<AIResponseSourcesProps> = ({
       <AnimatePresence initial={false}>
         {open && (
           <motion.ul
-            // ioiti-ui: a height is not reduced by MotionConfig: reduced, the list appears.
-            initial={reduce ? { opacity: 0 } : { height: 0, opacity: 0 }}
-            animate={reduce ? { opacity: 1 } : { height: "auto", opacity: 1 }}
-            exit={reduce ? { opacity: 0 } : { height: 0, opacity: 0 }}
-            transition={SPRING}
+            // ioiti-ui: it unfolds as every part does (motion-recipes.ts).
+            {...motionEntrances.fold()}
             className="overflow-hidden"
           >
             {sources.map((s, i) => {
@@ -830,7 +826,6 @@ export const AIResponseToolsSummary: React.FC<AIResponseToolsSummaryProps> = ({
   onToggleDetails,
   className,
 }) => {
-  const reduce = useReducedMotionConfig();
   const [open, setOpen] = useState(false);
   // ioiti-ui: its words in the provider's language, the tools counted as it counts them ("Used 1 tool").
   const words = useMessages().ai;
@@ -846,21 +841,17 @@ export const AIResponseToolsSummary: React.FC<AIResponseToolsSummaryProps> = ({
           setOpen((v) => !v);
           onToggleDetails?.();
         }}
-        className={`inline-flex h-8 items-center gap-2 rounded-full bg-surface-hover pl-3 pr-2.5 text-sm text-muted-foreground ${hair} transition-[color,background-color,transform] duration-150 ${PRESSABLE} [@media(hover:hover)]:hover:text-foreground`}
+        className={`inline-flex h-8 items-center gap-2 rounded-full bg-surface-hover pl-3 pr-2.5 text-sm text-muted-foreground ${hair} duration-150 ${PRESSABLE} [@media(hover:hover)]:hover:text-foreground`}
       >
         <Wrench aria-hidden className="size-3" />
         {words.toolsUsed(toolCount)}
-        <ChevronDown aria-hidden className={cx("size-3 motion-safe:transition-transform duration-200 ease-fast", open && "rotate-180")} />
+        <ChevronDown aria-hidden className={cx("size-3", CHEVRON, open && "rotate-180")} />
       </button>
 
       <AnimatePresence initial={false}>
         {open && tools.length > 0 && (
           <motion.ul
-            // ioiti-ui: see the sources.
-            initial={reduce ? { opacity: 0 } : { height: 0, opacity: 0 }}
-            animate={reduce ? { opacity: 1 } : { height: "auto", opacity: 1 }}
-            exit={reduce ? { opacity: 0 } : { height: 0, opacity: 0 }}
-            transition={SPRING}
+            {...motionEntrances.fold()}
             className="overflow-hidden"
           >
             {tools.map((t, i) => (

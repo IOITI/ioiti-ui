@@ -25,7 +25,7 @@ import { useState } from 'react'
 import { useGalleryMotion } from '../motion-context'
 import { Demo, Rule } from '../parts'
 import WorkStateReport from '../components/states/work-state/report'
-import { ChartsScene, OpeningScene, StatesScene } from './LivingScenes'
+import { ChartsScene, OpeningScene, SizesScene, StatesScene } from './LivingScenes'
 import { DoneScene, FigureScene, FreshnessScene, LandingScene, RolesScene, RowsScene } from './MotionScenes'
 
 const USES: Record<keyof typeof motionTransitions, string> = {
@@ -174,6 +174,16 @@ export function Motion() {
         className="block"
       >
         <WorkStateReport />
+      </Demo>
+
+      <Demo
+        id="size"
+        title="What changes size"
+        description="A tab's view comes from its tab's side as the other fades. A part opens in 320 ms and shuts in 150, a message makes room for itself, and what holds them glides to its new height, where it jumped."
+        names={['Tabs', 'TabPanel', 'Field', 'Disclosure', 'Accordion', 'Dialog', 'StepPanels']}
+        className="block"
+      >
+        <SizesScene />
       </Demo>
 
       <Columns>

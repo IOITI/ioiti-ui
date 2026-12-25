@@ -11,9 +11,11 @@ import { fieldBorder, invalidOf } from '../lib/field-border.js'
 import type { WeekDay } from '../lib/locale.js'
 import { PRESSABLE } from '../lib/recipes.js'
 import { cn } from '../lib/utils.js'
+import { useWay } from '../lib/way.js'
 import { useLocale, useMessages } from './locale-context.js'
 import type { BoundMessages } from './locale-context.js'
 import { NumberInput } from './NumberInput.js'
+import { Passage } from './Passage.js'
 import { Popover } from './Popover.js'
 import { SegmentedControl } from './SegmentedControl.js'
 import { Button } from './ui/button.js'
@@ -305,7 +307,9 @@ function QuickSelect({
   )
 }
 
-type EndMode = 'absolute' | 'relative' | 'now'
+/** The ways an end is said, in the order of their tabs. */
+const END_MODES = ['absolute', 'relative', 'now'] as const
+type EndMode = (typeof END_MODES)[number]
 
 /** One end of the range: a moment on the calendar, a time from now, or now. */
 function EndEditor({
@@ -324,6 +328,7 @@ function EndEditor({
   const words = useMessages().timeRange
   const relative = relativeEnd(value)
   const [mode, setMode] = useState<EndMode>(value.trim() === 'now' ? 'now' : relative ? 'relative' : 'absolute')
+  const way = useWay(mode, END_MODES)
   const panel = useId()
   // Now, as it was when the panel opened: what the end moves from.
   const [opened] = useState(() => Date.now())
@@ -365,101 +370,103 @@ function EndEditor({
         }}
         options={[tab('absolute', words.absolute), tab('relative', words.relative), tab('now', words.nowTab)]}
       />
-      {mode === 'absolute' && (
-        <div id={`${panel}-absolute`} role="tabpanel" aria-labelledby={labelledBy('absolute')} className="flex flex-col gap-2">
-          <Calendar
-            mode="single"
-            value={date}
-            locale={locale}
-            weekStartsOn={weekStartsOn}
-            onChange={(day) => {
-              if (!day) return
-              const next = new Date(day)
-              next.setHours(date.getHours(), date.getMinutes(), 0, 0)
-              onChange(localIso(next))
-            }}
-          />
-          <label className="flex items-center justify-between gap-3 text-xs text-text-secondary">
-            {words.time}
-            <input
-              type="time"
-              value={time}
-              onChange={(event) => {
-                const [hours, minutes] = event.target.value.split(':').map(Number)
-                if (Number.isNaN(hours) || Number.isNaN(minutes)) return
-                const next = new Date(date)
-                next.setHours(hours, minutes, 0, 0)
+      <Passage of={mode} way={way}>
+        {mode === 'absolute' && (
+          <div id={`${panel}-absolute`} role="tabpanel" aria-labelledby={labelledBy('absolute')} className="flex flex-col gap-2">
+            <Calendar
+              mode="single"
+              value={date}
+              locale={locale}
+              weekStartsOn={weekStartsOn}
+              onChange={(day) => {
+                if (!day) return
+                const next = new Date(day)
+                next.setHours(date.getHours(), date.getMinutes(), 0, 0)
                 onChange(localIso(next))
               }}
-              // Its focus as the form's Input shows it: a field that takes text has no ring.
-              className={cn('h-10 rounded-lg border bg-surface px-3.5 text-base sm:text-sm tabular-nums text-foreground transition-colors', fieldBorder(false))}
             />
-          </label>
-        </div>
-      )}
-      {mode === 'relative' && (
-        <div id={`${panel}-relative`} role="tabpanel" aria-labelledby={labelledBy('relative')} className="flex flex-col gap-3">
-          <div className="flex items-center gap-2">
-            <div className="w-16">
-              <NumberInput
-                label={words.howMany}
-                value={count}
-                min={0}
-                integer
-                steppers={false}
-                onChange={(typed) => {
-                  setCount(typed)
-                  if (typed !== null) onChange(relativeText({ count: typed }))
-                }}
-              />
-            </div>
-            <div className="w-28">
-              <Select
-                aria-label={words.unit}
-                value={unit}
-                options={unitOptions(words, count, TIME_UNITS)}
+            <label className="flex items-center justify-between gap-3 text-xs text-text-secondary">
+              {words.time}
+              <input
+                type="time"
+                value={time}
                 onChange={(event) => {
-                  const next = event.target.value as TimeUnit
-                  setUnit(next)
-                  onChange(relativeText({ unit: next }))
+                  const [hours, minutes] = event.target.value.split(':').map(Number)
+                  if (Number.isNaN(hours) || Number.isNaN(minutes)) return
+                  const next = new Date(date)
+                  next.setHours(hours, minutes, 0, 0)
+                  onChange(localIso(next))
                 }}
+                // Its focus as the form's Input shows it: a field that takes text has no ring.
+                className={cn('h-10 rounded-lg border bg-surface px-3.5 text-base sm:text-sm tabular-nums text-foreground transition-colors', fieldBorder(false))}
               />
-            </div>
-            <div className="w-28">
-              <Select
-                aria-label={words.beforeOrAfterNow}
-                value={past ? 'ago' : 'later'}
-                options={[
-                  { value: 'ago', label: words.agoOption },
-                  { value: 'later', label: words.fromNowOption },
-                ]}
-                onChange={(event) => {
-                  const next = event.target.value === 'ago'
-                  setPast(next)
-                  onChange(relativeText({ past: next }))
-                }}
-              />
-            </div>
+            </label>
           </div>
-          <DrawCheckbox
-            label={words.roundTo(unit)}
-            checked={roundToUnit}
-            onChange={(event) => {
-              const next = event.target.checked
-              setRoundToUnit(next)
-              onChange(relativeText({ roundToUnit: next }))
-            }}
-          />
-        </div>
-      )}
-      {mode === 'now' && (
-        <div id={`${panel}-now`} role="tabpanel" aria-labelledby={labelledBy('now')} className="flex flex-col gap-2 text-sm text-muted-foreground">
-          <p>{words.nowExplained}</p>
-          <Button size="sm" variant="outline" onClick={() => onChange('now')}>
-            {which === 'start' ? words.setStartToNow : words.setEndToNow}
-          </Button>
-        </div>
-      )}
+        )}
+        {mode === 'relative' && (
+          <div id={`${panel}-relative`} role="tabpanel" aria-labelledby={labelledBy('relative')} className="flex flex-col gap-3">
+            <div className="flex items-center gap-2">
+              <div className="w-16">
+                <NumberInput
+                  label={words.howMany}
+                  value={count}
+                  min={0}
+                  integer
+                  steppers={false}
+                  onChange={(typed) => {
+                    setCount(typed)
+                    if (typed !== null) onChange(relativeText({ count: typed }))
+                  }}
+                />
+              </div>
+              <div className="w-28">
+                <Select
+                  aria-label={words.unit}
+                  value={unit}
+                  options={unitOptions(words, count, TIME_UNITS)}
+                  onChange={(event) => {
+                    const next = event.target.value as TimeUnit
+                    setUnit(next)
+                    onChange(relativeText({ unit: next }))
+                  }}
+                />
+              </div>
+              <div className="w-28">
+                <Select
+                  aria-label={words.beforeOrAfterNow}
+                  value={past ? 'ago' : 'later'}
+                  options={[
+                    { value: 'ago', label: words.agoOption },
+                    { value: 'later', label: words.fromNowOption },
+                  ]}
+                  onChange={(event) => {
+                    const next = event.target.value === 'ago'
+                    setPast(next)
+                    onChange(relativeText({ past: next }))
+                  }}
+                />
+              </div>
+            </div>
+            <DrawCheckbox
+              label={words.roundTo(unit)}
+              checked={roundToUnit}
+              onChange={(event) => {
+                const next = event.target.checked
+                setRoundToUnit(next)
+                onChange(relativeText({ roundToUnit: next }))
+              }}
+            />
+          </div>
+        )}
+        {mode === 'now' && (
+          <div id={`${panel}-now`} role="tabpanel" aria-labelledby={labelledBy('now')} className="flex flex-col gap-2 text-sm text-muted-foreground">
+            <p>{words.nowExplained}</p>
+            <Button size="sm" variant="outline" onClick={() => onChange('now')}>
+              {which === 'start' ? words.setStartToNow : words.setEndToNow}
+            </Button>
+          </div>
+        )}
+      </Passage>
     </div>
   )
 }

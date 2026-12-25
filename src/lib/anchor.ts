@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { CSSProperties, KeyboardEvent, RefObject } from 'react'
 
+import { heightToCome } from './gliding-size.js'
+
 // A layer placed beside what opened it (a popover, a menu, a list): drawn in document.body at fixed
 // coordinates, out of every parent that would cut it, placed where the window has room and kept in it,
 // following what opened it as the page scrolls or the window changes size (a phone's keyboard does both),
@@ -32,10 +34,13 @@ const OPPOSITE: Record<AnchorSide, AnchorSide> = { top: 'bottom', bottom: 'top',
 
 const clamp = (value: number, low: number, high: number) => Math.min(Math.max(value, low), Math.max(low, high))
 
-/** Where a box goes beside a rectangle: on its side where there is room, on the other where there is more. */
+/**
+ * Where a box goes beside a rectangle: on its side where there is room, on the other where there is more. One whose height
+ * is on its way (`rest`, the one it is going to) takes at once the side it will rest on.
+ */
 export function placeBeside(
   anchor: Rect,
-  box: { width: number; height: number },
+  box: { width: number; height: number; rest?: number },
   side: AnchorSide = 'bottom',
   align: AnchorAlign = 'start',
   offset = 6,
@@ -48,7 +53,7 @@ export function placeBeside(
     right: view.width - anchor.right - EDGE,
   }
   const vertical = side === 'top' || side === 'bottom'
-  const needed = (vertical ? box.height : box.width) + offset
+  const needed = (vertical ? (box.rest ?? box.height) : box.width) + offset
   const chosen = room[side] >= needed || room[OPPOSITE[side]] <= room[side] ? side : OPPOSITE[side]
   if (chosen === 'top' || chosen === 'bottom') {
     const height = Math.min(box.height, room[chosen] - offset)
@@ -155,7 +160,7 @@ export function useAnchoredLayer({
     if (!anchor || !layer) return
     const next = placeBeside(
       anchor,
-      { width: layer.offsetWidth, height: layer.scrollHeight },
+      { width: layer.offsetWidth, height: layer.scrollHeight, rest: layer.scrollHeight + heightToCome(layer) },
       (keepSide && sideOpen.current) || side,
       align,
       offset,

@@ -14,6 +14,7 @@ A dialog, in four widths (and a full one, for two things side by side): it settl
 
 - One dialog at a time, drawn in the document's body; a click outside closes it (`closeOnBackdrop`).
 - The footer is on the right: a ghost Cancel, then the one primary button. To confirm what cannot be undone, `ConfirmAction` (built on it). A record beside the page is a `Sheet`.
+- What it holds may change while it is open (an answer that comes, a part shown on demand, a message): it glides to its new height, its buttons with its edge.
 - It draws with `surface`, `border`, `text-primary`, `text-secondary`, `shadow-elevated` and `radius-2xl`, over a black scrim at 50%; under glass, `glass-float` over `glass-scrim`.
 - Formerly `SettleModal`, removed in 1.0: `npx ioiti-ui-codemod` rewrites it.
 

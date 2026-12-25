@@ -2,6 +2,7 @@ import { ChevronRight } from 'lucide-react'
 import type { MouseEvent, ReactNode, SyntheticEvent } from 'react'
 
 import { useControllableState } from '../lib/controllable.js'
+import { CHEVRON } from '../lib/recipes.js'
 import { cn } from '../lib/utils.js'
 
 /** The props of `Disclosure`. */
@@ -44,9 +45,11 @@ export function Disclosure({ summary, children, open, defaultOpen = false, onOpe
       onToggle={onToggle}
       className={cn(
         'group text-sm',
-        // Its height follows what it holds where the browser can animate to a height of auto.
-        '[interpolate-size:allow-keywords] details-content:h-0 details-content:overflow-clip open:details-content:h-auto',
-        'motion-safe:details-content:transition-[height,content-visibility] motion-safe:details-content:duration-300 motion-safe:details-content:ease-soft motion-safe:details-content:[transition-behavior:allow-discrete]',
+        // It unfolds and folds as every part does (motionEntrances.fold), by the stylesheet: its height follows what it holds
+        // where the browser can animate to a height of auto, and changes at once elsewhere; what it holds fades everywhere.
+        '[interpolate-size:allow-keywords] details-content:h-0 details-content:overflow-clip details-content:opacity-0 open:details-content:h-auto open:details-content:opacity-100',
+        'details-content:transition-[content-visibility,opacity] motion-safe:details-content:transition-[content-visibility,opacity,height] details-content:[transition-behavior:allow-discrete,normal,normal]',
+        'details-content:duration-150 details-content:ease-exit open:details-content:duration-300 open:details-content:ease-soft',
         boxed && 'rounded-xl border border-border',
         className,
       )}
@@ -60,7 +63,7 @@ export function Disclosure({ summary, children, open, defaultOpen = false, onOpe
       >
         <ChevronRight
           aria-hidden
-          className="size-4 shrink-0 text-muted-foreground motion-safe:transition-transform duration-200 ease-fast group-open:rotate-90"
+          className={cn('size-4 shrink-0 text-muted-foreground group-open:rotate-90', CHEVRON)}
         />
         {summary}
       </summary>

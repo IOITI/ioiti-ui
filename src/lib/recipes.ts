@@ -174,8 +174,17 @@ export const SCRIM_FILL = 'fill-black/40 dark:fill-black/60 glass:fill-(--glass-
 /** What can't be used: half its strength, the pointer saying so. */
 export const DISABLED = 'disabled:cursor-not-allowed disabled:opacity-50'
 
-/** A control that is pressed (a button, an icon button): the pointer, and it gives a little, where motion is allowed. */
-export const PRESSABLE = `cursor-pointer motion-safe:active:scale-[0.97] ${DISABLED}`
+/**
+ * A control that is pressed (a button, an icon button): the pointer, and it gives a little, where motion is allowed, its
+ * colours and its size changing in one short transition (a control's own, given after it, wins).
+ */
+export const PRESSABLE = `cursor-pointer transition-[color,background-color,border-color,box-shadow,opacity,scale,translate] motion-safe:active:scale-[0.97] ${DISABLED}`
+
+/**
+ * The arrow that turns as what it opens opens (a row, a section, a list), with `rotate-90` or `rotate-180` once open: one
+ * timing everywhere, at once where motion is reduced.
+ */
+export const CHEVRON = 'motion-safe:transition-transform duration-200 ease-fast'
 
 /** The × of a toast, a chip, a popover's header. */
 export const CLOSE_SM =

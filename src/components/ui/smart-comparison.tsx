@@ -5,8 +5,9 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { Check, Minus, Search, Sparkles, Filter, ChevronDown, Info } from 'lucide-react';
 import { cn } from '../../lib/utils.js';
 import { fieldBorder } from '../../lib/field-border.js';
+import { motionEntrances } from '../../lib/motion-recipes.js';
 import { motionTransitions } from '../../lib/motion-tokens.js';
-import { PRESSABLE, SECTION } from '../../lib/recipes.js';
+import { CHEVRON, PRESSABLE, SECTION } from '../../lib/recipes.js';
 import { Hint } from '../Hint.js';
 import { useLinkComponent } from '../link-context.js';
 // ioiti-ui: its words in the provider's language (`table`).
@@ -219,7 +220,7 @@ export const ComparisonTable: React.FC<ComparisonTableProps> = ({
               onClick={() => setDiffOnly((prev) => !prev)}
               aria-pressed={diffOnly}
               className={cn(
-                'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium border transition-colors shrink-0',
+                'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium border shrink-0',
                 PRESSABLE,
                 diffOnly
                   ? // ioiti-ui: on, and the featured plan below, in the accent (accent:).
@@ -341,7 +342,7 @@ export const ComparisonTable: React.FC<ComparisonTableProps> = ({
                       }}
                       className={cn(
                         // ioiti-ui: the design's focus ring alone (design.css), not one of its own beside it.
-                        'w-full py-2 px-3 rounded-lg text-sm font-medium transition-colors',
+                        'w-full py-2 px-3 rounded-lg text-sm font-medium',
                         PRESSABLE,
                         plan.featured
                           ? 'bg-primary text-primary-foreground hover:bg-primary/90 font-semibold accent:bg-brand accent:hover:bg-brand/90 accent:text-brand-foreground accent:bg-(image:--brand-fill) accent:text-brand-fill-foreground'
@@ -387,13 +388,9 @@ export const ComparisonTable: React.FC<ComparisonTableProps> = ({
                           <span className="size-1.5 rounded-full bg-muted-foreground" />
                           {category.title}
                         </span>
-                        <motion.div
-                          animate={{ rotate: isCollapsed ? -90 : 0 }}
-                          transition={motionTransitions.easeFast}
-                          className="text-muted-foreground group-hover:text-foreground"
-                        >
-                          <ChevronDown className="size-4" />
-                        </motion.div>
+                        <ChevronDown
+                          className={cn('size-4 text-muted-foreground group-hover:text-foreground', CHEVRON, isCollapsed && '-rotate-90')}
+                        />
                       </button>
                     </div>
                   </div>
@@ -402,61 +399,61 @@ export const ComparisonTable: React.FC<ComparisonTableProps> = ({
                   <AnimatePresence initial={false}>
                     {!isCollapsed && (
                       <motion.div
-                        initial={{ opacity: 0, height: 0 }}
-                        animate={{ opacity: 1, height: 'auto' }}
-                        exit={{ opacity: 0, height: 0 }}
-                        transition={motionTransitions.springGentle}
-                        className="overflow-hidden space-y-1 pt-1"
+                        // ioiti-ui: it unfolds as every part does (motion-recipes.ts), its space in it.
+                        {...motionEntrances.fold()}
+                        className="overflow-hidden"
                       >
-                        {category.features.map((feat) => (
-                          <div
-                            key={feat.id}
-                            role="row"
-                            className={cn(grid, 'gap-4 py-2.5 px-2 rounded-lg hover:bg-surface-hover transition-colors items-center text-sm')}
-                          >
-                            {/* Feature Name & Info */}
-                            <div role="rowheader" className="flex items-center gap-1.5 min-w-0 pr-2">
-                              <span className="text-sm text-foreground font-normal truncate">
-                                {feat.name}
-                              </span>
-                              {feat.description && (
-                                // ioiti-ui: what a feature is, in a Hint: shown on hover, on the keyboard's focus and on a
-                                // tap, drawn in document.body (it was in the card, cut by the table's frame), read with the
-                                // button by a screen reader.
-                                <Hint content={feat.description}>
-                                  <button
-                                    type="button"
-                                    className="text-muted-foreground hover:text-foreground cursor-pointer transition-colors"
-                                    aria-label={words.comparisonInfo(feat.name)}
-                                  >
-                                    <Info className="size-4" />
-                                  </button>
-                                </Hint>
-                              )}
-                            </div>
+                        <div className="space-y-1 pt-1">
+                          {category.features.map((feat) => (
+                            <div
+                              key={feat.id}
+                              role="row"
+                              className={cn(grid, 'gap-4 py-2.5 px-2 rounded-lg hover:bg-surface-hover transition-colors items-center text-sm')}
+                            >
+                              {/* Feature Name & Info */}
+                              <div role="rowheader" className="flex items-center gap-1.5 min-w-0 pr-2">
+                                <span className="text-sm text-foreground font-normal truncate">
+                                  {feat.name}
+                                </span>
+                                {feat.description && (
+                                  // ioiti-ui: what a feature is, in a Hint: shown on hover, on the keyboard's focus and on a
+                                  // tap, drawn in document.body (it was in the card, cut by the table's frame), read with the
+                                  // button by a screen reader.
+                                  <Hint content={feat.description}>
+                                    <button
+                                      type="button"
+                                      className="text-muted-foreground hover:text-foreground cursor-pointer transition-colors"
+                                      aria-label={words.comparisonInfo(feat.name)}
+                                    >
+                                      <Info className="size-4" />
+                                    </button>
+                                  </Hint>
+                                )}
+                              </div>
 
-                            {/* Plan Values */}
-                            {plans.map((plan) => {
-                              const isMobileActive = selectedPlanId === plan.id;
-                              return (
-                                <div
-                                  key={plan.id}
-                                  role="cell"
-                                  className={cn(
-                                    'sm:flex sm:justify-center items-center',
-                                    isMobileActive ? 'flex justify-between py-1' : 'hidden sm:flex'
-                                  )}
-                                >
-                                  {/* ioiti-ui: its colon as the provider's language writes it ("Pro :" in French). */}
-                                  <span className="sm:hidden text-xs font-mono text-muted-foreground">
-                                    {words.comparisonPlan(plan.name)}
-                                  </span>
-                                  <div>{renderValueCell(feat.values[plan.id])}</div>
-                                </div>
-                              );
-                            })}
-                          </div>
-                        ))}
+                              {/* Plan Values */}
+                              {plans.map((plan) => {
+                                const isMobileActive = selectedPlanId === plan.id;
+                                return (
+                                  <div
+                                    key={plan.id}
+                                    role="cell"
+                                    className={cn(
+                                      'sm:flex sm:justify-center items-center',
+                                      isMobileActive ? 'flex justify-between py-1' : 'hidden sm:flex'
+                                    )}
+                                  >
+                                    {/* ioiti-ui: its colon as the provider's language writes it ("Pro :" in French). */}
+                                    <span className="sm:hidden text-xs font-mono text-muted-foreground">
+                                      {words.comparisonPlan(plan.name)}
+                                    </span>
+                                    <div>{renderValueCell(feat.values[plan.id])}</div>
+                                  </div>
+                                );
+                              })}
+                            </div>
+                          ))}
+                        </div>
                       </motion.div>
                     )}
                   </AnimatePresence>

@@ -4,6 +4,7 @@ import type { ReactNode } from 'react'
 import { cn } from '../lib/utils.js'
 import { FieldContext, joinIds, markControl, useFieldContext, useFieldLabelFor } from './field-context.js'
 import type { FieldContextValue } from './field-context.js'
+import { Unfold } from './Unfold.js'
 
 /** The label: small, in the primary text and semibold, so that it stands out of a form; its description stays muted. */
 const LABEL = 'text-xs font-semibold text-foreground'
@@ -87,11 +88,9 @@ export function Field({ label, description, error, htmlFor, className, children 
             {description}
           </span>
         )}
-        {error && (
-          <span id={errorId} className="text-xs text-negative">
-            {error}
-          </span>
-        )}
+        <Unfold as="span" id={errorId} className="text-xs text-negative">
+          {wrong && error}
+        </Unfold>
       </div>
     </FieldContext.Provider>
   )

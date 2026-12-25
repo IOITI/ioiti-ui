@@ -9,6 +9,7 @@ import { cn } from '../lib/utils.js'
 import { useMessages } from './locale-context.js'
 import { ToastInsetContext } from './toast-context.js'
 import { Button } from './ui/button.js'
+import { Unfold } from './Unfold.js'
 
 /** The props of `SaveBar`. */
 export interface SaveBarProps {
@@ -161,11 +162,9 @@ export function SaveBar({
           <div className={cn('min-w-0 flex-1 text-sm', beside)}>
             <Held live={open}>
               <p className="font-medium text-foreground">{message}</p>
-              {error && (
-                <p role="alert" className="text-xs text-negative">
-                  {error}
-                </p>
-              )}
+              <Unfold as="p" role="alert" className="text-xs text-negative">
+                {error}
+              </Unfold>
             </Held>
           </div>
           <div className="flex shrink-0 items-center gap-2">

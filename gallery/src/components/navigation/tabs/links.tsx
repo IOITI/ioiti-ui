@@ -1,4 +1,4 @@
-import { Tabs } from 'ioiti-ui'
+import { TabPanel, Tabs } from 'ioiti-ui'
 import { useState } from 'react'
 
 const VIEWS = [
@@ -22,7 +22,9 @@ export default function TabsLinks() {
   return (
     <div className="space-y-3">
       <Tabs label="Views of the order" renderContent={false} tabs={VIEWS} value={view} onChange={setView} />
-      <p className="text-sm text-muted-foreground">{SAID[view]}</p>
+      <TabPanel tabs={VIEWS} value={view}>
+        <p className="text-sm text-muted-foreground">{SAID[view]}</p>
+      </TabPanel>
     </div>
   )
 }

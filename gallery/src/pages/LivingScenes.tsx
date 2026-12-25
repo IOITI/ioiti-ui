@@ -4,17 +4,24 @@ import {
   Badge,
   BarChart,
   Button,
+  DescriptionList,
+  Dialog,
+  Disclosure,
+  Field,
+  Input,
   KpiTile,
   LineChart,
   RequestStatus,
   Sparkline,
   StatusBadge,
+  TabPanel,
   Table,
   TableBody,
   TableCell,
   TableHead,
   TableHeaderCell,
   TableRow,
+  Tabs,
   TextLink,
   useFormat,
 } from 'ioiti-ui'
@@ -115,6 +122,92 @@ export function StatesScene() {
         <StatusBadge status={server} />
       </p>
       <RequestStatus status={request} title={title} description={description} subject="2026-0042, €84.00" />
+    </Scene>
+  )
+}
+
+const VIEWS = [
+  { id: 'summary', label: 'Summary' },
+  { id: 'lines', label: 'Lines', badge: 4 },
+  { id: 'note', label: 'Note' },
+]
+
+const LINES = [
+  { term: 'Paper, A4', details: '2 boxes' },
+  { term: 'Stapler', details: '1' },
+  { term: 'Pens, black', details: '1 box' },
+  { term: 'Envelopes', details: '3 packs' },
+]
+
+/** An order whose views are not of one height, a field that is refused, a part that opens, a dialog that says more. */
+export function SizesScene() {
+  const [view, setView] = useState('summary')
+  const [refused, setRefused] = useState(false)
+  const [open, setOpen] = useState(false)
+  const [lines, setLines] = useState(false)
+  return (
+    <Scene
+      controls={
+        <>
+          <Button size="sm" variant="outline" onClick={() => setRefused(!refused)}>
+            {refused ? 'Put it right' : 'Refuse the address'}
+          </Button>
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => {
+              setLines(false)
+              setOpen(true)
+            }}
+          >
+            Open the order
+          </Button>
+        </>
+      }
+    >
+      <div className="grid gap-x-8 gap-y-6 md:grid-cols-2">
+        <div className="flex flex-col gap-4">
+          <Tabs label="Views of the order" renderContent={false} tabs={VIEWS} value={view} onChange={setView} />
+          <TabPanel tabs={VIEWS} value={view}>
+            {view === 'summary' && (
+              <DescriptionList
+                items={[
+                  { term: 'Customer', details: 'Acme' },
+                  { term: 'Total', details: '€1,840.00' },
+                ]}
+              />
+            )}
+            {view === 'lines' && <DescriptionList items={LINES} />}
+            {view === 'note' && <p className="text-sm text-text-secondary">Leave it at the desk: the shop closes at noon.</p>}
+          </TabPanel>
+        </div>
+        <div className="flex flex-col gap-4">
+          <Field
+            label="Delivery address"
+            description="Where the parcel goes."
+            error={refused && 'No street of this name in this town.'}
+          >
+            <Input defaultValue="4 Mill Street" autoComplete="off" />
+          </Field>
+          <Disclosure summary="How it is sent">
+            <p>By the post, two days at most. A parcel of more than 30 kg goes by carrier, on the day the customer chooses.</p>
+          </Disclosure>
+        </div>
+      </div>
+      <Dialog
+        open={open}
+        onOpenChange={setOpen}
+        size="sm"
+        title="Order 2026-0164"
+        description="Acme, €1,840.00."
+        footer={
+          <Button size="sm" variant="outline" onClick={() => setLines(!lines)}>
+            {lines ? 'Hide the lines' : 'Show the lines'}
+          </Button>
+        }
+      >
+        {lines && <DescriptionList items={LINES} />}
+      </Dialog>
     </Scene>
   )
 }

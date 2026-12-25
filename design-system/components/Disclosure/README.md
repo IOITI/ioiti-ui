@@ -11,7 +11,7 @@ More, shown on demand: the figures of a chart as a table, the details of a reque
 ```
 
 - The summary in `text-secondary` (`text-primary` on hover) after a chevron that turns; the box `border`, `radius-xl`.
-- Its height follows what it holds, in 300ms on the design's soft curve; at once where motion is reduced.
+- It unfolds in 300 ms and folds away in 150, as every part that opens does, what is below making room. Where motion is reduced, it only fades.
 - For a list of sections, one open at a time, use `Accordion`.
 
 ## Accessibility

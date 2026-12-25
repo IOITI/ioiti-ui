@@ -188,6 +188,8 @@ describe('the data table, as the pages use it', () => {
       const details = screen.getByText('Inside Row 1').closest('[data-row-details]') as HTMLElement
       // Nothing of its own keeps it open: its padding is within what folds.
       expect(details.className, layout).toBe('overflow-hidden')
+      // Open: closed before a frame of it was drawn, it would have nothing to fold.
+      await waitFor(() => expect(details, layout).toHaveStyle({ opacity: '1' }))
 
       await user.click(screen.getByRole('button', { name: 'Close Row 1' }))
       expect(screen.getByRole('button', { name: 'Open Row 1' }), layout).toHaveAttribute('aria-expanded', 'false')

@@ -9232,6 +9232,35 @@
    "element": "tr"
   }
  },
+ "TabPanel": {
+  "entry": "ioiti-ui",
+  "file": "src/components/TabPanel.tsx",
+  "props": [
+   {
+    "name": "tabs",
+    "type": "readonly Pick<TabItem, 'id' | 'label' | 'href'>[]",
+    "required": true,
+    "description": "The tabs of the `Tabs` it is under, the same list: their order says which side a view comes from, their words name it."
+   },
+   {
+    "name": "value",
+    "type": "string",
+    "required": true,
+    "description": "The id of the tab shown."
+   },
+   {
+    "name": "children",
+    "type": "ReactNode",
+    "required": true,
+    "description": "The view of the tab shown, drawn by the page."
+   },
+   {
+    "name": "className",
+    "type": "string",
+    "description": "The classes of the box the view's parts are in: a page's column by default."
+   }
+  ]
+ },
  "Tabs": {
   "entry": "ioiti-ui",
   "file": "src/components/ui/animated-tabs.tsx",

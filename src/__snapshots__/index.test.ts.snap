@@ -178,6 +178,7 @@ exports[`the package's interface > is the list of names it was 1`] = `
   "Stepper",
   "Switch",
   "THEME_KEY_ATTRIBUTE",
+  "TabPanel",
   "Table",
   "TableBody",
   "TableCell",

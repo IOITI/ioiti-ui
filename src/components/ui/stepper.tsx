@@ -1,11 +1,13 @@
 "use client";
 
 import * as React from "react";
-import { AnimatePresence, motion, useReducedMotionConfig, type Variants } from "framer-motion";
+import { motion, useReducedMotionConfig } from "framer-motion";
 import { motionTransitions } from "../../lib/motion-tokens.js";
 import { cn } from "../../lib/utils.js";
+import { useWay } from "../../lib/way.js";
 // ioiti-ui: its words in the provider's language (`status`).
 import { useMessages } from "../locale-context.js";
+import { Passage } from "../Passage.js";
 
 // ioiti-ui: the design's motion (motion-tokens), not curves of its own: the ring follows as an indicator, the line fills in.
 const spring = motionTransitions.springSnappy;
@@ -169,13 +171,6 @@ export function Stepper({ steps, current, onStepChange, orientation = "horizonta
 
 /* ───────────── panels: slide in the direction you're travelling ───────────── */
 
-const slide: Variants = {
-  enter: (d: number) => ({ x: d * 24, opacity: 0 }),
-  center: { x: 0, opacity: 1 },
-  // ioiti-ui: it leaves quicker than the next arrives (easeExit).
-  exit: (d: number) => ({ x: d * -24, opacity: 0, transition: motionTransitions.easeExit }),
-};
-
 export interface StepPanelsProps {
   current: number;
   /** One child per step, in order. */
@@ -189,27 +184,12 @@ export function StepPanels({
   className,
 }: StepPanelsProps) {
   const panels = React.Children.toArray(children);
-  const prev = React.useRef(current);
-  const dir = current >= prev.current ? 1 : -1;
-  React.useEffect(() => {
-    prev.current = current;
-  }, [current]);
-
+  // ioiti-ui: a step comes from its side as the one before leaves, where EasyUI's waited for it to be gone, and the box
+  // glides to its height, as a tab's view (Passage).
+  const way = useWay(current, [...panels.keys()]);
   return (
-    <div className={className}>
-      <AnimatePresence mode="wait" initial={false} custom={dir}>
-        <motion.div
-          key={current}
-          custom={dir}
-          variants={slide}
-          initial="enter"
-          animate="center"
-          exit="exit"
-          transition={motionTransitions.easeSoft}
-        >
-          {panels[current]}
-        </motion.div>
-      </AnimatePresence>
-    </div>
+    <Passage of={current} way={way} className={className}>
+      {panels[current]}
+    </Passage>
   );
 }

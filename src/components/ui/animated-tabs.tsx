@@ -1,13 +1,15 @@
 'use client';
 
 import React from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion } from 'framer-motion';
 // ioiti-ui: held by its caller or by itself, as every control (useControllableState).
 import { useControllableState } from '../../lib/controllable.js';
 import { isPlainClick } from '../../lib/links.js';
 import { cn } from '../../lib/utils.js';
 import { motionTransitions } from '../../lib/motion-tokens.js';
+import { useWay } from '../../lib/way.js';
 import { useLinkComponent } from '../link-context.js';
+import { Passage } from '../Passage.js';
 
 export interface TabItem {
   id: string;
@@ -64,6 +66,8 @@ export const Tabs: React.FC<TabsProps> = ({
   const indicatorLayoutId = customLayoutId || `active-tab-indicator-${uniqueId}`;
 
   const currentTabObj = tabs.find((t) => t.id === activeTab);
+  // ioiti-ui: the side the tab shown is on from the one before it.
+  const way = useWay(activeTab, tabs.map((tab) => tab.id));
   // ioiti-ui: `glass` is `pill` (EasyUI drew them alike): the glass material gives any surface its glass.
   const isGlass = variant === 'glass' || variant === 'pill';
 
@@ -180,25 +184,16 @@ export const Tabs: React.FC<TabsProps> = ({
       </div>
 
       {renderContent && (
-        <div className="relative min-h-[60px]">
-          <AnimatePresence mode="wait">
-            {currentTabObj?.content && (
-              <motion.div
-                key={activeTab}
-                // ioiti-ui: the panel of its tab, named by it.
-                {...(asTabs ? { id: panelId, role: 'tabpanel', 'aria-labelledby': tabId(activeTab), tabIndex: 0 } : {})}
-                initial={{ opacity: 0, y: 6 }}
-                animate={{ opacity: 1, y: 0 }}
-                // ioiti-ui: it leaves quicker than it came (easeExit).
-                exit={{ opacity: 0, y: -6, transition: motionTransitions.easeExit }}
-                transition={motionTransitions.springGentle}
-                className="text-sm text-text-secondary"
-              >
-                {currentTabObj.content}
-              </motion.div>
-            )}
-          </AnimatePresence>
-        </div>
+        // ioiti-ui: what a tab holds comes from its tab's side as the one before leaves, where EasyUI's waited for it to be
+        // gone, and the box glides to its height (Passage). The panel is the box, which stays: named by the tab shown.
+        <Passage
+          of={activeTab}
+          way={way}
+          {...(asTabs && currentTabObj?.content ? { id: panelId, role: 'tabpanel', 'aria-labelledby': tabId(activeTab), tabIndex: 0 } : {})}
+          className="min-h-[60px]"
+        >
+          {currentTabObj?.content && <div className="text-sm text-text-secondary">{currentTabObj.content}</div>}
+        </Passage>
       )}
     </div>
   );

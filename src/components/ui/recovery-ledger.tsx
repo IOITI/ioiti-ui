@@ -4,8 +4,9 @@ import React, { useId, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { RotateCcw, ChevronDown, User, Clock, Loader2 } from 'lucide-react';
 import { cn } from '../../lib/utils.js';
+import { motionEntrances } from '../../lib/motion-recipes.js';
 import { motionTransitions } from '../../lib/motion-tokens.js';
-import { PRESSABLE, SECTION } from '../../lib/recipes.js';
+import { CHEVRON, PRESSABLE, SECTION } from '../../lib/recipes.js';
 import { useScrollRegion } from '../../lib/scroll-region.js';
 import { useLocale, useMessages } from '../locale-context.js';
 
@@ -253,7 +254,7 @@ export const RecoveryLedger: React.FC<RecoveryLedgerProps> = ({
                           disabled={Boolean(restoringId)}
                           onClick={(e) => handleRestore(entry.id, e)}
                           className={cn(
-                            'relative z-10 px-2.5 py-1 rounded-md text-xs font-medium bg-surface text-text-secondary border border-border hover:bg-primary hover:text-primary-foreground transition-colors flex items-center gap-1',
+                            'relative z-10 px-2.5 py-1 rounded-md text-xs font-medium bg-surface text-text-secondary border border-border hover:bg-primary hover:text-primary-foreground flex items-center gap-1',
                             PRESSABLE
                           )}
                           // ioiti-ui: named by the entry's action (its id is a file's name), in the provider's language.
@@ -270,37 +271,33 @@ export const RecoveryLedger: React.FC<RecoveryLedgerProps> = ({
 
                       {canExpand && (
                         <div aria-hidden="true" className="p-1 text-muted-foreground pointer-events-none">
-                          <motion.div
-                            animate={{ rotate: isExpanded ? 180 : 0 }}
-                            transition={motionTransitions.springSnappy}
-                          >
-                            <ChevronDown className="size-4" />
-                          </motion.div>
+                          <ChevronDown className={cn('size-4', CHEVRON, isExpanded && 'rotate-180')} />
                         </div>
                       )}
                     </div>
                   </div>
 
                   {/* Expanded Diff / Details Panel */}
-                  <AnimatePresence>
+                  <AnimatePresence initial={false}>
                     {isExpanded && entry.details && (
                       <motion.div
                         id={detailsId}
-                        initial={{ height: 0, opacity: 0 }}
-                        animate={{ height: 'auto', opacity: 1 }}
-                        exit={{ height: 0, opacity: 0 }}
-                        transition={motionTransitions.springSmooth}
-                        className="mt-3 pt-2.5 border-t border-border/40 overflow-hidden"
+                        // ioiti-ui: it unfolds as every part does (motion-recipes.ts), its line and its space in it: on it,
+                        // they made it open and close by a jump of as much.
+                        {...motionEntrances.fold()}
+                        className="overflow-hidden"
                       >
-                        {entry.details.diff && (
-                          <DiffFrame>{entry.details.diff}</DiffFrame>
-                        )}
-                        {entry.details.preview && (
-                          <p className="text-xs text-muted-foreground mt-2">
-                            {entry.details.preview}
-                          </p>
-                        )}
-                        {entry.details.content}
+                        <div className="mt-3 pt-2.5 border-t border-border/40">
+                          {entry.details.diff && (
+                            <DiffFrame>{entry.details.diff}</DiffFrame>
+                          )}
+                          {entry.details.preview && (
+                            <p className="text-xs text-muted-foreground mt-2">
+                              {entry.details.preview}
+                            </p>
+                          )}
+                          {entry.details.content}
+                        </div>
                       </motion.div>
                     )}
                   </AnimatePresence>

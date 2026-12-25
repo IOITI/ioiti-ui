@@ -11,6 +11,7 @@ Questions and their answers, opened one at a time or several: an answer eases op
 ]} />
 ```
 
+- An answer unfolds in 320 ms and folds away in 150, what is below making room. Where motion is reduced, it only fades.
 - One box, hairlines between its items, a `subtitle` in `muted-foreground`; `glass-card` under glass.
 - A single "more" under a figure or a table is a `Disclosure` (the browser's `<details>`, which find in the page opens). Views of one thing, one shown at a time: `Tabs`.
 - Formerly `SmoothAccordion`, removed in 1.0: `npx ioiti-ui-codemod` rewrites it.

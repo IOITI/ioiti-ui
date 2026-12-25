@@ -4,8 +4,9 @@ import React, { useState, useId } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Check, Clock, AlertCircle, AlertTriangle, Loader2, GitCommit, Copy, CheckCheck, ChevronDown } from 'lucide-react';
 import { cn, copyToClipboard } from '../../lib/utils.js';
+import { motionEntrances } from '../../lib/motion-recipes.js';
 import { motionTransitions } from '../../lib/motion-tokens.js';
-import { PRESSABLE, SECTION } from '../../lib/recipes.js';
+import { CHEVRON, PRESSABLE, SECTION } from '../../lib/recipes.js';
 import { Hint } from '../Hint.js';
 // ioiti-ui: its words in the provider's language (`layout`).
 import { useMessages } from '../locale-context.js';
@@ -230,7 +231,7 @@ export const InteractiveTimeline: React.FC<InteractiveTimelineProps> = ({
                   aria-controls={collapsible && details ? itemId : undefined}
                   className={cn(
                     // ioiti-ui: the design's focus ring alone (design.css), not one of its own beside it.
-                    'relative z-10 size-8 rounded-full flex items-center justify-center border transition-[color,background-color,border-color,box-shadow] duration-200 shrink-0',
+                    'relative z-10 size-8 rounded-full flex items-center justify-center border duration-200 shrink-0',
                     PRESSABLE,
                     getStatusNodeStyle(item.status, isSelected)
                   )}
@@ -283,13 +284,9 @@ export const InteractiveTimeline: React.FC<InteractiveTimelineProps> = ({
 
                     <div className="flex items-center gap-1.5 shrink-0">
                       {collapsible && details && (
-                        <motion.div
-                          animate={{ rotate: isExpanded ? 180 : 0 }}
-                          transition={motionTransitions.easeFast}
-                          className="text-muted-foreground group-hover:text-foreground p-1"
-                        >
-                          <ChevronDown className="size-4" />
-                        </motion.div>
+                        <div className="text-muted-foreground group-hover:text-foreground p-1">
+                          <ChevronDown className={cn('size-4', CHEVRON, isExpanded && 'rotate-180')} />
+                        </div>
                       )}
                     </div>
                   </div>
@@ -299,10 +296,8 @@ export const InteractiveTimeline: React.FC<InteractiveTimelineProps> = ({
                     {isExpanded && (
                       <motion.div
                         id={itemId}
-                        initial={{ opacity: 0, height: 0 }}
-                        animate={{ opacity: 1, height: 'auto' }}
-                        exit={{ opacity: 0, height: 0 }}
-                        transition={motionTransitions.springGentle}
+                        // ioiti-ui: it unfolds as every part does (motion-recipes.ts).
+                        {...motionEntrances.fold()}
                         className="overflow-hidden"
                       >
                         <div className="pt-3 mt-3 border-t border-border/40 space-y-3">
@@ -353,7 +348,7 @@ export const InteractiveTimeline: React.FC<InteractiveTimelineProps> = ({
                                   onClick={(e) => handleCopyHash(e, item.commitHash!)}
                                   // ioiti-ui: the design's focus ring alone (design.css), not one of its own beside it.
                                   className={cn(
-                                    'inline-flex items-center gap-1.5 px-2 py-1 rounded-md border border-border bg-surface text-muted-foreground transition-colors hover:border-border-hover hover:bg-surface-hover hover:text-foreground',
+                                    'inline-flex items-center gap-1.5 px-2 py-1 rounded-md border border-border bg-surface text-muted-foreground hover:border-border-hover hover:bg-surface-hover hover:text-foreground',
                                     PRESSABLE
                                   )}
                                 >

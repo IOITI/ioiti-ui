@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, createContext, useContext, useId, useRef } from 'react';
-// ioiti-ui: useReducedMotionConfig for what MotionConfig does not reduce (a height, a caret's blink).
+// ioiti-ui: useReducedMotionConfig for what MotionConfig does not reduce (a caret's blink).
 import { motion, AnimatePresence, useReducedMotionConfig } from 'framer-motion';
 import {
   Check,
@@ -11,9 +11,10 @@ import {
   ChevronDown,
 } from 'lucide-react';
 import { useControllableState } from '../../lib/controllable.js';
+import { motionEntrances } from '../../lib/motion-recipes.js';
 import { motionTransitions } from '../../lib/motion-tokens.js';
 import { cn } from '../../lib/utils.js';
-import { SECTION } from '../../lib/recipes.js';
+import { CHEVRON, SECTION } from '../../lib/recipes.js';
 import { useScrollRegion } from '../../lib/scroll-region.js';
 // ioiti-ui: its words in the provider's language.
 import { useMessages } from '../locale-context.js';
@@ -194,13 +195,9 @@ export const AgentActivityHeader: React.FC<AgentActivityHeaderProps> = ({
             aria-controls={open ? bodyId : undefined}
             className={cn(line, 'group/fold max-w-full rounded-md text-left cursor-pointer')}
           >
-            <motion.span
-              animate={{ rotate: open ? 0 : -90 }}
-              transition={motionTransitions.springSnappy}
-              className="shrink-0 text-muted-foreground group-hover/fold:text-foreground transition-colors"
-            >
-              <ChevronDown className="size-4" />
-            </motion.span>
+            <span className="shrink-0 text-muted-foreground group-hover/fold:text-foreground transition-colors">
+              <ChevronDown className={cn('size-4', CHEVRON, !open && '-rotate-90')} />
+            </span>
             {said}
           </button>
         </h3>
@@ -247,7 +244,6 @@ export const AgentActivityItem: React.FC<AgentActivityItemProps> = ({
   const words = useMessages().ai;
   const isExpanded = expandedIds.has(activity.id);
   const hasDetails = Boolean(activity.details || activity.metadata);
-  const shouldReduceMotion = useReducedMotionConfig();
   const detailsId = useId();
   // ioiti-ui: an item that opens is a button (EasyUI's was a div taking clicks alone): the keyboard opens it too.
   const Header = hasDetails ? 'button' : 'div';
@@ -308,13 +304,9 @@ export const AgentActivityItem: React.FC<AgentActivityItemProps> = ({
               {activity.statusLabel && <span>{activity.statusLabel}</span>}
               {activity.duration && <span>{activity.duration}</span>}
               {hasDetails && (
-                <motion.div
-                  animate={{ rotate: isExpanded ? 180 : 0 }}
-                  transition={shouldReduceMotion ? { duration: 0 } : motionTransitions.springSnappy}
-                  className="text-muted-foreground group-hover/row:text-foreground transition-colors"
-                >
-                  <ChevronDown className="size-3.5" />
-                </motion.div>
+                <div className="text-muted-foreground group-hover/row:text-foreground transition-colors">
+                  <ChevronDown className={cn('size-3.5', CHEVRON, isExpanded && 'rotate-180')} />
+                </div>
               )}
             </div>
           </div>
@@ -328,70 +320,71 @@ export const AgentActivityItem: React.FC<AgentActivityItemProps> = ({
         </Header>
 
         {/* Expandable Details Drawer */}
-        <AnimatePresence>
+        <AnimatePresence initial={false}>
           {hasDetails && isExpanded && (
             <motion.div
               id={detailsId}
-              initial={{ opacity: 0, height: 0 }}
-              animate={{ opacity: 1, height: 'auto' }}
-              exit={{ opacity: 0, height: 0 }}
-              transition={shouldReduceMotion ? { duration: 0 } : motionTransitions.springSnappy}
-              className="overflow-hidden mt-3 pt-3 pl-3 sm:pl-3.5 border-l border-border/60 space-y-3 font-sans text-xs"
+              // ioiti-ui: it unfolds as every part does (motion-recipes.ts), its line and its space in it: on it, they made it
+              // open and close by a jump of as much.
+              {...motionEntrances.fold()}
+              className="overflow-hidden"
             >
-              {/* Input parameters */}
-              {activity.details?.input && (
-                <div className="space-y-1">
-                  <div className="text-xs font-medium text-muted-foreground">
-                    {inputLabel}
+              <div className="mt-3 pt-3 pl-3 sm:pl-3.5 border-l border-border/60 space-y-3 font-sans text-xs">
+                {/* Input parameters */}
+                {activity.details?.input && (
+                  <div className="space-y-1">
+                    <div className="text-xs font-medium text-muted-foreground">
+                      {inputLabel}
+                    </div>
+                    {/* ioiti-ui: JSON as written, its lines kept. */}
+                    <div className="p-2.5 sm:p-3 rounded-lg bg-surface-raised/50 dark:bg-surface-raised/20 border border-border/40 text-foreground text-xs leading-relaxed overflow-x-auto select-text font-mono whitespace-pre-wrap break-words">
+                      {typeof activity.details.input === 'string'
+                        ? activity.details.input
+                        : JSON.stringify(activity.details.input, null, 2)}
+                    </div>
                   </div>
-                  {/* ioiti-ui: JSON as written, its lines kept. */}
-                  <div className="p-2.5 sm:p-3 rounded-lg bg-surface-raised/50 dark:bg-surface-raised/20 border border-border/40 text-foreground text-xs leading-relaxed overflow-x-auto select-text font-mono whitespace-pre-wrap break-words">
-                    {typeof activity.details.input === 'string'
-                      ? activity.details.input
-                      : JSON.stringify(activity.details.input, null, 2)}
-                  </div>
-                </div>
-              )}
+                )}
 
-              {/* Code snippet */}
-              {activity.details?.codeSnippet && (
-                <div className="space-y-1">
-                  <div className="text-xs font-medium text-muted-foreground">
-                    {activity.details.language || words.codeSnippet}
+                {/* Code snippet */}
+                {activity.details?.codeSnippet && (
+                  <div className="space-y-1">
+                    <div className="text-xs font-medium text-muted-foreground">
+                      {activity.details.language || words.codeSnippet}
+                    </div>
+                    <CodeSnippet label={activity.details.language || words.codeSnippet}>{activity.details.codeSnippet}</CodeSnippet>
                   </div>
-                  <CodeSnippet label={activity.details.language || words.codeSnippet}>{activity.details.codeSnippet}</CodeSnippet>
-                </div>
-              )}
+                )}
 
-              {/* Output Result */}
-              {activity.details?.output && (
-                <div className="space-y-1">
-                  <div className="text-xs font-medium text-muted-foreground">
-                    {outputLabel}
+                {/* Output Result */}
+                {activity.details?.output && (
+                  <div className="space-y-1">
+                    <div className="text-xs font-medium text-muted-foreground">
+                      {outputLabel}
+                    </div>
+                    <div className="p-2.5 sm:p-3 rounded-lg bg-surface-raised/50 dark:bg-surface-raised/20 border border-border/40 text-muted-foreground text-xs leading-relaxed overflow-x-auto select-text whitespace-pre-wrap break-words">
+                      {typeof activity.details.output === 'string'
+                        ? activity.details.output
+                        : JSON.stringify(activity.details.output, null, 2)}
+                    </div>
                   </div>
-                  <div className="p-2.5 sm:p-3 rounded-lg bg-surface-raised/50 dark:bg-surface-raised/20 border border-border/40 text-muted-foreground text-xs leading-relaxed overflow-x-auto select-text whitespace-pre-wrap break-words">
-                    {typeof activity.details.output === 'string'
-                      ? activity.details.output
-                      : JSON.stringify(activity.details.output, null, 2)}
-                  </div>
-                </div>
-              )}
+                )}
 
-              {/* Metadata */}
-              {activity.metadata && Object.keys(activity.metadata).length > 0 && (
-                <div className="flex flex-wrap gap-1.5 sm:gap-2 pt-1 text-xs text-muted-foreground">
-                  {Object.entries(activity.metadata).map(([key, val]) => (
-                    <span
-                      key={key}
-                      className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-surface-raised/50 border border-border/40 text-[11px]"
-                    >
-                      {/* ioiti-ui: a key and its colon, as the provider's language writes them. */}
-                      <span className="text-muted-foreground">{words.metadataEntry(key)}</span>
-                      <span className="text-foreground font-medium">{String(val)}</span>
-                    </span>
-                  ))}
-                </div>
-              )}
+                {/* Metadata */}
+                {activity.metadata && Object.keys(activity.metadata).length > 0 && (
+                  <div className="flex flex-wrap gap-1.5 sm:gap-2 pt-1 text-xs text-muted-foreground">
+                    {Object.entries(activity.metadata).map(([key, val]) => (
+                      <span
+                        key={key}
+                        className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-surface-raised/50 border border-border/40 text-[11px]"
+                      >
+                        {/* ioiti-ui: a key and its colon, as the provider's language writes them. */}
+                        <span className="text-muted-foreground">{words.metadataEntry(key)}</span>
+                        <span className="text-foreground font-medium">{String(val)}</span>
+                      </span>
+                    ))}
+                  </div>
+                )}
+              </div>
             </motion.div>
           )}
         </AnimatePresence>
@@ -487,7 +480,6 @@ export interface AgentActivityTimelineProps {
 
 export const AgentActivityTimeline: React.FC<AgentActivityTimelineProps> = ({ className }) => {
   const { activities, collapsible, open, bodyId } = useAgentActivity();
-  const reduce = useReducedMotionConfig();
   // ioiti-ui: its words in the provider's language.
   const words = useMessages().ai;
 
@@ -518,17 +510,14 @@ export const AgentActivityTimeline: React.FC<AgentActivityTimelineProps> = ({ cl
     );
 
   if (!collapsible) return body;
-  // ioiti-ui: folded under its header; a height is not reduced by MotionConfig: reduced, it fades.
+  // ioiti-ui: folded under its header, as every part folds (motion-recipes.ts).
   return (
     <AnimatePresence initial={false}>
       {open && (
         <motion.div
           key="body"
           id={bodyId}
-          initial={reduce ? { opacity: 0 } : { height: 0, opacity: 0 }}
-          animate={reduce ? { opacity: 1 } : { height: 'auto', opacity: 1 }}
-          exit={reduce ? { opacity: 0, transition: motionTransitions.easeExit } : { height: 0, opacity: 0, transition: motionTransitions.easeExit }}
-          transition={motionTransitions.springGentle}
+          {...motionEntrances.fold()}
           className="overflow-hidden"
         >
           {body}

@@ -17,12 +17,20 @@ const TOGETHER = 12
 /** How wide, or how high, a box is drawn, on its way or at rest, whatever scale a layer around it is at. */
 export const sizeOf = (box: HTMLElement, side: Side): number => Number.parseFloat(getComputedStyle(box)[side])
 
-const gliding = new WeakMap<HTMLElement, Animation>()
-const waiting = new Map<HTMLElement, { side: Side; from: number; delay: number }>()
+/** How a glide is made, beside its box, its side and where it starts. */
+export interface GlideOptions {
+  /** How long it stays at the size it had, in milliseconds. */
+  delay?: number
+  /** For a height: what stands at the box's foot (a dialog's buttons), which goes with its edge rather than being cut by it. */
+  foot?: HTMLElement | null
+}
+
+const gliding = new WeakMap<HTMLElement, { moves: Animation[]; side: Side; to: number }>()
+const waiting = new Map<HTMLElement, GlideOptions & { side: Side; from: number }>()
 
 /** Leaves a box at the size it has: its glide ended before its time. */
 export function endGlide(box: HTMLElement): void {
-  gliding.get(box)?.cancel()
+  for (const move of gliding.get(box)?.moves ?? []) move.cancel()
   gliding.delete(box)
   box.removeAttribute(GLIDING_ATTRIBUTE)
 }
@@ -34,21 +42,34 @@ function start(): void {
   for (const [box] of boxes) endGlide(box)
   if (boxes.length > TOGETHER || document.hidden || isMotionReduced()) return
   const sizes = boxes.map(([box, { side }]) => sizeOf(box, side))
-  boxes.forEach(([box, { side, from, delay }], index) => {
+  boxes.forEach(([box, { side, from, delay = 0, foot }], index) => {
     const to = sizes[index]
     if (!(Math.abs(to - from) >= 1)) return
-    const glide = box.animate([{ [side]: `${from}px` }, { [side]: `${to}px` }], { ...GLIDE, delay, fill: 'backwards' })
-    gliding.set(box, glide)
+    const how: KeyframeAnimationOptions = { ...GLIDE, delay, fill: 'backwards' }
+    const glide = box.animate([{ [side]: `${from}px` }, { [side]: `${to}px` }], how)
+    // By its place in the page (`top`), as the height is: a `translate`, drawn apart, would be a frame ahead of the edge.
+    const withIt = foot?.animate([{ top: `${from - to}px` }, { top: '0px' }], how)
+    gliding.set(box, { moves: withIt ? [glide, withIt] : [glide], side, to })
     box.setAttribute(GLIDING_ATTRIBUTE, '')
     glide.onfinish = () => endGlide(box)
   })
 }
 
 /**
- * Glides a box, just changed, from the size it had (`sizeOf`, read before the change) to the one it has now, after *delay*
- * milliseconds at the size it had.
+ * How much higher *layer* will be, or lower (less than 0), once what glides in it is at its height: a layer placed by its
+ * height goes at once where it will rest, not half-way through.
  */
-export function glideSize(box: HTMLElement, side: Side, from: number, delay = 0): void {
+export function heightToCome(layer: HTMLElement): number {
+  let more = 0
+  for (const box of layer.querySelectorAll<HTMLElement>(`[${GLIDING_ATTRIBUTE}]`)) {
+    const glide = gliding.get(box)
+    if (glide?.side === 'height') more += glide.to - sizeOf(box, 'height')
+  }
+  return more
+}
+
+/** Glides a box, just changed, from the size it had (`sizeOf`, read before the change) to the one it has now. */
+export function glideSize(box: HTMLElement, side: Side, from: number, options: GlideOptions = {}): void {
   if (waiting.size === 0) queueMicrotask(start)
-  waiting.set(box, { side, from, delay })
+  waiting.set(box, { side, from, ...options })
 }

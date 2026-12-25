@@ -36,6 +36,18 @@ describe('Tabs', () => {
     expect(screen.getByRole('tab', { name: 'Lines 4' })).toHaveFocus()
   })
 
+  it('has the view of the tab chosen in the page at once, the one before out of reach until it is gone', async () => {
+    const user = userEvent.setup()
+    render(<Tabs label="Views" tabs={TABS} />)
+    const panel = screen.getByRole('tabpanel', { name: 'Lines 4' })
+    await user.click(screen.getByRole('tab', { name: 'History' }))
+    // One panel, the same, which glides from the height of the one to the other's.
+    expect(screen.getByRole('tabpanel', { name: 'History' })).toBe(panel)
+    expect(screen.getByText('Placed on 26 Oct').closest('[inert]')).toBeNull()
+    expect(screen.getByText('Four lines').closest('[inert]')).toHaveAttribute('aria-hidden', 'true')
+    await waitFor(() => expect(screen.queryByText('Four lines')).toBeNull())
+  })
+
   it('draws a badge of 0 as a badge', () => {
     render(<Tabs tabs={TABS} />)
     const zero = screen.getByText('0')
