@@ -43,6 +43,12 @@ export interface FreshnessReading {
 export const FreshnessContext = createContext<FreshnessReading | null>(null)
 
 /**
+ * Whether what a QueryState holds is of an earlier answer, kept while the one asked for comes: the rows that take the place
+ * of a live list's then are what the reader asked for, no news.
+ */
+export const EarlierContext = createContext(false)
+
+/**
  * What a figure is told by what holds it: that it is old, to say itself (`say`), or that it is and has been said (`said`: a
  * tile says it of the figures in it). Apart from the reading, which changes at each answer: a figure is drawn again only as
  * it goes old, or comes back.

@@ -9,6 +9,7 @@ import { closedUp, firstRows, glideFrom, LEAVING_MS, nextRows, placesIn } from '
 import type { LiveGiven, LivePlace, LiveState } from '../lib/live-rows.js'
 import { markOnceSeen } from '../lib/mark.js'
 import { useForwardedRef } from '../lib/refs.js'
+import { EarlierContext, FreshnessContext } from './freshness-context.js'
 import { LiveRowContext } from './live-context.js'
 
 interface RowsProps extends LiveGiven {
@@ -18,7 +19,19 @@ interface RowsProps extends LiveGiven {
 }
 
 /** What a list is made from, of what it is given. */
-const givenOf = ({ children, view, server, asking, busy, among }: LiveGiven): LiveGiven => ({ children, view, server, asking, busy, among })
+const givenOf = ({ children, view, server, asking, busy, among, earlier, at }: LiveGiven): LiveGiven => ({
+  children,
+  view,
+  server,
+  asking,
+  busy,
+  among,
+  earlier,
+  at,
+})
+
+/** What it is given again for: the others say something of these alone. */
+const CHANGES = ['children', 'view', 'asking', 'busy', 'earlier', 'at'] as const satisfies readonly (keyof LiveGiven)[]
 
 // A class for getSnapshotBeforeUpdate alone: where the rows stand is read as the change is written, the last moment
 // they are where they were. A hook reads the page after, or as it renders, which may be long before.
@@ -29,8 +42,7 @@ class Rows extends Component<RowsProps, LiveState, Map<Element, number> | null> 
 
   static getDerivedStateFromProps(given: LiveGiven, state: LiveState): LiveState | null {
     // Its own change (rows gone): it was given nothing new.
-    const { children, view, asking, busy } = given
-    if (children === state.children && view === state.view && asking === state.asking && busy === state.busy) return null
+    if (CHANGES.every((each) => given[each] === state[each])) return null
     return nextRows(givenOf(given), state)
   }
 
@@ -76,22 +88,29 @@ class Rows extends Component<RowsProps, LiveState, Map<Element, number> | null> 
   }
 }
 
+/** Rows that come and go by themselves, told of their answer by the QueryState around them, where there is one. */
+function MovingRows(props: Omit<RowsProps, 'still' | 'earlier' | 'at'>) {
+  const still = useReducedMotionConfig() ?? false
+  const earlier = useContext(EarlierContext)
+  const at = useContext(FreshnessContext)?.at
+  return <Rows {...props} still={still} earlier={earlier} at={at} />
+}
+
 interface LiveRowsProps {
   /** The element whose children the rows are: a `<tbody>`, a `<ul>`, the stack of a table's cards. */
   list: RefObject<HTMLElement | null>
   /** Whether they come and go by themselves, with what the reader chose of them where the list knows it; as any rows without. */
-  live: boolean | Omit<LiveGiven, 'children'> | undefined
+  live: boolean | Omit<LiveGiven, 'children' | 'earlier' | 'at'> | undefined
   children: ReactNode
 }
 
 /** The rows of a list, in the element that holds them. Where motion is reduced, none glides: the fades stay. */
 export function LiveRows({ list, live, children }: LiveRowsProps) {
-  const still = useReducedMotionConfig() ?? false
   if (!live) return children
   return (
-    <Rows {...(live === true ? {} : live)} list={list} still={still}>
+    <MovingRows {...(live === true ? {} : live)} list={list}>
       {children}
-    </Rows>
+    </MovingRows>
   )
 }
 

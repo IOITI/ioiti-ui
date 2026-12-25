@@ -1353,7 +1353,8 @@ export interface DataTableProps<T = any> {
   /**
    * ioiti-ui: its rows come and go by themselves, as the page polls its server: one that comes is marked for a moment, the
    * others glide to their new place, one that leaves fades first. What the reader chooses (the search, a filter, the sort,
-   * a page) is made at once, the server's answer to it too. Its rows need an id of their own: theirs, or `getRowId`'s.
+   * a page) is made at once, the server's answer to it too; so are the rows of another question (other days), known by the
+   * `QueryState` around it. Its rows need an id of their own: theirs, or `getRowId`'s.
    */
   live?: boolean;
   error?: string | null;

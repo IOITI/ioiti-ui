@@ -6,7 +6,7 @@ import type { HealthStatus } from '../lib/health.js'
 import type { SignTone, StatusTone } from '../lib/tones.js'
 import { cn } from '../lib/utils.js'
 import { useDescribeError } from './error-context.js'
-import { FreshnessContext, StaleContext, useFreshness, useStale } from './freshness-context.js'
+import { EarlierContext, FreshnessContext, StaleContext, useFreshness, useStale } from './freshness-context.js'
 import { useFormat, useMessages } from './locale-context.js'
 import { Alert, AlertDescription, AlertTitle } from './ui/alert.js'
 import { AnimatedNumber } from './ui/animated-number.js'
@@ -272,6 +272,7 @@ export function QueryState<const T = unknown>({
   // What it tells the figures it holds; what is told around it, where it asks nothing again.
   const fresh = useFreshness(asked && every ? { queries: asked, every } : undefined)
   const staleAround = useContext(StaleContext)
+  const earlierAround = useContext(EarlierContext)
 
   const data = (query ? query.data : asked?.map((each) => each.data)) as T
   const holdsNothing = hasData && (isEmpty ? isEmpty(data) : query !== undefined && Array.isArray(data) && data.length === 0)
@@ -321,7 +322,9 @@ export function QueryState<const T = unknown>({
   return (
     <div className={cn('contents', className, refreshing && '*:opacity-60')} aria-busy={refreshing || undefined}>
       <FreshnessContext value={fresh}>
-        <StaleContext value={every ? fresh !== null && fresh.stale && 'say' : staleAround}>{content}</StaleContext>
+        <EarlierContext value={refreshing || earlierAround}>
+          <StaleContext value={every ? fresh !== null && fresh.stale && 'say' : staleAround}>{content}</StaleContext>
+        </EarlierContext>
       </FreshnessContext>
     </div>
   )

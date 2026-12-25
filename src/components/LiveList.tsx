@@ -11,8 +11,8 @@ export type LiveListProps = ComponentProps<'ul'>
  * A list whose items come and go by themselves, as a page polls its server or hears its events: one that comes is
  * marked for a moment, the others glide to their new place, one that leaves fades first. Its items are its children,
  * each a `LiveListItem` with a `key` of its own (its id, never its place). What was there as it was drawn is no news,
- * nor is another list in its place: fewer than half of its items there before, or a `key` of its own for each list a
- * page shows (a filter, a day).
+ * nor is another list in its place: the answer to another question (other days), known by the `QueryState` around it, a
+ * `key` of its own for each list the page makes itself (a filter), or fewer than half of its items there before.
  */
 export function LiveList({ ref, className, children, ...props }: LiveListProps) {
   const [list, setList] = useForwardedRef(ref)

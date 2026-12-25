@@ -12,7 +12,7 @@ A list whose items come and go by themselves, each change seen: one that comes i
 
 - For what the page did not ask for just then: an answer of the server it polls, an event it hears. Rows in columns are a `Table` whose `TableBody` is `live`, or a `DataTable` made `live`, which move and mark the same.
 - The mark is the ground of a hovered row and, at its start, a 2px bar of the accent (`foreground` in the neutral look). It holds for a second, then fades. It says "this came by itself", never that a thing is chosen or matters more.
-- What the reader asks for is no news: give the list another `key` for another filter or another day, and it is drawn at once. So is a list where fewer than half of the items were there before.
+- What the reader asks for is no news, and is drawn at once: the answer to another question (other days), which the `QueryState` around the list knows; a list with another `key`, where the page itself chooses among its items (a filter). So is one where fewer than half of the items were there before.
 - A key is the item's id, never its place: by its place, the last one would be marked when another comes first.
 - In a list cut short, an item that comes takes the oldest one's room. As one leaves, what fills the end was there already: it is not marked.
 - The mark goes 12px past the text on each side, in the padding of what holds the list. An item with a padding of its own keeps it in: `[--mark-reach:0px]`.

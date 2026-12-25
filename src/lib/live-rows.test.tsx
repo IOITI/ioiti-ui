@@ -44,6 +44,11 @@ describe('a row that comes by itself', () => {
     expect(drawn(given(list('ab'), list('na')))).toBe('+n a')
     expect(drawn(given(list(''), list('a')))).toBe('a')
   })
+
+  it('is news alone, in the place of another alone', () => {
+    expect(drawn(given(list('a'), list('n')))).toBe('+n')
+    expect(drawn(given(list('ab'), list('n')))).toBe('n')
+  })
 })
 
 describe('a row that goes', () => {
@@ -122,6 +127,28 @@ describe('what the reader asked for', () => {
     const state = given(list('abcd'), list('abcd', { asking: true }), list('abcdef'))
     expect(drawn(state)).toBe('a b c d e f')
     expect(drawn(nextRows(list('nabcdef'), state))).toBe('+n a b c d e f')
+  })
+})
+
+describe('the answer to another question', () => {
+  it('is made at once, once it comes in the place of an earlier one', () => {
+    const state = given(list('ab'), list('ab', { earlier: true }), list('abc'))
+    expect(drawn(state)).toBe('a b c')
+    expect(state.moved).toBe(false)
+    // The next one is the same question's, asked again.
+    expect(drawn(nextRows(list('nabc'), state))).toBe('+n a b c')
+  })
+
+  it('is made at once where it was kept from before: it is older than the one shown', () => {
+    const state = given(list('ab', { at: 2000 }), list('abc', { at: 1000 }))
+    expect(drawn(state)).toBe('a b c')
+    expect(drawn(nextRows(list('nabc', { at: 3000 }), state))).toBe('+n a b c')
+  })
+
+  it('is what a choice of the reader waited for, though its rows are the same', () => {
+    const asked = { view: '2', server: true }
+    const state = given(list('abc', { view: '1', server: true }), list('abc', { ...asked, earlier: true }), list('abc', asked))
+    expect(drawn(nextRows(list('nabc', asked), state))).toBe('+n a b c')
   })
 })
 

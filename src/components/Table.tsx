@@ -83,8 +83,9 @@ export function TableHead({ className, children, ...props }: TableHeadProps) {
 export interface TableBodyProps extends ComponentProps<'tbody'> {
   /**
    * Its rows come and go by themselves, as the page polls its server: one that comes is marked for a moment, the others
-   * glide to their new place, one that leaves fades first. Each row a child of its own, with a `key` that is its id. Give
-   * the body a `key` for each list the page shows (a filter, a day): what the reader asked for is no news.
+   * glide to their new place, one that leaves fades first. Each row a child of its own, with a `key` that is its id. What
+   * the reader asked for is no news: a `QueryState` around it knows the answer to another question (other days), and the
+   * body takes a `key` for each list the page makes itself (a filter of its rows).
    */
   live?: boolean
 }

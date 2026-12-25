@@ -16,7 +16,8 @@ What is not released yet is under [Unreleased]. The versions before 0.24.0 keep 
 - `TableBody` and `DataTable`: `live`, for rows that come and go by themselves, on a page that polls its server. One that
   comes is marked for a moment (the ground of a hovered row, a 2 px bar of the accent at its start: 2.4 s), the others
   glide to their new place, one that leaves fades first. What the reader does is made at once: a `DataTable` knows its own
-  search, filters, sort and pages, and the server's answer to them; a page's own table takes a `key` for each list.
+  search, filters, sort and pages, and the server's answer to them; a `QueryState` around the rows knows the answer to
+  another question (other days); a list the page makes itself (a filter of its rows) takes a `key`.
 - `LiveList` and `LiveListItem`: the same for a list, whose items are its children.
 - `Freshness`: whether what a page shows is live. Its dot beats once for each answer of the server; once two are missing it
   is grey and says how old the figures are ("12 s ago"); after six, a failure or a stream closed, "Cut off", which a screen

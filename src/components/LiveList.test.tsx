@@ -7,6 +7,8 @@ import { MARK_MS } from '../lib/mark.js'
 import { expectAccessible } from '../../test/a11y.js'
 import { IoitiProvider } from './IoitiProvider.js'
 import { LiveList, LiveListItem } from './LiveList.js'
+import { QueryState } from './status.js'
+import type { QueryLike } from './status.js'
 import { Table, TableBody, TableCell, TableRow } from './Table.js'
 
 const ROW = 40
@@ -154,6 +156,44 @@ describe('a live list', () => {
     rerender(<Signals names="nabc" />)
     expect(screen.getAllByRole('listitem')).toHaveLength(4)
     await expectAccessible(container)
+  })
+})
+
+describe('a live list in a QueryState', () => {
+  const answer = (names: string, more: Partial<QueryLike<string>> = {}): QueryLike<string> => ({
+    data: names,
+    isPending: false,
+    error: null,
+    ...more,
+  })
+  const page = (query: QueryLike<string>, every?: number) => (
+    <QueryState query={query} every={every}>
+      {(names) => <Signals names={names} />}
+    </QueryState>
+  )
+  const marked = () => items().flatMap((row) => (row.hasAttribute('data-arrived') ? [row.textContent] : []))
+
+  it('marks what comes by itself, not the rows of other days the reader asked for', () => {
+    const { rerender } = render(page(answer('ab')))
+    // TanStack Query's keepPreviousData: the rows there stay until those asked for come.
+    rerender(page(answer('ab', { isPlaceholderData: true })))
+    rerender(page(answer('abc')))
+    expect(items()).toHaveLength(3)
+    expect(marked()).toEqual([])
+    expect(glided()).toEqual([])
+
+    rerender(page(answer('nabc')))
+    expect(marked()).toEqual(['n'])
+  })
+
+  it('nor those it had already, shown again at once: they came before', () => {
+    const now = Date.now()
+    const { rerender } = render(page(answer('ab', { dataUpdatedAt: now }), 5_000))
+    rerender(page(answer('abc', { dataUpdatedAt: now - 60_000 }), 5_000))
+    expect(marked()).toEqual([])
+
+    rerender(page(answer('nabc', { dataUpdatedAt: now + 1_000 }), 5_000))
+    expect(marked()).toEqual(['n'])
   })
 })
 

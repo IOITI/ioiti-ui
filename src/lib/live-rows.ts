@@ -30,6 +30,10 @@ export interface LiveGiven {
   busy?: boolean
   /** The keys of every row of the list, where those drawn are a page of them: one of another page is no news. */
   among?: ReadonlySet<string>
+  /** They are of an earlier answer, kept while the one asked for comes: those that take their place are no news. */
+  earlier?: boolean
+  /** When the answer they are of came, where it is known: an older one is another question's, kept from before. */
+  at?: number | null
 }
 
 /** A row drawn: one of the list's, or one that has left it and fades where it was. */
@@ -88,16 +92,26 @@ function withLeaving(rows: DrawnRow[], before: DrawnRow[], leaves: (row: DrawnRo
   return drawn
 }
 
+/**
+ * Whether the rows are of an answer to another question (the days, an account chosen beside the list): the one that an
+ * earlier answer stood in for, or one kept from before and shown again.
+ */
+function answersAnother(given: LiveGiven, before: LiveGiven): boolean {
+  if (before.earlier && !given.earlier) return true
+  return given.at != null && before.at != null && given.at < before.at
+}
+
 /** The list once it is given again. */
 export function nextRows(given: LiveGiven, before: LiveState): LiveState {
   const now = rowsOf(given.children)
   const there = rowsOf(before.children)
   const chosen = given.view !== before.view
+  const another = answersAnother(given, before)
 
   if (now.length === there.length && now.every((row, at) => row.key === there[at].key)) {
     // The same rows in the same order, whatever they say now.
     const said = new Map(now.map((row) => [row.key, row]))
-    const answered = before.busy && !given.busy
+    const answered = another || (before.busy && !given.busy)
     return {
       ...given,
       rows: before.rows.map((row) => (row.place.leaving ? row : (said.get(row.key) ?? row))),
@@ -109,8 +123,11 @@ export function nextRows(given: LiveGiven, before: LiveState): LiveState {
   const [had, drawn, stay] = [keysOf(there), keysOf(before.rows), keysOf(now)]
   const came = now.filter((row) => !had.has(row.key))
   const awaited = given.asking ?? false
-  // What the reader asked for, or another list, where fewer than half of its rows were there.
-  if (chosen || before.awaited || came.length * 2 > now.length) return { ...given, rows: now, moved: false, awaited }
+  // Another list, where fewer than half of its rows were there; but one that takes the place of another, each alone, is
+  // what comes to a list of one: the latest signal of the only market followed.
+  const others = came.length * 2 > now.length && !(there.length === 1 && now.length === 1)
+  // What the reader asked for, or another list.
+  if (chosen || another || before.awaited || others) return { ...given, rows: now, moved: false, awaited }
 
   const seen = outOfSight(came, now, there, before)
   if (came.length > seen.size) {
