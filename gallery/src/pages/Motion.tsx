@@ -24,7 +24,7 @@ import { useState } from 'react'
 
 import { useGalleryMotion } from '../motion-context'
 import { Demo, Rule } from '../parts'
-import { ChartsScene } from './LivingScenes'
+import { ChartsScene, StatesScene } from './LivingScenes'
 import { DoneScene, FigureScene, FreshnessScene, LandingScene, RolesScene, RowsScene } from './MotionScenes'
 
 const USES: Record<keyof typeof motionTransitions, string> = {
@@ -166,6 +166,15 @@ export function Motion() {
       </Demo>
 
       <Columns>
+        <Demo
+          id="state"
+          title="A state that changes"
+          description="It becomes the next one in its place: its width, its ground and its words together. Ended well, a check is drawn where its dot was. A state that comes into the top bar unfolds there."
+          names={['Badge', 'StatusBadge', 'RequestStatus', 'StateChip']}
+          className="block"
+        >
+          <StatesScene />
+        </Demo>
         <Demo
           id="rows"
           title="What comes by itself"

@@ -8,13 +8,15 @@ export interface DrawnCheckProps {
   className?: string
   /** How long it waits before it is drawn, in seconds: what holds it, there first. */
   delay?: number
+  /** There at once: what it says was so before it was shown. */
+  still?: boolean
 }
 
 /**
  * A check drawn as something is done (saved, copied, sent): its short stroke, then its long one, as a hand does, in 320 ms;
  * there at once where motion is reduced. For the eye alone: what it says is in words beside it, or announced.
  */
-export function DrawnCheck({ className, delay = 0 }: DrawnCheckProps) {
+export function DrawnCheck({ className, delay = 0, still = false }: DrawnCheckProps) {
   const reduced = useReducedMotionConfig()
   return (
     <svg
@@ -31,7 +33,7 @@ export function DrawnCheck({ className, delay = 0 }: DrawnCheckProps) {
     >
       <motion.path
         d="M4 12l5 5L20 6"
-        initial={reduced ? false : { pathLength: 0 }}
+        initial={reduced || still ? false : { pathLength: 0 }}
         animate={{ pathLength: 1 }}
         transition={{ ...motionTransitions.easeSoft, delay }}
       />

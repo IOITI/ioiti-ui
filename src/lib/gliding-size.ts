@@ -1,0 +1,51 @@
+// A box that glides from the size it was drawn at to the one what it now holds gives it (`easeSoft`), where it jumped. Its
+// size stays the browser's own: read once, moved to by an animation of the browser's, of which nothing is left at its end.
+import { isMotionReduced } from './motion.js'
+import { timing } from './motion-timing.js'
+import { motionTransitions } from './motion-tokens.js'
+
+type Side = 'width' | 'height'
+
+/** On a box while its size glides, for what it holds to fill it, or to be cut at its edge, meanwhile. */
+export const GLIDING_ATTRIBUTE = 'data-gliding'
+
+const GLIDE = timing(motionTransitions.easeSoft)
+
+/** The most boxes that glide together: past them, a page that changes everywhere, no eye follows one of them. */
+const TOGETHER = 12
+
+/** How wide, or how high, a box is drawn, on its way or at rest, whatever scale a layer around it is at. */
+export const sizeOf = (box: HTMLElement, side: Side): number => Number.parseFloat(getComputedStyle(box)[side])
+
+const gliding = new WeakMap<HTMLElement, Animation>()
+const waiting = new Map<HTMLElement, { side: Side; from: number }>()
+
+/** Leaves a box at the size it has: its glide ended before its time. */
+export function endGlide(box: HTMLElement): void {
+  gliding.get(box)?.cancel()
+  gliding.delete(box)
+  box.removeAttribute(GLIDING_ATTRIBUTE)
+}
+
+/** Glides together the boxes that one change of the page has changed: every size read before any of them moves, in one layout. */
+function start(): void {
+  const boxes = [...waiting].filter(([box]) => box.isConnected && typeof box.animate === 'function')
+  waiting.clear()
+  for (const [box] of boxes) endGlide(box)
+  if (boxes.length > TOGETHER || document.hidden || isMotionReduced()) return
+  const sizes = boxes.map(([box, { side }]) => sizeOf(box, side))
+  boxes.forEach(([box, { side, from }], index) => {
+    const to = sizes[index]
+    if (!(Math.abs(to - from) >= 1)) return
+    const glide = box.animate([{ [side]: `${from}px` }, { [side]: `${to}px` }], GLIDE)
+    gliding.set(box, glide)
+    box.setAttribute(GLIDING_ATTRIBUTE, '')
+    glide.onfinish = () => endGlide(box)
+  })
+}
+
+/** Glides a box, just changed, from the size it had (`sizeOf`, read before the change) to the one it has now. */
+export function glideSize(box: HTMLElement, side: Side, from: number): void {
+  if (waiting.size === 0) queueMicrotask(start)
+  waiting.set(box, { side, from })
+}

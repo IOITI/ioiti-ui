@@ -127,6 +127,35 @@ describe('the top bar', () => {
     expect(chip).toHaveAttribute('href', '/changes')
     expect(chip).toHaveClass('text-positive', 'bg-positive/5')
   })
+
+  it('unfolds a state that comes in front of the reader, and has the ones of its first draw there', async () => {
+    const state = (label: string) => <StateChip key={label} href={`/${label}`} tone="danger" icon={null} label={label} hint={`What ${label} means`} />
+    function Application() {
+      const [down, setDown] = useState(false)
+      return (
+        <AppShell menu={MENU} pathname="/orders" topBarChips={[state('first'), down && state('second')]}>
+          <button type="button" onClick={() => setDown(true)}>
+            It breaks
+          </button>
+        </AppShell>
+      )
+    }
+    render(
+      <IoitiProvider appName="Test App">
+        <Application />
+      </IoitiProvider>,
+    )
+    const frame = (label: string) => screen.getByRole('link', { name: label }).closest('.shrink-0:not(a)')
+    expect(frame('first')).toHaveStyle({ width: 'auto', opacity: '1' })
+    expect(frame('first')).not.toHaveClass('overflow-hidden')
+
+    act(() => screen.getByRole('button', { name: 'It breaks' }).click())
+    expect(frame('second')).toHaveStyle({ width: '0px', opacity: '0' })
+    expect(frame('second')).toHaveClass('overflow-hidden')
+    // At rest it is cut no more: a ring of focus is drawn around it.
+    await waitFor(() => expect(frame('second')).not.toHaveClass('overflow-hidden'))
+    expect(frame('second')).toHaveStyle({ width: 'auto', opacity: '1' })
+  })
 })
 
 /** Both forms of the trail are rendered here (no CSS): the whole one, then its last two steps. */

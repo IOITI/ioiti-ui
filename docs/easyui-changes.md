@@ -1004,6 +1004,9 @@ otherwise).
   those there are, for new data with fewer points under a pointer at rest, which `donut-chart` and `funnel-chart` use too.
 - `dashboard-chart-utils` (1.11.0): the slopes of `monotonePath` are a function of their own (`monotoneSlopes`), its curve
   the same.
+- `badge` (1.11.0): `done`, a check in the dot's place (`src/components/DrawnCheck.tsx`). A change of tone fades, and a change
+  of word glides to the badge's new width (`src/lib/gliding-size.ts`), at once in a table.
+- `request-status` (1.11.0): its badge and its words fade from one step to the next (`src/components/CrossFade.tsx`).
 
 ## ioiti-ui's own changes
 

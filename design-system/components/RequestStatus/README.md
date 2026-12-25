@@ -11,5 +11,6 @@ Follows something asked to its outcome (asked, sent, done, refused, or no news) 
 ```
 
 - It has no Retry: what to do next is the page's. `unknown` says there was no answer, never that it failed.
+- One card for the whole of the request, given its next `status`: its badge and its words fade from one step to the next in their place.
 - The words are read out as they change (`role="status"`). The spinners stand still where motion is reduced.
 - Sending turns in the text's colour (the accent's `brand` under an accent), waiting in sky, done in emerald, refused in rose. Under glass the card is `glass-card`.

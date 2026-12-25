@@ -41,6 +41,7 @@ const feedback: CategoryInfo = {
       examples: [
         { id: 'variants', title: 'Variants and tones', description: 'Soft beside text, solid for what must stand out, outline for the quietest; a tone only where it means something.' },
         { id: 'dot', title: 'A dot, a pulse', description: 'A dot before the word for a state; a pulse on it for what is live, and only that.' },
+        { id: 'done', title: 'A state that changes', description: 'A badge becomes its next state in its place: its width, its ground and its word together. Once it has ended well (done), a check is drawn where the dot was.' },
         { id: 'removable', title: 'Removable chips', description: 'Given onRemove, a badge is a chip with its ×, named for a screen reader after what it removes: the filters of a list.' },
         { id: 'in-a-table', title: 'In a table', description: 'The state of each row, in its own column: the word carries it, the colour repeats it.' },
       ],

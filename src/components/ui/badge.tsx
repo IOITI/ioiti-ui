@@ -4,12 +4,15 @@ import * as React from "react";
 import { AnimatePresence, motion, type HTMLMotionProps } from "framer-motion";
 import { X } from "lucide-react";
 import { cn } from "../../lib/utils.js";
+// ioiti-ui: its width, gliding to its new word's.
+import { glideSize, sizeOf } from "../../lib/gliding-size.js";
 import { motionTransitions } from "../../lib/motion-tokens.js";
 import { TONE_LINE, TONE_MARK, TONE_SOFT, TONE_SOLID, TONE_TEXT, type Tone } from "../../lib/recipes.js";
 // ioiti-ui: its tone, the package's word for a status (StatusTone, docs/conventions.md).
 import type { StatusTone } from "../../lib/tones.js";
 // ioiti-ui: its × button's name in the provider's language (`status`).
 import { useMessages } from "../locale-context.js";
+import { DrawnCheck } from "../DrawnCheck.js";
 
 // ioiti-ui: what floats in takes the design's spring (EasyUI's was 520/36/0.6).
 const spring = motionTransitions.springSnappy;
@@ -65,6 +68,11 @@ export type BadgeProps = Omit<HTMLMotionProps<"span">, "children"> & {
   dot?: boolean;
   /** Soft ping on the dot, use for live status only. */
   pulse?: boolean;
+  /**
+   * ioiti-ui: what it says has ended well: a check in the dot's place, drawn as it comes true in front of the reader, simply
+   * there otherwise.
+   */
+  done?: boolean;
   /** Shows an × button (chip). */
   onRemove?: () => void;
   /**
@@ -77,11 +85,55 @@ export type BadgeProps = Omit<HTMLMotionProps<"span">, "children"> & {
   children?: React.ReactNode;
 };
 
+// ioiti-ui: a colour that changes, its ground's, its ink's, its dot's, fades in the time its width takes (motion.css).
+const FADES = "transition-[color,background-color,border-color] duration-300 ease-soft";
+
+/**
+ * ioiti-ui: the word of a badge, which rolls as it changes. How wide the badge is, is read just before React changes it, as
+ * no hook can: it then glides to its new word's width, the word cut at its edge meanwhile. Not in a table, which the browser
+ * lays out whole at each step: 200 rows of it lost a frame in four.
+ */
+class RollingWord extends React.Component<{ word: string | number; marked: boolean }> {
+  private readonly box = React.createRef<HTMLSpanElement>();
+
+  getSnapshotBeforeUpdate(before: { word: string | number; marked: boolean }): number | null {
+    const badge = this.box.current?.parentElement;
+    if (!badge || (before.word === this.props.word && before.marked === this.props.marked) || badge.closest("table")) return null;
+    return sizeOf(badge, "width");
+  }
+
+  componentDidUpdate(_before: unknown, _state: unknown, width: number | null) {
+    const badge = this.box.current?.parentElement;
+    if (badge && width !== null) glideSize(badge, "width", width);
+  }
+
+  render() {
+    const { word } = this.props;
+    return (
+      <span ref={this.box} className="relative inline-flex overflow-hidden py-px [[data-gliding]>&]:grow">
+        <AnimatePresence mode="popLayout" initial={false}>
+          <motion.span
+            key={String(word)}
+            initial={{ y: "70%", opacity: 0 }}
+            animate={{ y: 0, opacity: 1 }}
+            exit={{ y: "-70%", opacity: 0 }}
+            transition={spring}
+            className="inline-block tabular-nums"
+          >
+            {word}
+          </motion.span>
+        </AnimatePresence>
+      </span>
+    );
+  }
+}
+
 export function Badge({
   variant = "soft",
   tone = "neutral",
   dot,
   pulse,
+  done = false,
   onRemove,
   removeLabel: givenRemoveLabel,
   removeFocusable = true,
@@ -92,14 +144,16 @@ export function Badge({
   // ioiti-ui: the provider's word unless one is given.
   const words = useMessages().status;
   const removeLabel = givenRemoveLabel ?? words.remove;
-  // strings & numbers roll when they change (counts, status labels)
-  const roll = typeof children === "string" || typeof children === "number";
+  // ioiti-ui: whether it came true, or was so when the badge was first drawn: its check is drawn, or there.
+  const [end, setEnd] = React.useState({ done, seen: false });
+  if (end.done !== done) setEnd({ done, seen: true });
 
   return (
     <motion.span
       style={props.style}
       className={cn(
         "font-sans relative inline-flex h-6 items-center gap-1.5 whitespace-nowrap rounded-full border border-transparent px-2.5 text-xs font-medium",
+        FADES,
         styles[variant][tone],
         // ioiti-ui: outlined under an ink material (ink.css), its tone kept inside.
         "inked:border-(color:--ink-line)",
@@ -108,9 +162,9 @@ export function Badge({
       )}
       {...props}
     >
-      {dot && (
+      {(dot || done) && (
         <span className="relative flex size-1.5 shrink-0">
-          {pulse && (
+          {pulse && !done && (
             <span
               className={cn(
                 "absolute inset-0 animate-ping rounded-full opacity-60 motion-reduce:animate-none",
@@ -118,25 +172,23 @@ export function Badge({
               )}
             />
           )}
-          <span className={cn("relative size-1.5 rounded-full", variant === "solid" ? "bg-current" : dots[tone])} />
+          {dot && (
+            <span
+              className={cn(
+                "relative size-1.5 rounded-full transition-[background-color,opacity] duration-300 ease-soft",
+                variant === "solid" ? "bg-current" : dots[tone],
+                done && "opacity-0"
+              )}
+            />
+          )}
+          {/* ioiti-ui: centred on the dot's place, a hair wider than it: the word beside it does not move. */}
+          {done && <DrawnCheck still={!end.seen} className="absolute -inset-0.75 size-3 stroke-3" />}
         </span>
       )}
 
-      {roll ? (
-        <span className="relative inline-flex overflow-hidden py-px">
-          <AnimatePresence mode="popLayout" initial={false}>
-            <motion.span
-              key={String(children)}
-              initial={{ y: "70%", opacity: 0 }}
-              animate={{ y: 0, opacity: 1 }}
-              exit={{ y: "-70%", opacity: 0 }}
-              transition={spring}
-              className="inline-block tabular-nums"
-            >
-              {children}
-            </motion.span>
-          </AnimatePresence>
-        </span>
+      {/* strings & numbers roll when they change (counts, status labels) */}
+      {typeof children === "string" || typeof children === "number" ? (
+        <RollingWord word={children} marked={Boolean(dot || done)} />
       ) : (
         children
       )}

@@ -16,6 +16,10 @@ What is not released yet is under [Unreleased]. The versions before 0.24.0 keep 
 - `KpiTile`, `KpiStrip` and `LiveLineChart`: `animate`, for figures whose digits move as they change, up as one rises and
   down as it falls. They do so by themselves in a `QueryState` that says how often it asks (`every`); `animate={false}`
   draws a change at once there too.
+- `Badge`: `done`, for a state that has ended well: a check in the dot's place, drawn as it comes true in front of the
+  reader, simply there otherwise.
+- `motionEntrances.fold`: how what unfolds in the page arrives and leaves, by its height, or by its width
+  (`fold('width')`).
 
 ### Changed
 
@@ -32,6 +36,10 @@ What is not released yet is under [Unreleased]. The versions before 0.24.0 keep 
 - `QueryState` with `every`: the figures of the `KpiTile`, `KpiStrip` and `LiveLineChart` it holds, their changes and a
   `SignedValue` given as a tile's value move the digits that changed as an answer comes. The answer to another question
   (other days), and one in another unit or with other decimals, are drawn at once.
+- `Badge` and `StatusBadge`: one whose word changes glides to its new width (in a table, it takes it at once), and one
+  whose tone changes fades to its new colours. Both were at once.
+- `StateChip`: one that comes into the top bar in front of the reader unfolds there. It was there at once.
+- `RequestStatus`: its badge and its words fade from one step to the next. They were cut.
 
 ### Fixed
 

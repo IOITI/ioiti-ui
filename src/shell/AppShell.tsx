@@ -1,4 +1,4 @@
-import { useId, useLayoutEffect, useMemo, useRef, useState, ViewTransition } from 'react'
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, ViewTransition } from 'react'
 import type { ComponentProps, ElementType, MouseEvent, ReactNode, RefObject } from 'react'
 
 import { useAppName } from '../components/app-context.js'
@@ -18,6 +18,7 @@ import { menuEntry, sidebarSections } from './navigation.js'
 import type { Menu } from './navigation.js'
 import { ErrorState } from './ErrorState.js'
 import { PageTrailProvider, TopBarTrail } from './PageTrail.js'
+import { TopBarContext } from './top-bar-context.js'
 
 export interface AppShellProps<S extends string = string> {
   /** The application's menu: the sidebar lists it, the trail of the top bar says where the page is in it. */
@@ -139,6 +140,11 @@ function Shell<S extends string>({
   const name = appName ?? providedName ?? ''
   const wide = isWide?.(pathname) ?? false
   const [mobileOpen, setMobileOpen] = useState(false)
+  // Once it is in front of the reader, a chip that comes into it unfolds.
+  const [topBar] = useState(() => ({ drawn: false }))
+  useEffect(() => {
+    topBar.drawn = true
+  }, [topBar])
   // The phone's drawer, which the button that opens it names, and says open or closed.
   const drawerId = useId()
   const main = useRef<HTMLElement>(null)
@@ -210,7 +216,9 @@ function Shell<S extends string>({
           <div className="flex min-w-0 flex-1 items-center">
             <TopBarTrail home={home} />
           </div>
-          <div className="flex shrink-0 items-center gap-2 empty:hidden">{topBarChips}</div>
+          <div className="flex shrink-0 items-center gap-2 empty:hidden">
+            <TopBarContext value={topBar}>{topBarChips}</TopBarContext>
+          </div>
           {topBarEnd === undefined ? <ThemeToggle /> : topBarEnd}
           {/* The next page on its way: a thin bar along the top bar's edge, after a moment, calm (it pulses where motion
               is allowed); nothing for a quick change. The page says it busy (aria-busy, below). */}

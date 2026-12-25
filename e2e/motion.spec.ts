@@ -136,6 +136,43 @@ test.describe('what stays, and goes to its new place', () => {
   })
 })
 
+test.describe('a state that changes', () => {
+  /** Every width a badge of the scene is drawn at, from a press to its rest. */
+  const widths = (page: Page) =>
+    page.evaluate(async () => {
+      const badge = document.querySelector<HTMLElement>('#state p .font-sans')!
+      const button = [...document.querySelectorAll<HTMLElement>('#state button')].find((each) => each.textContent === 'Next step')!
+      button.scrollIntoView({ block: 'center', behavior: 'instant' })
+      const seen = new Set([badge.getBoundingClientRect().width.toFixed(1)])
+      button.click()
+      const until = performance.now() + 600
+      while (performance.now() < until) {
+        await new Promise(requestAnimationFrame)
+        seen.add(badge.getBoundingClientRect().width.toFixed(1))
+      }
+      return [...seen]
+    })
+
+  test('glides to its next one, its width and its ground, and a chip unfolds in the top bar', { tag: ['@smoke'] }, async ({ page }) => {
+    await page.goto('/foundations/motion')
+    await arrived(page)
+    expect((await widths(page)).length).toBeGreaterThan(3)
+    const bar = page.getByRole('banner')
+    await page.getByRole('button', { name: 'Payments go down' }).click()
+    const chip = bar.getByRole('link', { name: 'Payments down' })
+    await expect(chip).toBeVisible()
+    // Unfolded, nothing cuts the ring of focus around it.
+    await expect.poll(() => chip.evaluate((link) => getComputedStyle(link.parentElement!.parentElement!).overflow)).toBe('visible')
+  })
+
+  test('is its next one at once under reduced motion', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await page.goto('/foundations/motion')
+    await arrived(page)
+    expect(await widths(page)).toHaveLength(2)
+  })
+})
+
 test.describe('what changes by itself', () => {
   test('a row that comes is marked for a moment as the others glide to their place; one that leaves fades, then they close up', { tag: ['@smoke'] }, async ({ page }) => {
     await page.goto('/foundations/motion')

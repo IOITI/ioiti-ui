@@ -1,8 +1,10 @@
 // What the Motion page plays of what stays and moves to its new place, what opens from where it is, and what answers under
 // the hand: a motion each, at the press of a button.
-import { BarChart, Button, KpiTile, LineChart, Sparkline, useFormat } from 'ioiti-ui'
-import { useState } from 'react'
+import { Badge, BarChart, Button, KpiTile, LineChart, RequestStatus, Sparkline, StatusBadge, useFormat } from 'ioiti-ui'
+import type { BadgeTone, HealthStatus, RequestLifecycleStatus } from 'ioiti-ui'
+import { useEffect, useState } from 'react'
 
+import { useGalleryMotion } from '../motion-context'
 import { Scene } from './MotionScenes'
 
 const HOUR = 3_600_000
@@ -57,6 +59,45 @@ export function ChartsScene() {
           <Sparkline values={hours.map((hour) => hour.revenue)} width={180} height={40} label="Revenue by hour" />
         </KpiTile>
       </div>
+    </Scene>
+  )
+}
+
+/** An order, the server that sends it and what was asked of it, each one step further on. */
+const STEPS: { order: string; tone: BadgeTone; server: HealthStatus; request: RequestLifecycleStatus; title: string; description: string }[] = [
+  { order: 'Placed', tone: 'neutral', server: 'ok', request: 'processing', title: 'Sending the refund', description: 'It leaves in a moment.' },
+  { order: 'Being packed', tone: 'info', server: 'warning', request: 'verifying', title: 'Waiting for the bank', description: 'It has the refund, and answers within a minute.' },
+  { order: 'Late', tone: 'warning', server: 'down', request: 'unknown', title: 'No news of the refund', description: 'The bank has not answered. It may have gone through.' },
+  { order: 'Delivered', tone: 'success', server: 'ok', request: 'success', title: 'Refund sent', description: 'The customer has it within two days.' },
+]
+
+/** States that become the next one in their place, and one that comes into the top bar. */
+export function StatesScene() {
+  const [step, setStep] = useState(0)
+  const { alarmed, setAlarmed } = useGalleryMotion()
+  useEffect(() => () => setAlarmed(false), [setAlarmed])
+  const { order, tone, server, request, title, description } = STEPS[step]
+  return (
+    <Scene
+      controls={
+        <>
+          <Button size="sm" variant="outline" onClick={() => setStep((step + 1) % STEPS.length)}>
+            Next step
+          </Button>
+          <Button size="sm" variant="outline" onClick={() => setAlarmed(!alarmed)}>
+            {alarmed ? 'All is well again' : 'Payments go down'}
+          </Button>
+        </>
+      }
+    >
+      <p className="flex flex-wrap items-center gap-x-3 gap-y-2 text-sm">
+        <span className="font-mono text-muted-foreground">2026-0042</span>
+        <Badge tone={tone} dot pulse={tone === 'info'} done={tone === 'success'}>
+          {order}
+        </Badge>
+        <StatusBadge status={server} />
+      </p>
+      <RequestStatus status={request} title={title} description={description} subject="2026-0042, €84.00" />
     </Scene>
   )
 }

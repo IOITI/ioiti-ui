@@ -1,5 +1,5 @@
 import { render, screen } from '@testing-library/react'
-import { describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { Alert } from './ui/alert.js'
 import { Badge } from './ui/badge.js'
@@ -40,5 +40,81 @@ describe("Badge's tones", () => {
     expect(badge('Overdue')).toHaveClass('bg-negative/5', 'text-negative')
     expect(badge('Paid')).toHaveClass('bg-positive/5', 'text-positive')
     expect(badge('Draft')).toHaveClass('bg-muted', 'text-text-secondary')
+  })
+})
+
+describe('a Badge whose state changes', () => {
+  // jsdom, which draws nothing, has no `animate`.
+  const animate = vi.fn((_frames: Keyframe[]) => ({ cancel: vi.fn(), onfinish: null }))
+  beforeEach(() => {
+    Element.prototype.animate = animate as unknown as Element['animate']
+  })
+  afterEach(() => {
+    animate.mockClear()
+    Reflect.deleteProperty(Element.prototype, 'animate')
+  })
+  const settled = () => Promise.resolve()
+
+  it('glides to the width of its new word, its colours fading', async () => {
+    const { rerender } = render(<Badge style={{ width: 60 }}>Placed</Badge>)
+    expect(badge('Placed')).toHaveClass('transition-[color,background-color,border-color]', 'ease-soft')
+    rerender(<Badge style={{ width: 92 }}>Being packed</Badge>)
+    await settled()
+    expect(animate.mock.calls.map(([frames]) => frames)).toEqual([[{ width: '60px' }, { width: '92px' }]])
+  })
+
+  it('stays as it is while its word does, whatever draws it again', async () => {
+    const { rerender } = render(<Badge style={{ width: 60 }}>Placed</Badge>)
+    rerender(
+      <Badge tone="info" style={{ width: 80 }}>
+        Placed
+      </Badge>,
+    )
+    await settled()
+    expect(animate).not.toHaveBeenCalled()
+  })
+
+  it('takes its width at once in a table, which would be laid out again at each step', async () => {
+    const row = (word: string, width: number) => (
+      <table>
+        <tbody>
+          <tr>
+            <td>
+              <Badge style={{ width }}>{word}</Badge>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    )
+    const { rerender } = render(row('Placed', 60))
+    rerender(row('Being packed', 92))
+    await settled()
+    expect(animate).not.toHaveBeenCalled()
+  })
+
+  it('draws a check in its dot’s place as what it says ends well, and pings no more', () => {
+    const { rerender } = render(
+      <Badge dot pulse>
+        Being packed
+      </Badge>,
+    )
+    const check = (word: string) => badge(word)?.querySelector('svg path')
+    expect(check('Being packed')).toBeNull()
+    expect(badge('Being packed')?.querySelector('.animate-ping')).not.toBeNull()
+
+    rerender(
+      <Badge dot pulse done>
+        Delivered
+      </Badge>,
+    )
+    // Not yet drawn: framer-motion's offset, from a path with nothing of it.
+    expect(check('Delivered')).toHaveAttribute('stroke-dasharray', expect.stringMatching(/^0\D/))
+    expect(badge('Delivered')?.querySelector('.animate-ping')).toBeNull()
+    expect(badge('Delivered')?.querySelector('.bg-muted-foreground, .opacity-0')).toHaveClass('opacity-0')
+  })
+
+  it('has its check there at once when it had ended before it was shown', () => {
+    render(<Badge done>Delivered</Badge>)
+    expect(badge('Delivered')?.querySelector('svg path')).toHaveAttribute('stroke-dasharray', expect.stringMatching(/^1\D/))
   })
 })

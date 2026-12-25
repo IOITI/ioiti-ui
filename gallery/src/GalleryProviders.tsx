@@ -24,7 +24,8 @@ export function GalleryProviders({ children }: { children: ReactNode }) {
     [language],
   )
   const [reduced, setReduced] = useState(false)
-  const motion = useMemo(() => ({ reduced, setReduced }), [reduced])
+  const [alarmed, setAlarmed] = useState(false)
+  const motion = useMemo(() => ({ reduced, setReduced, alarmed, setAlarmed }), [reduced, alarmed])
   const { locale, messages } = LANGUAGES[language]
   return (
     <GalleryLanguageContext.Provider value={state}>

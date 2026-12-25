@@ -67,6 +67,20 @@ export const motionEntrances = {
     exit: { opacity: 0, scale: GONE, y: edge === 'top' ? -8 : 8, transition: motionTransitions.easeExit },
     transition: motionTransitions.springSnappy,
   }),
+  /**
+   * What unfolds in the page, what is around it making room: a row opened, a message under a field, by its height; a chip
+   * that comes into a bar, by its width. On an element that cuts what it holds (`overflow-hidden`), without padding or
+   * margin of its own.
+   */
+  fold: (side: 'height' | 'width' = 'height'): MotionEntrance => {
+    const shut = side === 'height' ? { height: 0, opacity: 0 } : { width: 0, opacity: 0 }
+    return {
+      initial: shut,
+      animate: side === 'height' ? { height: 'auto', opacity: 1 } : { width: 'auto', opacity: 1 },
+      exit: { ...shut, transition: motionTransitions.easeExit },
+      transition: motionTransitions.easeSoft,
+    }
+  },
   /** The scrim behind a dialog, a sheet, the drawer, the palette: a fade. */
   scrim: (): MotionEntrance => ({
     initial: { opacity: 0 },

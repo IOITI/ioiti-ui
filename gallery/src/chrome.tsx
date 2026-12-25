@@ -1,10 +1,11 @@
-import { DropdownMenu, IconButton, Kbd, LookPicker, SidebarFooterButton, SpotlightSearch, ThemeToggle, useTheme } from 'ioiti-ui'
-import { Languages, RotateCcw, Search } from 'lucide-react'
+import { DropdownMenu, IconButton, Kbd, LookPicker, SidebarFooterButton, SpotlightSearch, StateChip, ThemeToggle, useTheme } from 'ioiti-ui'
+import { Languages, OctagonAlert, RotateCcw, Search } from 'lucide-react'
 import { useState } from 'react'
 
 import { FAMILIES, plainSummary } from './catalogue/catalogue'
 import { LANGUAGES, useGalleryLanguage } from './language-context'
 import type { GalleryLanguage } from './language-context'
+import { useGalleryMotion } from './motion-context'
 import { PAGES } from './routes'
 
 /**
@@ -91,6 +92,21 @@ function LanguagePicker() {
           options: (Object.keys(LANGUAGES) as GalleryLanguage[]).map((each) => ({ value: each, label: LANGUAGES[each].label })),
         },
       ]}
+    />
+  )
+}
+
+/** The state the Motion page brings into the top bar, to see it come. */
+export function GalleryChip() {
+  const { alarmed } = useGalleryMotion()
+  if (!alarmed) return null
+  return (
+    <StateChip
+      href="/foundations/motion#state"
+      tone="danger"
+      icon={<OctagonAlert className="size-3.5" />}
+      label="Payments down"
+      hint="An example of a state not to miss, on whichever page one is: its chip leads to where it is dealt with."
     />
   )
 }

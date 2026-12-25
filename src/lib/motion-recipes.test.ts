@@ -13,6 +13,8 @@ const EVERY: [string, MotionEntrance][] = [
   ['dialog', motionEntrances.dialog()],
   ['bar, top', motionEntrances.bar('top')],
   ['bar, bottom', motionEntrances.bar('bottom')],
+  ['fold, its height', motionEntrances.fold()],
+  ['fold, its width', motionEntrances.fold('width')],
   ['scrim', motionEntrances.scrim()],
 ]
 
@@ -49,6 +51,12 @@ describe('how each role arrives and leaves', () => {
   it('brings a bar from the edge it leaves by', () => {
     expect(motionEntrances.bar('top')).toMatchObject({ initial: { y: -16 }, exit: { y: -8 } })
     expect(motionEntrances.bar()).toMatchObject({ initial: { y: 16 }, exit: { y: 8 } })
+  })
+
+  it('unfolds along one side alone, from nothing to what it holds, and folds back', () => {
+    expect(motionEntrances.fold()).toMatchObject({ initial: { height: 0 }, animate: { height: 'auto' }, exit: { height: 0 } })
+    expect(motionEntrances.fold('width')).toMatchObject({ initial: { width: 0 }, animate: { width: 'auto' }, exit: { width: 0 } })
+    for (const target of Object.values(motionEntrances.fold())) expect(target).not.toHaveProperty('width')
   })
 
   it('fades a scrim, which neither moves nor grows', () => {

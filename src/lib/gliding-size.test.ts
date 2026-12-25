@@ -1,0 +1,102 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
+import { endGlide, GLIDING_ATTRIBUTE, glideSize, sizeOf } from './gliding-size.js'
+
+/** What a browser was asked to move: jsdom, which draws nothing, has no `animate`. */
+const asked: { box: Element; frames: Keyframe[]; glide: { cancel: ReturnType<typeof vi.fn>; onfinish: (() => void) | null } }[] = []
+
+beforeEach(() => {
+  asked.length = 0
+  Element.prototype.animate = function (this: Element, frames: Keyframe[]) {
+    const glide = { cancel: vi.fn(), onfinish: null }
+    asked.push({ box: this, frames, glide })
+    return glide as unknown as Animation
+  } as Element['animate']
+})
+
+afterEach(() => {
+  Reflect.deleteProperty(Element.prototype, 'animate')
+  document.documentElement.removeAttribute('data-reduced-motion')
+  document.body.replaceChildren()
+})
+
+/** A box of a width, or a height, in the page. */
+function box(style: Partial<CSSStyleDeclaration>) {
+  const element = document.createElement('div')
+  Object.assign(element.style, style)
+  document.body.append(element)
+  return element
+}
+
+/** A change of the page: a size read, the change made, the glide asked for. */
+function change(element: HTMLElement, side: 'width' | 'height', to: string) {
+  const from = sizeOf(element, side)
+  element.style[side] = to
+  glideSize(element, side, from)
+}
+
+const settled = () => Promise.resolve()
+
+describe('a box that glides to its size', () => {
+  it('goes from the size it had to the one it has now, marked on its way, and keeps nothing of it', async () => {
+    const element = box({ width: '60px' })
+    change(element, 'width', '92px')
+    expect(asked).toEqual([])
+    await settled()
+    expect(asked.map(({ frames }) => frames)).toEqual([[{ width: '60px' }, { width: '92px' }]])
+    expect(element).toHaveAttribute(GLIDING_ATTRIBUTE)
+    asked[0].glide.onfinish?.()
+    expect(element).not.toHaveAttribute(GLIDING_ATTRIBUTE)
+  })
+
+  it('goes on from where it is when it changes again on its way', async () => {
+    const element = box({ height: '100px' })
+    change(element, 'height', '200px')
+    await settled()
+    // Half of its way: what a browser says its height is.
+    element.style.height = '150px'
+    const from = sizeOf(element, 'height')
+    element.style.height = '40px'
+    glideSize(element, 'height', from)
+    await settled()
+    expect(asked[0].glide.cancel).toHaveBeenCalled()
+    expect(asked[1].frames).toEqual([{ height: '150px' }, { height: '40px' }])
+  })
+
+  it('stays where it is for less than a pixel, and for a size no one can read', async () => {
+    change(box({ width: '60px' }), 'width', '60.4px')
+    glideSize(box({}), 'width', Number.NaN)
+    await settled()
+    expect(asked).toEqual([])
+  })
+
+  it('is at its size at once where motion is reduced, and where a whole page of them changes', async () => {
+    document.documentElement.dataset.reducedMotion = 'always'
+    change(box({ width: '60px' }), 'width', '92px')
+    await settled()
+    expect(asked).toEqual([])
+
+    document.documentElement.removeAttribute('data-reduced-motion')
+    for (let index = 0; index < 13; index++) change(box({ width: '60px' }), 'width', '92px')
+    await settled()
+    expect(asked).toEqual([])
+    for (let index = 0; index < 12; index++) change(box({ width: '60px' }), 'width', '92px')
+    await settled()
+    expect(asked).toHaveLength(12)
+  })
+
+  it('is left alone once it is gone, and stopped when told', async () => {
+    const gone = box({ width: '60px' })
+    change(gone, 'width', '92px')
+    gone.remove()
+    await settled()
+    expect(asked).toEqual([])
+
+    const element = box({ width: '60px' })
+    change(element, 'width', '92px')
+    await settled()
+    endGlide(element)
+    expect(asked[0].glide.cancel).toHaveBeenCalled()
+    expect(element).not.toHaveAttribute(GLIDING_ATTRIBUTE)
+  })
+})

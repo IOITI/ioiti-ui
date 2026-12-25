@@ -6,6 +6,7 @@ import { AlertCircle, Copy, Send, Hourglass, CircleHelp, ArrowRight, X } from 'l
 import { cn, copyToClipboard } from '../../lib/utils.js';
 import { motionTransitions } from '../../lib/motion-tokens.js';
 import { CLOSE_SM, TONE_LINE, TONE_SOFT } from '../../lib/recipes.js';
+import { CrossFade } from '../CrossFade.js';
 import { DrawnCheck } from '../DrawnCheck.js';
 import { useLinkComponent } from '../link-context.js';
 // ioiti-ui: its buttons named in the provider's language.
@@ -88,72 +89,76 @@ export const RequestStatus: React.FC<RequestStatusProps> = ({
       )}
     >
       <div className="flex items-start gap-4">
-        {/* Status Indicator Badge */}
+        {/* Status Indicator Badge. ioiti-ui: one step fades out as the next fades in, in its place. */}
         <div className="relative" aria-hidden="true">
-          {status === 'processing' && (
-            <div className={cn(BADGE, QUIET)}>
-              {/* ioiti-ui: sending, in the accent where the theme has one (accent:). */}
+          <CrossFade of={status}>
+            {status === 'processing' && (
+              <div className={cn(BADGE, QUIET)}>
+                {/* ioiti-ui: sending, in the accent where the theme has one (accent:). */}
+                <motion.div
+                  className="absolute inset-0 rounded-full border border-foreground/25 border-t-foreground accent:border-brand/25 accent:border-t-brand"
+                  animate={spin}
+                  transition={{ duration: 1.2, repeat: Infinity, ease: 'linear' }}
+                />
+                <Send className="size-4 text-muted-foreground" />
+              </div>
+            )}
+
+            {status === 'verifying' && (
+              <div className={cn(BADGE, QUIET)}>
+                <motion.div
+                  className="absolute inset-1 rounded-full border border-info/30 border-t-info"
+                  animate={spin}
+                  transition={{ duration: 1, repeat: Infinity, ease: 'linear' }}
+                />
+                <Hourglass className="size-5 text-info" />
+              </div>
+            )}
+
+            {status === 'success' && (
               <motion.div
-                className="absolute inset-0 rounded-full border border-foreground/25 border-t-foreground accent:border-brand/25 accent:border-t-brand"
-                animate={spin}
-                transition={{ duration: 1.2, repeat: Infinity, ease: 'linear' }}
-              />
-              <Send className="size-4 text-muted-foreground" />
-            </div>
-          )}
+                initial={{ scale: 0.8, opacity: 0 }}
+                animate={{ scale: 1, opacity: 1 }}
+                transition={motionTransitions.springSnappy}
+                className={cn(BADGE, TONE_SOFT.positive, TONE_LINE.positive)}
+              >
+                {/* ioiti-ui: the package's drawn check, from its short stroke to its long one (EasyUI's went backwards). */}
+                <DrawnCheck className="size-6" delay={0.1} />
+              </motion.div>
+            )}
 
-          {status === 'verifying' && (
-            <div className={cn(BADGE, QUIET)}>
+            {status === 'failed' && (
               <motion.div
-                className="absolute inset-1 rounded-full border border-info/30 border-t-info"
-                animate={spin}
-                transition={{ duration: 1, repeat: Infinity, ease: 'linear' }}
-              />
-              <Hourglass className="size-5 text-info" />
-            </div>
-          )}
+                initial={{ scale: 0.8, opacity: 0 }}
+                animate={{ scale: 1, opacity: 1 }}
+                transition={motionTransitions.springSnappy}
+                className={cn(BADGE, TONE_SOFT.negative, TONE_LINE.negative)}
+              >
+                <AlertCircle className="size-6" />
+              </motion.div>
+            )}
 
-          {status === 'success' && (
-            <motion.div
-              initial={{ scale: 0.8, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              transition={motionTransitions.springSnappy}
-              className={cn(BADGE, TONE_SOFT.positive, TONE_LINE.positive)}
-            >
-              {/* ioiti-ui: the package's drawn check, from its short stroke to its long one (EasyUI's went backwards). */}
-              <DrawnCheck className="size-6" delay={0.1} />
-            </motion.div>
-          )}
-
-          {status === 'failed' && (
-            <motion.div
-              initial={{ scale: 0.8, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              transition={motionTransitions.springSnappy}
-              className={cn(BADGE, TONE_SOFT.negative, TONE_LINE.negative)}
-            >
-              <AlertCircle className="size-6" />
-            </motion.div>
-          )}
-
-          {status === 'unknown' && (
-            <motion.div
-              initial={{ scale: 0.8, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              transition={motionTransitions.springSnappy}
-              className={cn(BADGE, QUIET, 'text-muted-foreground')}
-            >
-              <CircleHelp className="size-6" />
-            </motion.div>
-          )}
+            {status === 'unknown' && (
+              <motion.div
+                initial={{ scale: 0.8, opacity: 0 }}
+                animate={{ scale: 1, opacity: 1 }}
+                transition={motionTransitions.springSnappy}
+                className={cn(BADGE, QUIET, 'text-muted-foreground')}
+              >
+                <CircleHelp className="size-6" />
+              </motion.div>
+            )}
+          </CrossFade>
         </div>
 
-        {/* ioiti-ui: read out as it changes. */}
-        <div className="min-w-0 flex-1" role="status" aria-live="polite">
-          <h3 className="text-base font-semibold text-foreground tracking-tight text-balance">{title}</h3>
-          {description && (
-            <p className="text-sm text-muted-foreground mt-1 text-pretty">{description}</p>
-          )}
+        {/* ioiti-ui: read out as it changes, its words cross-fading as its badge does. */}
+        <div className="relative min-w-0 flex-1" role="status" aria-live="polite">
+          <CrossFade of={`${status}: ${title}`}>
+            <h3 className="text-base font-semibold text-foreground tracking-tight text-balance">{title}</h3>
+            {description && (
+              <p className="text-sm text-muted-foreground mt-1 text-pretty">{description}</p>
+            )}
+          </CrossFade>
           {/* Amount Pill. ioiti-ui: what it is about. */}
           {subject && (
             <div className="mt-3 inline-flex max-w-full items-center gap-1.5 px-3 py-1 rounded-full bg-surface-raised border border-border">

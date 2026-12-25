@@ -9,7 +9,7 @@ import { FamilyPage } from './catalogue/FamilyPage'
 import { FORMER_ADDRESSES, GONE } from './catalogue/legacy'
 import { LegacyRedirect } from './catalogue/LegacyRedirect'
 import type { Examples } from './catalogue/types'
-import { GallerySearch, ThemeFooterButton } from './chrome'
+import { GalleryChip, GallerySearch, ThemeFooterButton } from './chrome'
 import { PatternQueries } from './pages/PatternQueries'
 import { RecordPattern } from './pages/RecordPattern'
 import { MENU, PAGES, type GalleryPage } from './routes'
@@ -64,6 +64,7 @@ export const routes: RouteObject[] = [
             menu={MENU}
             appDetail={`v${packageJson.version}`}
             sidebarFooter={<ThemeFooterButton />}
+            topBarChips={<GalleryChip />}
             topBarEnd={<GallerySearch />}
           />
         ),

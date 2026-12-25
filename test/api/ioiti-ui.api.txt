@@ -413,6 +413,7 @@ type BadgeProps = Omit<HTMLMotionProps<"span">, "children"> & {
   tone?: BadgeTone
   dot?: boolean
   pulse?: boolean
+  done?: boolean
   onRemove?: () => void
   removeLabel?: string
   removeFocusable?: boolean
@@ -2007,6 +2008,7 @@ const motionEntrances: {
   tooltip: (side?: Side) => MotionEntrance
   dialog: () => MotionEntrance
   bar: (edge?: "top" | "bottom") => MotionEntrance
+  fold: (side?: "height" | "width") => MotionEntrance
   scrim: () => MotionEntrance
 }
 

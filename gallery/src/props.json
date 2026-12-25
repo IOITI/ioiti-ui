@@ -1284,6 +1284,12 @@
     "description": "Soft ping on the dot, use for live status only."
    },
    {
+    "name": "done",
+    "type": "boolean",
+    "default": "false",
+    "description": "What it says has ended well: a check in the dot's place, drawn as it comes true in front of the reader, simply there otherwise."
+   },
+   {
     "name": "onRemove",
     "type": "() => void",
     "description": "Shows an × button (chip)."
