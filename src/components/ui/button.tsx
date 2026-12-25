@@ -194,14 +194,18 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
     const isDisabled = disabled || isLoading;
     const saysDone = useSaysDone(Boolean(done) && !isLoading, doneText);
     const face: ButtonFace = isLoading ? 'pending' : saysDone ? 'done' : 'rest';
+    const wordsOf = (each: ButtonFace) => (each === 'pending' ? loadingText : each === 'done' ? doneText : undefined) || children;
+    // ioiti-ui: words that take the place of others fade in. The same ones stay as they are, what stands before them changed:
+    // "Save" would go and come back as its spinner does.
+    const [last, setLast] = useState({ face, fades: false });
+    if (last.face !== face) setLast({ face, fades: wordsOf(face) !== wordsOf(last.face) });
 
     // ioiti-ui: what each face holds: an icon, or the spinner or the check in its place, then the words (none in a button
     // that is an icon: the spinner stood beside it). A face not shown keeps its room without moving, its check drawn as it
     // is shown.
     const faceOf = (each: ButtonFace) => {
       const shown = each === face;
-      const said = each === 'pending' ? loadingText : each === 'done' ? doneText : undefined;
-      const words = size === 'icon' && each !== 'rest' ? null : said || children;
+      const words = size === 'icon' && each !== 'rest' ? null : wordsOf(each);
       return (
         <>
           {each === 'pending' && <Loader2 className={cn('shrink-0', shown && 'animate-spin', SPINNER_SIZE[size ?? 'md'])} />}
@@ -243,7 +247,8 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
         )}
 
         {/* ioiti-ui: told whether its action is done, its faces lie one over another, so that it is as wide as the widest;
-            the one shown fades in, what it stands in for gone at once: two words are never read through each other. */}
+            the one shown fades in where its words are others, those it stands in for gone at once: two words are never
+            read through each other. */}
         {done === undefined ? (
           faceOf(face)
         ) : (
@@ -253,7 +258,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
                 key={each}
                 className={cn(
                   'col-start-1 row-start-1 inline-flex min-w-0 items-center justify-center gap-[inherit]',
-                  each === face ? 'transition-opacity duration-150 ease-fast' : 'opacity-0'
+                  each !== face ? 'opacity-0' : last.fades && 'transition-opacity duration-150 ease-fast'
                 )}
                 style={each === face ? undefined : { visibility: 'hidden' }}
               >

@@ -126,6 +126,18 @@ describe('a button told whether its action is done', () => {
     expect(button()).toHaveAccessibleName('Save')
   })
 
+  it('fades in the words that take the place of others, and leaves the same ones where they are', () => {
+    const plain = (props: { pending?: boolean; done?: boolean }) => <Button leftIcon={<Pencil />} doneText="Saved" done={false} {...props}>Save</Button>
+    const fading = () => [...button().querySelectorAll('.transition-opacity')].map((face) => face.textContent)
+    const { rerender } = render(plain({}))
+    // Its spinner in the place of its icon: "Save" went and came back with it.
+    rerender(plain({ pending: true }))
+    expect(button()).toHaveAccessibleName('Save')
+    expect(fading()).toEqual([])
+    rerender(plain({ done: true }))
+    expect(fading()).toEqual(['Saved'])
+  })
+
   it('says it again for the next one, and not while that one is under way', () => {
     const { rerender } = render(save({ pending: true }))
     rerender(save({ done: true }))
