@@ -15,7 +15,7 @@ export default function AnimatedNumberFormats() {
           { term: 'Two decimals', details: <AnimatedNumber value={total} decimals={2} /> },
           { term: 'Compact', details: <AnimatedNumber value={total * 120} compact decimals={1} /> },
           { term: 'A prefix and a suffix', details: <AnimatedNumber value={total / 100} prefix="≈" suffix=" orders" /> },
-          // The application's own format: its digits roll, the rest stays.
+          // The application's own format: its digits move, the rest stays.
           { term: 'Written by the page', details: <AnimatedNumber value={total} text={formatMoney(total, 'EUR')} /> },
         ]}
       />

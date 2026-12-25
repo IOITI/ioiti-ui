@@ -27,7 +27,7 @@ const FADE = 500
 /**
  * A figure that changes as it is watched (a price, a queue's length): each change shows in its tone a
  * moment, then fades back; a figure gone stale is muted. A fade, so it stays where motion is reduced. For a
- * signed amount, `SignedValue`; for a count that rolls, `AnimatedNumber`.
+ * signed amount, `SignedValue`; for a count whose digits move, `AnimatedNumber`.
  */
 export function LiveValue({
   value: given,

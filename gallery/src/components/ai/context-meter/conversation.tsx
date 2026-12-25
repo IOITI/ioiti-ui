@@ -1,7 +1,7 @@
 import { Button, ContextMeter, Section } from 'ioiti-ui'
 import { useState } from 'react'
 
-// A conversation's window, its parts largest first: each turn adds to the conversation, and the figures roll to it.
+// A conversation's window, its parts largest first: each turn adds to the conversation, and the figures move to it.
 const START = 49_200
 const TURN = 18_400
 

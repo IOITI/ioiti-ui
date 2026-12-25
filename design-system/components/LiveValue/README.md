@@ -11,4 +11,4 @@ A figure that changes as it is watched (a price, a queue's length): each change 
 
 - Up in `positive`, down in `negative`, for 0.6s, then a fade of 0.5s. A fade, not a movement, so it stays where motion is reduced.
 - Stale, it is `text-muted`. Digits of one width (`tabular-nums`), so the figure does not jump.
-- For a signed amount, use `SignedValue`; for a count that rolls its digits, `AnimatedNumber`.
+- For a signed amount, use `SignedValue`; for a count whose digits move, `AnimatedNumber`.

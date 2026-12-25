@@ -1,10 +1,16 @@
 'use client';
 
-import React, { useEffect } from 'react';
-import { motion, useReducedMotionConfig, useSpring, useTransform } from 'framer-motion';
+import React, { useEffect, useState } from 'react';
+import { motion, useReducedMotionConfig } from 'framer-motion';
+import type { Transition } from 'framer-motion';
+import { timing } from '../../lib/motion-timing.js';
+import { motionTransitions } from '../../lib/motion-tokens.js';
 import { cn } from '../../lib/utils.js';
 // ioiti-ui: the interface's locale, which the number is written in.
 import { useLocale } from '../locale-context.js';
+
+// ioiti-ui: rewritten inside (1.10.0), its props kept. EasyUI rolled a column of ten digits for each one, from the left: a
+// figure that gained a digit was drawn anew, and 19 rolled backwards to 20.
 
 export interface AnimatedNumberProps {
   /** Numeric value to animate to */
@@ -15,14 +21,15 @@ export interface AnimatedNumberProps {
   prefix?: string;
   /** Append text (e.g. "%", " users", "ms") */
   suffix?: string;
-  /** ioiti-ui: the value as written (the application's formats: sign, currency and %), in place of the formatting below: its
-   * digits roll, the rest stays. */
+  /** ioiti-ui: the value as written (the application's formats: sign, currency and %), in place of the formatting below: the
+   * digits that changed move, the rest stays. */
   text?: string;
-  /** Spring physics stiffness */
+  /** Spring physics stiffness. ioiti-ui: given, the digits move on a spring in place of the design's curve, what of it is
+   * not given being `springGentle`'s. */
   stiffness?: number;
-  /** Spring physics damping */
+  /** Spring physics damping. ioiti-ui: as `stiffness`. */
   damping?: number;
-  /** Mass of spring */
+  /** Mass of spring. ioiti-ui: as `stiffness`. */
   mass?: number;
   /** Format as locale string (e.g. "1,250") */
   useGrouping?: boolean;
@@ -35,48 +42,82 @@ export interface AnimatedNumberProps {
 // ioiti-ui: each character, digit or not, in a box of one line's height, so that they all share one baseline with the
 // text around them: the box is clipped by clip-path, which leaves the baseline where it is (EasyUI's overflow
 // hidden moved it to the bottom of the box, and its digits stood higher than a sign or a % beside them).
-const BOX = 'inline-flex h-[1.15em] leading-[1.15em] [clip-path:inset(0)]';
+const BOX = 'relative inline-flex h-[1.15em] whitespace-pre leading-[1.15em] [clip-path:inset(0)]';
 
-// Single Digit Rolling Column
-const DigitColumn: React.FC<{
-  digit: string;
-  stiffness?: number;
-  damping?: number;
-  mass?: number;
-}> = ({ digit, stiffness, damping, mass }) => {
-  const isNumber = !isNaN(parseInt(digit, 10));
-  const numValue = isNumber ? parseInt(digit, 10) : 0;
+/** ioiti-ui: how long a figure rests once it has changed: a change that comes before is shown at once. */
+const { duration: SETTLED_MS } = timing(motionTransitions.easeSoft);
 
-  const spring = useSpring(numValue, {
-    stiffness,
-    damping,
-    mass,
-  });
+/** ioiti-ui: a figure as it is written, and the change it is making: what it was, and whether it rose (1) or fell (-1). */
+interface Figure {
+  value: number;
+  written: string;
+  change: { from: string; way: number } | null;
+  /** Nothing has changed for as long as a change takes. */
+  settled: boolean;
+}
 
-  const y = useTransform(spring, (current) => `-${current * 10}%`);
-
-  useEffect(() => {
-    spring.set(numValue);
-  }, [spring, numValue]);
-
-  if (!isNumber) {
-    return <span className={BOX}>{digit}</span>;
+/**
+ * ioiti-ui: the change a figure makes as it is written otherwise. None where one is not over: a figure that changes faster
+ * than it moves would run behind its value. None either where its value did not (another currency, another language).
+ */
+function useFigure(value: number, written: string): { change: Figure['change']; onOver: () => void } {
+  const [figure, setFigure] = useState<Figure>({ value, written, change: null, settled: true });
+  if (written !== figure.written || !Object.is(value, figure.value)) {
+    const way = Math.sign(value - figure.value);
+    const moves = figure.settled && written !== figure.written && (way === 1 || way === -1);
+    setFigure({ value, written, change: moves ? { from: figure.written, way } : null, settled: written === figure.written && figure.settled });
   }
+  useEffect(() => {
+    if (figure.settled) return;
+    const timer = setTimeout(() => setFigure((now) => ({ ...now, settled: true })), SETTLED_MS);
+    return () => clearTimeout(timer);
+  }, [figure.settled, figure.written]);
+  return {
+    change: figure.change,
+    onOver: () => setFigure((now) => (now.change === figure.change ? { ...now, change: null } : now)),
+  };
+}
 
-  // ioiti-ui: as wide as its digits (tabular figures of the design's font, not EasyUI's monospace at 0.58em); as tall as
-  // its ten digits (`self-start`: stretched to the box, one digit tall, a roll of 10 % moved it by a tenth of one).
+/** ioiti-ui: a figure in its parts: what stands before its first digit (a sign, a currency) and after its last, apart. */
+function partsOf(written: string): { head: string; digits: string[]; tail: string } {
+  const [, head, digits, tail] = /^(\D*)(.*\d)?(.*)$/s.exec(written) ?? [];
+  return { head: head ?? '', digits: [...(digits ?? '')], tail: tail ?? '' };
+}
+
+/**
+ * ioiti-ui: the place of a digit, or of what stands between two. Where it changed, the one that comes pushes the one that
+ * goes: from below as the figure rises, from above as it falls. A place the figure gains opens, one it loses closes.
+ */
+function Place({ now, was, way, transition, onOver }: { now?: string; was?: string; way: number; transition: Transition; onOver: () => void }) {
+  if (now === was) return <span className={BOX}>{now}</span>;
+  const from = `${way * 100}%`;
+  const to = `${way * -100}%`;
   return (
-    <span className={BOX}>
-      <motion.span style={{ y }} className="flex flex-col self-start">
-        {[0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => (
-          <span key={n} className="h-[1.15em]">
-            {n}
-          </span>
-        ))}
-      </motion.span>
-    </span>
+    <motion.span
+      className={BOX}
+      initial={was === undefined ? { width: 0 } : now === undefined ? { width: 'auto' } : false}
+      animate={{ width: now === undefined ? 0 : 'auto' }}
+      transition={transition}
+    >
+      {now !== undefined && (
+        <motion.span className="block" initial={{ y: from }} animate={{ y: '0%' }} transition={transition} onAnimationComplete={onOver}>
+          {now}
+        </motion.span>
+      )}
+      {was !== undefined && (
+        <motion.span
+          className={now === undefined ? 'block' : 'absolute left-0 top-0'}
+          initial={{ y: '0%' }}
+          animate={{ y: to }}
+          transition={transition}
+          onAnimationComplete={onOver}
+        >
+          {was}
+        </motion.span>
+      )}
+    </motion.span>
   );
-};
+}
 
 export const AnimatedNumber: React.FC<AnimatedNumberProps> = ({
   value,
@@ -84,15 +125,15 @@ export const AnimatedNumber: React.FC<AnimatedNumberProps> = ({
   prefix = '',
   suffix = '',
   text,
-  stiffness = 170,
-  damping = 22,
-  mass = 0.6,
+  stiffness,
+  damping,
+  mass,
   useGrouping = true,
   compact = false,
   className,
 }) => {
   const reduce = useReducedMotionConfig();
-  // ioiti-ui: written in the interface's locale (IoitiProvider's), in Latin digits whatever it writes: only they roll.
+  // ioiti-ui: written in the interface's locale (IoitiProvider's), in Latin digits whatever it writes: only they move.
   const { locale } = useLocale();
   const formatNumber = (val: number): string => {
     if (compact) {
@@ -120,31 +161,45 @@ export const AnimatedNumber: React.FC<AnimatedNumberProps> = ({
   };
 
   const formattedStr = text ?? formatNumber(value);
-  const chars = formattedStr.split('');
   const label = text ?? `${prefix}${formattedStr}${suffix}`;
+  const { change, onOver } = useFigure(value, formattedStr);
 
   // ioiti-ui: still where motion is reduced: the value as text.
   if (reduce) {
     return <span className={cn('tabular-nums', className)}>{label}</span>;
   }
 
-  // ioiti-ui: read as the value it shows (an aria-label on a span is not), its rolling digits hidden from screen
+  const { head, digits, tail } = partsOf(formattedStr);
+  // ioiti-ui: each place counted from the last digit, whatever the figure gains or loses before it.
+  const before = change ? partsOf(change.from).digits.reverse() : [];
+  const now = [...digits].reverse();
+  const places = Array.from({ length: Math.max(now.length, before.length) }, (_, place) => place).reverse();
+  const spring = Object.entries({ stiffness, damping, mass }).filter(([, given]) => given !== undefined);
+  const transition: Transition = spring.length
+    ? { ...motionTransitions.springGentle, ...Object.fromEntries(spring) }
+    : motionTransitions.easeSoft;
+
+  // ioiti-ui: read as the value it shows (an aria-label on a span is not), its moving digits hidden from screen
   // readers; colours inherited (EasyUI's text was white whatever the theme). Positioned, so that the text read
-  // (sr-only) stays with it: in a table's frame that scrolls, it stood out of the frame, beyond the page.
+  // (sr-only) stays with it: in a table's frame that scrolls, it stood out of the frame, beyond the page. As wide as its
+  // digits: tabular figures of the design's font, not EasyUI's monospace at 0.58em.
   return (
     <span className={cn('relative inline-flex items-baseline tabular-nums', className)}>
       <span className="sr-only">{label}</span>
       <span aria-hidden="true" className="inline-flex items-baseline select-none">
         {!text && prefix && <span className="mr-0.5">{prefix}</span>}
-        {chars.map((char, index) => (
-          <DigitColumn
-            key={`${index}-${/\d/.test(char) ? 'num' : char}`}
-            digit={char}
-            stiffness={stiffness}
-            damping={damping}
-            mass={mass}
+        {head && <span className={BOX}>{head}</span>}
+        {places.map((place) => (
+          <Place
+            key={place}
+            now={now[place]}
+            was={change ? before[place] : now[place]}
+            way={change?.way ?? 1}
+            transition={transition}
+            onOver={onOver}
           />
         ))}
+        {tail && <span className={BOX}>{tail}</span>}
         {!text && suffix && <span className="ml-0.5">{suffix}</span>}
       </span>
     </span>

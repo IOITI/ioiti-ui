@@ -977,6 +977,11 @@ otherwise).
   it, its padding kept it 48 px high where its height was 0, and it opened by a jump of as much. `live` (rows that come
   and go by themselves): its rows, their details and its cards are drawn through `LiveRows` and `LiveRow`
   (`src/components/live-rows.tsx`), which leave them as they were without it.
+- `animated-number` (1.10.0), rewritten inside, its props kept: the digits that changed move, one step, up as the figure
+  rises and down as it falls, their places counted from the last. EasyUI rolled a column of ten digits per digit, from the
+  left: 19 went backwards through nine digits to 20, and a figure that gained a digit was drawn anew. A change that comes
+  before the last has settled is shown at once. On the design's curve (`easeSoft`), or on a spring where `stiffness`,
+  `damping` or `mass` is given (`springGentle`'s for those that are not).
 
 ## ioiti-ui's own changes
 

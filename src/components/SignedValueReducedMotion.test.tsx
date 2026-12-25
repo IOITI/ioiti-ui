@@ -19,7 +19,7 @@ beforeAll(() => {
   )
 })
 
-describe('a rolling signed value where motion is reduced', () => {
+describe('a signed value that moves, where motion is reduced', () => {
   it('is the value as plain text', () => {
     // As IoitiProvider sets it by default: the system's preference.
     const { container } = render(

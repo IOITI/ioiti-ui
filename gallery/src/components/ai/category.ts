@@ -49,7 +49,7 @@ const ai: CategoryInfo = {
       names: ['ContextMeter'],
       keywords: ['context window', 'tokens', 'usage', 'model', 'limit', 'compact'],
       examples: [
-        { id: 'conversation', title: 'A conversation’s window', description: 'Its parts largest first, the first four in the compare colours and the rest in grey. Read one in the headline under the pointer, by the arrows, or pressed to keep it there; each turn rolls the figures to their new values.' },
+        { id: 'conversation', title: 'A conversation’s window', description: 'Its parts largest first, the first four in the compare colours and the rest in grey. Read one in the headline under the pointer, by the arrows, or pressed to keep it there; each turn moves the figures to their new values.' },
         { id: 'in-a-composer', title: 'From a composer’s controls', description: 'A ghost button with its figures beside the request opens it in a popover, with the application’s words under it. Escape lets a part pressed go, then closes the popover.' },
         { id: 'nearly-full', title: 'Nearly full, with what to do', description: 'Past its thresholds (75% and 90% by default) its share is in the tone, a word beside it; the page puts what it can do beside the headline.' },
         { id: 'used-alone', title: 'What is used, alone', description: 'With no parts to tell apart, its meter is filled in the tone. Full, it says so, and no room is left to say.' },

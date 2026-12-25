@@ -5,16 +5,16 @@ import { fr } from '../locales/fr.js'
 import { IoitiProvider } from './IoitiProvider.js'
 import { SignedValue } from './status.js'
 
-describe('a signed value that rolls to each new value', () => {
-  it('is read as the value it shows, its rolling digits hidden from screen readers', () => {
+describe('a signed value whose digits move to each new value', () => {
+  it('is read as the value it shows, its moving digits hidden from screen readers', () => {
     const { container, rerender } = render(<SignedValue value={12.4} kind="money" animate />)
 
     const read = screen.getByText('+€12.40')
     expect(read).toHaveClass('sr-only')
     expect(read.parentElement).toHaveClass('text-positive')
     const shown = container.querySelector('[aria-hidden="true"]') as HTMLElement
-    // A column of digits for each digit; the sign, the euro and the point as they are.
-    expect(shown.children).toHaveLength(7)
+    // The sign and the euro apart, then a place for each digit and for the point.
+    expect([...shown.children].map((place) => place.textContent)).toEqual(['+€', '1', '2', '.', '4', '0'])
 
     rerender(<SignedValue value={-3.5} kind="money" animate />)
     expect(screen.getByText('−€3.50').parentElement).toHaveClass('text-negative')

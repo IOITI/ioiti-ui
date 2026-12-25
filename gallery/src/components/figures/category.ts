@@ -16,7 +16,7 @@ const figures: CategoryInfo = {
       { family: 'sparkline', when: 'A figure’s trend, small and without axes, in a tile or a cell.' },
       { family: 'meter', when: 'A ratio against a limit, as a bar: a disk filled, a quota used.' },
       { family: 'signed-value', when: 'A change with its sign and its tone, in a sentence or a cell.' },
-      { family: 'animated-number', when: 'A figure whose digits roll to each new value.' },
+      { family: 'animated-number', when: 'A figure whose digits move as they change: up as it rises, down as it falls.' },
       { family: 'live-value', when: 'A figure that changes as it is watched, each change shown a moment.' },
       { family: 'status-history', when: 'A state over time, a block per slot: an uptime.' },
     ],
@@ -88,7 +88,7 @@ const figures: CategoryInfo = {
       examples: [
         { id: 'formats', title: 'Money and percentages', description: 'A true minus, a plus on a gain, the colour repeating the sign; zero has neither. Money in euros by default, or the currency given.' },
         { id: 'in-a-table', title: 'In a table', description: 'In a numeric cell, its digits of one width lining up with the column’s.' },
-        { id: 'rolling', title: 'Rolling, then stale', description: 'animate rolls its digits when it changes in front of the reader; stale mutes it, its sign still there, and a screen reader hears that it is old.' },
+        { id: 'rolling', title: 'Moving, then stale', description: 'animate moves the digits that changed, up as it rises and down as it falls; stale mutes it, its sign still there, and a screen reader hears that it is old.' },
       ],
     },
     {
@@ -97,8 +97,9 @@ const figures: CategoryInfo = {
       names: ['AnimatedNumber'],
       keywords: ['counter', 'odometer', 'rolling digits', 'count up'],
       examples: [
-        { id: 'counter', title: 'A count that changes', description: 'Its digits roll to each new value, in digits of one width; a screen reader hears the value once.' },
-        { id: 'formats', title: 'Its formats', description: 'decimals, compact, a prefix or a suffix; or text, written by the application’s formats, whose digits roll while the rest stays.' },
+        { id: 'counter', title: 'A count that changes', description: 'The digits that changed move, up as it rises and down as it falls, in digits of one width; a screen reader hears the value once.' },
+        { id: 'a-digit-more', title: 'A digit more, a digit fewer', description: 'Its places are counted from the last digit: past a thousand it opens the ones it gains, under it closes them, and the others keep theirs. A change that comes before the last has settled is shown at once.' },
+        { id: 'formats', title: 'Its formats', description: 'decimals, compact, a prefix or a suffix; or text, written by the application’s formats, whose digits move while the rest stays.' },
       ],
     },
     {

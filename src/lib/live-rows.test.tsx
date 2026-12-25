@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs'
 
+import type { ReactNode } from 'react'
 import { describe, expect, it } from 'vitest'
 
 import { closedUp, firstRows, LEAVING_MS, nextRows } from './live-rows.js'
@@ -128,7 +129,14 @@ describe('the keys of the rows', () => {
   const rows = (ids: string) => [...ids].map((id) => <li key={id}>{id}</li>)
 
   it('are theirs, or their place where one has none, beside a list of others', () => {
-    const [before, after] = [rows('ab'), rows('nab')].map((others) => ({ children: [<li>total</li>, others, null] }))
+    const beside = (others: ReactNode) => (
+      <ul>
+        <li>total</li>
+        {others}
+        {null}
+      </ul>
+    )
+    const [before, after] = [rows('ab'), rows('nab')].map((others) => ({ children: beside(others).props.children as ReactNode }))
     expect(drawn(given(before, after))).toBe('.0 +1:n 1:a 1:b')
   })
 

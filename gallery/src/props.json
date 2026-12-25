@@ -805,25 +805,22 @@
    {
     "name": "text",
     "type": "string",
-    "description": "The value as written (the application's formats: sign, currency and %), in place of the formatting below: its digits roll, the rest stays."
+    "description": "The value as written (the application's formats: sign, currency and %), in place of the formatting below: the digits that changed move, the rest stays."
    },
    {
     "name": "stiffness",
     "type": "number",
-    "default": "170",
-    "description": "Spring physics stiffness"
+    "description": "Spring physics stiffness. ioiti-ui: given, the digits move on a spring in place of the design's curve, what of it is not given being `springGentle`'s."
    },
    {
     "name": "damping",
     "type": "number",
-    "default": "22",
-    "description": "Spring physics damping"
+    "description": "Spring physics damping. ioiti-ui: as `stiffness`."
    },
    {
     "name": "mass",
     "type": "number",
-    "default": "0.6",
-    "description": "Mass of spring"
+    "description": "Mass of spring. ioiti-ui: as `stiffness`."
    },
    {
     "name": "useGrouping",
@@ -8074,7 +8071,7 @@
     "name": "animate",
     "type": "boolean",
     "default": "false",
-    "description": "Its digits roll to each new value: for a figure that changes in front of the user."
+    "description": "The digits that changed move, up as the value rises and down as it falls: for a figure that changes in front of the user."
    },
    {
     "name": "stale",

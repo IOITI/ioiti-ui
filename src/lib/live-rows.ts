@@ -4,6 +4,7 @@
 import { isValidElement } from 'react'
 import type { ReactElement, ReactNode } from 'react'
 
+import { timing } from './motion-timing.js'
 import { motionTransitions } from './motion-tokens.js'
 
 /** What a live list says to one of its rows: whether it is news as it is drawn, whether it is on its way out. */
@@ -131,12 +132,6 @@ export function nextRows(given: LiveGiven, before: LiveState): LiveState {
 export function closedUp(state: LiveState, gone: ReadonlySet<string>): Pick<LiveState, 'rows' | 'moved'> {
   const rows = withLeaving(rowsOf(state.children), state.rows, (row) => row.place.leaving && !gone.has(row.key))
   return { rows, moved: true }
-}
-
-/** A transition of the motion's tokens that has a length and a curve, as the browser's own animations take them. */
-function timing(transition: object): { duration: number; easing: string } {
-  const { duration, ease } = transition as { duration: number; ease: number[] }
-  return { duration: duration * 1000, easing: `cubic-bezier(${ease.join(', ')})` }
 }
 
 /** How long a row that leaves takes to fade, in milliseconds (motion.css, data-leaving; a test holds the two together). */

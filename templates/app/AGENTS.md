@@ -229,7 +229,7 @@ Each is imported from `ioiti-ui` unless its line says otherwise.
 - `Sparkline`: A figure’s trend, small and without axes, in a tile or a cell.
 - `Meter`: A ratio against a limit, as a bar: a disk filled, a quota used.
 - `SignedValue`: A change with its sign and its tone, in a sentence or a cell.
-- `AnimatedNumber`: A figure whose digits roll to each new value.
+- `AnimatedNumber`: A figure whose digits move as they change: up as it rises, down as it falls.
 - `LiveValue`: A figure that changes as it is watched, each change shown a moment.
 - `StatusHistory`: A state over time, a block per slot: an uptime.
 

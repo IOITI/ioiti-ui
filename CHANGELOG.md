@@ -30,6 +30,11 @@ What is not released yet is under [Unreleased]. The versions before 0.24.0 keep 
   does (`motionEntrances`), where each had a size and a distance of its own (0.94 to 0.98, up to 24 px). They grow from
   0.97: 4 px from their trigger, on whichever side they are, 2 px for a tooltip, 16 px from the edge of the page for a
   toast or a bar.
+- `AnimatedNumber`, and so `SignedValue` with `animate` and `ContextMeter`: the digits that changed move alone, one step, up
+  as the figure rises and down as it falls. Each rolled through those between, backwards from 19 to 20, and a figure that
+  gained a digit (999.90 to 1,000.30) was drawn anew: its places are now counted from the last digit, and those it gains
+  open. A change that comes before the last one has settled (320 ms) is shown at once. `stiffness`, `damping` or `mass`,
+  given, move the digits on that spring; without them they follow the design's curve.
 
 ### Fixed
 

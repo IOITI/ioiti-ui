@@ -1,6 +1,6 @@
 # SignedValue
 
-A change with its sign: `positive` for a gain, `negative` for a loss, the colour repeating the sign; muted and said "stale" once what sends it stops. `AnimatedNumber` rolls a figure's digits.
+A change with its sign: `positive` for a gain, `negative` for a loss, the colour repeating the sign; muted and said "stale" once what sends it stops. `AnimatedNumber` moves a figure's digits.
 
 **You provide** `value`, `kind` (`money` · `percent`), `currency`; `animate`; `stale` and `staleLabel`.
 
@@ -9,4 +9,4 @@ A change with its sign: `positive` for a gain, `negative` for a loss, the colour
 ```
 
 - A true minus (−), a plus on a gain. Zero has no sign and no colour.
-- Digits roll only when the value changes in front of the reader; reduced motion shows plain text.
+- `animate`, for a value that changes in front of the reader: the digits that changed move, up as it rises, down as it falls. Reduced motion shows plain text.

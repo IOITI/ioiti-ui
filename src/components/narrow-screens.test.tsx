@@ -185,7 +185,7 @@ describe('on a narrow screen, no part is wider than its place', () => {
     )
   })
 
-  it('a rolling value keeps its text for screen readers with it', () => {
+  it('a value whose digits move keeps its text for screen readers with it', () => {
     render(<SignedValue value={12.4} kind="money" animate />)
 
     expect(screen.getByText('+€12.40').parentElement).toHaveClass('relative')

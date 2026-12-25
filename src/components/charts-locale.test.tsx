@@ -236,7 +236,7 @@ describe('the charts in French', () => {
     await waitFor(() => expect(tooltip()).toMatch(/il y a (\d+,\d s|\d+ min \d\d s)$/))
   })
 
-  it('write an animated number as French writes it, its digits rolling', () => {
+  it('write an animated number as French writes it, its digits apart from what is read', () => {
     const { unmount } = render(<AnimatedNumber value={-1234.5} decimals={2} />, { wrapper: French })
     expect(screen.getByText('−1 234,50')).toBeInTheDocument()
     unmount()

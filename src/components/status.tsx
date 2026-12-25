@@ -64,7 +64,7 @@ export interface SignedValueProps {
   /** For money: the currency's code (EUR by default). */
   currency?: string | null
   className?: string
-  /** Its digits roll to each new value: for a figure that changes in front of the user. */
+  /** The digits that changed move, up as the value rises and down as it falls: for a figure that changes in front of the user. */
   animate?: boolean
   /**
    * The figure is old: what sends it stopped (a live result no longer published). It is muted, as `LiveValue`
@@ -95,7 +95,7 @@ export function SignedValue({
   const tone = stale ? 'text-muted-foreground' : TONE_TEXT[toneOf(value)]
   const said = stale && <span className="sr-only"> ({staleLabel})</span>
   if (animate && typeof value === 'number' && Number.isFinite(value)) {
-    // The number first in both cases: it is not drawn again (its digits rolled anew) as it goes stale.
+    // The number first in both cases: it is not drawn again, the change it was making lost, as it goes stale.
     return (
       <>
         <AnimatedNumber value={value} text={text} className={cn(tone, className)} />
