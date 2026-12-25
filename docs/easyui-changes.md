@@ -987,8 +987,8 @@ otherwise).
 - `request-status` (1.10.0): its checks (sent, its reference copied) are the package's drawn one
   (`src/components/DrawnCheck.tsx`), from the short stroke to the long one, where EasyUI's went backwards.
 - `live-line-chart`, `stat-card` (1.10.0): their latest point, and the dot of the live chart's button, beat once as a value
-  comes (`useBeat`, `src/lib/beat.ts`), where EasyUI's pulsed for ever, whether or not one did. `stat-card`: `stale`, by
-  itself in a `QueryState` that says how often it asks.
+  comes (`useBeat`, `src/lib/beat.ts`), where EasyUI's pulsed for ever, whether or not one did. Both: `stale`, by itself
+  in a `QueryState` that says how often it asks; the live chart's button then says "Waiting", no longer "Live".
 
 ## ioiti-ui's own changes
 

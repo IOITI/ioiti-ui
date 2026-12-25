@@ -5127,6 +5127,11 @@
     "description": "Big current value + pause button above the chart (default true)"
    },
    {
+    "name": "stale",
+    "type": "boolean",
+    "description": "Its latest value is old: what sends them stopped. It is muted, its change with it, a screen reader hears that it is stale, and the button beside it says that it waits, no longer that it is live. By itself in a `QueryState` that says how often it asks (`every`)."
+   },
+   {
     "name": "aria-label",
     "type": "string",
     "description": "Its name for a screen reader: \"Live chart of the last 60 s, currently 42\" by default, in its language."
@@ -6590,7 +6595,7 @@
    {
     "name": "every",
     "type": "number | false",
-    "description": "How often the query is asked again, in milliseconds: its own `refetchInterval` (the longest, for several), `false` while it is not. Once two answers are missing, the figures it holds are muted and said stale by themselves (`SignedValue`, `LiveValue`, `KpiTile`, `KpiStrip`, `StatCard`, unless their own `stale` says otherwise), and a `Freshness` in it says how old they are."
+    "description": "How often the query is asked again, in milliseconds: its own `refetchInterval` (the longest, for several), `false` while it is not. Once two answers are missing, the figures it holds are muted and said stale by themselves (`SignedValue`, `LiveValue`, `KpiTile`, `KpiStrip`, `StatCard`, `LiveLineChart`, unless their own `stale` says otherwise), and a `Freshness` in it says how old they are."
    },
    {
     "name": "isPending",

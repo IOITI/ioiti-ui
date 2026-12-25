@@ -114,6 +114,7 @@ exports[`the English catalogue > has the keys it had: a word added or taken away
     "now",
     "otherSegment",
     "pauseLive",
+    "pauseWaiting",
     "paused",
     "placeColumn",
     "previousPeriod",
@@ -132,6 +133,7 @@ exports[`the English catalogue > has the keys it had: a word added or taken away
     "trendName",
     "trendPoint",
     "valueColumn",
+    "waiting",
   ],
   "clock": [
     "cities",

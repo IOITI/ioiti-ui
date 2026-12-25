@@ -1820,6 +1820,7 @@ interface LiveLineChartProps {
   intervalMs?: number
   showReadout?: boolean
   source?: (push: (value: number, time?: number) => void) => void | (() => void)
+  stale?: boolean
   unit?: string
   windowSeconds?: number
 }

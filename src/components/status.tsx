@@ -151,8 +151,8 @@ export interface QueryStateProps<T = unknown> {
   /**
    * How often the query is asked again, in milliseconds: its own `refetchInterval` (the longest, for several), `false`
    * while it is not. Once two answers are missing, the figures it holds are muted and said stale by themselves
-   * (`SignedValue`, `LiveValue`, `KpiTile`, `KpiStrip`, `StatCard`, unless their own `stale` says otherwise), and a
-   * `Freshness` in it says how old they are.
+   * (`SignedValue`, `LiveValue`, `KpiTile`, `KpiStrip`, `StatCard`, `LiveLineChart`, unless their own `stale` says
+   * otherwise), and a `Freshness` in it says how old they are.
    */
   every?: number | false
   /** Nothing has arrived yet: the skeleton is shown. The state given by hand, where no `query` is. */

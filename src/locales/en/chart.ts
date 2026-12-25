@@ -109,6 +109,10 @@ export const chart = {
   resumeLive: 'Resume live updates',
   /** "Live": what the button of a live chart that moves says. */
   live: 'Live',
+  /** "Waiting": what the button of a live chart says once no value comes any more (`stale`). */
+  waiting: 'Waiting',
+  /** "Waiting: pause live updates": the name of that button then. */
+  pauseWaiting: 'Waiting: pause live updates',
   /** "Paused": what the button of a paused live chart says. */
   paused: 'Paused',
   /** "Live updates paused": what a screen reader is told when a live chart pauses. */

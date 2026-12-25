@@ -223,6 +223,8 @@ const en: {
     pauseLive: string
     resumeLive: string
     live: string
+    waiting: string
+    pauseWaiting: string
     paused: string
     livePausedStatus: string
     now: string

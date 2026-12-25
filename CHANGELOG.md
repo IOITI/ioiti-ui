@@ -24,10 +24,12 @@ What is not released yet is under [Unreleased]. The versions before 0.24.0 keep 
   reader hears, as it does their return. It follows a query the page asks again (`query` and `every`), or a stream
   (`connected`, `at`). Time spent with the tab hidden is not counted.
 - `QueryState`: `every`, how often its query is asked again (its `refetchInterval`). Once two answers are missing, the
-  `SignedValue`, `LiveValue`, `KpiTile`, `KpiStrip` and `StatCard` it holds are muted and said stale by themselves, unless
-  their own `stale` says otherwise. `QueryLike` has a `dataUpdatedAt` for it, which TanStack Query's result has already.
+  `SignedValue`, `LiveValue`, `KpiTile`, `KpiStrip`, `StatCard` and `LiveLineChart` it holds are muted and said stale by
+  themselves, unless their own `stale` says otherwise. `QueryLike` has a `dataUpdatedAt` for it, which TanStack Query's
+  result has already.
 - `useFreshness` (`FreshnessSource`, `FreshnessReading`, `FreshnessState`): the same for a figure of the application's own.
-- `KpiTile`, `KpiStrip`, `StatCard`: `stale`, as `SignedValue` and `LiveValue` have it.
+- `KpiTile`, `KpiStrip`, `StatCard`, `LiveLineChart`: `stale`, as `SignedValue` and `LiveValue` have it. The button of a
+  `LiveLineChart` then says "Waiting", no longer "Live" (`chart.waiting` and `chart.pauseWaiting` in the catalogue).
 - `status.live`, `status.cutOff`, `status.cutOffSaid` and `status.liveAgain` in the catalogue.
 - `Button`: `done` and `doneText`, once the action it started is done (`done={save.isSuccess}`). A check is drawn beside
   "Saved" for 1.5 s, at full strength though the button may be disabled by then, and a screen reader hears it. The button

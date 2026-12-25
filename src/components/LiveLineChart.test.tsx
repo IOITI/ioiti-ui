@@ -2,6 +2,7 @@ import { act, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 
+import { QueryState } from './status.js'
 import { LiveLineChart } from './ui/live-line-chart.js'
 
 describe('a chart whose values come one after another', () => {
@@ -31,5 +32,40 @@ describe('a chart whose values come one after another', () => {
     act(() => push(6))
     expect(ring()).toBeNull()
     expect(halo()).not.toHaveClass('motion-safe:animate-beat')
+  })
+
+  it('no longer says it is live once its values stopped, its figure muted and said stale', async () => {
+    const user = userEvent.setup()
+    const chart = (stale: boolean) => (
+      <LiveLineChart initial={[3, 5]} formatValue={(value) => `${value} ms`} formatChange={(change) => `${change} ms more`} stale={stale} />
+    )
+    const { rerender } = render(chart(false))
+    expect(screen.getByText('5 ms')).toHaveClass('text-foreground')
+    expect(screen.getByText('Live')).toBeInTheDocument()
+
+    rerender(chart(true))
+    expect(screen.getByText('5 ms')).toHaveClass('text-muted-foreground')
+    expect(screen.getByText('5 ms')).toHaveTextContent('5 ms (stale)')
+    expect(screen.queryByText('Live')).not.toBeInTheDocument()
+    // Named by the word it shows, and still what holds the line to read a moment of it.
+    const button = screen.getByRole('button', { name: 'Waiting: pause live updates' })
+    expect(button).toHaveTextContent('Waiting')
+    await user.click(button)
+    expect(screen.getByRole('button', { name: 'Resume live updates' })).toHaveTextContent('Paused')
+  })
+
+  it('is told so by the QueryState around it, which knows that the answers stopped', () => {
+    const query = { isPending: false, data: 5, dataUpdatedAt: Date.now(), refetch: () => {} }
+    const page = (error: Error | null) => (
+      <QueryState query={{ ...query, error }} every={5_000}>
+        <LiveLineChart initial={[3, 5]} />
+      </QueryState>
+    )
+    const { rerender } = render(page(null))
+    expect(screen.getByText('Live')).toBeInTheDocument()
+
+    rerender(page(new Error('The server does not answer')))
+    expect(screen.getByText('Waiting')).toBeInTheDocument()
+    expect(screen.getByText('5')).toHaveTextContent('5 (stale)')
   })
 })

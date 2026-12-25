@@ -60,6 +60,8 @@ export const chart: Messages['chart'] = {
   pauseLive: 'Mettre en pause les mises à jour en direct',
   resumeLive: 'Reprendre les mises à jour en direct',
   live: 'En direct',
+  waiting: 'En attente',
+  pauseWaiting: 'En attente : mettre en pause les mises à jour en direct',
   paused: 'En pause',
   livePausedStatus: 'Mises à jour en direct en pause',
   now: 'maintenant',

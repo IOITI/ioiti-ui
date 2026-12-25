@@ -22,6 +22,7 @@ import {
 import { AXIS_COLOUR, GRID_COLOUR } from "../../lib/chart-colours.js";
 import { PRESSABLE } from "../../lib/recipes.js";
 import { useBeat } from "../../lib/beat.js";
+import { useStale } from "../freshness-context.js";
 import { LiveDot } from "../LiveDot.js";
 // ioiti-ui: the words in the interface's language, and its formats.
 import { useFormat, useMessages } from "../locale-context.js";
@@ -68,6 +69,12 @@ export interface LiveLineChartProps {
   domain?: [number, number];
   /** Big current value + pause button above the chart (default true) */
   showReadout?: boolean;
+  /**
+   * ioiti-ui: its latest value is old: what sends them stopped. It is muted, its change with it, a screen reader hears that
+   * it is stale, and the button beside it says that it waits, no longer that it is live. By itself in a `QueryState` that
+   * says how often it asks (`every`).
+   */
+  stale?: boolean;
   /** ioiti-ui: its name for a screen reader: "Live chart of the last 60 s, currently 42" by default, in its language. */
   "aria-label"?: string;
   className?: string;
@@ -110,6 +117,7 @@ export function LiveLineChart({
   initialPoints,
   domain,
   showReadout = true,
+  stale: givenStale,
   // ioiti-ui: its name as ARIA writes it, where EasyUI's said `ariaLabel`.
   "aria-label": name,
   className = "",
@@ -156,6 +164,7 @@ export function LiveLineChart({
   const [scrub, setScrub] = useState<{ x: number; y: number; v: number; ago: number } | null>(null);
   const paused = manualPause || hovering;
   const { beating, onAnimationEnd } = useBeat(received, paused);
+  const { stale, says } = useStale(givenStale);
 
   useDismissOutside(wrapRef, hovering, useCallback(() => {
     flags.current.hoverX = null;
@@ -388,15 +397,17 @@ export function LiveLineChart({
       {showReadout && (
         <div className="mb-3 flex flex-wrap items-end justify-between gap-3">
           <div className="min-w-0">
-            <p className="text-[28px] font-semibold leading-none tracking-[-0.035em] tabular-nums text-foreground sm:text-[32px]">
+            <p className={cx("text-[28px] font-semibold leading-none tracking-[-0.035em] tabular-nums sm:text-[32px]", stale ? muted : "text-foreground")}>
               {latest === null ? "—" : formatValue(latest)}
               {unit && <span className={`ml-1.5 text-sm font-normal tracking-normal ${muted}`}>{unit}</span>}
+              {/* ioiti-ui: said old, as the other figures are, where what sends it stopped. */}
+              {says && latest !== null && <span className="sr-only"> ({messages.status.stale})</span>}
             </p>
             {/* ioiti-ui: the status colours of theme.css, which hold 4.5:1 as text (emerald-500 and rose-500 did not, on white). */}
             {formatChange ? (
               change !== null && (
                 <p className={`mt-1.5 text-xs tabular-nums ${muted}`}>
-                  <span className={change > 0 ? "text-positive" : change < 0 ? "text-negative" : undefined}>
+                  <span className={stale ? undefined : change > 0 ? "text-positive" : change < 0 ? "text-negative" : undefined}>
                     {change > 0 ? "▲" : change < 0 ? "▼" : ""} {formatChange(change)}
                   </span>{" "}
                   {/* ioiti-ui: the interface's language. */}
@@ -406,7 +417,7 @@ export function LiveLineChart({
             ) : (
               delta !== null && (
                 <p className={`mt-1.5 text-xs tabular-nums ${muted}`}>
-                  <span className={delta >= 0 ? "text-positive" : "text-negative"}>
+                  <span className={stale ? undefined : delta >= 0 ? "text-positive" : "text-negative"}>
                     {delta >= 0 ? "▲" : "▼"} {pctText(Math.abs(delta))}
                   </span>{" "}
                   {words.liveWindow(span(winS))}
@@ -419,13 +430,14 @@ export function LiveLineChart({
             onClick={() => setManualPause((p) => !p)}
             aria-pressed={manualPause}
             // ioiti-ui: in the interface's language, as what the button says.
-            aria-label={manualPause ? words.resumeLive : words.pauseLive}
+            aria-label={manualPause ? words.resumeLive : stale && !paused ? words.pauseWaiting : words.pauseLive}
             // ioiti-ui: the global focus ring (EasyUI's `focus` hid it behind its own).
             className={`inline-flex h-8 items-center gap-2 rounded-full bg-foreground/5 pl-3 pr-3.5 text-sm font-medium text-text-secondary transition-[background-color,transform] duration-150 [@media(hover:hover)]:hover:bg-foreground/10 ${PRESSABLE}`}
           >
             {/* ioiti-ui: it beats once as a value comes, where EasyUI's pulsed for ever, whether or not one did. */}
-            <LiveDot beat={received} still={paused} className={paused ? "text-warning" : "text-positive"} />
-            {paused ? words.paused : words.live}
+            <LiveDot beat={received} still={paused} className={paused ? "text-warning" : stale ? muted : "text-positive"} />
+            {/* ioiti-ui: "Live" is said of values that come. */}
+            {paused ? words.paused : stale ? words.waiting : words.live}
           </button>
         </div>
       )}

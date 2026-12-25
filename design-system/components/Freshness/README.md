@@ -13,7 +13,7 @@ const day = useQuery({ queryKey: ['day'], queryFn, refetchInterval: EVERY })
 ```
 
 - One for what a page follows, in its header or its section's, beside what it tells of. Never a dot that pulses by itself: it says the same of a server that stopped.
-- The figures mute by themselves in a `QueryState` with `every` (`SignedValue`, `LiveValue`, `KpiTile`, `KpiStrip`, `StatCard`). For a stream, or a figure of the application's own: `useFreshness(…)?.stale`, which takes what this does, and nothing in such a `QueryState`.
+- The figures mute by themselves in a `QueryState` with `every` (`SignedValue`, `LiveValue`, `KpiTile`, `KpiStrip`, `StatCard`, `LiveLineChart`). For a stream, or a figure of the application's own: `useFreshness(…)?.stale`, which takes what this does, and nothing in such a `QueryState`.
 - `at` is the moment an event arrived, not the one its server wrote on it: the two clocks differ.
 - Time spent with the tab hidden is not counted: a page stops asking then. Back on it, or on a page left a while ago, the dot is grey and says how old the last answer is until the next one comes; its figures are muted only once that one is late.
 - A screen reader hears that it is cut off, and that it is live again, once each; never each answer. Where motion is reduced the dot does not beat: its colour and its word say as much.
