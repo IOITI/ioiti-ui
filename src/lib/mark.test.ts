@@ -43,6 +43,19 @@ describe('the mark of what changed by itself', () => {
     expect(part).not.toHaveAttribute('data-landed')
   })
 
+  it('ends with the last where one is led to a row that has just come: the first end takes neither away', () => {
+    const row = document.createElement('tr')
+    mark(row, 'arrived')
+    vi.advanceTimersByTime(1000)
+    mark(row, 'landed')
+
+    vi.advanceTimersByTime(MARK_MS - 1000)
+    expect(row).toHaveAttribute('data-landed')
+    vi.advanceTimersByTime(1000)
+    expect(row.getAttributeNames()).toEqual([])
+    expect(vi.getTimerCount()).toBe(0)
+  })
+
   it('is taken away at once when asked, whichever it was', () => {
     const row = document.createElement('tr')
     mark(row, 'arrived')

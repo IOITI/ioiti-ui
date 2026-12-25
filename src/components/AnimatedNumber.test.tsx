@@ -50,6 +50,20 @@ describe('a figure that changes', () => {
     expect(from()).toBe('-100%')
   })
 
+  it('goes on as its value changes by less than it writes: a stream of them cuts no change short', () => {
+    const { rerender } = render(<AnimatedNumber value={1.01} decimals={2} />)
+    rerender(<AnimatedNumber value={1.02} decimals={2} />)
+    expect(places()).toEqual(['1', '.', '0', '1→2'])
+    rerender(<AnimatedNumber value={1.021} decimals={2} />)
+    rerender(<AnimatedNumber value={1.019} decimals={2} />)
+    expect(places()).toEqual(['1', '.', '0', '1→2'])
+    // Nor does it wait any longer for the next: it falls from the value it has, not from the one it wrote.
+    act(() => vi.advanceTimersByTime(SETTLED))
+    rerender(<AnimatedNumber value={1.014} decimals={2} />)
+    expect(places()).toEqual(['1', '.', '0', '2→1'])
+    expect(from()).toBe('-100%')
+  })
+
   it('goes on the same way past a ten: 19 rises to 20', () => {
     const { rerender } = render(<AnimatedNumber value={19} />)
     rerender(<AnimatedNumber value={20} />)

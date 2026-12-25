@@ -47,25 +47,38 @@ const BOX = 'relative inline-flex h-[1.15em] whitespace-pre leading-[1.15em] [cl
 /** ioiti-ui: how long a figure rests once it has changed: a change that comes before is shown at once. */
 const { duration: SETTLED_MS } = timing(motionTransitions.easeSoft);
 
-/** ioiti-ui: a figure as it is written, and the change it is making: what it was, and whether it rose (1) or fell (-1). */
+/** ioiti-ui: a change a figure makes: what it was, whether it rose (1) or fell (-1), and which of its changes this is. */
+interface Change {
+  from: string;
+  way: number;
+  turn: number;
+}
+
+/** ioiti-ui: a figure as it is written, and the change it is making. */
 interface Figure {
   value: number;
   written: string;
-  change: { from: string; way: number } | null;
+  change: Change | null;
   /** Nothing has changed for as long as a change takes. */
   settled: boolean;
+  /** How many changes it has made. */
+  turns: number;
 }
 
 /**
  * ioiti-ui: the change a figure makes as it is written otherwise. None where one is not over: a figure that changes faster
  * than it moves would run behind its value. None either where its value did not (another currency, another language).
  */
-function useFigure(value: number, written: string): { change: Figure['change']; onOver: () => void } {
-  const [figure, setFigure] = useState<Figure>({ value, written, change: null, settled: true });
-  if (written !== figure.written || !Object.is(value, figure.value)) {
+function useFigure(value: number, written: string): { change: Change | null; onOver: () => void } {
+  const [figure, setFigure] = useState<Figure>({ value, written, change: null, settled: true, turns: 0 });
+  if (written !== figure.written) {
     const way = Math.sign(value - figure.value);
-    const moves = figure.settled && written !== figure.written && (way === 1 || way === -1);
-    setFigure({ value, written, change: moves ? { from: figure.written, way } : null, settled: written === figure.written && figure.settled });
+    const moves = figure.settled && (way === 1 || way === -1);
+    const turns = figure.turns + 1;
+    setFigure({ value, written, change: moves ? { from: figure.written, way, turn: turns } : null, settled: false, turns });
+  } else if (!Object.is(value, figure.value)) {
+    // Less than it writes: nothing to see, and the change under way goes on.
+    setFigure({ ...figure, value });
   }
   useEffect(() => {
     if (figure.settled) return;
@@ -189,16 +202,12 @@ export const AnimatedNumber: React.FC<AnimatedNumberProps> = ({
       <span aria-hidden="true" className="inline-flex items-baseline select-none">
         {!text && prefix && <span className="mr-0.5">{prefix}</span>}
         {head && <span className={BOX}>{head}</span>}
-        {places.map((place) => (
-          <Place
-            key={place}
-            now={now[place]}
-            was={change ? before[place] : now[place]}
-            way={change?.way ?? 1}
-            transition={transition}
-            onOver={onOver}
-          />
-        ))}
+        {places.map((place) => {
+          const was = change ? before[place] : now[place];
+          // One that moves is drawn anew at each change: one that comes as the last ends would go on from its digits.
+          const key = change && was !== now[place] ? `${place}-${change.turn}` : place;
+          return <Place key={key} now={now[place]} was={was} way={change?.way ?? 1} transition={transition} onOver={onOver} />;
+        })}
         {tail && <span className={BOX}>{tail}</span>}
         {!text && suffix && <span className="ml-0.5">{suffix}</span>}
       </span>

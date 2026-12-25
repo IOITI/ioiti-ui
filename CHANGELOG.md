@@ -59,6 +59,8 @@ What is not released yet is under [Unreleased]. The versions before 0.24.0 keep 
 - `isPlainClick` takes the browser's own event as well as React's.
 - `LiveLineChart` and `StatCard`: their latest point, and the dot beside "Live", beat once as a value comes. They pulsed
   for ever, whether or not one did.
+- What an application bundles, recorded again on purpose (`test/size-budget.json`): ioiti-ui whole 215 kB gzipped (live
+  rows, freshness and the marks: 4.8 kB more than 1.9.0), `Button` alone 14.6 kB (its check, and what it says once done).
 
 ### Fixed
 

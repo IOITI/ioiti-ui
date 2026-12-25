@@ -25,6 +25,8 @@ export function mark(element: Element, as: Mark): void {
     // Drawn without it first: taken away and put back in one go, the mark would go on from where it was.
     element.getBoundingClientRect()
   }
+  // Led to a row that has just come: it has both, and one end for the two, the last one's.
+  clearTimeout(timers.get(element))
   element.setAttribute(ATTRIBUTE[as], '')
   timers.set(
     element,
