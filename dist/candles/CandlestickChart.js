@@ -1,0 +1,789 @@
+import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
+import { CandlestickSeries, ColorType, createChart, createSeriesMarkers, CrosshairMode, HistogramSeries, LineSeries, LineStyle, } from 'lightweight-charts';
+import { memo, useCallback, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { useFormat, useLocale, useMessages } from '../components/locale-context.js';
+import { EmptyText } from '../components/messages.js';
+import { SegmentedControl } from '../components/SegmentedControl.js';
+import { Skeleton } from '../components/ui/skeleton.js';
+import { announce } from '../lib/announce.js';
+import { readChartColours, useChartColours, withAlpha } from '../lib/chart-canvas.js';
+import { COMPARE_COLOURS, MUTED_COLOUR, SERIES_COLOUR } from '../lib/chart-colours.js';
+import { detailsText } from '../lib/chart-details.js';
+import { useChartFormat } from '../lib/chart-primitives.js';
+import { useControllableState } from '../lib/controllable.js';
+import { devWarn } from '../lib/dev.js';
+import { toneOf } from '../lib/format.js';
+import { TONE_TEXT } from '../lib/recipes.js';
+import { cn } from '../lib/utils.js';
+import { chartTime, decimalsOf, drawnBars, extremesOf, lineOf, msOf, placeAmong, placeMarkers, placeOnBars, prepare, sampleOf, stepOf, trendOf } from './bars.js';
+import { groundOf, onGround } from './picture.js';
+function paletteOf(colours) {
+    return {
+        text: colours.text,
+        grid: colours.grid,
+        axis: colours.axis,
+        up: colours.positive,
+        down: colours.negative,
+        series: colours.series,
+        muted: colours.muted,
+        compare: colours.compare,
+        // A marker is mostly its words: the tones made for text, not those for filled marks.
+        tones: {
+            neutral: colours.tones.neutral,
+            info: colours.tones.info,
+            success: colours.tones.positive,
+            warning: colours.tones.warning,
+            danger: colours.tones.negative,
+        },
+    };
+}
+/** Up is hollow and down is filled: the way a bar went does not rest on its colour alone. */
+function candleColours(palette) {
+    return {
+        upColor: withAlpha(palette.up, 0.25),
+        borderUpColor: palette.up,
+        wickUpColor: palette.up,
+        downColor: palette.down,
+        borderDownColor: palette.down,
+        wickDownColor: palette.down,
+    };
+}
+/** How a line over the prices is drawn: its place among them told by more than its colour. */
+function lineOptions(kind, place, palette) {
+    const common = { priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false };
+    if (kind === 'trend')
+        return { ...common, color: palette.muted, lineWidth: 2 };
+    if (kind === 'level')
+        return { ...common, color: palette.series, lineWidth: 2 };
+    if (kind === 'band')
+        return { ...common, color: withAlpha(palette.series, 0.6), lineWidth: 1, lineStyle: LineStyle.Dashed };
+    return { ...common, color: palette.compare[place] ?? palette.muted, lineWidth: 2 };
+}
+/** A line's swatch in the readout: what it is drawn in, as the stylesheet names it. */
+function swatchOf(kind, place) {
+    if (kind === 'level' || kind === 'band')
+        return SERIES_COLOUR;
+    if (kind === 'trend')
+        return MUTED_COLOUR;
+    return COMPARE_COLOURS[place] ?? MUTED_COLOUR;
+}
+/** The library brands its times; ours are plain seconds, already on the wall clock of the data's time zone. */
+function timed(points) {
+    return points;
+}
+function seriesMarkers(markers, tones) {
+    return markers.map(({ tone, ...marker }) => ({ ...marker, time: marker.time, color: tones[tone] }));
+}
+/** A point given to `update`: one before the last drawn is refused by the library, and left to the next data. */
+function updated(series, point) {
+    if (!series)
+        return;
+    try {
+        series.update(point);
+    }
+    catch {
+        // The bars given next put it right.
+    }
+}
+// How much taller the prices are than the line under them.
+const MAIN_PANE_SHARE = 3;
+const PANE = 1;
+// The volume takes the bottom fifth of the prices' panel, on a scale of its own; the prices keep above it, a candle
+// never drawn over a bar of the volume. Without it, the prices take the whole panel but a margin.
+const VOLUME_SCALE = 'volume';
+const VOLUME_TOP_MARGIN = 0.8;
+const PRICE_MARGINS = { top: 0.1, bottom: 0.1 };
+const PRICE_MARGINS_OVER_VOLUME = { top: 0.1, bottom: 0.25 };
+// The rows the table gives a screen reader at most: the last of those in view. The keys reach every bar.
+const TABLE_ROWS = 100;
+// A key's zoom: a fifth fewer bars in view, or a quarter more. Never fewer than this many.
+const ZOOM_IN = 0.8;
+const ZOOM_OUT = 1.25;
+const FEWEST_BARS = 5;
+// The table follows what is in view once a move of it has settled.
+const SETTLE_MS = 200;
+// The library's notice (its NOTICE file): its licence asks for it on the page that shows the chart, with a link to
+// TradingView, which the logo on the chart is.
+// i18n-exempt: a notice, given as its owner words it.
+const NOTICE = 'TradingView Lightweight Charts™ Copyright (c) 2025 TradingView, Inc. https://www.tradingview.com/';
+/** The time of a chart, as a moment of UTC: the wall clock of the data's time zone, already shifted. */
+const dateOf = (time) => new Date(time * 1000);
+/**
+ * Prices over time, a candle a bar: its open, its high, its low and its close; what traded under it, trades marked,
+ * lines over it and a line under it, the last bars as they move. Read under the pointer or by the keys, a bar's figures
+ * stand above it. Drawn by Lightweight Charts (`ioiti-ui/candles`), in the design's colours of the look shown.
+ */
+export function CandlestickChart({ data, timeZone = 'UTC', decimals: givenDecimals, formatPrice: givenFormatPrice, showVolume = true, volumeLabel, markers, lines, pane, live, ranges, range: givenRange, defaultRange, onRangeChange, view, focus, pictureRef, onRead, details, height = 320, loading = false, 'aria-label': ariaLabel, className, }) {
+    const words = useMessages().candles;
+    const { locale, hourCycle } = useLocale();
+    const { formatNumber, formatPercent } = useFormat();
+    const { tick } = useChartFormat();
+    const name = ariaLabel ?? words.chartName;
+    const hintId = useId();
+    // The design's colours as the page has them, given again when its look changes: applied where the chart stands.
+    const colours = useChartColours();
+    const palette = useMemo(() => paletteOf(colours), [colours]);
+    const { bars, points, moments, dropped } = useMemo(() => prepare(data, timeZone), [data, timeZone]);
+    useEffect(() => {
+        if (dropped > 0)
+            devWarn('candlestick-dropped-bars');
+    }, [dropped]);
+    const decimals = useMemo(() => givenDecimals ?? decimalsOf(bars), [givenDecimals, bars]);
+    const formatPrice = useCallback((value) => givenFormatPrice?.(value) ?? formatNumber(value, decimals), [givenFormatPrice, formatNumber, decimals]);
+    // The bars as they are drawn, those that move (`live`) among them: made again with the data, as its series are given it.
+    const since = points.at(-1)?.time ?? Number.NEGATIVE_INFINITY;
+    const drawn = useMemo(() => drawnBars(bars, since, timeZone, live?.current()), 
+    // oxlint-disable-next-line react-hooks/exhaustive-deps -- another channel moves the bars drawn (below): it does not make them again
+    [bars, since, timeZone]);
+    const step = useMemo(() => stepOf(bars.map((bar) => bar.time)), [bars]);
+    // The seconds are shown where a bar begins within a minute (bars of ten seconds, of ninety, range bars); a day or
+    // longer, its date alone.
+    const withSeconds = useMemo(() => bars.some(({ time, period }) => time % 60 !== 0 || (period !== null && (period.from % 60 !== 0 || period.to % 60 !== 0))), [bars]);
+    const daily = Number.isFinite(step) && step >= 86_400;
+    const volumePoints = useMemo(() => (showVolume && bars.some((bar) => bar.volume !== null) ? bars.map((bar) => (bar.volume === null ? { time: bar.time } : { time: bar.time, value: bar.volume })) : null), [showVolume, bars]);
+    const drawnLines = useMemo(() => {
+        let compared = 0;
+        return (lines ?? []).map((line) => {
+            const kind = line.kind ?? 'compare';
+            const place = kind === 'compare' ? compared++ : 0;
+            const drawn = lineOf(line.points, timeZone);
+            return { line, kind, place, drawn, values: new Map(drawn.flatMap((point) => ('value' in point ? [[point.time, point.value]] : []))) };
+        });
+    }, [lines, timeZone]);
+    const drawnPane = useMemo(() => {
+        if (!pane)
+            return null;
+        const drawn = lineOf(pane.points, timeZone);
+        return { drawn, values: new Map(drawn.flatMap((point) => ('value' in point ? [[point.time, point.value]] : []))) };
+    }, [pane, timeZone]);
+    const paneDecimals = pane?.decimals ?? 2;
+    const placedMarkers = useMemo(() => placeMarkers(markers ?? [], placeOnBars(bars), timeZone), [markers, bars, timeZone]);
+    // The line's marks fall on its own points; under bars that say their periods, on the point of the bar they fall in.
+    const placedPaneMarkers = useMemo(() => {
+        if (!drawnPane || !pane?.markers)
+            return [];
+        const onBars = bars.some((bar) => bar.period) ? placeOnBars(bars) : null;
+        const onLine = placeAmong([...drawnPane.values.keys()]);
+        return placeMarkers(pane.markers, (time) => {
+            const at = onBars ? onBars(time) : onLine(time);
+            return at !== null && drawnPane.values.has(at) ? at : null;
+        }, timeZone);
+    }, [pane?.markers, drawnPane, bars, timeZone]);
+    // A moment of the chart as the interface's locale writes it, on the data's wall clock (the chart's times are shifted
+    // to it: read as UTC's, they say it).
+    const timeFormat = useMemo(() => new Intl.DateTimeFormat(locale, {
+        timeZone: 'UTC',
+        day: '2-digit',
+        month: 'short',
+        ...(daily ? { year: 'numeric' } : { hour: '2-digit', minute: '2-digit', hourCycle, ...(withSeconds ? { second: '2-digit' } : {}) }),
+    }), [locale, hourCycle, daily, withSeconds]);
+    const timeText = useCallback((time) => timeFormat.format(dateOf(time)), [timeFormat]);
+    // When a bar was: its moment, or from when to when where it says so ("12 Oct, 11:00:00 – 11:00:10").
+    const barText = useCallback((bar) => (bar.period ? timeFormat.formatRange(dateOf(bar.period.from), dateOf(bar.period.to)) : timeText(bar.time)), [timeFormat, timeText]);
+    const container = useRef(null);
+    const chart = useRef(null);
+    const candleSeries = useRef(null);
+    const candleMarkers = useRef(null);
+    const paneSeries = useRef(null);
+    const paneMarkers = useRef(null);
+    const lineSeries = useRef(new Map());
+    const volumeSeries = useRef(null);
+    // What the library's own functions read now (its formatters, the pointer's handler): kept current without making
+    // the chart again.
+    // The label at the foot of the crosshair says when the bar began, its place on the axis aside.
+    const placeText = (time) => timeText(drawn.at(time)?.period?.from ?? time);
+    const current = useRef({ drawn, placeText, formatPrice, tick, formatNumber, paneDecimals, locale, hourCycle });
+    useEffect(() => {
+        current.current = { drawn, placeText, formatPrice, tick, formatNumber, paneDecimals, locale, hourCycle };
+    });
+    // The bars in view, for the table: once a move of the view settled.
+    const [inView, setInView] = useState(null);
+    // What is read: the bar under the pointer, else the one the keys reached. By its time: new data may give it another
+    // place among the bars.
+    const [hovered, setHovered] = useState(null);
+    const [reached, setReached] = useState(null);
+    const reachedRef = useRef(null);
+    const readTime = hovered ?? (reached !== null && drawn.at(reached) ? reached : null);
+    const letGo = useCallback(() => {
+        reachedRef.current = null;
+        setReached(null);
+        chart.current?.clearCrosshairPosition();
+    }, []);
+    // The bar reached gone from the data, nothing is read any more, nor marked.
+    useEffect(() => {
+        if (reachedRef.current !== null && !drawn.at(reachedRef.current))
+            letGo();
+    }, [drawn, letGo]);
+    const hover = useRef((time) => {
+        setHovered(time);
+        if (time !== null && reachedRef.current !== null) {
+            reachedRef.current = null;
+            setReached(null);
+        }
+    });
+    // The chart is made once and kept: new data goes into its series. Made again at each refresh, it would lose its zoom.
+    useEffect(() => {
+        const element = container.current;
+        if (!element)
+            return;
+        // As it is made; the effects after this one keep them the page's.
+        const made = paletteOf(readChartColours());
+        const created = createChart(element, {
+            autoSize: true,
+            layout: {
+                background: { type: ColorType.Solid, color: 'transparent' },
+                textColor: made.text,
+                fontFamily: getComputedStyle(document.body).fontFamily || 'sans-serif',
+                fontSize: 11,
+                // The library's licence asks for a link to TradingView on the page: its logo is one.
+                attributionLogo: true,
+                panes: { enableResize: false, separatorColor: made.axis },
+            },
+            grid: { vertLines: { visible: false }, horzLines: { color: made.grid } },
+            // The horizontal line follows the pointer, not the nearest close: any level is read off the scale.
+            crosshair: { mode: CrosshairMode.Normal },
+            rightPriceScale: { borderColor: made.axis },
+            timeScale: {
+                borderColor: made.axis,
+                timeVisible: true,
+                rightOffset: 2,
+                // A day of ten-second bars is thousands of them: they all fit the width.
+                minBarSpacing: 0.02,
+                tickMarkFormatter: (time, type) => tickText(time, type, current.current),
+            },
+            localization: { locale: current.current.locale, timeFormatter: (time) => current.current.placeText(time) },
+            // The wheel scrolls the page; with ⌘ or Ctrl, or a pinch, it zooms (below). A finger moving up or down scrolls the page.
+            handleScroll: { mouseWheel: false, pressedMouseMove: true, horzTouchDrag: true, vertTouchDrag: false },
+            handleScale: { mouseWheel: false, pinch: true, axisPressedMouseMove: true, axisDoubleClickReset: true },
+        });
+        const series = created.addSeries(CandlestickSeries, { ...candleColours(made), borderVisible: true });
+        let marking = false;
+        const onCrosshairMove = (event) => {
+            // Moved with no event of the pointer's, it is the library's doing: it keeps the crosshair on a pixel while the view
+            // slides or zooms, or the prices take another scale, and another bar comes under it. The keys' crosshair goes back on
+            // the bar they reached; a pointer's reads the bar now under it.
+            const ofItself = !event.sourceEvent && event.point !== undefined;
+            const bar = ofItself && reachedRef.current !== null ? current.current.drawn.at(reachedRef.current) : undefined;
+            if (!bar) {
+                hover.current(typeof event.time === 'number' && event.point ? event.time : null);
+                return;
+            }
+            if (marking)
+                return;
+            marking = true;
+            created.setCrosshairPosition(bar.close, bar.time, series);
+            marking = false;
+        };
+        created.subscribeCrosshairMove(onCrosshairMove);
+        // ⌘ or Ctrl with the wheel, and a trackpad's pinch (which a browser gives as such), zoom about the pointer.
+        const onWheel = (event) => {
+            if (!event.ctrlKey && !event.metaKey)
+                return;
+            event.preventDefault();
+            const scale = created.timeScale();
+            const range = scale.getVisibleLogicalRange();
+            if (!range)
+                return;
+            const box = element.getBoundingClientRect();
+            const about = scale.coordinateToLogical(event.clientX - box.left) ?? (range.from + range.to) / 2;
+            zoomAbout(created, Math.exp(event.deltaY * 0.002), about);
+        };
+        element.addEventListener('wheel', onWheel, { passive: false });
+        let settling;
+        const onViewMove = () => {
+            clearTimeout(settling);
+            settling = setTimeout(() => {
+                const visible = created.timeScale().getVisibleRange();
+                setInView(visible ? { from: visible.from, to: visible.to } : null);
+            }, SETTLE_MS);
+        };
+        created.timeScale().subscribeVisibleTimeRangeChange(onViewMove);
+        chart.current = created;
+        candleSeries.current = series;
+        candleMarkers.current = createSeriesMarkers(series, []);
+        const drawnLines = lineSeries.current;
+        return () => {
+            clearTimeout(settling);
+            element.removeEventListener('wheel', onWheel);
+            created.timeScale().unsubscribeVisibleTimeRangeChange(onViewMove);
+            created.unsubscribeCrosshairMove(onCrosshairMove);
+            created.remove();
+            chart.current = null;
+            candleSeries.current = null;
+            candleMarkers.current = null;
+            paneSeries.current = null;
+            paneMarkers.current = null;
+            volumeSeries.current = null;
+            drawnLines.clear();
+        };
+    }, []);
+    // Another look (the theme, the accent, the material): its colours applied where the chart stands. The series of the
+    // effect below (a line, the volume) take theirs with their data.
+    useEffect(() => {
+        chart.current?.applyOptions({
+            layout: { textColor: palette.text, panes: { separatorColor: palette.axis } },
+            grid: { horzLines: { color: palette.grid } },
+            rightPriceScale: { borderColor: palette.axis },
+            timeScale: { borderColor: palette.axis },
+        });
+        candleSeries.current?.applyOptions(candleColours(palette));
+    }, [palette]);
+    // Another language, another length of bar: the axis and the crosshair's label written again.
+    useEffect(() => {
+        chart.current?.applyOptions({
+            localization: { locale, timeFormatter: (time) => current.current.placeText(time) },
+            timeScale: { secondsVisible: withSeconds, timeVisible: !daily, tickMarkFormatter: (time, type) => tickText(time, type, current.current) },
+        });
+    }, [locale, hourCycle, withSeconds, daily]);
+    const draw = useCallback((moved) => {
+        for (const { time, open, high, low, close, volume } of moved) {
+            updated(candleSeries.current, { time, open, high, low, close });
+            if (volume !== null)
+                updated(volumeSeries.current, { time, value: volume });
+        }
+    }, []);
+    // The data of every series goes in here, in one place and in this order.
+    useEffect(() => {
+        const created = chart.current;
+        const prices = candleSeries.current;
+        if (!created || !prices)
+            return;
+        const overlays = lineSeries.current;
+        // Emptied before a second series joins the prices. Lightweight Charts 5.2.1, given the same times again while it
+        // holds a single series, rebuilds one of its two indexes of the time points and keeps the other as it was
+        // (DataLayer.setSeriesData, "if there is only 1 series"): from then on, each new set of bars lands at the wrong
+        // place, or nowhere. Emptying the series puts the two indexes back in step.
+        const alone = () => overlays.size === 0 && !paneSeries.current && !volumeSeries.current;
+        const joining = () => {
+            if (alone())
+                prices.setData([]);
+        };
+        if (!drawnPane && paneSeries.current) {
+            // Removing its only series removes the panel with it.
+            created.removeSeries(paneSeries.current);
+            paneSeries.current = null;
+            paneMarkers.current = null;
+        }
+        if (drawnPane && !paneSeries.current) {
+            joining();
+            const series = created.addSeries(LineSeries, { color: palette.series, lineWidth: 2, priceLineVisible: false, crosshairMarkerRadius: 3 }, PANE);
+            paneSeries.current = series;
+            paneMarkers.current = createSeriesMarkers(series, []);
+            const [main, under] = created.panes();
+            main?.setStretchFactor(MAIN_PANE_SHARE);
+            under?.setStretchFactor(1);
+        }
+        paneSeries.current?.applyOptions({ color: palette.series });
+        // The lines over the prices: those no longer given go, the new ones join.
+        const wanted = new Map(drawnLines.map((each) => [each.line.key, each]));
+        for (const [key, series] of overlays) {
+            if (wanted.has(key))
+                continue;
+            created.removeSeries(series);
+            overlays.delete(key);
+        }
+        for (const [key, each] of wanted) {
+            const options = { ...lineOptions(each.kind, each.place, palette), priceFormat: { type: 'custom', minMove: 10 ** -decimals, formatter: (value) => current.current.formatPrice(value) } };
+            const series = overlays.get(key);
+            if (series) {
+                series.applyOptions(options);
+                continue;
+            }
+            joining();
+            overlays.set(key, created.addSeries(LineSeries, options));
+        }
+        // The volume, along the bottom of the prices, on a scale of its own.
+        if (!volumePoints && volumeSeries.current) {
+            created.removeSeries(volumeSeries.current);
+            volumeSeries.current = null;
+        }
+        if (volumePoints && !volumeSeries.current) {
+            joining();
+            const series = created.addSeries(HistogramSeries, {
+                priceScaleId: VOLUME_SCALE,
+                priceFormat: { type: 'custom', formatter: (value) => current.current.tick(value) },
+                color: withAlpha(palette.series, 0.35),
+                priceLineVisible: false,
+                lastValueVisible: false,
+            });
+            series.priceScale().applyOptions({ scaleMargins: { top: VOLUME_TOP_MARGIN, bottom: 0 } });
+            volumeSeries.current = series;
+        }
+        else {
+            volumeSeries.current?.applyOptions({ color: withAlpha(palette.series, 0.35) });
+        }
+        prices.priceScale().applyOptions({ scaleMargins: volumePoints ? PRICE_MARGINS_OVER_VOLUME : PRICE_MARGINS });
+        prices.setData(timed(points));
+        if (drawnPane)
+            paneSeries.current?.setData(timed(drawnPane.drawn));
+        for (const each of drawnLines) {
+            const points = each.kind === 'trend' ? trendOf(each.drawn, palette.up, palette.down) : each.drawn;
+            overlays.get(each.line.key)?.setData(timed(points));
+        }
+        if (volumePoints)
+            volumeSeries.current?.setData(timed(volumePoints));
+        // The bars given are older than what moved since: put back on them.
+        draw(drawn.moved());
+    }, [points, drawn, drawnLines, drawnPane, volumePoints, palette, decimals, draw]);
+    // What moves, drawn as it comes: no render of the page for a quote.
+    useEffect(() => {
+        if (!live)
+            return;
+        const move = (moving) => draw(drawn.move(moving));
+        move(live.current() ?? []);
+        return live.subscribe(move);
+    }, [live, drawn, draw]);
+    // A change of format lays the whole chart out again: only when it does change.
+    useEffect(() => {
+        candleSeries.current?.applyOptions({
+            priceFormat: { type: 'custom', minMove: 10 ** -decimals, formatter: (value) => current.current.formatPrice(value) },
+        });
+    }, [decimals, locale, givenFormatPrice]);
+    const hasPane = drawnPane !== null;
+    useEffect(() => {
+        if (!hasPane)
+            return;
+        paneSeries.current?.applyOptions({
+            priceFormat: { type: 'custom', minMove: 10 ** -paneDecimals, formatter: (value) => current.current.formatNumber(value, current.current.paneDecimals) },
+        });
+    }, [hasPane, paneDecimals, locale]);
+    // After the bars they sit on.
+    useEffect(() => {
+        candleMarkers.current?.setMarkers(seriesMarkers(placedMarkers, palette.tones));
+        paneMarkers.current?.setMarkers(seriesMarkers(placedPaneMarkers, palette.tones));
+    }, [placedMarkers, placedPaneMarkers, hasPane, palette]);
+    // The range chosen, of those above the chart.
+    const [range, setRange] = useControllableState(givenRange, defaultRange ?? ranges?.[ranges.length - 1]?.value ?? '', onRangeChange);
+    const chosen = ranges?.find((each) => each.value === range);
+    // What is in view: the whole period, the range chosen, or the moments asked for. After the data of a new view went in
+    // (effects run in order); and when the first bars of a view arrive, the chart having had none to frame.
+    const focusFrom = focus ? msOf(focus.from) : undefined;
+    const focusTo = focus ? msOf(focus.to) : undefined;
+    const span = chosen?.span;
+    const hasBars = bars.length > 0;
+    const firstTime = bars[0]?.time;
+    const last = bars[bars.length - 1];
+    useEffect(() => {
+        const scale = chart.current?.timeScale();
+        if (!scale || !hasBars)
+            return;
+        try {
+            if (focusFrom !== undefined && focusTo !== undefined && Number.isFinite(focusFrom) && Number.isFinite(focusTo)) {
+                scale.setVisibleRange({ from: chartTime(focusFrom, timeZone), to: chartTime(focusTo, timeZone) });
+                return;
+            }
+            if (span !== undefined && last && firstTime !== undefined) {
+                const from = chartTime(last.t - span, timeZone);
+                if (from > firstTime) {
+                    scale.setVisibleRange({ from: from, to: last.time });
+                    return;
+                }
+            }
+        }
+        catch {
+            // Times the chart holds no bar for: the whole period then.
+        }
+        scale.fitContent();
+        // Not again for each new bar of the same view: the zoom is the reader's.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [view, focusFrom, focusTo, span, range, hasBars, timeZone]);
+    // The link the library's licence asks for (its logo) named in the interface's language, wherever the library puts it
+    // (under its last panel); its English title, a tooltip of its own, taken off.
+    useEffect(() => {
+        const element = container.current;
+        if (!element || typeof MutationObserver === 'undefined')
+            return;
+        const named = () => element.querySelectorAll('a').forEach((link) => {
+            link.setAttribute('aria-label', words.attribution);
+            link.removeAttribute('title');
+        });
+        named();
+        const observer = new MutationObserver(named);
+        observer.observe(element, { childList: true, subtree: true });
+        return () => observer.disconnect();
+    }, [words.attribution]);
+    // Its picture with its markers (the top layer), on the ground it stands on: its own background is transparent.
+    useEffect(() => {
+        if (!pictureRef)
+            return;
+        pictureRef.current = () => {
+            const taken = chart.current?.takeScreenshot(true);
+            return taken ? onGround(taken, groundOf(container.current)) : null;
+        };
+        return () => {
+            pictureRef.current = null;
+        };
+    }, [pictureRef]);
+    // Told of the moment read, once it changes.
+    const told = useRef(undefined);
+    const onReadRef = useRef(onRead);
+    useEffect(() => {
+        onReadRef.current = onRead;
+    });
+    useEffect(() => {
+        const t = readTime === null ? null : (moments.get(readTime) ?? drawn.at(readTime)?.t ?? null);
+        if (told.current === undefined && t === null) {
+            told.current = null;
+            return;
+        }
+        if (told.current === t)
+            return;
+        told.current = t;
+        onReadRef.current?.(t);
+    }, [readTime, moments, drawn]);
+    /** The first and the last of the bars in view (by their index); all of them while the chart says nothing of it. */
+    const inViewOf = (shown) => {
+        const visible = chart.current?.timeScale().getVisibleRange();
+        if (!visible || shown.length === 0)
+            return [0, shown.length - 1];
+        let first = shown.findIndex((bar) => bar.time >= visible.from);
+        let lastIn = shown.findLastIndex((bar) => bar.time <= visible.to);
+        if (first === -1 || lastIn === -1 || first > lastIn)
+            first = lastIn = Math.max(0, Math.min(shown.length - 1, lastIn));
+        return [first, lastIn];
+    };
+    /** What a screen reader hears of a bar: its moment, its four prices, its change since the bar before. */
+    const said = (bar, before) => {
+        const change = before ? changeOf(bar, before) : null;
+        return words.barSaid({
+            time: barText(bar),
+            open: formatPrice(bar.open),
+            high: formatPrice(bar.high),
+            low: formatPrice(bar.low),
+            close: formatPrice(bar.close),
+            change: change === null
+                ? undefined
+                : change.difference === 0
+                    ? words.unchanged
+                    : words.changeSaid({ direction: change.difference > 0 ? 'up' : 'down', change: formatPercent(Math.abs(change.percent)) }),
+        });
+    };
+    const reach = (bar, before) => {
+        const created = chart.current;
+        const prices = candleSeries.current;
+        reachedRef.current = bar.time;
+        setReached(bar.time);
+        setHovered(null);
+        if (created && prices) {
+            // Kept in view: the view slides as little as it must, its zoom kept.
+            const scale = created.timeScale();
+            const range = scale.getVisibleLogicalRange();
+            const at = scale.timeToIndex(bar.time, true);
+            if (range && at !== null) {
+                const width = range.to - range.from;
+                if (at < range.from + 0.5)
+                    scale.setVisibleLogicalRange({ from: at - 0.5, to: at - 0.5 + width });
+                else if (at > range.to - 0.5)
+                    scale.setVisibleLogicalRange({ from: at + 0.5 - width, to: at + 0.5 });
+            }
+            created.setCrosshairPosition(bar.close, bar.time, prices);
+        }
+        announce(said(bar, before));
+    };
+    const onKeyDown = (event) => {
+        // The library's link (its logo) keeps its own keys.
+        if (event.target !== event.currentTarget)
+            return;
+        const key = event.key;
+        if (key === 'Escape') {
+            // Nothing read: Escape is left to what is around the chart (a dialog).
+            if (reachedRef.current === null)
+                return;
+            event.preventDefault();
+            event.stopPropagation();
+            letGo();
+            return;
+        }
+        if (key === '+' || key === '=' || key === '-' || key === '_') {
+            event.preventDefault();
+            const created = chart.current;
+            const range = created?.timeScale().getVisibleLogicalRange();
+            if (!created || !range)
+                return;
+            const about = reachedRef.current !== null ? created.timeScale().timeToIndex(reachedRef.current, true) : null;
+            zoomAbout(created, key === '+' || key === '=' ? ZOOM_IN : ZOOM_OUT, about ?? (range.from + range.to) / 2);
+            return;
+        }
+        const shown = drawn.all();
+        const n = shown.length;
+        const [first, lastIn] = inViewOf(shown);
+        const page = Math.max(1, Math.round((lastIn - first + 1) / 10));
+        const at = shown.findLastIndex((bar) => bar.time === reachedRef.current);
+        const moves = {
+            ArrowRight: () => (at === -1 ? first : Math.min(n - 1, at + 1)),
+            ArrowLeft: () => (at === -1 ? lastIn : Math.max(0, at - 1)),
+            PageUp: () => (at === -1 ? first : Math.min(n - 1, at + page)),
+            PageDown: () => (at === -1 ? lastIn : Math.max(0, at - page)),
+            Home: () => first,
+            End: () => lastIn,
+        };
+        const move = moves[key];
+        if (!move)
+            return;
+        event.preventDefault();
+        if (n === 0) {
+            announce(words.noBarSaid);
+            return;
+        }
+        const to = move();
+        reach(shown[to], shown[to - 1]);
+    };
+    // The table: the bars in view, the last of them where they are too many.
+    const rows = useMemo(() => {
+        const within = inView ? bars.flatMap((bar, index) => (bar.time >= inView.from && bar.time <= inView.to ? [index] : [])) : bars.map((_, index) => index);
+        return { shown: within.slice(-TABLE_ROWS), total: within.length };
+    }, [bars, inView]);
+    // Kept from one render to the next: the table is drawn again when its bars change, not as the pointer moves.
+    const lineCells = useMemo(() => drawnLines.map((each) => ({ key: each.line.key, label: each.line.label, swatch: swatchOf(each.kind, each.place), dashed: each.kind === 'band', values: each.values })), [drawnLines]);
+    const paneLabel = pane?.label;
+    const paneCell = useMemo(() => (paneLabel !== undefined && drawnPane ? { label: paneLabel, values: drawnPane.values, decimals: paneDecimals } : null), [paneLabel, drawnPane, paneDecimals]);
+    const caption = rows.total > rows.shown.length ? words.tableCapped({ name, shown: rows.shown.length, total: rows.total }) : words.tableCaption(name);
+    // Each bar is given back to `details` as it came: one of the application's own.
+    const detailsOf = details;
+    return (_jsxs("div", { className: cn('flex w-full flex-col gap-2 contain-inline-size', className), children: [_jsxs("div", { className: "flex flex-wrap items-start justify-between gap-x-4 gap-y-2", children: [_jsx(Readout, { bars: bars, drawn: drawn, readTime: readTime, timeText: timeText, barText: barText, formatPrice: formatPrice, volumeLabel: volumeLabel ?? words.volume, showVolume: volumePoints !== null, lines: lineCells, pane: paneCell, details: detailsOf }), ranges && ranges.length > 0 && (_jsx(SegmentedControl, { size: "sm", "aria-label": words.period, options: ranges.map((each) => ({ value: each.value, label: each.label })), value: range, onChange: setRange }))] }), _jsxs("div", { className: "relative", style: { height }, children: [_jsx("div", { ref: container, role: "application", "aria-label": name, "aria-describedby": hintId, "aria-busy": loading || undefined, tabIndex: 0, onKeyDown: onKeyDown, onBlur: (event) => {
+                            if (!event.currentTarget.contains(event.relatedTarget))
+                                letGo();
+                        }, className: cn('absolute inset-0 rounded-lg', loading && '[&>*]:invisible') }), loading ? _jsx(CandlesSkeleton, {}) : _jsx(NoBars, { drawn: drawn })] }), _jsx("p", { className: "text-[11px] text-muted-foreground", children: NOTICE }), _jsx("p", { id: hintId, className: "sr-only", children: words.keysHint }), _jsx(BarsTable, { caption: caption, bars: bars, rows: rows.shown, barText: barText, formatPrice: formatPrice, volumeLabel: volumePoints !== null ? (volumeLabel ?? words.volume) : null, lines: lineCells, pane: paneCell, details: detailsOf })] }));
+}
+/** The change of a bar's close since the close before: in its price, and in points of a percentage. */
+function changeOf(bar, before) {
+    const difference = bar.close - before.close;
+    return { difference, percent: before.close === 0 ? 0 : (difference / before.close) * 100 };
+}
+/** Zoomed about a place of the time scale (a logical index): fewer bars in view, or more; never fewer than five. */
+function zoomAbout(created, factor, about) {
+    const scale = created.timeScale();
+    const range = scale.getVisibleLogicalRange();
+    if (!range)
+        return;
+    const from = about - (about - range.from) * factor;
+    const to = about + (range.to - about) * factor;
+    if (to - from < FEWEST_BARS)
+        return;
+    scale.setVisibleLogicalRange({ from, to });
+}
+// What a tick of the time axis shows, by its kind (the library's TickMarkType: a year, a month, a day, a time, a time to
+// the second).
+const TICK_PARTS = [
+    { year: 'numeric' },
+    { month: 'short' },
+    { day: 'numeric' },
+    { hour: '2-digit', minute: '2-digit' },
+    { hour: '2-digit', minute: '2-digit', second: '2-digit' },
+];
+const tickFormats = new Map();
+/** A tick of the time axis, as the interface's locale writes it, on the data's wall clock (read as UTC's). */
+function tickText(time, type, at) {
+    const kind = Number(type);
+    const key = `${at.locale}|${at.hourCycle ?? ''}|${kind}`;
+    let format = tickFormats.get(key);
+    if (!format) {
+        format = new Intl.DateTimeFormat(at.locale, { timeZone: 'UTC', hourCycle: kind >= 3 ? at.hourCycle : undefined, ...TICK_PARTS[kind] });
+        tickFormats.set(key, format);
+    }
+    return format.format(dateOf(time));
+}
+// What keeps the place of the widest text its cell may hold (`data-room`), unseen, under what it holds now.
+const HELD = 'inline-grid after:invisible after:h-0 after:overflow-hidden after:content-[attr(data-room)]';
+/** The figures of the bar read, or of the last bar: its moment, its four prices, its change, its volume, its lines. */
+function Readout({ bars, drawn, readTime, timeText, barText, formatPrice, volumeLabel, showVolume, lines, pane, details }) {
+    const words = useMessages().candles;
+    const { formatNumber, formatPercent } = useFormat();
+    const { tick } = useChartFormat();
+    // This readout drawn again as a bar moves, the page not.
+    const shown = useSyncExternalStore(drawn.subscribe, drawn.all, drawn.all);
+    const lastBar = shown.at(-1);
+    const isLast = readTime === null;
+    const index = isLast ? shown.length - 1 : shown.findLastIndex((each) => each.time === readTime);
+    const bar = shown[index] ?? null;
+    const time = isLast ? (bar?.time ?? null) : readTime;
+    const figuresOf = useCallback((each, before) => {
+        const change = before ? changeOf(each, before) : null;
+        return [
+            { key: 'open', label: words.open, letter: words.openShort, value: formatPrice(each.open) },
+            { key: 'high', label: words.high, letter: words.highShort, value: formatPrice(each.high) },
+            { key: 'low', label: words.low, letter: words.lowShort, value: formatPrice(each.low) },
+            { key: 'close', label: words.close, letter: words.closeShort, value: formatPrice(each.close) },
+            {
+                key: 'change',
+                label: words.change,
+                letter: null,
+                value: change ? `${signOf(change.difference)}${formatPrice(Math.abs(change.difference))} (${formatPercent(change.percent, true)})` : null,
+                tone: change ? TONE_TEXT[toneOf(change.difference)] : undefined,
+            },
+            ...(showVolume ? [{ key: 'volume', label: volumeLabel, value: each.volume === null ? '—' : tick(each.volume) }] : []),
+            ...lines.map((line) => {
+                const value = line.values.get(each.time);
+                return { key: `line:${line.key}`, label: line.label, line, value: value === undefined ? '—' : formatPrice(value), blank: value === undefined };
+            }),
+            ...(pane ? [{ key: 'pane', label: pane.label, value: formatNumber(pane.values.get(each.time), pane.decimals) }] : []),
+            ...(details?.(each.given) ?? []).map(({ label, value }) => ({ key: `detail:${label}`, label, value })),
+        ];
+    }, [words, formatPrice, formatPercent, formatNumber, tick, showVolume, volumeLabel, lines, pane, details]);
+    // Each figure at its widest: its place is as wide for every bar, so that nothing moves as they are read, neither the
+    // figures nor the plot under them, a line of figures more or fewer.
+    const rooms = useMemo(() => {
+        const widest = new Map();
+        const keep = (key, text) => {
+            if (text !== null && text.length > (widest.get(key)?.length ?? 0))
+                widest.set(key, text);
+        };
+        for (const index of sampleOf(bars)) {
+            keep('time', barText(bars[index]));
+            for (const figure of figuresOf(bars[index], bars[index - 1] ?? null))
+                keep(figure.key, figure.value);
+        }
+        // A line may hold a few bars only (a trade's price, while it is held), which the sample misses: it is asked itself.
+        for (const line of lines)
+            for (const value of extremesOf(line.values))
+                keep(`line:${line.key}`, formatPrice(value));
+        if (pane)
+            for (const value of extremesOf(pane.values))
+                keep('pane', formatNumber(value, pane.decimals));
+        for (const word of [words.lastBar, words.bar, words.noBar])
+            keep('label', word);
+        return widest;
+    }, [bars, barText, figuresOf, words, lines, pane, formatPrice, formatNumber]);
+    if (time === null)
+        return _jsx("div", { className: "min-h-10" });
+    // Over a gap, the last bar's figures keep their places, unseen.
+    const figures = bar ? figuresOf(bar, shown[index - 1] ?? null) : lastBar ? figuresOf(lastBar, null) : [];
+    return (_jsxs("dl", { className: "flex min-h-10 flex-wrap content-start items-baseline gap-x-4 gap-y-1 text-xs tabular-nums", children: [_jsxs("div", { className: "flex items-baseline gap-1.5", children: [_jsx("dt", { "data-room": rooms.get('label'), className: cn(HELD, 'text-muted-foreground'), children: isLast ? words.lastBar : bar ? words.bar : words.noBar }), _jsx("dd", { "data-room": rooms.get('time'), className: cn(HELD, 'text-foreground'), children: bar ? barText(bar) : timeText(time) })] }), figures.map(({ key, label, letter, value, tone, line, blank }) => (_jsxs("div", { className: cn('flex items-baseline', letter ? 'gap-1' : 'gap-1.5', (!bar || value === null) && 'invisible'), children: [letter === null ? (_jsx("dt", { className: "sr-only", children: label })) : letter ? (_jsxs("dt", { className: "text-muted-foreground", children: [_jsx("span", { "aria-hidden": true, children: letter }), _jsx("span", { className: "sr-only", children: label })] })) : (_jsxs("dt", { className: "flex items-baseline gap-1.5 text-muted-foreground", children: [line && (_jsx("span", { "aria-hidden": true, className: cn('w-3 self-center', line.dashed ? 'border-t-2 border-dashed' : 'h-0.5 rounded-full'), style: line.dashed ? { borderColor: line.swatch } : { background: line.swatch } })), label] })), _jsx("dd", { "data-room": rooms.get(key), className: cn(HELD, tone ?? 'text-foreground'), children: blank ? _jsx("span", { className: "sr-only", children: value }) : value })] }, key)))] }));
+}
+/** The sign of a change of price, written before its size: a true minus, as the locale's numbers write it. */
+const signOf = (difference) => (difference > 0 ? '+' : difference < 0 ? '\u2212' : '');
+/**
+ * The bars in view, as a table for a screen reader: the last hundred of them at most (the keys reach every bar). In a
+ * box of its own: a table is never narrower than its rows, and one made 1 px wide stood as wide as its text.
+ */
+const BarsTable = memo(function BarsTable({ caption, bars, rows, barText, formatPrice, volumeLabel, lines, pane, details }) {
+    const { candles: words, chart: chartWords } = useMessages();
+    const { formatNumber, formatPercent } = useFormat();
+    const { tick } = useChartFormat();
+    return (_jsx("div", { className: "sr-only", children: _jsxs("table", { children: [_jsx("caption", { children: caption }), _jsx("thead", { children: _jsxs("tr", { children: [_jsx("th", { scope: "col", children: words.time }), _jsx("th", { scope: "col", children: words.open }), _jsx("th", { scope: "col", children: words.high }), _jsx("th", { scope: "col", children: words.low }), _jsx("th", { scope: "col", children: words.close }), _jsx("th", { scope: "col", children: words.change }), volumeLabel && _jsx("th", { scope: "col", children: volumeLabel }), lines.map((line) => (_jsx("th", { scope: "col", children: line.label }, line.key))), pane && _jsx("th", { scope: "col", children: pane.label }), details && _jsx("th", { scope: "col", children: chartWords.detailsColumn })] }) }), _jsx("tbody", { children: rows.map((index) => {
+                        const bar = bars[index];
+                        const before = bars[index - 1];
+                        const change = before ? changeOf(bar, before) : null;
+                        return (_jsxs("tr", { children: [_jsx("th", { scope: "row", children: barText(bar) }), _jsx("td", { children: formatPrice(bar.open) }), _jsx("td", { children: formatPrice(bar.high) }), _jsx("td", { children: formatPrice(bar.low) }), _jsx("td", { children: formatPrice(bar.close) }), _jsx("td", { children: change ? formatPercent(change.percent, true) : '—' }), volumeLabel && _jsx("td", { children: bar.volume === null ? '—' : tick(bar.volume) }), lines.map((line) => {
+                                    const value = line.values.get(bar.time);
+                                    return _jsx("td", { children: value === undefined ? '—' : formatPrice(value) }, line.key);
+                                }), pane && _jsx("td", { children: formatNumber(pane.values.get(bar.time), pane.decimals) }), details && _jsx("td", { children: detailsText(details(bar.given)) })] }, bar.time));
+                    }) })] }) }));
+});
+/** Said where there is no bar to draw: gone with the first, one that moves (`live`) before the data has any included. */
+function NoBars({ drawn }) {
+    const words = useMessages().candles;
+    const none = () => drawn.all().length === 0;
+    if (!useSyncExternalStore(drawn.subscribe, none, none))
+        return null;
+    return (_jsx("div", { className: "pointer-events-none absolute inset-0 grid place-items-center", children: _jsx(EmptyText, { children: words.noBars }) }));
+}
+/** Candles of a skeleton, each where its body sits (its bottom and its height, a share of the plot): a rise, a fall. */
+const SKELETON_CANDLES = [
+    [22, 16], [26, 12], [24, 18], [30, 14], [34, 20], [40, 12], [38, 16], [44, 18], [50, 14], [54, 20], [48, 16], [44, 12],
+    [46, 18], [52, 14], [58, 20], [62, 12], [56, 18], [50, 14], [54, 16], [60, 20], [66, 12], [62, 16], [58, 14], [64, 18],
+];
+/** A skeleton of candles where the bars are on their way: their places fixed, so that it does not move. */
+function CandlesSkeleton() {
+    return (_jsx("div", { className: "absolute inset-0 flex gap-[1.5%] px-[2%] pb-6 pt-4", children: SKELETON_CANDLES.map(([bottom, height], index) => (_jsx("div", { className: "relative flex-1", children: _jsx(Skeleton, { className: "absolute inset-x-0 rounded-sm", style: { bottom: `${bottom}%`, height: `${height}%` } }) }, index))) }));
+}

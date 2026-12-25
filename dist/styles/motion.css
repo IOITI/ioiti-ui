@@ -1,0 +1,378 @@
+/* -----------------------------------------------------------------------------
+   The motion, for the stylesheets: the curves framer-motion moves with
+   (motionTransitions, src/lib/motion-tokens.ts), a change of page and of
+   look, and motion reduced here as framer-motion reduces its own. ioiti-ui's
+   own, not the design it was taken from.
+
+   - ease-soft        easeSoft's curve: fades, what arrives
+   - ease-fast        easeFast's: a property changing quickly. Every transition-*
+                      class takes it (--default-transition-timing-function),
+                      its 150 ms kept
+   - ease-exit        easeExit's: what leaves, quicker than it arrived
+   - animate-reveal   content arriving where a skeleton was (QueryState)
+   - animate-arrive   a row coming into a live list (TableBody, DataTable, LiveList)
+   - animate-beat     a ring leaving a dot, once: an answer, a value came
+   - --live-mark      the colour that says "this one": the accent, the ink where
+                      there is none; what is new, where a link led
+   - over-page        a layer fixed over the page, kept above it while it changes
+
+   A test holds the curves to motionTransitions' (src/styles/styles.test.ts).
+   They are Tailwind's theme layer, which the reference of the design leaves
+   out (an application has the variables its pages use): no block of the
+   design changes, and nothing is written in its base layer.
+
+   Motion is reduced where the system asks, or where IoitiProvider says so:
+   `data-reduced-motion` on <html>, `always`, or `never` to move whatever the
+   system says (src/lib/motion.ts). Movement goes and fades stay, as in
+   framer-motion, which MotionConfig reduces: here the loops stop (a spinner,
+   a ping, a pulse) and a beat with them, a page or a row arriving no longer
+   comes from a few pixels away, and Tailwind's
+   motion-safe: and motion-reduce: follow IoitiProvider as well as the system.
+   --------------------------------------------------------------------------- */
+
+@theme static {
+  --ease-soft: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-fast: cubic-bezier(0.2, 0, 0, 1);
+  --ease-exit: cubic-bezier(0.4, 0, 1, 1);
+  --default-transition-timing-function: cubic-bezier(0.2, 0, 0, 1);
+  /* Filled backwards, never forwards: nothing of it is left once it has run. Kept to its end, an animation
+     of opacity stays in effect, and each block it revealed stayed a layer of its own and the root of its
+     glass's backdrop: a layer opened in one without a portal (as LookPicker's choices were) went under the blocks
+     after it, and its glass blurred nothing of them. */
+  --animate-reveal: ioiti-reveal 200ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  --animate-arrive: ioiti-arrive 320ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  /* On a ring of no opacity of its own: nothing of it is seen before, nor after, nor where motion is reduced. */
+  --animate-beat: ioiti-beat 700ms cubic-bezier(0.22, 1, 0.36, 1);
+  --live-mark: var(--brand, var(--foreground));
+
+  @keyframes ioiti-reveal {
+    from {
+      opacity: 0;
+    }
+  }
+
+  @keyframes ioiti-arrive {
+    from {
+      opacity: 0;
+      translate: 0 -6px;
+    }
+  }
+
+  @keyframes ioiti-beat {
+    from {
+      opacity: 0.55;
+      scale: 1;
+    }
+
+    to {
+      opacity: 0;
+      scale: 2.8;
+    }
+  }
+}
+
+/* Tailwind's own variants, written again: Tailwind takes them in place of its own, which keep their
+   place in the order of the variants. */
+@custom-variant motion-reduce {
+  @media (prefers-reduced-motion: reduce) {
+    &:not(:root[data-reduced-motion="never"] *) {
+      @slot;
+    }
+  }
+
+  &:is(:root[data-reduced-motion="always"] *) {
+    @slot;
+  }
+}
+
+@custom-variant motion-safe {
+  @media (prefers-reduced-motion: no-preference) {
+    &:not(:root[data-reduced-motion="always"] *) {
+      @slot;
+    }
+  }
+
+  &:is(:root[data-reduced-motion="never"] *) {
+    @slot;
+  }
+}
+
+/* -----------------------------------------------------------------------------
+   A change of page (AppShell): the page left fades out as the new one fades in
+   and rises 6 px, the shell staying as it is. React's view transition, which
+   the router's changes of page start: the page's frame leaving (old) and the
+   next one arriving (new) are a pair under the shell's name (AppShell), one
+   group, once; within one page (`pageOf`: a tab, a sheet, a
+   redirect) nothing moves. A change of the query alone, Back and Forward, and a
+   browser without view transitions change the page at once.
+   --------------------------------------------------------------------------- */
+
+/* The shell stays in use while a page arrives: a click goes through to it. */
+::view-transition {
+  pointer-events: none;
+}
+
+::view-transition-group(.ioiti-page) {
+  animation-duration: 240ms;
+  animation-timing-function: var(--ease-soft);
+}
+
+/* easeExit's length and curve: the page left goes first. Both start at once, so that the background
+   never shows between them.
+
+   Each picture rests as its animation starts: the page left shown, the new one hidden. WebKit (Safari, every
+   browser of an iPhone) draws the pictures before their animations reach the screen, which plays them apart
+   from the page, and meanwhile draws each as it rests: resting shown, both pages stood at full strength over
+   each other, up to a second, until the page changed at once. The new page's animation ends where it is
+   shown, kept to the end of the transition (both), when the pictures go. */
+::view-transition-old(.ioiti-page) {
+  animation: 150ms var(--ease-exit) both ioiti-fade-out;
+}
+
+::view-transition-new(.ioiti-page) {
+  opacity: 0;
+  animation: 240ms var(--ease-soft) both ioiti-rise-in;
+}
+
+@keyframes ioiti-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes ioiti-rise-in {
+  from {
+    opacity: 0;
+    translate: 0 6px;
+  }
+
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+
+@keyframes ioiti-fade-in {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+/* The shell is never a picture. React leaves the document out when only the page changed, and takes
+   it in when something drawn elsewhere changed with it (a card of the page left, closing): it then
+   stays as it is, live, its own motion (the pill of the page shown) seen as it moves. */
+:root:not([data-look-change])::view-transition-old(root) {
+  display: none;
+}
+
+:root:not([data-look-change])::view-transition-new(root) {
+  animation: none;
+}
+
+/* A layer fixed over the page (a dialog, a sheet, the drawer, the toasts: over-page, on its
+   container, which does not move) stays above the page while it changes, live: the page's pictures are
+   drawn above the whole document, and would cover it. It is named while a transition plays, and only
+   then: a name makes an element the root of its children's backdrop, which would leave their blur
+   (glass-float, a scrim's) nothing of the page to blur. Each its own name (match-element), so that no
+   two layers ever share one. Not in a change of look, which takes the whole page in one picture. */
+@utility over-page {
+  &:is(:root:active-view-transition:not([data-look-change]) *) {
+    view-transition-name: match-element;
+    view-transition-class: ioiti-layer;
+  }
+}
+
+:root:not([data-look-change])::view-transition-group(.ioiti-layer) {
+  animation: none;
+}
+
+:root:not([data-look-change])::view-transition-old(.ioiti-layer) {
+  display: none;
+}
+
+:root:not([data-look-change])::view-transition-new(.ioiti-layer) {
+  animation: none;
+}
+
+/* -----------------------------------------------------------------------------
+   A change of look (ThemeProvider, changeLook() in src/lib/motion.ts): the
+   theme, the accent or the material chosen, the whole page in one cross-fade,
+   the layers over it with it. The components' own transitions hold still
+   meanwhile, or their colours would arrive a step after the rest. A fade,
+   which stays where motion is reduced.
+   --------------------------------------------------------------------------- */
+
+:root[data-look-change] *,
+:root[data-look-change] ::before,
+:root[data-look-change] ::after {
+  transition: none !important;
+}
+
+:root[data-look-change]::view-transition-old(*),
+:root[data-look-change]::view-transition-new(*) {
+  animation-duration: 260ms;
+  animation-timing-function: var(--ease-soft);
+}
+
+/* -----------------------------------------------------------------------------
+   What changed by itself, marked for a moment: a row that came into a live list
+   (data-arrived), the part of a page a link led to (data-landed). The mark is
+   held for nearly half its 2.4 s, then fades; the attributes are set and taken
+   away by src/lib/mark.ts, as long after (a test holds the two together).
+
+   A row stands on the ground of a hovered one, which every text of a row reads
+   on in every look: the accent's tint, as strong as a chosen item's, took some
+   of them under 4.5:1. What says it is new is a bar of the mark's colour at its
+   start, 3:1 on that ground: a border, which a browser that forces its own
+   colours still draws. A part a link led to is outlined, unless it is a table's
+   row. Fades all, so they stay where motion is reduced.
+
+   Where a row's text begins at its very edge (Table's rows but the dense ones,
+   an item of a LiveList), the mark goes past it by --mark-reach on each side,
+   the text staying where it is. A row of a table has its first and last cells
+   draw it there (no browser draws a shadow around one whose borders collapse),
+   and its frame cuts what goes past them: Table's makes the room
+   (data-table-frame), its table keeping its place and its width. It does not
+   scroll down either onto a row that glides in from under the last one, unless
+   it is capped.
+   --------------------------------------------------------------------------- */
+
+[data-table-frame~="flush"]:has(> table > tbody[data-live], > table > tbody > [data-landed]) {
+  --mark-reach: 0.75rem;
+  margin-inline: calc(-1 * var(--mark-reach));
+  padding-inline: var(--mark-reach);
+}
+
+[data-table-frame]:not([data-table-frame~="capped"]):has(> table > tbody[data-live]) {
+  overflow-y: hidden;
+}
+
+tr:is([data-arrived], [data-landed]) {
+  animation: ioiti-mark-ground 2400ms linear;
+}
+
+tr[data-arrived] {
+  animation: var(--animate-arrive), ioiti-mark-ground 2400ms linear;
+}
+
+/* A cell that sticks holds what it draws as it is. */
+tr:is([data-arrived], [data-landed]) > :is(:first-child, :last-child):not([class*="sticky"]) {
+  position: relative;
+}
+
+[data-arrived]:not(tr) {
+  position: relative;
+  isolation: isolate;
+  animation: var(--animate-arrive);
+}
+
+tr:is([data-arrived], [data-landed]) > :first-child::before,
+[data-arrived]:not(tr)::before {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  left: calc(-1 * var(--mark-reach, 0px));
+  width: max(2px, var(--mark-reach, 0px));
+  border-left: 2px solid transparent;
+  pointer-events: none;
+  animation:
+    ioiti-mark-ground 2400ms linear,
+    ioiti-mark-bar 2400ms linear;
+}
+
+tr:is([data-arrived], [data-landed]) > :last-child::after {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  right: calc(-1 * var(--mark-reach, 0px));
+  width: var(--mark-reach, 0px);
+  pointer-events: none;
+  animation: ioiti-mark-ground 2400ms linear;
+}
+
+/* The whole of it, under its content. */
+[data-arrived]:not(tr)::before {
+  right: calc(-1 * var(--mark-reach, 0px));
+  width: auto;
+  z-index: -1;
+  border-radius: inherit;
+}
+
+/* Around the one box it holds, where it only holds it: its corners are that box's (land.ts). The mark stays on the part,
+   which what it holds may be drawn again in as it loads. */
+[data-landed]:not(tr, [data-landed="inner"]),
+[data-landed="inner"]:not(tr) > :only-child {
+  animation: ioiti-mark-outline 2400ms linear;
+}
+
+/* What leaves a live list fades where it is, before the others close up (src/components/live-rows.tsx takes it away
+   as long after). */
+[data-leaving] {
+  animation: ioiti-fade-out 150ms var(--ease-exit) both;
+}
+
+/* No end written: each fades to what the element has of its own by then (a row hovered, or chosen meanwhile). */
+@keyframes ioiti-mark-ground {
+  0%,
+  45% {
+    background-color: var(--surface-hover);
+  }
+}
+
+@keyframes ioiti-mark-bar {
+  0%,
+  45% {
+    border-left-color: var(--live-mark);
+  }
+}
+
+@keyframes ioiti-mark-outline {
+  0%,
+  45% {
+    outline: 2px solid var(--live-mark);
+    outline-offset: 2px;
+  }
+
+  100% {
+    outline: 2px solid transparent;
+    outline-offset: 2px;
+  }
+}
+
+/* -----------------------------------------------------------------------------
+   Motion reduced: the loops stop (their utilities read these variables,
+   animate-spin, animate-ping…), a beat too, and a page or a row arriving fades
+   in where it is.
+   --------------------------------------------------------------------------- */
+
+@media (prefers-reduced-motion: reduce) {
+  :root:not([data-reduced-motion="never"]) {
+    --animate-spin: none;
+    --animate-ping: none;
+    --animate-pulse: none;
+    --animate-bounce: none;
+    --animate-beat: none;
+    --animate-arrive: ioiti-reveal 320ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  }
+
+  :root:not([data-reduced-motion="never"])::view-transition-new(.ioiti-page) {
+    animation-name: ioiti-fade-in;
+  }
+}
+
+:root[data-reduced-motion="always"] {
+  --animate-spin: none;
+  --animate-ping: none;
+  --animate-pulse: none;
+  --animate-bounce: none;
+  --animate-beat: none;
+  --animate-arrive: ioiti-reveal 320ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+:root[data-reduced-motion="always"]::view-transition-new(.ioiti-page) {
+  animation-name: ioiti-fade-in;
+}
