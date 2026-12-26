@@ -53,10 +53,12 @@ export function WorkState({ pending, done, work, children, doneText, className }
     const ended = was.current && !pending
     was.current = pending
     if (!ended || !root.current || !running.current || !result.current) return
+    // First of all: the work is inert by now, and a browser may let go of the focus in it as soon as a size is read.
+    const held = running.current.contains(document.activeElement)
     const fades = done ? HOLD * 1000 : 0
     glideSize(root.current, 'height', sizeOf(running.current, 'height'), { delay: fades })
     comeInTurn(result.current, { y: done ? RISE : 0, delay: fades + HALF_GONE * 1000 })
-    if (running.current.contains(document.activeElement)) result.current.focus({ preventScroll: true })
+    if (held) result.current.focus({ preventScroll: true })
     if (done) announce(said)
   }, [pending, done, said])
 
