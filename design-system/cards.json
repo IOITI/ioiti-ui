@@ -492,7 +492,7 @@
  {
   "name": "SortableList",
   "group": "Data display",
-  "height": 250
+  "height": 256
  },
  {
   "name": "FollowEnd",

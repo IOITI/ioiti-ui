@@ -33,6 +33,8 @@ What is not released yet is under [Unreleased]. The versions before 0.24.0 keep 
 - `Toast`, `UndoToast`: pushed sideways or to their edge, they are closed, as by their button. Their time stops while they are
   held, and their words can be selected with a mouse.
 - `LogViewer`: "Jump to the end" glides there.
+- What an application bundles, recorded again on purpose (`test/size-budget.json`): ioiti-ui whole 247.8 kB gzipped (229.6 in the
+  budget before), for the eight features above; one component alone weighs what it did.
 
 ### Fixed
 
