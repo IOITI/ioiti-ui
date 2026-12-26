@@ -11,6 +11,8 @@ What is not released yet is under [Unreleased]. The versions before 0.24.0 keep 
 
 ## [Unreleased]
 
+## [1.14.0] - 2026-12-26
+
 ### Added
 
 - `Fold`: what a button that stands elsewhere opens unfolds, what is below making room, in place of a bare `{open && …}`.
@@ -2501,7 +2503,8 @@ tokens and the same shell, in both themes (`docs/fidelity.md`).
 - **`ioiti-ui/vite`**: `ioiti()`, the pre-paint script in the pages, no font as a `data:` URI, one React.
 - **The gallery** (`npm run gallery`) and **the starter template** (`templates/app`).
 
-[Unreleased]: https://github.com/IOITI/ioiti-ui/compare/v1.13.0...main
+[Unreleased]: https://github.com/IOITI/ioiti-ui/compare/v1.14.0...main
+[1.14.0]: https://github.com/IOITI/ioiti-ui/releases/tag/v1.14.0
 [1.13.0]: https://github.com/IOITI/ioiti-ui/releases/tag/v1.13.0
 [1.12.0]: https://github.com/IOITI/ioiti-ui/releases/tag/v1.12.0
 [1.11.0]: https://github.com/IOITI/ioiti-ui/releases/tag/v1.11.0
