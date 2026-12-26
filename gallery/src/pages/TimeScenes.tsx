@@ -1,5 +1,5 @@
 // What the Motion page plays of the things that take time: the figures of a tab come back to, a mark sent to what is chosen,
-// an hour that passes, a day read in its chart and in its rows.
+// an hour that passes, a day read in its chart and in its rows, or played again.
 import {
   ALL_TIME,
   Button,
@@ -10,6 +10,7 @@ import {
   KpiTile,
   LineChart,
   Matrix,
+  Playback,
   QueryState,
   StatusHistory,
   Table,
@@ -19,6 +20,7 @@ import {
   TableHeaderCell,
   TableRow,
   useFormat,
+  usePlayedMoment,
 } from 'ioiti-ui'
 import type { DateRange, HealthStatus, MatrixCellRef, QueryLike } from 'ioiti-ui'
 import { useState } from 'react'
@@ -162,12 +164,22 @@ const VISITS = Array.from({ length: 45 }, (_, index) => {
   return { t, visits: Math.round(60 + Math.sin((index / 44) * Math.PI) * 90 + sale * 130 + letter * 90 + Math.sin(index * 2.1) * 8) }
 })
 
+/** The visits by the moment the day is played to: the only part drawn again as it goes by. */
+function VisitsSoFar() {
+  const moment = usePlayedMoment()
+  const { formatNumber } = useFormat()
+  const visits = VISITS.filter(({ t }) => moment === null || t < moment).reduce((sum, { visits }) => sum + visits, 0)
+  return <KpiTile label="Visits" value={formatNumber(visits)} hint={moment === null ? 'all day' : 'so far that day'} />
+}
+
 /** A day in its chart, and what happened in it under the chart. */
 export function DayScene() {
   const { formatTime } = useFormat()
   const time = (t: number) => formatTime(new Date(t).toISOString(), 'UTC').replace(/:00$/, '')
   return (
     <ChartGroup className="grid gap-5">
+      <Playback from={hourOf(8)} to={hourOf(19)} />
+      <VisitsSoFar />
       <LineChart aria-label="Visits, a quarter of an hour each" height={170} data={VISITS} series={[{ key: 'visits', label: 'Visits' }]} area zero timeZone="UTC" />
       <Table aria-label="What happened that day">
         <TableHead>

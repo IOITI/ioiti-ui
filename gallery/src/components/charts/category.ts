@@ -45,12 +45,13 @@ const charts: CategoryInfo = {
     {
       slug: 'chart-group',
       name: 'ChartGroup',
-      names: ['ChartGroup'],
-      keywords: ['synchronised', 'crosshair', 'linked', 'small multiples', 'brush', 'zoom', 'shared tooltip', 'highlighted rows', 'linked table'],
+      names: ['ChartGroup', 'Playback'],
+      keywords: ['synchronised', 'crosshair', 'linked', 'small multiples', 'brush', 'zoom', 'shared tooltip', 'highlighted rows', 'linked table', 'playback', 'replay', 'player', 'time travel', 'scrubber'],
       examples: [
         { id: 'read-together', title: 'Three measures of one server', description: 'Point at one: the same hour is read in the three. Drag across one, and the three show that stretch; a double click, or the button, gives the whole back.' },
         { id: 'with-candles', title: 'A share, and how much of it was held', description: 'The bar under the pointer and the line under it are read together, whichever one is pointed at.' },
         { id: 'with-its-rows', title: 'A chart, and the rows under it', description: 'Point at a row: its moment is read in the chart. Read the chart: the rows of that moment are lit, an incident for as long as it lasted.' },
+        { id: 'a-day-played', title: 'A day, played again', description: 'Play it: what is to come is faint, each round is lit while its van is out, and the figure says what was delivered by then. Its handle goes to any moment.' },
       ],
     },
     {

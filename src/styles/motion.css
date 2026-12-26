@@ -433,6 +433,33 @@ tr[data-lit] > :last-child::after {
   border-radius: inherit;
 }
 
+/* Candles played to a moment (src/components/Playback.tsx): what is to come is faint in their panels, not on their axes, and
+   a line stands there. The chart writes how far it has come, at each frame, and how faint the rest is as that begins. */
+[data-played] > * {
+  mask-image:
+    linear-gradient(#000 0 0),
+    linear-gradient(to right, #000 var(--played-to), rgb(0 0 0 / var(--to-come, 1)) var(--played-to) var(--played-within), #000 var(--played-within));
+  mask-position: bottom, top;
+  mask-size:
+    100% var(--played-under),
+    100% calc(100% - var(--played-under));
+  mask-repeat: no-repeat;
+}
+
+[data-played]::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: var(--played-under);
+  left: 0;
+  width: 1px;
+  background-color: var(--foreground);
+  opacity: 0.5;
+  visibility: var(--played-line);
+  translate: var(--played-to);
+  pointer-events: none;
+}
+
 /* Around the one box it holds, where it only holds it: its corners are that box's (land.ts). The mark stays on the part,
    which what it holds may be drawn again in as it loads. */
 [data-landed]:not(tr, [data-landed="inner"]),

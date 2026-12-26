@@ -17,6 +17,10 @@ What is not released yet is under [Unreleased]. The versions before 0.24.0 keep 
 - `TableRow` and `LiveListItem`: `moment`; `DataTable`: `rowMoment`. In a `ChartGroup`, a row is read with the charts: pointing
   at it, or the keys on what it holds, reads its moment there, and a chart that is read lights its rows. A moment, or
   `{ from, to }`, how long it lasted.
+- `Playback`, in a `ChartGroup`: a day played again. What is to come is faint in `LineChart`, `FanChart` and
+  `CandlestickChart`, a line and dots go along them, and the rows that have a `moment` are lit as it happens. A button, a
+  handle, three speeds; `value`, `playing`, `duration`, `speeds`. `usePlayedMoment` gives its moment to the page's own
+  figures.
 
 ### Changed
 

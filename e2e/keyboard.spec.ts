@@ -429,6 +429,38 @@ test.describe('values along a scale', () => {
     await expect(range.getByText('Items from 75 € to 150 €.')).toBeVisible()
   })
 
+  test('Playback: the arrows go from point to point of its chart, Page Down a tenth, Home and End to the ends; Space plays and pauses', async ({ page }) => {
+    await visit(page, '/components/charts/chart-group')
+    const played = example(page, 'a-day-played')
+    const handle = played.getByRole('slider', { name: 'Moment' })
+    const says = (words: string) => expect(handle).toHaveAttribute('aria-valuetext', words)
+    await handle.focus()
+    await says('17:00')
+    await page.keyboard.press('ArrowLeft')
+    await says('16:50')
+    await page.keyboard.press('PageDown')
+    await says('15:56')
+    await page.keyboard.press('ArrowUp')
+    await says('16:00')
+    await expect(played.locator('tr[data-lit]')).toHaveText([/Airport/])
+    await page.keyboard.press('Home')
+    await says('08:00')
+    await expect(played.getByText('so far, of 155')).toBeVisible()
+
+    await page.keyboard.press(' ')
+    await expect(played.getByRole('button', { name: 'Pause' })).toBeVisible()
+    // Nothing is said as it plays: where it is, once it is paused.
+    await page.waitForTimeout(700)
+    await says('08:00')
+    await page.keyboard.press(' ')
+    await expect(played.getByRole('button', { name: 'Play' })).toBeVisible()
+    await expect(handle).toHaveAttribute('aria-valuetext', /^08:(?!00)\d\d$/)
+    await expect(handle).toBeFocused()
+    await page.keyboard.press('End')
+    await says('17:00')
+    await expect(played.getByText('all day')).toBeVisible()
+  })
+
   test('DragToConfirm: dragged with the mouse, its value said as it goes; let go early it goes back, at the end it confirms', async ({ page }) => {
     await visit(page, '/components/actions/drag-to-confirm')
     const sizes = example(page, 'sizes')

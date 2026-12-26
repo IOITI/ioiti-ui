@@ -9,11 +9,12 @@ import { curveOf, lineOf, pointsOf, scaleOver, tenths } from '../lib/chart-frame
 import type { ChartFrame, Plot, Stroke } from '../lib/chart-frame.js'
 import { useChartGlide } from '../lib/chart-glide.js'
 import { ChartGroupContext, nearestOf, useReadPlace } from '../lib/chart-group.js'
+import { usePlayed } from '../lib/chart-played.js'
 import { Tooltip, useChartFormat, useDismissOutside, useElementWidth } from '../lib/chart-primitives.js'
 import { niceDomain, niceStep } from '../lib/chart-scale.js'
 import { motionTransitions } from '../lib/motion-tokens.js'
 import { cn } from '../lib/utils.js'
-import { InPlot, Limits, Markers, PlaceAxis, ReadMoment, ValueAxis } from './chart-parts.js'
+import { InPlot, Limits, Markers, PlaceAxis, PlayedMoment, PlayedPlot, ReadMoment, ValueAxis } from './chart-parts.js'
 import { ChartLegend } from './ChartLegend.js'
 import { useMessages } from './locale-context.js'
 import type { MeterTone } from './meter-tones.js'
@@ -265,6 +266,11 @@ export function FanChart({
   }
   // New data glides in: everything drawn below stands where *at*, the drawing on its way, has it.
   const chart = useChartGlide(drawing, { width, height: ih, top: M.top, right: M.right }, { empty: n === 0, still: !draw })
+  const played = usePlayed(
+    chart,
+    shownLines.map((line) => line.key),
+    places,
+  )
 
   if (n === 0) return <p className="py-10 text-center text-sm text-muted-foreground">{words.noData}</p>
 
@@ -329,55 +335,58 @@ export function FanChart({
             </text>
           )}
 
-          <InPlot chart={chart}>
-            {shownBands.map((band) =>
-              drawing.lines[edgeName(band, 'upper')].map((_, index) => (
-                <motion.path
-                  key={`${band.label}-${index}`}
-                  data-band={band.label}
-                  {...chart.drawn(`band:${band.label}:${index}`, (at) => ({
-                    d: outline(at.lines[edgeName(band, 'upper')][index], at.lines[edgeName(band, 'lower')][index], chart.plotOf(at), at.gliding),
-                  }))}
-                  fill={band.color}
-                  fillOpacity={0.18}
-                  stroke="none"
-                  initial={draw ? { opacity: 0 } : false}
-                  animate={{ opacity: 1 }}
-                  transition={motionTransitions.easeSoft}
-                />
-              )),
-            )}
-          </InPlot>
-
-          <Markers chart={chart} markers={markers.map((marker) => ({ at: marker.x, label: marker.label }))} />
-
-          <InPlot chart={chart}>
-            {drawnLines.map((line) =>
-              line.parts.map((part, index) =>
-                part.length === 1 ? (
-                  <circle key={`${line.key}-${index}`} {...chart.drawn(`point:${line.key}:${index}`, (at) => chart.point(line.key, ...part[0], at))} r={2.5} fill={line.color} />
-                ) : (
+          <PlayedPlot chart={chart} played={played}>
+            <InPlot chart={chart}>
+              {shownBands.map((band) =>
+                drawing.lines[edgeName(band, 'upper')].map((_, index) => (
                   <motion.path
-                    key={`${line.key}-${index}`}
-                    data-line={line.key}
-                    {...chart.drawn(`line:${line.key}:${index}`, (at) => ({ d: curveOf(at.lines[line.key][index], at, chart.plotOf(at)) }))}
-                    fill="none"
-                    stroke={line.color}
-                    strokeWidth={line.dashed ? 1.5 : 2}
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeDasharray={line.dashed ? '5 4' : undefined}
-                    // A dashed line fades in: drawing it in would undo its dashes.
-                    initial={draw ? (line.dashed ? { opacity: 0 } : { pathLength: 0 }) : false}
-                    animate={line.dashed ? { opacity: 1 } : { pathLength: 1 }}
+                    key={`${band.label}-${index}`}
+                    data-band={band.label}
+                    {...chart.drawn(`band:${band.label}:${index}`, (at) => ({
+                      d: outline(at.lines[edgeName(band, 'upper')][index], at.lines[edgeName(band, 'lower')][index], chart.plotOf(at), at.gliding),
+                    }))}
+                    fill={band.color}
+                    fillOpacity={0.18}
+                    stroke="none"
+                    initial={draw ? { opacity: 0 } : false}
+                    animate={{ opacity: 1 }}
                     transition={motionTransitions.easeSoft}
                   />
+                )),
+              )}
+            </InPlot>
+
+            <Markers chart={chart} markers={markers.map((marker) => ({ at: marker.x, label: marker.label }))} />
+
+            <InPlot chart={chart}>
+              {drawnLines.map((line) =>
+                line.parts.map((part, index) =>
+                  part.length === 1 ? (
+                    <circle key={`${line.key}-${index}`} {...chart.drawn(`point:${line.key}:${index}`, (at) => chart.point(line.key, ...part[0], at))} r={2.5} fill={line.color} />
+                  ) : (
+                    <motion.path
+                      key={`${line.key}-${index}`}
+                      data-line={line.key}
+                      {...chart.drawn(`line:${line.key}:${index}`, (at) => ({ d: curveOf(at.lines[line.key][index], at, chart.plotOf(at)) }))}
+                      fill="none"
+                      stroke={line.color}
+                      strokeWidth={line.dashed ? 1.5 : 2}
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeDasharray={line.dashed ? '5 4' : undefined}
+                      // A dashed line fades in: drawing it in would undo its dashes.
+                      initial={draw ? (line.dashed ? { opacity: 0 } : { pathLength: 0 }) : false}
+                      animate={line.dashed ? { opacity: 1 } : { pathLength: 1 }}
+                      transition={motionTransitions.easeSoft}
+                    />
+                  ),
                 ),
-              ),
-            )}
-          </InPlot>
+              )}
+            </InPlot>
+          </PlayedPlot>
 
           <Limits chart={chart} limits={references} />
+          <PlayedMoment chart={chart} played={played} lines={shownLines} />
           <ReadMoment
             chart={chart}
             moment={active === null ? null : places[active]}

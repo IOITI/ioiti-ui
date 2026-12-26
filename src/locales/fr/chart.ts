@@ -19,6 +19,13 @@ export const chart: Messages['chart'] = {
   spanShown: ({ from, to }) => `Du ${from} au ${to}`,
   wholeShown: 'Toute la période est affichée',
 
+  playback: 'Relecture',
+  play: 'Lecture',
+  pause: 'Pause',
+  playedMoment: 'Moment',
+  speed: 'Vitesse',
+  speedTimes: (times) => `${times}×`,
+
   fanChartName: (lines, { list }) => `Graphique en éventail : ${list(lines)}`,
   placeColumn: 'Position',
   bandRange: ({ low, high }) => `de ${low} à ${high}`,

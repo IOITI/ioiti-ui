@@ -44,6 +44,8 @@ export interface FakeChart {
    * is not there (none put it, or it was taken away) stays so, and is told of to nobody.
    */
   carry: (time: number) => void
+  /** Moves the view as the reader does by the wheel: to these logical indexes. */
+  show: (logical: { from: number; to: number }) => void
   /** The time points of its series, in order: what the logical indexes count. */
   times: () => number[]
 }
@@ -120,6 +122,7 @@ function createChart(container: HTMLElement, options: Record<string, any>) {
       if (chart.crosshair) chart.crosshair = { price: Number.NaN, time }
       tell({ time, point: { x: 10, y: 10 } })
     },
+    show: (logical) => moved(logical),
     times,
   }
   charts.push(chart)
@@ -244,6 +247,26 @@ function createChart(container: HTMLElement, options: Record<string, any>) {
         coordinateToLogical() {
           return null
         },
+        // A plot of 300 px over a scale of 20, what is in view across all of it. As the library: a whole index only, 0 for any
+        // other, and none while it has no point.
+        width() {
+          return 300
+        },
+        height() {
+          return 20
+        },
+        logicalToCoordinate(logical: number) {
+          if (!chart.logical || times().length === 0) return null
+          return Number.isInteger(logical) ? ((logical - chart.logical.from) / (chart.logical.to - chart.logical.from)) * 300 : 0
+        },
+        subscribeVisibleLogicalRangeChange(handler: () => void) {
+          rangeHandlers.add(handler)
+        },
+        unsubscribeVisibleLogicalRangeChange(handler: () => void) {
+          rangeHandlers.delete(handler)
+        },
+        subscribeSizeChange() {},
+        unsubscribeSizeChange() {},
       }
     },
     subscribeCrosshairMove(handler: (event: CrosshairEvent) => void) {

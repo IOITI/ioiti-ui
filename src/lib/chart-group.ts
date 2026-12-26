@@ -4,6 +4,7 @@ import { createContext, useCallback, useContext, useSyncExternalStore } from 're
 import type { RefObject } from 'react'
 
 import { useActivePlace } from './chart-primitives.js'
+import type { PlayedStore } from './played.js'
 
 /** A stretch of time, from a moment to a later one, both in it: in milliseconds. */
 export interface ChartSpan {
@@ -44,6 +45,8 @@ export function createReadStore(): ReadStore {
 /** What the charts of a `ChartGroup` share. */
 export interface ChartGroupState {
   store: ReadStore
+  /** The moment a `Playback` among them has come to. */
+  played: PlayedStore
   /** The group's element: a press outside it lets go of the moment, one on another of its charts does not. */
   box: RefObject<HTMLDivElement | null>
   /** The stretch shown by all of them; `undefined` where the group chooses none. */

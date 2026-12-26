@@ -126,6 +126,10 @@ function crossing(strokes: Stroke[], x: number, unit: number, straight: boolean)
   return { x, y, lean: slope * unit }
 }
 
+/** Where a line of a drawing is at a moment, between two of its points as on them: `null` in a gap and past its ends. */
+export const lineAt = (frame: ChartFrame, key: string, moment: number): Pick<Knot, 'x' | 'y'> | null =>
+  crossing((frame.lines[key] ?? []).flat(), placeOn(frame.x, moment), unitOn(frame.x), frame.straight?.has(key) ?? false)
+
 /** A point where another drawing has its moment and its value. */
 function through(knot: Knot, from: Pick<ChartFrame, 'x' | 'y'>, to: Pick<ChartFrame, 'x' | 'y'>): Knot {
   return {

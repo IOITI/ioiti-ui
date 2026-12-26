@@ -6,6 +6,8 @@ import type { ReactNode } from 'react'
 import { AXIS_COLOUR, GRID_COLOUR } from '../lib/chart-colours.js'
 import { placeOn } from '../lib/chart-frame.js'
 import type { GlidingChart, GlidingPlot } from '../lib/chart-glide.js'
+import { PLAYED, TO_COME } from '../lib/chart-played.js'
+import type { Played } from '../lib/chart-played.js'
 import { isMotionReduced } from '../lib/motion.js'
 import { timing } from '../lib/motion-timing.js'
 import { motionTransitions } from '../lib/motion-tokens.js'
@@ -144,6 +146,36 @@ export function InPlot({ chart, children }: { chart: GlidingPlot; children: Reac
       )}
       <g {...chart.drawn(`plot:${clip}`, (at) => ({ clipPath: at.gliding || at.cut ? `url(#${clip})` : undefined }))}>{children}</g>
     </>
+  )
+}
+
+/** What has a past and a future in the plot: while it is played to a moment (Playback), what is to come is faint. */
+export function PlayedPlot({ chart, played, children }: { chart: GlidingChart; played: Played; children: ReactNode }) {
+  const mask = useId()
+  const height = chart.top + chart.height + 2
+  return (
+    <>
+      {played.on && (
+        <mask id={mask} maskUnits="userSpaceOnUse" x={0} y={0} width={chart.width} height={height}>
+          <motion.rect width={chart.width} height={height} fill="white" initial={{ opacity: 1 }} animate={{ opacity: TO_COME }} transition={motionTransitions.easeFast} />
+          <rect {...chart.drawn(PLAYED.past, played.past)} height={height} fill="white" />
+        </mask>
+      )}
+      <g mask={played.on ? `url(#${mask})` : undefined}>{children}</g>
+    </>
+  )
+}
+
+/** The moment a chart is played to: a line across the plot, and a dot that goes along each of its lines. */
+export function PlayedMoment({ chart, played, lines }: { chart: GlidingChart; played: Played; lines: readonly { key: string; color: string }[] }) {
+  if (!played.on) return null
+  return (
+    <g>
+      <line {...chart.drawn(PLAYED.moment, played.moment)} y1={chart.top} y2={chart.top + chart.height} stroke="var(--foreground)" strokeOpacity={0.5} />
+      {lines.map((line) => (
+        <circle key={line.key} {...chart.drawn(PLAYED.point(line.key), (at) => played.point(line.key, at))} r={3.5} fill={line.color} className="stroke-surface" strokeWidth={1.5} />
+      ))}
+    </g>
   )
 }
 

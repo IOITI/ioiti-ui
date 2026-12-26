@@ -570,6 +570,11 @@
   "height": 420
  },
  {
+  "name": "Playback",
+  "group": "Charts",
+  "height": 440
+ },
+ {
   "name": "BarChart",
   "group": "Charts",
   "height": 380

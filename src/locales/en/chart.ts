@@ -42,6 +42,19 @@ export const chart = {
   /** "The whole period is shown": what a screen reader is told as it is. */
   wholeShown: 'The whole period is shown',
 
+  /** "Playback": the name of the controls that play a day again in its charts, for a screen reader. */
+  playback: 'Playback',
+  /** "Play": the name of the button that plays it, from the start once it has ended. */
+  play: 'Play',
+  /** "Pause": the name of that button while it plays. */
+  pause: 'Pause',
+  /** "Moment": the name of the handle one takes to go to another moment. */
+  playedMoment: 'Moment',
+  /** "Speed": the name of the choice of how fast it plays. */
+  speed: 'Speed',
+  /** "2×": twice as fast. */
+  speedTimes: (times: string) => `${times}×`,
+
   /** "Fan chart of Expected, Actual": a fan chart's name, where the application gives none. */
   fanChartName: (lines: readonly string[], _kit: MessageKit) => `Fan chart of ${lines.join(', ')}`,
   /** "Place": the head of the column of a fan chart's places on its x axis, where it has no `xLabel`. */

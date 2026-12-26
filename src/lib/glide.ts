@@ -137,6 +137,17 @@ function createGlide<Drawing>(at: Drawing | null) {
         if (goal !== null) draw(goal)
       })
     },
+    /** Draws again, where they stand now, the elements of these names: those that show more than the drawing. */
+    redraw: (names: readonly string[]) => {
+      const drawing = shown ?? goal
+      if (drawing === null) return
+      for (const id of names) {
+        const [element, attributes] = [elements.get(id), drawers.get(id)?.(drawing)]
+        if (!element || !attributes) continue
+        write(element, attributes, written.get(id))
+        written.set(id, attributes)
+      }
+    },
     leave: () => {
       left ||= shown !== null
       halt()
@@ -144,18 +155,26 @@ function createGlide<Drawing>(at: Drawing | null) {
   }
 }
 
+/** Gives an element its attributes, as each drawing has them, under a name of its own. */
+export interface Drawn<Drawing> {
+  <Of extends Attributes>(name: string, of: (drawing: Drawing) => Of): Of & { ref: RefCallback<Element> }
+  /** Draws again by hand the elements of these names, which show more than the drawing says: a moment that is played. */
+  redraw: (names: readonly string[]) => void
+}
+
 /**
  * Draws what glides: `drawn(name, of)` gives an element its attributes, `of` the drawing it is given, under a name of its
  * own in the drawing. `<line {...drawn('zero', (drawing) => ({ y1: y(drawing, 0), y2: y(drawing, 0) }))} />`. Interrupted
  * by newer data, it goes on from where it is. `null` while there is nothing to draw.
  */
-export function useGlide<Drawing>(drawing: Drawing | null, options: GlideOptions<Drawing>) {
+export function useGlide<Drawing>(drawing: Drawing | null, options: GlideOptions<Drawing>): Drawn<Drawing> {
   const [glide] = useState(() => createGlide(drawing))
   glide.begin()
   useLayoutEffect(() => glide.to(drawing, options))
   useEffect(() => () => glide.leave(), [glide])
 
-  return function drawn<Of extends Attributes>(name: string, of: (drawing: Drawing) => Of): Of & { ref: RefCallback<Element> } {
+  function drawn<Of extends Attributes>(name: string, of: (drawing: Drawing) => Of): Of & { ref: RefCallback<Element> } {
     return { ...of(drawing as Drawing), ref: glide.drawn(name, of) }
   }
+  return Object.assign(drawn, { redraw: glide.redraw })
 }

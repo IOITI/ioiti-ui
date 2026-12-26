@@ -2356,6 +2356,26 @@ interface PeekLinkProps {
   openOnTap?: boolean
 }
 
+component Playback(props: PlaybackProps): JSX.Element
+
+interface PlaybackProps extends DataAttributes {
+  "aria-label"?: string
+  className?: string
+  defaultValue?: number | null
+  duration?: number
+  formatTime?: (t: number) => string
+  from: Moment
+  id?: string
+  onChange?: (value: number | null) => void
+  onPlayingChange?: (playing: boolean) => void
+  playing?: boolean
+  ref?: Ref<HTMLInputElement>
+  speeds?: number[]
+  timeZone?: string
+  to: Moment
+  value?: number | null
+}
+
 type PluralForms = {
   other: string
 } & Partial<Record<Intl.LDMLPluralRule, string>>
@@ -3683,6 +3703,8 @@ function useNow(interval?: number): number
 function usePageName(title: string | undefined, parents?: Crumb[]): void
 
 function usePageTrail(): Crumb[]
+
+function usePlayedMoment(): number | null
 
 function useRemoval<Item>(options: RemovalOptions<Item>): Removal<Item>
 

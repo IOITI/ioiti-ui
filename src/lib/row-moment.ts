@@ -1,10 +1,13 @@
 // When a row is of (an order, a trade, an incident), for the charts beside it in a ChartGroup: pointing at a row reads its
 // moment in them, and a moment read in one lights its rows. A row says it in an attribute of its own and knows no more: the
 // group hears the pointer and the focus for all its rows, and lights them by another attribute, which motion.css draws,
-// written on the page as it stands. A table of five hundred rows is not drawn again at each moment read.
+// written on the page as it stands. A table of five hundred rows is not drawn again at each moment read, nor at each frame
+// of a day that is played.
 import type { ChartSpan, ReadStore } from './chart-group.js'
+import type { PlayedStore } from './played.js'
 
-type Moment = number | string | Date
+/** A moment: in milliseconds, as a `Date` or as an ISO string. */
+export type Moment = number | string | Date
 
 /** When a row is of: a moment (milliseconds, a `Date` or an ISO string), or how long it lasted (`to: null`, it still does). */
 export type RowMoment = Moment | { from: Moment; to: Moment | null }
@@ -12,7 +15,7 @@ export type RowMoment = Moment | { from: Moment; to: Moment | null }
 /** On the group's element. */
 export const GROUP_ATTRIBUTE = 'data-chart-group'
 
-const timeOf = (moment: Moment) => (typeof moment === 'number' ? moment : new Date(moment).getTime())
+export const timeOf = (moment: Moment) => (typeof moment === 'number' ? moment : new Date(moment).getTime())
 
 /** What a row says of when it is, in its `data-moment`: nothing where it is no time. */
 export function momentText(moment: RowMoment | null | undefined): string | undefined {
@@ -32,8 +35,11 @@ export function momentOf(row: Element): ChartSpan {
 /** Whether what a row is of has something of the stretch read: its end is the next one's. A moment read is one alone. */
 const isOf = (row: ChartSpan, read: ChartSpan) => (row.from <= read.from ? row.to >= read.from : row.from < read.to)
 
-/** Has the rows of *box*, a group's element, read with its charts. Returns what ends it. */
-export function readWithRows(box: HTMLElement, store: ReadStore): () => void {
+/** Whether what a row is of is going on at a moment that is played: one of a moment alone, for a while (*stay*). */
+const isOn = (row: ChartSpan, at: number, stay: number) => at >= row.from && (row.to > row.from ? at <= row.to : at < row.from + stay)
+
+/** Has the rows of *box*, a group's element, read with its charts, and lit as they are played. Returns what ends it. */
+export function readWithRows(box: HTMLElement, store: ReadStore, played: PlayedStore): () => void {
   /** The row whose moment is read, the pointer or the focus on it: none once a chart reads another, or lets go. */
   let on: Element | null = null
   let touched = false
@@ -48,11 +54,17 @@ export function readWithRows(box: HTMLElement, store: ReadStore): () => void {
     store.set(row ? momentOf(row).from : null)
   }
 
+  /** The group's rows and when each is of, kept while they are read. */
+  let known: { row: Element; of: ChartSpan; lit: boolean }[] | null = null
   const light = () => {
-    const during = store.during()
-    for (const row of box.querySelectorAll('[data-moment]')) {
-      const lit = during !== null && isOf(momentOf(row), during) && own(row)
-      if (lit !== row.hasAttribute('data-lit')) row.toggleAttribute('data-lit', lit)
+    known ??= [...box.querySelectorAll('[data-moment]')].filter(own).map((row) => ({ row, of: momentOf(row), lit: row.hasAttribute('data-lit') }))
+    // What the reader points at goes before what is played.
+    const [during, at] = [store.during(), played.read()]
+    for (const each of known) {
+      const lit = during ? isOf(each.of, during) : at !== null && isOn(each.of, at, played.stay)
+      if (lit === each.lit) continue
+      each.lit = lit
+      each.row.toggleAttribute('data-lit', lit)
     }
   }
   // While a moment is read, a row may come (another page of the table, a new order), or be another's.
@@ -61,13 +73,23 @@ export function readWithRows(box: HTMLElement, store: ReadStore): () => void {
     typeof MutationObserver === 'undefined'
       ? null
       : new MutationObserver((changes) => {
-          if (changes.some((change) => change.type === 'attributes' || [...change.addedNodes].some(isRow))) light()
+          if (!changes.some((change) => change.type === 'attributes' || [...change.addedNodes].some(isRow))) return
+          known = null
+          light()
         })
+  let watched = false
   const told = () => {
-    if (on && store.read() !== momentOf(on).from) on = null
     light()
-    if (store.read() === null) rows?.disconnect()
-    else rows?.observe(box, { childList: true, subtree: true, attributeFilter: ['data-moment'] })
+    const reads = store.read() !== null || played.read() !== null
+    if (reads === watched) return
+    watched = reads
+    if (reads) return rows?.observe(box, { childList: true, subtree: true, attributeFilter: ['data-moment'] })
+    rows?.disconnect()
+    known = null
+  }
+  const readElsewhere = () => {
+    if (on && store.read() !== momentOf(on).from) on = null
+    told()
   }
 
   // A finger that scrolls the page goes over rows: it reads the one it taps, until it taps out of the group, as in a chart.
@@ -93,7 +115,7 @@ export function readWithRows(box: HTMLElement, store: ReadStore): () => void {
     if (on && rowOf(target) === on && !rowOf(relatedTarget) && !on.matches(':hover')) read(null)
   }
 
-  const unsubscribe = store.subscribe(told)
+  const ends = [store.subscribe(readElsewhere), played.subscribe(told)]
   const heard = new AbortController()
   const { signal } = heard
   box.addEventListener('pointerover', over, { signal })
@@ -103,7 +125,7 @@ export function readWithRows(box: HTMLElement, store: ReadStore): () => void {
   box.addEventListener('focusout', left, { signal })
   document.addEventListener('pointerdown', down, { signal })
   return () => {
-    unsubscribe()
+    for (const end of ends) end()
     rows?.disconnect()
     heard.abort()
   }

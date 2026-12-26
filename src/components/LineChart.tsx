@@ -12,13 +12,14 @@ import type { ChartFrame, Plot, Stroke } from '../lib/chart-frame.js'
 import { useChartGlide } from '../lib/chart-glide.js'
 import { ChartGroupContext, nearestOf, useReadPlace } from '../lib/chart-group.js'
 import type { ChartSpan } from '../lib/chart-group.js'
+import { usePlayed } from '../lib/chart-played.js'
 import { Tooltip, useChartFormat, useDismissOutside, useElementWidth } from '../lib/chart-primitives.js'
 import { formatTimeTick, niceDomain, timeTicks } from '../lib/chart-scale.js'
 import { monotonePath } from '../lib/dashboard-chart-utils.js'
 import { motionTransitions } from '../lib/motion-tokens.js'
 import { devWarn } from '../lib/dev.js'
 import { cn } from '../lib/utils.js'
-import { InPlot, Limits, Markers, PlaceAxis, ReadMoment, ValueAxis } from './chart-parts.js'
+import { InPlot, Limits, Markers, PlaceAxis, PlayedMoment, PlayedPlot, ReadMoment, ValueAxis } from './chart-parts.js'
 import { useChartSpan, useSpanBand, useSpanDrag } from './chart-span.js'
 import { ChartLegend } from './ChartLegend.js'
 import { useLocale, useMessages } from './locale-context.js'
@@ -350,6 +351,11 @@ export function LineChart({
   }
   // New data glides in: everything drawn below stands where *at*, the drawing on its way, has it.
   const chart = useChartGlide(drawing, { width, height: ih, top: M.top, right: M.right }, { empty: n === 0, still: !draw })
+  const played = usePlayed(
+    chart,
+    visible.map((each) => each.key),
+    times,
+  )
 
   /** The moment in sight nearest *t*, by its index. */
   const nearestShown = (t: number) => Math.min(last, Math.max(first, nearestOf(times, t)))
@@ -485,74 +491,77 @@ export function LineChart({
             y={height - 6}
             say={(tick) => formatTimeTick(tick, axis.unit, timeZone, locale, hourCycle)}
           />
-          <Markers chart={chart} markers={markers.map((marker) => ({ at: toTime(marker.t), label: marker.label }))} />
+          <PlayedPlot chart={chart} played={played}>
+            <Markers chart={chart} markers={markers.map((marker) => ({ at: toTime(marker.t), label: marker.label }))} />
 
-          <InPlot chart={chart}>
-            <Lines still={chart.still}>
-              {lines.map((line) => (
-                <motion.g
-                  key={line.key}
-                  initial={arrived ? { opacity: 0 } : false}
-                  animate={{ opacity: 1 }}
-                  exit={{ opacity: 0, transition: motionTransitions.easeExit }}
-                  transition={motionTransitions.easeSoft}
-                >
-                  {line.parts.map((part, index) => (
-                    <g key={index}>
-                      {/* A band is the series' colour, faint, under its upper edge in full: the bands read apart, the edges too. */}
-                      {stacked && (
-                        <motion.path
-                          {...chart.drawn(`band:${line.key}:${index}`, (at) => {
-                            const upper = partOf(at, line.key, index)
-                            return upper ? { d: bandOf(upper, line.under === undefined ? undefined : partOf(at, line.under, index), at, chart.plotOf(at)) } : {}
-                          })}
-                          fill={line.color}
-                          fillOpacity={0.3}
-                          initial={arrived ? false : { opacity: 0 }}
-                          animate={{ opacity: 1 }}
-                          transition={motionTransitions.easeSoft}
-                        />
-                      )}
-                      {!stacked && area && lines.length === 1 && (
-                        <motion.path
-                          {...chart.drawn(`area:${line.key}:${index}`, (at) => {
-                            const upper = partOf(at, line.key, index)
-                            return upper ? { d: areaOf(upper, at, chart.plotOf(at)) } : {}
-                          })}
-                          fill={`url(#${gradient})`}
-                          initial={draw ? { opacity: 0 } : false}
-                          animate={{ opacity: 1 }}
-                          transition={motionTransitions.easeSoft}
-                        />
-                      )}
-                      {part.length === 1 ? (
-                        <circle {...chart.drawn(`point:${line.key}:${index}`, (at) => chart.point(line.key, ...part[0], at))} r={2} fill={line.color} />
-                      ) : (
-                        <motion.path
-                          {...chart.drawn(`line:${line.key}:${index}`, (at) => {
-                            const there = partOf(at, line.key, index)
-                            return there ? { d: curveOf(there, at, chart.plotOf(at)) } : {}
-                          })}
-                          fill="none"
-                          stroke={line.color}
-                          strokeWidth={stacked ? 1.5 : 1.75}
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          strokeDasharray={line.dashed && !stacked ? '5 4' : undefined}
-                          // A dashed line fades in, as a band's edge does: drawing it in would undo its dashes.
-                          initial={arrived ? false : line.dashed || stacked ? { opacity: 0 } : { pathLength: 0 }}
-                          animate={line.dashed || stacked ? { opacity: 1 } : { pathLength: 1 }}
-                          transition={motionTransitions.easeSoft}
-                        />
-                      )}
-                    </g>
-                  ))}
-                </motion.g>
-              ))}
-            </Lines>
-          </InPlot>
+            <InPlot chart={chart}>
+              <Lines still={chart.still}>
+                {lines.map((line) => (
+                  <motion.g
+                    key={line.key}
+                    initial={arrived ? { opacity: 0 } : false}
+                    animate={{ opacity: 1 }}
+                    exit={{ opacity: 0, transition: motionTransitions.easeExit }}
+                    transition={motionTransitions.easeSoft}
+                  >
+                    {line.parts.map((part, index) => (
+                      <g key={index}>
+                        {/* A band is the series' colour, faint, under its upper edge in full: the bands read apart, the edges too. */}
+                        {stacked && (
+                          <motion.path
+                            {...chart.drawn(`band:${line.key}:${index}`, (at) => {
+                              const upper = partOf(at, line.key, index)
+                              return upper ? { d: bandOf(upper, line.under === undefined ? undefined : partOf(at, line.under, index), at, chart.plotOf(at)) } : {}
+                            })}
+                            fill={line.color}
+                            fillOpacity={0.3}
+                            initial={arrived ? false : { opacity: 0 }}
+                            animate={{ opacity: 1 }}
+                            transition={motionTransitions.easeSoft}
+                          />
+                        )}
+                        {!stacked && area && lines.length === 1 && (
+                          <motion.path
+                            {...chart.drawn(`area:${line.key}:${index}`, (at) => {
+                              const upper = partOf(at, line.key, index)
+                              return upper ? { d: areaOf(upper, at, chart.plotOf(at)) } : {}
+                            })}
+                            fill={`url(#${gradient})`}
+                            initial={draw ? { opacity: 0 } : false}
+                            animate={{ opacity: 1 }}
+                            transition={motionTransitions.easeSoft}
+                          />
+                        )}
+                        {part.length === 1 ? (
+                          <circle {...chart.drawn(`point:${line.key}:${index}`, (at) => chart.point(line.key, ...part[0], at))} r={2} fill={line.color} />
+                        ) : (
+                          <motion.path
+                            {...chart.drawn(`line:${line.key}:${index}`, (at) => {
+                              const there = partOf(at, line.key, index)
+                              return there ? { d: curveOf(there, at, chart.plotOf(at)) } : {}
+                            })}
+                            fill="none"
+                            stroke={line.color}
+                            strokeWidth={stacked ? 1.5 : 1.75}
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            strokeDasharray={line.dashed && !stacked ? '5 4' : undefined}
+                            // A dashed line fades in, as a band's edge does: drawing it in would undo its dashes.
+                            initial={arrived ? false : line.dashed || stacked ? { opacity: 0 } : { pathLength: 0 }}
+                            animate={line.dashed || stacked ? { opacity: 1 } : { pathLength: 1 }}
+                            transition={motionTransitions.easeSoft}
+                          />
+                        )}
+                      </g>
+                    ))}
+                  </motion.g>
+                ))}
+              </Lines>
+            </InPlot>
+          </PlayedPlot>
 
           <Limits chart={chart} limits={references} />
+          <PlayedMoment chart={chart} played={played} lines={visible} />
           <ReadMoment chart={chart} moment={active === null ? null : times[active]} points={activeValues} />
 
           {setSpan && <rect ref={band.ref} visibility="hidden" y={M.top} height={ih} fill="var(--chart-series)" fillOpacity={0.14} />}

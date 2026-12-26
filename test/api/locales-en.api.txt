@@ -170,6 +170,12 @@ const en: {
       to: string
     }) => string
     wholeShown: string
+    playback: string
+    play: string
+    pause: string
+    playedMoment: string
+    speed: string
+    speedTimes: (times: string) => string
     fanChartName: (lines: readonly string[], _kit: MessageKit) => string
     placeColumn: string
     bandRange: ({…}: {

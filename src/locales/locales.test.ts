@@ -24,8 +24,10 @@ const SAME_IN_FRENCH = new Set([
   'timeRange.arrow',
   // « Relative », a tab of « Date de début »: French spells it as English does.
   'timeRange.relative',
-  // « Total ».
+  // « Total », « Pause », « Moment ».
   'chart.total',
+  'chart.pause',
+  'chart.playedMoment',
   // « Assistant », « Sources », « Code », « Notes », « Notifications ».
   'ai.assistant',
   'ai.sources',

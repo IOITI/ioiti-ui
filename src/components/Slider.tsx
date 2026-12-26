@@ -5,6 +5,7 @@ import { useControllableState } from '../lib/controllable.js'
 import { dataAttributes } from '../lib/data-attributes.js'
 import type { DataAttributes } from '../lib/data-attributes.js'
 import { invalidOf } from '../lib/field-border.js'
+import { DRAWN_THUMB, FILL, RANGE, TRACK } from '../lib/range-input.js'
 import { cn } from '../lib/utils.js'
 import { FieldContext, useFieldControl, useLabelWords } from './field-context.js'
 import { useFormat, useMessages } from './locale-context.js'
@@ -76,22 +77,8 @@ export interface RangeSliderProps extends SliderBase {
 /** Whether a label is drawn: something to show, not nothing. */
 const shown = (label: ReactNode) => label !== undefined && label !== null && label !== false && label !== ''
 
-// The browser's own range input, over the slider: what the pointer, the keys, a form and a screen reader have. Its track is
-// hidden, and its thumb there to be taken but not seen: a browser moves it at once wherever it is sent. The slider draws its
-// own of the same size at the same place, which can glide. In forced colours the browser's is seen, and the slider's is not.
-const THUMB =
-  '[&::-webkit-slider-thumb]:pointer-events-auto [&::-webkit-slider-thumb]:size-4 [&::-webkit-slider-thumb]:cursor-grab [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:border-2 [&::-webkit-slider-thumb]:opacity-0 active:[&::-webkit-slider-thumb]:cursor-grabbing forced-colors:[&::-webkit-slider-thumb]:opacity-100 ' +
-  '[&::-moz-range-thumb]:pointer-events-auto [&::-moz-range-thumb]:size-3 [&::-moz-range-thumb]:cursor-grab [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:border-2 [&::-moz-range-thumb]:opacity-0 forced-colors:[&::-moz-range-thumb]:opacity-100'
-/** The thumb as it is drawn: a disc in the page's colour, ringed in the text's (the accent's, where the look has one). */
-const DRAWN_THUMB =
-  'pointer-events-none absolute top-1/2 size-4 -translate-y-1/2 rounded-full border-2 border-foreground bg-background shadow-subtle accent:border-brand forced-colors:hidden'
 /** Sent elsewhere, by a press on the track or a key, the thumb and the fill go there; held, they are under the finger at once. */
 const GOES = 'motion-safe:transition-[left,width] motion-safe:duration-200 ease-soft'
-const RANGE = cn(
-  'absolute inset-x-0 top-1/2 h-5 w-full -translate-y-1/2 cursor-pointer appearance-none bg-transparent disabled:cursor-not-allowed',
-  '[&::-webkit-slider-runnable-track]:bg-transparent [&::-moz-range-track]:bg-transparent',
-  THUMB,
-)
 
 function tickList(ticks: SliderBase['ticks'], min: number, max: number, step: number): SliderTick[] {
   if (!ticks) return []
@@ -153,7 +140,7 @@ function Track({
   return (
     <div className={cn('relative', labelled ? 'pb-5' : ticks.length ? 'pb-2' : '')}>
       <div className="relative h-5">
-        <div className="absolute inset-x-0 top-1/2 h-1.5 -translate-y-1/2 overflow-hidden rounded-full bg-foreground/10">
+        <div className={TRACK}>
           {levels.map((level, index) => (
             <span
               key={index}
@@ -164,7 +151,7 @@ function Track({
           ))}
           <span
             aria-hidden
-            className={cn('absolute inset-y-0 rounded-full bg-foreground/70 accent:bg-brand', !dragged && GOES)}
+            className={cn(FILL, !dragged && GOES)}
             style={{ left: `${from}%`, width: `${Math.max(to - from, 0)}%` }}
           />
         </div>

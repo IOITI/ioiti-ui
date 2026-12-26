@@ -13,6 +13,8 @@ import type {
   IChartApi,
   ISeriesApi,
   ISeriesMarkersPluginApi,
+  ITimeScaleApi,
+  Logical,
   MouseEventParams,
   SeriesMarker,
   Time,
@@ -35,15 +37,18 @@ import { COMPARE_COLOURS, MUTED_COLOUR, SERIES_COLOUR } from '../lib/chart-colou
 import { detailsText } from '../lib/chart-details.js'
 import type { ChartDetail } from '../lib/chart-details.js'
 import { ChartGroupContext } from '../lib/chart-group.js'
+import { TO_COME } from '../lib/chart-played.js'
 import { useChartFormat } from '../lib/chart-primitives.js'
 import { useControllableState } from '../lib/controllable.js'
 import { devWarn } from '../lib/dev.js'
 import { toneOf } from '../lib/format.js'
+import { play } from '../lib/glide.js'
 import { motionTransitions } from '../lib/motion-tokens.js'
+import { usePlayedMoment } from '../lib/played.js'
 import { TONE_TEXT } from '../lib/recipes.js'
 import type { StatusTone } from '../lib/tones.js'
 import { cn } from '../lib/utils.js'
-import { chartTime, decimalsOf, drawnBars, extremesOf, heldBy, lineOf, msOf, placeAmong, placeMarkers, placeOnBars, prepare, sampleOf, stepOf, trendOf } from './bars.js'
+import { atOrBefore, chartTime, decimalsOf, drawnBars, extremesOf, heldBy, lineOf, msOf, placeAmong, placeMarkers, placeOnBars, prepare, sampleOf, stepOf, trendOf } from './bars.js'
 import type { Bar, DrawnBars, DrawnCandle, DrawnValue, PlacedMarker } from './bars.js'
 import { glidingView, spanIn, timesOf } from './glide-view.js'
 import type { ScaleName, View } from './glide-view.js'
@@ -780,6 +785,53 @@ export function CandlestickChart<B extends Candle = Candle>({
     return store.subscribe(follow)
   }, [store, drawn, timeZone])
 
+  // Played to a moment (Playback), what is to come is faint, under a line there: drawn at each frame, by the stylesheet
+  // (motion.css), and nothing rendered. The bar of that moment is in the readout, told less often.
+  const played = group?.played
+  const playedAt = usePlayedMoment()
+  useEffect(() => played?.follow(() => drawn.all().map((bar) => bar.t)), [played, drawn])
+  useEffect(() => {
+    const [element, scale] = [container.current, chart.current?.timeScale()]
+    if (!played || !element || !scale) return
+    // It fades as that begins, as the lines beside it do (chart-parts.tsx).
+    const faint = (progress: number) => element.style.setProperty('--to-come', String(1 + (TO_COME - 1) * progress))
+    let fades: (() => void) | null = null
+    const faded = () => {
+      fades?.()
+      fades = null
+      faint(1)
+    }
+    const draw = () => {
+      const moment = played.read()
+      const bars = drawn.all()
+      const x = moment === null || bars.length === 0 ? null : placeIn(scale, bars, moment, step)
+      const was = element.hasAttribute('data-played')
+      element.toggleAttribute('data-played', x !== null)
+      if (x === null) return
+      if (!was) {
+        faded()
+        faint(0)
+        fades = play(faint, faded, motionTransitions.easeFast)
+      }
+      const width = scale.width()
+      element.style.setProperty('--played-to', `${Math.max(0, Math.min(width, x))}px`)
+      element.style.setProperty('--played-line', x < 0 || x > width ? 'hidden' : 'visible')
+      element.style.setProperty('--played-within', `${width}px`)
+      element.style.setProperty('--played-under', `${scale.height()}px`)
+    }
+    draw()
+    const stop = played.subscribe(draw)
+    scale.subscribeVisibleLogicalRangeChange(draw)
+    scale.subscribeSizeChange(draw)
+    return () => {
+      stop()
+      faded()
+      scale.unsubscribeVisibleLogicalRangeChange(draw)
+      scale.unsubscribeSizeChange(draw)
+    }
+  }, [played, drawn, step])
+  const playedBar = playedAt === null ? null : drawn.all()[atOrBefore(drawn.all().map((bar) => bar.t), playedAt)]
+
   /** The first and the last of the bars in view (by their index); all of them while the chart says nothing of it. */
   const inViewOf = (shown: readonly Bar[]): [number, number] => {
     const visible = chart.current?.timeScale().getVisibleRange()
@@ -900,7 +952,7 @@ export function CandlestickChart<B extends Candle = Candle>({
         <Readout
           bars={bars}
           drawn={drawn}
-          readTime={readTime}
+          readTime={readTime ?? playedBar?.time ?? null}
           timeText={timeText}
           barText={barText}
           formatPrice={formatPrice}
@@ -969,6 +1021,20 @@ function zoomed(view: View, factor: number, about: number): View | null {
   const from = about - (about - view.from) * factor
   const to = about + (view.to - about) * factor
   return to - from < FEWEST_BARS ? null : { from, to }
+}
+
+/**
+ * Where a moment is drawn, in pixels: along the bar that holds it, from its left to its right for as long as it lasts
+ * (*step*, or its own period); in a pause after it, at its right.
+ */
+function placeIn(scale: ITimeScaleApi<Time>, bars: readonly Bar[], moment: number, step: number): number | null {
+  const held = bars[Math.max(0, atOrBefore(bars.map((bar) => bar.t), moment))]
+  const { from, to } = heldBy(bars, held, step)
+  const along = to > from ? Math.max(0, Math.min(1, (moment - from) / (to - from))) : 1
+  const index = scale.timeToIndex(held.time as Time, true)
+  // The library places whole bars only, by their middle.
+  const [middle, next] = [index, index === null ? null : index + 1].map((at) => (at === null ? null : scale.logicalToCoordinate(at as number as Logical)))
+  return middle === null || next === null ? null : middle + (next - middle) * (along - 0.5)
 }
 
 /** What the glides of a chart's view read of it, as it is now. */

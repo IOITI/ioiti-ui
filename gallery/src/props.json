@@ -1925,7 +1925,7 @@
     "name": "children",
     "type": "ReactNode",
     "required": true,
-    "description": "The charts, their rows (`moment`) and whatever stands among them."
+    "description": "The charts, their rows (`moment`), a `Playback` and whatever stands among them."
    }
   ],
   "inherits": {
@@ -6513,6 +6513,93 @@
    {
     "name": "aria-label",
     "type": "string"
+   }
+  ]
+ },
+ "Playback": {
+  "entry": "ioiti-ui",
+  "file": "src/components/Playback.tsx",
+  "props": [
+   {
+    "name": "from",
+    "type": "Moment",
+    "required": true,
+    "description": "The first moment it plays (milliseconds, a `Date` or an ISO string): the opening of a day. A step, over a `FanChart`."
+   },
+   {
+    "name": "to",
+    "type": "Moment",
+    "required": true,
+    "description": "The last one, once which all of it is shown again."
+   },
+   {
+    "name": "value",
+    "type": "number | null",
+    "description": "The moment it stands at, in milliseconds; `null` for all of it shown."
+   },
+   {
+    "name": "defaultValue",
+    "type": "number | null",
+    "default": "null",
+    "description": "The moment it stands at first, left to it: all of it is shown by default (`null`)."
+   },
+   {
+    "name": "onChange",
+    "type": "(value: number | null) => void",
+    "description": "Told of the moment it stands at, once it is let go of, paused, or played to its end (`null`). Never as it plays: `usePlayedMoment` says it then."
+   },
+   {
+    "name": "playing",
+    "type": "boolean",
+    "description": "Whether it plays, held by the page: another button of yours. It never starts by itself."
+   },
+   {
+    "name": "onPlayingChange",
+    "type": "(playing: boolean) => void",
+    "description": "Told as it starts and as it stops, by its button, a key or its end."
+   },
+   {
+    "name": "duration",
+    "type": "number",
+    "default": "30_000",
+    "description": "How long the whole takes, in milliseconds, at its own speed (1): thirty seconds by default."
+   },
+   {
+    "name": "speeds",
+    "type": "number[]",
+    "default": "SPEEDS",
+    "description": "The speeds to choose from, times its own; a single one is not shown."
+   },
+   {
+    "name": "timeZone",
+    "type": "string",
+    "default": "'UTC'",
+    "description": "The time zone the moments are read in."
+   },
+   {
+    "name": "formatTime",
+    "type": "(t: number) => string",
+    "description": "The moment in words: by default the time of day within a day, the day where `from` and `to` are whole days apart, else both. Over a `FanChart`, give it the words of a step."
+   },
+   {
+    "name": "aria-label",
+    "type": "string",
+    "description": "Its name for a screen reader: \"Playback\" by default."
+   },
+   {
+    "name": "className",
+    "type": "string",
+    "description": "Its layout: it is as wide as the room it has, its speeds under it where that is narrow."
+   },
+   {
+    "name": "id",
+    "type": "string",
+    "description": "The handle's id (its range input)."
+   },
+   {
+    "name": "ref",
+    "type": "Ref<HTMLInputElement>",
+    "description": "The handle (its range input), to focus it."
    }
   ]
  },

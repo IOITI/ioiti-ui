@@ -255,3 +255,69 @@ test('a chart and its rows are read together, the page where it was', { tag: ['@
   await expect(example.locator('tr[data-lit]')).toHaveText([/INC-312/])
   await expect(example.locator('circle[data-read]')).toHaveCount(1)
 })
+
+test.describe('a day played again', () => {
+  /** Where the line of the moment is across the chart of the scene, from 0 to 1, and how much of it the mask leaves whole. */
+  const moment = (page: Page) =>
+    page.evaluate(() => {
+      const scene = document.getElementById('day')!
+      const plot = [...scene.querySelectorAll<SVGRectElement>('svg[role="img"] rect')].at(-1)!
+      const line = scene.querySelector('line[stroke="var(--foreground)"]')
+      if (!line) return null
+      const x = Number(line.getAttribute('x1'))
+      const from = Number(plot.getAttribute('x'))
+      return { at: (x - from) / Number(plot.getAttribute('width')), whole: Number(scene.querySelectorAll('mask rect')[1].getAttribute('width')) - x }
+    })
+
+  test('goes along its chart, lights what happens, and stands where it is paused', { tag: ['@smoke'] }, async ({ page }) => {
+    await open(page)
+    const scene = page.locator('#day')
+    const lit = scene.locator('tr[data-lit]')
+    await scene.scrollIntoViewIfNeeded()
+    const scrolled = () => page.evaluate(() => document.querySelector('main')!.scrollTop)
+    const before = await scrolled()
+    expect(await moment(page)).toBeNull()
+
+    await scene.getByRole('radio', { name: '4×' }).click()
+    await scene.getByRole('button', { name: 'Play' }).click()
+    await expect(lit).toHaveText([/The shop opens/])
+    await expect(lit).toHaveText([/A sale/])
+    await expect(lit).toHaveText([/A sale/, /The payments wait/])
+    await scene.getByRole('button', { name: 'Pause' }).click()
+    const paused = (await moment(page))!
+    expect(paused.whole).toBeCloseTo(0, 1)
+    // Between a quarter past eleven and noon, as its handle says it.
+    expect(paused.at).toBeGreaterThan(3.25 / 11 - 0.01)
+    const minutes = 480 + paused.at * 660
+    const said = (await scene.getByRole('slider', { name: 'Moment' }).getAttribute('aria-valuetext'))!
+    expect(Math.abs(Number(said.slice(0, 2)) * 60 + Number(said.slice(3)) - minutes)).toBeLessThan(3)
+    await expect(scene.getByText('so far that day')).toBeVisible()
+    expect(await scrolled()).toBe(before)
+    expect((await moment(page))!.at).toBe(paused.at)
+
+    // To its end, by the hand: all of it is shown again.
+    const handle = (await scene.getByRole('slider', { name: 'Moment' }).boundingBox())!
+    await page.mouse.move(handle.x + 8 + (handle.width - 16) * paused.at, handle.y + handle.height / 2)
+    await page.mouse.down()
+    await page.mouse.move(handle.x + handle.width * 0.56, handle.y + handle.height / 2, { steps: 4 })
+    expect((await moment(page))!.at).toBeCloseTo((handle.width * 0.56 - 8) / (handle.width - 16), 2)
+    await expect(lit).toHaveText([/A newsletter is sent/])
+    // Let go of off the handle.
+    await page.mouse.move(handle.x + handle.width + 40, handle.y + handle.height + 60, { steps: 4 })
+    await page.mouse.up()
+    await expect.poll(() => moment(page)).toBeNull()
+    await expect(lit).toHaveCount(0)
+    await expect(scene.getByText('all day')).toBeVisible()
+  })
+
+  test('goes from one point to the next where motion is reduced', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await open(page)
+    const scene = page.locator('#day')
+    await scene.getByRole('button', { name: 'Play' }).click()
+    const seen = new Set<number>()
+    await expect.poll(async () => { const now = await moment(page); if (now) seen.add(now.at); return seen.size }, { intervals: [60] }).toBeGreaterThan(3)
+    // A quarter of an hour each, over eleven hours.
+    for (const at of seen) expect(Math.abs(at * 44 - Math.round(at * 44))).toBeLessThan(0.02)
+  })
+})

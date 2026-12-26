@@ -1,13 +1,11 @@
 // A chart that glides to its new data: where everything it draws stands, at rest and on its way (chart-frame.ts and
 // bars-frame.ts say each step, glide.ts plays them).
-import type { RefCallback } from 'react'
-
 import { barsGlide, sameBars } from './bars-frame.js'
 import type { BarsFrame } from './bars-frame.js'
 import { chartGlide, knotAt, placeOn, sameFrame } from './chart-frame.js'
 import type { ChartFrame, Plot, PlotFrame } from './chart-frame.js'
 import { useGlide } from './glide.js'
-import type { GlideOptions } from './glide.js'
+import type { Drawn, GlideOptions } from './glide.js'
 
 export interface ChartBox {
   /** As wide as the chart, in pixels. */
@@ -25,7 +23,7 @@ export interface GlidingPlot<Drawing extends PlotFrame = PlotFrame> extends Char
   /** A stretch of what it has is shown: cut at the edges of the plot. */
   cut: boolean
   /** An element's attributes, as each drawing has them: `glide.ts`. */
-  drawn: <Of extends Record<string, string | number | undefined>>(name: string, of: (at: Drawing) => Of) => Of & { ref: RefCallback<Element> }
+  drawn: Drawn<Drawing>
   /** How wide its plot is there. */
   roomOf: (at: PlotFrame) => number
   /** Where a value is drawn. */

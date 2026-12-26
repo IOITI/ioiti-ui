@@ -574,8 +574,8 @@ startTransition(() => setPathname(next))`} />
       <Demo
         id="day"
         title="A day, its chart and its rows"
-        description="Point at a row: its moment is read in the chart. Read the chart: what happened then is lit under it, for as long as it lasted."
-        names={['ChartGroup', 'TableRow', 'LiveListItem', 'DataTable']}
+        description="Play it: what is to come is faint, and what happened is lit as it happens. Or point at a row: its moment is read in the chart. Read the chart: what happened then is lit under it, for as long as it lasted."
+        names={['Playback', 'ChartGroup', 'TableRow', 'LiveListItem', 'DataTable']}
         className="block"
       >
         <DayScene />
