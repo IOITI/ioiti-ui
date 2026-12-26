@@ -51,7 +51,8 @@ export function ProgressBar({ label, value: givenValue, max = 100, valueText, to
           <DrawnCheck className="size-4 shrink-0 self-center text-positive" />
         ) : (
           said && (
-            <span aria-hidden className="tabular-nums text-muted-foreground">
+            // `flex`: on two lines, its first is on the label's, where a box in the line would put its last.
+            <span aria-hidden className="flex tabular-nums text-muted-foreground">
               <Count>{said}</Count>
             </span>
           )

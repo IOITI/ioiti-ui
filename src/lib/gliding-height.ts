@@ -13,6 +13,26 @@ export interface GlidingHeightOptions {
   foot?: RefObject<HTMLElement | null>
 }
 
+/** What is written in a box, however deep: an element that comes or goes, a text. */
+const WRITTEN: MutationObserverInit = { childList: true, characterData: true, subtree: true }
+
+/** Whether what is watched moves by itself: a second change in the next frame is no other change, it is a motion, which the box follows. */
+function inMotion() {
+  let frame = 0
+  return {
+    on: () => frame !== 0,
+    tell: () => {
+      cancelAnimationFrame(frame)
+      frame = requestAnimationFrame(() => {
+        frame = requestAnimationFrame(() => {
+          frame = 0
+        })
+      })
+    },
+    end: () => cancelAnimationFrame(frame),
+  }
+}
+
 /**
  * *box* glides to the height of *held*, the element that gives it its own, each time what it holds changes: another view, a
  * part that comes or goes. It does not lag behind what moves by itself: a part that unfolds in it, a window being resized,
@@ -40,27 +60,35 @@ export function useGlidingHeight(
     }
     change(true)
     if (typeof ResizeObserver === 'undefined') return
+    let height = sizeOf(content, 'height')
     let width: number | null = null
-    let moving = 0
+    const motion = inMotion()
+    // As the page changes, before the browser lays it out: told by its new size alone, the box would go back to the size it
+    // had while the browser says sizes, which it reports as an error where the layer around it is watched too (`anchor.ts`).
+    const written = new MutationObserver(() => {
+      const now = sizeOf(content, 'height')
+      if (Object.is(now, height)) return
+      height = now
+      change(!motion.on())
+      motion.tell()
+    })
+    written.observe(content, WRITTEN)
+    // What changes size with nothing written: a window resized, a picture that arrives, a part that unfolds.
     const observer = new ResizeObserver(([entry]) => {
-      const now = entry.contentRect.width
+      const [now, high] = [entry.contentRect.width, sizeOf(content, 'height')]
       // Told once as it starts to watch: of what is there already.
-      if (width !== null) {
-        change(moving === 0 && now === width)
-        // A second change in the next frame is no other change: it is a motion, which the box follows.
-        cancelAnimationFrame(moving)
-        moving = requestAnimationFrame(() => {
-          moving = requestAnimationFrame(() => {
-            moving = 0
-          })
-        })
+      if (width !== null && !(now === width && Object.is(high, height))) {
+        change(!motion.on() && now === width)
+        motion.tell()
       }
       width = now
+      height = high
     })
     observer.observe(content)
     return () => {
+      written.disconnect()
       observer.disconnect()
-      cancelAnimationFrame(moving)
+      motion.end()
     }
   }, [box, held, foot, of, on])
 }
@@ -74,49 +102,61 @@ export function useGlidingContents(layer: RefObject<HTMLElement | null>, on: boo
     const box = layer.current
     if (!on || !box || typeof ResizeObserver === 'undefined' || typeof MutationObserver === 'undefined') return
     let last = sizeOf(box, 'height')
-    let moving = 0
+    const motion = inMotion()
     const change = () => {
       const from = box.hasAttribute(GLIDING_ATTRIBUTE) ? sizeOf(box, 'height') : last
       endGlide(box)
       last = sizeOf(box, 'height')
-      // A second change in the next frame is a motion, which the layer follows.
-      if (moving === 0) glideSize(box, 'height', from)
-      cancelAnimationFrame(moving)
-      moving = requestAnimationFrame(() => {
-        moving = requestAnimationFrame(() => {
-          moving = 0
-        })
-      })
+      if (!motion.on()) glideSize(box, 'height', from)
+      motion.tell()
     }
-    /** What is in it, each by its size: told once as it starts to be watched, of what is there already. */
+    /** What is in it, each by its size as it was last read. */
     const sizes = new Map<Element, string>()
-    const resized = new ResizeObserver((entries) => {
+    const read = (child: Element) => {
+      const { width, height } = getComputedStyle(child)
+      return `${width} ${height}`
+    }
+    /** Whether one of them has another size than the one it was read at. */
+    const resized = () => {
       let changed = false
-      for (const { target, contentRect } of entries) {
-        const size = `${contentRect.width} ${contentRect.height}`
-        if (sizes.has(target) && sizes.get(target) !== size) changed = true
-        sizes.set(target, size)
+      for (const [child, size] of sizes) {
+        const now = read(child)
+        if (now !== size) changed = true
+        sizes.set(child, now)
       }
-      if (changed) change()
+      return changed
+    }
+    const observer = new ResizeObserver(() => {
+      if (resized()) change()
     })
+    /** Watches what is in it now; true where one came or went. */
     const watch = () => {
+      let changed = false
       for (const [child] of sizes) {
         if (child.parentElement === box) continue
-        resized.unobserve(child)
+        observer.unobserve(child)
         sizes.delete(child)
+        changed = true
       }
-      for (const child of box.children) if (!sizes.has(child)) resized.observe(child)
+      for (const child of box.children) {
+        if (sizes.has(child)) continue
+        observer.observe(child)
+        sizes.set(child, read(child))
+        changed = true
+      }
+      return changed
     }
     watch()
-    const replaced = new MutationObserver(() => {
-      watch()
-      change()
+    // As the page changes, before the browser lays it out, as above.
+    const written = new MutationObserver(() => {
+      const [replaced, other] = [watch(), resized()]
+      if (replaced || other) change()
     })
-    replaced.observe(box, { childList: true })
+    written.observe(box, WRITTEN)
     return () => {
-      resized.disconnect()
-      replaced.disconnect()
-      cancelAnimationFrame(moving)
+      observer.disconnect()
+      written.disconnect()
+      motion.end()
       endGlide(box)
     }
   }, [layer, on])

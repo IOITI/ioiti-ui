@@ -88,12 +88,16 @@ test.describe('the parts of one thing', () => {
   })
 
   test('a search narrows in place: its rows at once, its edge gliding to them', { tag: ['@smoke'] }, async ({ page }) => {
+    // Chromium says it on the window alone, where an application's own reports hear it.
+    await page.addInitScript(() => addEventListener('error', (event) => (document.documentElement.dataset.said = event.message)))
     await open(page)
     await page.locator('#search').getByRole('combobox').click()
     const search = page.getByPlaceholder('Search a product')
     await search.fill('pen')
     await expect(page.getByRole('option')).toHaveCount(3)
     await expect(page.getByRole('option').first()).toBeInViewport()
+    // No size changed again while the browser was telling them.
+    await expect(page.locator('html')).not.toHaveAttribute('data-said')
   })
 
   test('one hint after another is there at once, alone', { tag: ['@smoke'] }, async ({ page }) => {

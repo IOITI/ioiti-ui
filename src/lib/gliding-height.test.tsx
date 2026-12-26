@@ -37,7 +37,7 @@ function Box({ of, height, on }: { of: string; height: number; on?: boolean }) {
   useGlidingHeight(box, held, { of, on })
   return (
     <div ref={box} data-testid="box" style={{ height }}>
-      <div ref={held} />
+      <div ref={held} data-testid="held" style={{ height }} />
     </div>
   )
 }
@@ -45,6 +45,7 @@ function Box({ of, height, on }: { of: string; height: number; on?: boolean }) {
 /** What it holds changes size by itself, its width too when given. */
 function changes(box: HTMLElement, height: number, width = 300) {
   box.style.height = `${height}px`
+  ;(box.firstElementChild as HTMLElement).style.height = `${height}px`
   act(() => told?.([{ contentRect: { width } }]))
 }
 const frame = () => act(() => new Promise<void>((resolve) => requestAnimationFrame(() => resolve())))
@@ -76,6 +77,20 @@ describe('a box that glides to its height', () => {
     changes(getByTestId('box'), 60)
     await rest()
     expect(heights()[1]).toEqual(['140px', '60px'])
+  })
+
+  it('glides as something is written in it, before the browser says its size, and once', async () => {
+    const { getByTestId } = render(<Box of="summary" height={80} />)
+    await rest()
+    const [box, held] = [getByTestId('box'), getByTestId('held')]
+    box.style.height = held.style.height = '140px'
+    held.append('One more')
+    await act(async () => {})
+    expect(heights()).toEqual([['80px', '140px']])
+    // The browser then says the size already known.
+    changes(box, 140)
+    await rest()
+    expect(heights()).toHaveLength(1)
   })
 
   it('follows what moves by itself, as it goes: a part that unfolds in it', async () => {

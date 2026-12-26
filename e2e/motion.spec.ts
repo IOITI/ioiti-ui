@@ -220,7 +220,7 @@ test.describe('a state that changes', () => {
       button.scrollIntoView({ block: 'center', behavior: 'instant' })
       const seen = new Set([badge.getBoundingClientRect().width.toFixed(1)])
       button.click()
-      const until = performance.now() + 600
+      const until = performance.now() + 1200
       while (performance.now() < until) {
         await new Promise(requestAnimationFrame)
         seen.add(badge.getBoundingClientRect().width.toFixed(1))
@@ -411,7 +411,7 @@ test.describe('what changes size', () => {
 
 test.describe('what is under the hand', () => {
   /**
-   * Reads at each frame, for 600 ms, where the ground of the list that is open stands, and where its rows do, while *act*
+   * Reads at each frame, for 1.2 s (a slow machine takes its time to point), where the ground of the list that is open stands, and where its rows do, while *act*
    * is done: its places from the top of the list, and whether a row has moved.
    */
   async function groundAs(page: Page, act: () => Promise<void>) {
@@ -422,7 +422,7 @@ test.describe('what is under the hand', () => {
       const placed = rows.map(at)
       const grounds: number[] = []
       let still = true
-      const until = performance.now() + 600
+      const until = performance.now() + 1200
       while (performance.now() < until) {
         await new Promise(requestAnimationFrame)
         const ground = list.querySelector('.bg-surface-hover')
