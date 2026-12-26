@@ -463,24 +463,26 @@ test.describe('what is under the hand', () => {
   async function ringAt(page: Page) {
     await page.locator('#hand').scrollIntoViewIfNeeded()
     await page.getByRole('button', { name: 'Columns' }).focus()
-    const read = page.evaluate(
-      () =>
-        new Promise<string[]>((resolve) => {
-          const watch = (event: FocusEvent) => {
-            const offsets: string[] = []
-            const until = performance.now() + 400
-            const sample = () => {
-              offsets.push(getComputedStyle(event.target as Element).outlineOffset)
-              if (performance.now() < until) requestAnimationFrame(sample)
-              else resolve(offsets)
-            }
-            requestAnimationFrame(sample)
+    // Heard before the key is pressed: on a page this long, a slow machine may give the focus before it listens.
+    const read = await page.evaluateHandle(() => {
+      const offsets = new Promise<string[]>((resolve) => {
+        const watch = (event: FocusEvent) => {
+          const seen: string[] = []
+          const until = performance.now() + 400
+          const sample = () => {
+            seen.push(getComputedStyle(event.target as Element).outlineOffset)
+            if (performance.now() < until) requestAnimationFrame(sample)
+            else resolve(seen)
           }
-          document.addEventListener('focusin', watch, { once: true })
-        }),
-    )
+          requestAnimationFrame(sample)
+        }
+        document.addEventListener('focusin', watch, { once: true })
+      })
+      // In an object: a promise given alone would be waited for.
+      return { offsets }
+    })
     await page.keyboard.press('Tab')
-    return (await read).map(Number.parseFloat)
+    return (await read.evaluate((held) => held.offsets)).map(Number.parseFloat)
   }
 
   test('the ring closes on what takes the focus from the keyboard', async ({ page }) => {
