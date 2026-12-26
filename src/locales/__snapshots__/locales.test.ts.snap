@@ -323,6 +323,8 @@ exports[`the English catalogue > has the keys it had: a word added or taken away
     "timelineItem",
     "timelinePending",
     "timelineWarning",
+    "topologyLink",
+    "topologyLinks",
     "traceCalledBy",
     "traceCalls",
     "traceHint",

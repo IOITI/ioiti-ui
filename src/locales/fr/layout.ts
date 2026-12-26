@@ -20,6 +20,9 @@ export const layout: Messages['layout'] = {
   traceHint: 'Survolez un nœud ou placez-y le focus pour suivre ce qu’il appelle et ce qui l’appelle',
   connections: (count, { plural }) => plural(count, { one: '# connexion', other: '# connexions' }),
 
+  topologyLinks: 'Liaisons',
+  topologyLink: ({ from, to }) => `${from} vers ${to}`,
+
   timelineItem: ({ title, status }) => `${title} : ${status}`,
   // A state after the item's title, in the masculine, a state's; « en cours », « en attente » and « en échec » agree
   // with nothing.

@@ -48,6 +48,7 @@ export const KEYBOARD_FAMILIES = [
   'FunnelChart',
   'ActivityHeatmap',
   'DependencyTrace',
+  'TopologyMap',
   'CodeEditor',
   'DiffEditor',
   'LogViewer',

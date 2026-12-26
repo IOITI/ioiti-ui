@@ -3428,6 +3428,36 @@ interface TopBarTrailProps {
   }
 }
 
+interface TopologyLink {
+  directed?: boolean
+  from: string
+  label?: string
+  status: HealthStatus
+  statusLabel?: string
+  to: string
+}
+
+component TopologyMap(props: TopologyMapProps): JSX.Element
+
+interface TopologyMapProps {
+  className?: string
+  label: string
+  links: TopologyLink[]
+  nodes: TopologyNode[]
+  onChange?: (id: string) => void
+  value?: string | null
+}
+
+interface TopologyNode {
+  details?: ReactNode[]
+  icon?: ReactNode
+  id: string
+  name: string
+  row?: number
+  status: HealthStatus
+  statusLabel?: string
+}
+
 type TourCloseReason = "done" | "skip" | "dismiss"
 
 type TourPlacement = "auto" | "top" | "bottom" | "left" | "right"

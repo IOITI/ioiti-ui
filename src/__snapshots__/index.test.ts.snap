@@ -196,6 +196,7 @@ exports[`the package's interface > is the list of names it was 1`] = `
   "ToastProvider",
   "Tooltip",
   "TopBarTrail",
+  "TopologyMap",
   "UNNAMED",
   "UndoToast",
   "UserMenu",

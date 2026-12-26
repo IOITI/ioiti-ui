@@ -88,6 +88,15 @@ What is not released yet is under [Unreleased]. The versions before 0.24.0 keep 
 - `Slider`, `RangeSlider`: the thumb seen is drawn; the native input is above it, unseen, with its value, its keys and its
   name as before. An application that styled `::-webkit-slider-thumb` by hand styles nothing any more.
 
+## [1.12.0] - 2026-12-26
+
+### Added
+
+- `TopologyMap` (`TopologyMapProps`, `TopologyNode`, `TopologyLink`): what runs and how each part reaches the others, a
+  card for each server and a line for each link, in its tone and with what it says of itself. One card under the other
+  where there is no room, the links a list under them.
+- `layout.topologyLinks` and `layout.topologyLink` in the catalogue ("Links", "Paris to Lyon").
+
 ## [1.11.0] - 2026-12-26
 
 ### Added
@@ -2456,7 +2465,8 @@ tokens and the same shell, in both themes (`docs/fidelity.md`).
 - **`ioiti-ui/vite`**: `ioiti()`, the pre-paint script in the pages, no font as a `data:` URI, one React.
 - **The gallery** (`npm run gallery`) and **the starter template** (`templates/app`).
 
-[Unreleased]: https://github.com/IOITI/ioiti-ui/compare/v1.11.0...main
+[Unreleased]: https://github.com/IOITI/ioiti-ui/compare/v1.12.0...main
+[1.12.0]: https://github.com/IOITI/ioiti-ui/releases/tag/v1.12.0
 [1.11.0]: https://github.com/IOITI/ioiti-ui/releases/tag/v1.11.0
 [1.10.0]: https://github.com/IOITI/ioiti-ui/releases/tag/v1.10.0
 [1.9.0]: https://github.com/IOITI/ioiti-ui/releases/tag/v1.9.0

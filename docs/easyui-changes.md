@@ -1038,26 +1038,26 @@ otherwise).
   relief closing meanwhile.
 - `advanced-data-table` (1.11.0): a card says it is a row (`data-table-card`), and the one Back brings back to is marked
   whole (`src/shell/page-return.ts`).
-- `animated-file-upload`, `notification-bell`, `ai-agent-activity` (1.12.0): their lists make room (`src/components/Room.tsx`). A
+- `animated-file-upload`, `notification-bell`, `ai-agent-activity` (1.13.0): their lists make room (`src/components/Room.tsx`). A
   file taken away vanished: its exit was written and never played.
-- `button`, `drag-to-confirm` (1.12.0): the words fade as the width glides (`src/components/Reshape.tsx`), and the check
+- `button`, `drag-to-confirm` (1.13.0): the words fade as the width glides (`src/components/Reshape.tsx`), and the check
   is the house's (`src/components/DrawnCheck.tsx`).
-- `calendar` (1.12.0): a range is a band a week, which grows to the day chosen. `flysheet`: one that pushes slides in.
+- `calendar` (1.13.0): a range is a band a week, which grows to the day chosen. `flysheet`: one that pushes slides in.
   `form`, `smart-comparison`: two groups of one name no longer share their pill.
-- `spotlight-search`, `combobox` (1.12.0): the edge of the list glides, its rows still.
-- `skeleton`, `advanced-data-table` (1.12.0): what comes fades in over its skeleton, in a frame that glides. No filter is left on
+- `spotlight-search`, `combobox` (1.13.0): the edge of the list glides, its rows still.
+- `skeleton`, `advanced-data-table` (1.13.0): what comes fades in over its skeleton, in a frame that glides. No filter is left on
   the content.
-- `donut-chart`, `activity-heatmap`, `stat-card`, `funnel-chart` (1.12.0): segments told by label, a week pushes the others, the
+- `donut-chart`, `activity-heatmap`, `stat-card`, `funnel-chart` (1.13.0): segments told by label, a week pushes the others, the
   entrance in the house's time, the pointer answered without the entrance's delay.
-- `selection-basket`, `sidebar`, `advanced-data-table`, `notification-bell` (1.12.0): the digits of a count roll
+- `selection-basket`, `sidebar`, `advanced-data-table`, `notification-bell` (1.13.0): the digits of a count roll
   (`src/components/Count.tsx`). The bell's dot beats once.
-- `interactive-timeline`, `recovery-ledger`, `airport-matrix-clock` (1.12.0): a check drawn, a mark that goes to the entry
+- `interactive-timeline`, `recovery-ledger`, `airport-matrix-clock` (1.13.0): a check drawn, a mark that goes to the entry
   restored, a minute that rolls. A long ledger is there within half a second.
-- `ai-response` (1.12.0): what it was doing gives way to its words; its sources and actions unfold.
-- `directional-tooltip`, `peek-card` (1.12.0): the next opens at once, from where the last was (`src/lib/passing.ts`).
-- `velocity-toast`, `undo-toast`, `dynamic-island`, `scroll-progress-nav` (1.12.0): edges for those that wait, words that change in
+- `ai-response` (1.13.0): what it was doing gives way to its words; its sources and actions unfold.
+- `directional-tooltip`, `peek-card` (1.13.0): the next opens at once, from where the last was (`src/lib/passing.ts`).
+- `velocity-toast`, `undo-toast`, `dynamic-island`, `scroll-progress-nav` (1.13.0): edges for those that wait, words that change in
   place, a menu that opens as what floats.
-- `sidebar`, `breadcrumb`, `stepper` (1.12.0): words that fade together, sections that go to their places
+- `sidebar`, `breadcrumb`, `stepper` (1.13.0): words that fade together, sections that go to their places
   (`src/components/Shifts.tsx`), steps told by their address, a check in place of the number.
 
 ## ioiti-ui's own changes
