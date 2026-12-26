@@ -6,8 +6,11 @@ import type { ReactNode } from 'react'
 import { glideSize, sizeOf } from '../lib/gliding-size.js'
 
 export interface ReshapeProps {
-  /** What is shown, by a name of its own: another name, and the box glides to its new width. */
-  of: string
+  /**
+   * What is shown, by a name of its own: another name, and the box glides to its new width. Without one (what is shown is
+   * the application's own), its width is read each time it is drawn again.
+   */
+  of?: string
   children: ReactNode
 }
 
@@ -24,7 +27,7 @@ export class Reshape extends Component<ReshapeProps, object, number | null> {
 
   getSnapshotBeforeUpdate(before: ReshapeProps): number | null {
     const box = this.box()
-    return box && before.of !== this.props.of && !box.closest('table') ? sizeOf(box, 'width') : null
+    return box && (this.props.of === undefined || before.of !== this.props.of) && !box.closest('table') ? sizeOf(box, 'width') : null
   }
 
   componentDidUpdate(_before: ReshapeProps, _state: object, width: number | null) {

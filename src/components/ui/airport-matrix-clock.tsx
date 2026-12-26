@@ -5,6 +5,7 @@ import { AnimatePresence, motion, useReducedMotionConfig } from 'framer-motion';
 import { motionTransitions } from '../../lib/motion-tokens.js';
 import { SECTION } from '../../lib/recipes.js';
 import { useLocale, useMessages } from '../locale-context.js';
+import { useChanged } from '../../lib/changed.js';
 
 
 // ioiti-ui: the cities are the caller's, each with its IANA zone; EasyUI's list of 32 (five countries, no Paris), its
@@ -103,6 +104,9 @@ function boardPeriod(written: string, date: Date, timeZone: string) {
   return hour < 12 ? 'AM' : 'PM';
 }
 
+/** ioiti-ui: how many characters the hour and the minute take, before the seconds. */
+const HOUR_AND_MINUTE = '00:00'.length;
+
 const MatrixGlyph = memo(function MatrixGlyph({ char, size }: { char: string; size: 'md' | 'sm' }) {
   return (
     <svg aria-hidden="true" focusable="false" viewBox="-0.5 -0.5 5 7" className={`block h-auto ${GLYPH_WIDTH[size]} overflow-visible`}>
@@ -112,13 +116,15 @@ const MatrixGlyph = memo(function MatrixGlyph({ char, size }: { char: string; si
   );
 });
 
-const MatrixCharacter = memo(function MatrixCharacter({ char, index, reduceMotion, rebuildId, size }: { char: string; index: number; reduceMotion: boolean; rebuildId: number; size: 'md' | 'sm' }) {
-  const shouldAnimate = rebuildId > 0 && !reduceMotion;
+const MatrixCharacter = memo(function MatrixCharacter({ char, index, reduceMotion, rebuildId, rolls, size }: { char: string; index: number; rolls: boolean; reduceMotion: boolean; rebuildId: number; size: 'md' | 'sm' }) {
+  // ioiti-ui: a minute that passes rolls the figures it changes, as a hover does all of them; a second does not.
+  const changed = useChanged(rolls ? char : null);
+  const shouldAnimate = (rebuildId > 0 || changed) && !reduceMotion;
   return (
     <span className={`relative inline-flex ${GLYPH_WIDTH[size]} shrink-0 items-center justify-center overflow-hidden align-middle`} aria-hidden="true">
       <AnimatePresence initial={false} mode="sync">
         <motion.span
-          key={rebuildId}
+          key={`${rebuildId}${rolls ? char : ''}`}
           initial={shouldAnimate ? { y: '72%', opacity: 0.45 } : false}
           animate={{ y: '0%', opacity: 1 }}
           exit={shouldAnimate ? { y: '-72%', opacity: 0.45 } : { opacity: 0 }}
@@ -135,7 +141,7 @@ const MatrixCharacter = memo(function MatrixCharacter({ char, index, reduceMotio
 
 // ioiti-ui: drawn for the eye alone, its characters pictures: its row says it as text (an aria-label on a span, no role
 // that takes one, was no name a screen reader reads, and the words beside it were hidden from it).
-const MatrixText = memo(function MatrixText({ text, reduceMotion, rebuildId, size, className = '' }: { text: string; reduceMotion: boolean; rebuildId: number; size: 'md' | 'sm'; className?: string }) {
+const MatrixText = memo(function MatrixText({ text, reduceMotion, rebuildId, rolling = 0, size, className = '' }: { text: string; rolling?: number; reduceMotion: boolean; rebuildId: number; size: 'md' | 'sm'; className?: string }) {
   return (
     <span
       aria-hidden="true"
@@ -143,7 +149,7 @@ const MatrixText = memo(function MatrixText({ text, reduceMotion, rebuildId, siz
     >
       {/* ioiti-ui: a letter with an accent drawn as the letter (Montréal, Zürich): the board has no accents, and drew a blank. */}
       {Array.from(text.normalize('NFD').replace(/\p{M}/gu, '').toUpperCase()).map((char, index) => (
-        <MatrixCharacter key={index} char={GLYPHS[char] ? char : ' '} index={index} reduceMotion={reduceMotion} rebuildId={rebuildId} size={size} />
+        <MatrixCharacter key={index} char={GLYPHS[char] ? char : ' '} index={index} reduceMotion={reduceMotion} rebuildId={rebuildId} rolls={index < rolling} size={size} />
       ))}
     </span>
   );
@@ -175,7 +181,7 @@ const WorldClockRow = memo(function WorldClockRow({
       {/* ioiti-ui: what a screen reader reads of the row, a text: its time and its city, in the provider's words. */}
       <span className="sr-only">{words.row({ time: row.time.accessible, city: row.name })}</span>
       <div className="min-w-0 text-foreground">
-        <MatrixText text={row.time.matrix} reduceMotion={reduceMotion} rebuildId={rebuildId} size={size} />
+        <MatrixText text={row.time.matrix} rolling={HOUR_AND_MINUTE} reduceMotion={reduceMotion} rebuildId={rebuildId} size={size} />
       </div>
       <div className="min-w-0 text-foreground">
         <MatrixText text={row.name} reduceMotion={reduceMotion} rebuildId={rebuildId} size={size} />

@@ -6,6 +6,7 @@ import { createPortal } from 'react-dom'
 import { useAnchoredLayer } from '../lib/anchor.js'
 import type { AnchorAlign, AnchorSide } from '../lib/anchor.js'
 import { useControllableState } from '../lib/controllable.js'
+import { useGlidingContents } from '../lib/gliding-height.js'
 import { motionEntrances } from '../lib/motion-recipes.js'
 import { FLOATING } from '../lib/recipes.js'
 import { assignRef } from '../lib/refs.js'
@@ -60,6 +61,7 @@ export function Popover({
   const layerRef = useRef<HTMLDivElement | null>(null)
   const close = () => setShown(false)
   const layer = useAnchoredLayer({ open: shown, onClose: close, triggerRef, layerRef, side, align })
+  useGlidingContents(layerRef, shown)
   // As wide as its trigger, read as it opens.
   const [triggerWidth, setTriggerWidth] = useState<number>()
   useLayoutEffect(() => {
@@ -120,7 +122,7 @@ export function Popover({
                 {...motionEntrances.floating(layer.side)}
                 className={cn(
                   FLOATING,
-                  'z-50 overflow-auto p-3 text-sm outline-none',
+                  'z-50 overflow-auto p-3 text-sm outline-none data-gliding:overflow-hidden',
                   className,
                 )}
               >

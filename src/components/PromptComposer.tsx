@@ -2,8 +2,10 @@ import { useId, useLayoutEffect, useRef, useState } from 'react'
 import type { ClipboardEvent, DragEvent, KeyboardEvent, ReactNode } from 'react'
 import { ArrowUp, Square } from 'lucide-react'
 
+import { useChanged } from '../lib/changed.js'
 import { useControllableState } from '../lib/controllable.js'
-import { DISABLED, PRESSABLE } from '../lib/recipes.js'
+import { endGlide, glideSize, sizeOf } from '../lib/gliding-size.js'
+import { DISABLED, FADES_IN, PRESSABLE } from '../lib/recipes.js'
 import { cn } from '../lib/utils.js'
 import { Hint } from './Hint.js'
 import { useFormat, useMessages } from './locale-context.js'
@@ -116,16 +118,21 @@ export function PromptComposer({
   const over = maxLength !== undefined && value.length > maxLength
   const canSend = !disabled && !pending && value.trim() !== '' && !over
 
-  // Its height follows its text, from minRows to maxRows.
+  // Its height follows its text, from minRows to maxRows: it glides there, from where it was.
+  const drawn = useRef(false)
   useLayoutEffect(() => {
     const element = field.current
     if (!element) return
     const style = window.getComputedStyle(element)
     const line = Number.parseFloat(style.lineHeight) || FALLBACK_LINE_HEIGHT
     const padding = (Number.parseFloat(style.paddingTop) || 0) + (Number.parseFloat(style.paddingBottom) || 0)
+    const was = drawn.current ? sizeOf(element, 'height') : null
+    drawn.current = true
+    endGlide(element)
     element.style.height = 'auto'
     const wanted = Math.max(element.scrollHeight, line * minRows + padding)
     element.style.height = `${Math.min(wanted, line * maxRows + padding)}px`
+    if (was !== null) glideSize(element, 'height', was)
   }, [value, minRows, maxRows])
 
   function send() {
@@ -185,6 +192,8 @@ export function PromptComposer({
     requestAnimationFrame(() => element.setSelectionRange(prompt.length, prompt.length))
   }
 
+  const stops = pending && onStop !== undefined
+  const stopped = useChanged(stops)
   const reason = disabled && !pending ? disabledReason : undefined
   const sendButton = (
     <button
@@ -256,7 +265,7 @@ export function PromptComposer({
           onChange={(event) => setValue(event.target.value)}
           onKeyDown={onKeyDown}
           onPaste={onPaste}
-          className="block w-full resize-none overflow-y-auto bg-transparent px-3.5 pt-3 text-sm leading-normal text-foreground outline-none placeholder:text-text-subtle disabled:cursor-not-allowed disabled:opacity-50"
+          className="block w-full resize-none overflow-y-auto data-gliding:overflow-y-hidden bg-transparent px-3.5 pt-3 text-sm leading-normal text-foreground outline-none placeholder:text-text-subtle disabled:cursor-not-allowed disabled:opacity-50"
         />
         <div className="flex items-center justify-between gap-3 px-3 pb-2.5 pt-1">
           {/* What does not fit beside the send button wraps under itself, never under the button: the controls
@@ -273,25 +282,27 @@ export function PromptComposer({
               {footer}
             </div>
           </div>
-          {pending && onStop ? (
-            <button
-              type="button"
-              onClick={onStop}
-              aria-label={words.stop}
-              className={cn(
-                'grid size-8 shrink-0 place-items-center rounded-full border border-border bg-surface-hover text-foreground',
-                PRESSABLE,
-              )}
-            >
-              <Square className="size-3.5 fill-current" aria-hidden />
-            </button>
-          ) : reason ? (
-            <Hint content={reason} wrap>
-              {sendButton}
-            </Hint>
-          ) : (
-            sendButton
-          )}
+          <span key={stops ? 'stop' : 'send'} className={cn('grid shrink-0', stopped && FADES_IN)}>
+            {stops ? (
+              <button
+                type="button"
+                onClick={onStop}
+                aria-label={words.stop}
+                className={cn(
+                  'grid size-8 shrink-0 place-items-center rounded-full border border-border bg-surface-hover text-foreground',
+                  PRESSABLE,
+                )}
+              >
+                <Square className="size-3.5 fill-current" aria-hidden />
+              </button>
+            ) : reason ? (
+              <Hint content={reason} wrap>
+                {sendButton}
+              </Hint>
+            ) : (
+              sendButton
+            )}
+          </span>
         </div>
       </div>
     </div>

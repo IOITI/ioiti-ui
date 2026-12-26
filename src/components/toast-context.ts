@@ -48,3 +48,6 @@ export const ToastInsetContext = createContext<((key: string, inset: number) => 
  * its own then (a region in a region is said twice).
  */
 export const ToastRegionContext = createContext(false)
+
+/** How many toasts wait behind the one shown: drawn as edges behind it, two at most. */
+export const ToastBehindContext = createContext(0)

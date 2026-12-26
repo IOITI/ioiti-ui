@@ -22,6 +22,7 @@ import { RelativeTime } from '../RelativeTime.js';
 import { Hint } from '../Hint.js';
 import { Room } from '../Room.js';
 import { Skeleton } from './skeleton.js';
+import { Count } from '../Count.js';
 
 /** ioiti-ui: what kind of news an entry is, for its dot. */
 export type NotificationTone = 'neutral' | 'info' | 'success' | 'warning' | 'danger';
@@ -82,7 +83,8 @@ const DOT: Record<NotificationTone, string> = {
   info: TONE_MARK.info,
   success: TONE_MARK.positive,
   warning: TONE_MARK.warning,
-  danger: `${TONE_MARK.negative} animate-pulse`,
+  // ioiti-ui: it beats once as it is shown (below), where EasyUI's pulsed for as long as it was not read.
+  danger: TONE_MARK.negative,
 };
 
 export const NotificationBell: React.FC<NotificationBellProps> = ({
@@ -246,7 +248,7 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({
                   : 'size-2.5'
               )}
             >
-              {showCount && (unreadCount > 99 ? words.overflow(99) : formatNumber(unreadCount))}
+              {showCount && <Count>{unreadCount > 99 ? words.overflow(99) : formatNumber(unreadCount)}</Count>}
             </motion.span>
           )}
         </AnimatePresence>
@@ -279,7 +281,7 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({
                 <span className="text-sm font-semibold text-foreground">{words.notifications}</span>
                 {unreadCount > 0 && (
                   <span className={cn('px-1.5 py-0.5 rounded-full border text-[11px] font-mono tabular-nums', TONE_SOFT.negative, TONE_LINE.negative)}>
-                    {words.newCount(unreadCount)}
+                    <Count>{words.newCount(unreadCount)}</Count>
                   </span>
                 )}
               </div>
@@ -366,9 +368,14 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({
                         aria-hidden="true"
                         className={cn(
                           'size-2 rounded-full mt-1.5 shrink-0 transition-colors',
-                          item.read ? 'bg-transparent' : DOT[item.tone ?? 'danger']
+                          item.read ? 'bg-transparent' : DOT[item.tone ?? 'danger'],
+                          'relative'
                         )}
-                      />
+                      >
+                        {!item.read && (item.tone ?? 'danger') === 'danger' && (
+                          <span data-beat="" className={cn('absolute inset-0 rounded-full opacity-0 motion-safe:animate-beat', TONE_MARK.negative)} />
+                        )}
+                      </span>
 
                       <div className="flex-1 min-w-0">
                         {/* ioiti-ui: an entry that leads somewhere is a link; followed, it is read and the panel closes. */}

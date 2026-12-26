@@ -13,10 +13,11 @@ import {
 } from 'lucide-react';
 import { cn } from '../../lib/utils.js';
 import { motionEntrances } from '../../lib/motion-recipes.js';
-import { motionTransitions } from '../../lib/motion-tokens.js';
 import { CLOSE_SM, PRESSABLE, TOAST, TONE_TEXT } from '../../lib/recipes.js';
 // ioiti-ui: its words in the provider's language; a toast without a title said to its developer.
 import { devWarn } from '../../lib/dev.js';
+import { CrossFade } from '../CrossFade.js';
+import { DrawnCheck } from '../DrawnCheck.js';
 import { useMessages } from '../locale-context.js';
 // ioiti-ui: its tone, the package's word for a status (StatusTone, docs/conventions.md), as Toast's, where EasyUI's
 // took a `variant`.
@@ -234,28 +235,26 @@ export const UndoToast: React.FC<UndoToastProps> = ({
               {/* Icon / Status indicator */}
               <div className="size-8 rounded-lg bg-surface-raised border border-border flex items-center justify-center shrink-0">
                 {isRestored ? (
-                  <motion.div
-                    initial={{ scale: 0 }}
-                    animate={{ scale: 1 }}
-                    transition={motionTransitions.springSnappy}
-                  >
-                    <Check className={cn('size-4', TONE_TEXT.positive)} />
-                  </motion.div>
+                  // ioiti-ui: drawn, as every action that is done.
+                  <DrawnCheck className={cn('size-4', TONE_TEXT.positive)} />
                 ) : (
                   getToneIcon()
                 )}
               </div>
 
               {/* Text copy */}
-              <div className="flex-1 min-w-0 pr-1">
-                <p className="text-sm font-medium text-foreground line-clamp-2 break-words text-balance">
-                  {isRestored ? restoredMessage : title}
-                </p>
-                {description && !isRestored && (
-                  <p className="text-xs text-muted-foreground line-clamp-2 break-words mt-0.5 text-pretty">
-                    {description}
+              {/* ioiti-ui: what is restored said in the place of what was done, the two crossing. */}
+              <div className="relative flex-1 min-w-0 pr-1">
+                <CrossFade of={isRestored ? 'restored' : 'done'}>
+                  <p className="text-sm font-medium text-foreground line-clamp-2 break-words text-balance">
+                    {isRestored ? restoredMessage : title}
                   </p>
-                )}
+                  {description && !isRestored && (
+                    <p className="text-xs text-muted-foreground line-clamp-2 break-words mt-0.5 text-pretty">
+                      {description}
+                    </p>
+                  )}
+                </CrossFade>
               </div>
 
               {/* Actions */}

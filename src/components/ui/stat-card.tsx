@@ -237,7 +237,7 @@ export function StatCard({
         {hasDelta && (
           <span
             className={cx(
-              "inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium tabular-nums",
+              "inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium tabular-nums transition-colors duration-300",
               // ioiti-ui: the status colours of theme.css, 4.5:1 as text (emerald-600 on its pale pill was 3.6:1).
               (good === null || stale) && TONE_SOFT.neutral,
               good === true && !stale && TONE_SOFT.positive,
@@ -254,7 +254,7 @@ export function StatCard({
         )}
       </div>
 
-      <p className={cx("mt-2 px-4 text-xl font-semibold tracking-tight tabular-nums sm:px-5 sm:text-2xl", tone ?? "text-foreground")}>
+      <p className={cx("mt-2 px-4 text-xl font-semibold tracking-tight tabular-nums transition-colors duration-300 sm:px-5 sm:text-2xl", tone ?? "text-foreground")}>
         <motion.span>{text}</motion.span>
       </p>
       <p className={`mt-1 truncate px-4 text-xs sm:px-5 ${MUTED}`}>{sub}</p>

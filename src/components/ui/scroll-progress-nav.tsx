@@ -298,6 +298,8 @@ export const ScrollProgressNav: React.FC<ScrollProgressNavProps> = ({
           ref={rowRef}
           className={cn(
             'hidden md:flex items-center gap-0.5 min-w-0 md:-mx-1 md:-my-1 md:px-1 md:py-1 md:overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden',
+            // ioiti-ui: on a phone, it opens as what floats: it fades in, a few pixels from its place.
+            'max-md:transition-[opacity,translate] max-md:duration-150 max-md:ease-fast max-md:starting:opacity-0 max-md:motion-safe:starting:-translate-y-1',
             isExpanded ? '!flex flex-col md:flex-row absolute top-12 left-1/2 -translate-x-1/2 w-max max-w-[calc(100vw-2rem)] p-2 rounded-xl bg-surface border border-border shadow-elevated md:relative md:top-auto md:left-auto md:translate-x-0 md:w-auto md:max-w-none md:p-0 md:bg-transparent md:border-none md:shadow-none' : ''
           )}
         >

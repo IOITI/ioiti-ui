@@ -6,7 +6,7 @@ import type { StatusTone } from '../lib/tones.js'
 import { cn } from '../lib/utils.js'
 import { Toast } from './ui/velocity-toast.js'
 
-import { ToastContext, ToastInsetContext, ToastRegionContext } from './toast-context.js'
+import { ToastBehindContext, ToastContext, ToastInsetContext, ToastRegionContext } from './toast-context.js'
 import type { ShowToast, ToastMessage } from './toast-context.js'
 
 /** Beyond this, the oldest waiting toasts are dropped: a burst must not take minutes to read out. */
@@ -41,7 +41,7 @@ export interface ToastProviderProps {
 /**
  * Toasts are shown one at a time, each for its full time. Two things happening
  * at once (an action's result and the event it caused) are shown one after the
- * other rather than the second replacing the first.
+ * other rather than the second replacing the first; those that wait show as edges behind it.
  *
  * Bottom centre: where pages put no control. Bottom right is where the buttons
  * that save and the paging of tables are; top right, the date ranges and the
@@ -111,8 +111,10 @@ export function ToastProvider({ wrapperClassName, children }: ToastProviderProps
       {/* The live regions the toasts are said in, there from the start: a toast put in a region made with it is missed
           by some screen readers. Politely, or at once for what went wrong. */}
       <ToastRegionContext.Provider value={true}>
-        <div role="status">{current && !urgent && toast}</div>
-        <div role="alert">{current && urgent && toast}</div>
+        <ToastBehindContext.Provider value={queue.length - 1}>
+          <div role="status">{current && !urgent && toast}</div>
+          <div role="alert">{current && urgent && toast}</div>
+        </ToastBehindContext.Provider>
       </ToastRegionContext.Provider>
     </ToastContext.Provider>
   )

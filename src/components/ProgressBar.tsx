@@ -9,6 +9,7 @@ import { useFormat } from './locale-context.js'
 import { METER_FILL, METER_TRACK } from './meter-tones.js'
 import type { MeterTone } from './meter-tones.js'
 import { WorkEndedContext } from './work-context.js'
+import { Count } from './Count.js'
 
 /** The props of `ProgressBar`. */
 export interface ProgressBarProps {
@@ -51,7 +52,7 @@ export function ProgressBar({ label, value: givenValue, max = 100, valueText, to
         ) : (
           said && (
             <span aria-hidden className="tabular-nums text-muted-foreground">
-              {said}
+              <Count>{said}</Count>
             </span>
           )
         )}

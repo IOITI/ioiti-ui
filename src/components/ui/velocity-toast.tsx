@@ -12,7 +12,7 @@ import type { StatusTone } from '../../lib/tones.js';
 import { useLinkComponent } from '../link-context.js';
 // ioiti-ui: its close button named in the provider's language.
 import { useMessages } from '../locale-context.js';
-import { ToastRegionContext } from '../toast-context.js';
+import { ToastBehindContext, ToastRegionContext } from '../toast-context.js';
 // ioiti-ui: its action, what useToast() is given (ToastAction, the same shape).
 import type { ToastAction } from '../toast-context.js';
 
@@ -85,6 +85,10 @@ const toneIcon = (tone: StatusTone, custom?: React.ReactNode) => {
   }
 };
 
+// ioiti-ui: the edges of the toasts that wait, each narrower than the one before it, and how much of them shows (px).
+const EDGES = ['inset-x-3', 'inset-x-6'];
+const EDGE_HEIGHT = 6;
+
 /**
  * Toast — Enters with velocity and settles; the progress bar
  * responds naturally (animates from 100 -> 0 with a slight ease-in so the
@@ -121,6 +125,7 @@ export const Toast: React.FC<ToastProps> = ({
   // ioiti-ui: shown a render after its frame, the live region its words are said in (below).
   const [isVisible, setIsVisible] = useState(false);
   const inRegion = React.useContext(ToastRegionContext);
+  const behind = React.useContext(ToastBehindContext);
   // ioiti-ui: the time stops under the pointer (EasyUI's) and while the keyboard is in the toast, the time to reach
   // its action or Close for who cannot point at it.
   const [isHovered, setIsHovered] = useState(false);
@@ -207,6 +212,22 @@ export const Toast: React.FC<ToastProps> = ({
       // once for what went wrong (alert). In ToastProvider's regions, there from the start, it is none of its own.
       role={inRegion ? undefined : tone === 'danger' ? 'alert' : 'status'}
     >
+      {/* ioiti-ui: those that wait their turn (ToastProvider), as edges behind it, two at most. */}
+      {inRegion &&
+        EDGES.map((edge, index) => (
+          <span
+            key={edge}
+            aria-hidden
+            data-behind={index < behind || undefined}
+            className={cn(
+              'absolute border border-border bg-surface transition-opacity duration-200 ease-fast',
+              edge,
+              isTop ? 'rounded-b-xl border-t-0' : 'rounded-t-xl border-b-0',
+              isVisible && index < behind ? 'opacity-100' : 'opacity-0'
+            )}
+            style={{ [isTop ? 'bottom' : 'top']: -EDGE_HEIGHT * (index + 1), height: EDGE_HEIGHT }}
+          />
+        ))}
       <AnimatePresence onExitComplete={onExitComplete}>
         {isVisible && (
           <motion.div

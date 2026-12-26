@@ -12,6 +12,8 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { ArrowRight } from 'lucide-react';
 import { cn } from '../../lib/utils.js';
 import { motionEntrances } from '../../lib/motion-recipes.js';
+import { comeFrom, previews } from '../../lib/passing.js';
+import type { Passed } from '../../lib/passing.js';
 import { FLOATING } from '../../lib/recipes.js';
 import { useLinkComponent } from '../link-context.js';
 // ioiti-ui: its link's words in the provider's language (`layout`).
@@ -81,8 +83,16 @@ export const PeekCard: React.FC<PeekCardProps> = ({
     closeTimer.current = null;
   };
 
+  // ioiti-ui: one preview after another (passing.ts): there at once, from where the one before it was.
+  const self = useRef<Passed>(null);
+  self.current ??= { box: () => cardRef.current, close: () => close() };
+  const [passed, setPassed] = useState(false);
+  const from = useRef<DOMRect | null>(null);
+
   const open = useCallback(() => {
     clearTimers();
+    from.current = previews.open(self.current!, triggerRef.current?.getBoundingClientRect());
+    setPassed(from.current !== null);
     setIsOpen(true);
   }, []);
 
@@ -102,7 +112,8 @@ export const PeekCard: React.FC<PeekCardProps> = ({
     if (closeTimer.current) window.clearTimeout(closeTimer.current);
     closeTimer.current = null;
     if (isOpen || openTimer.current) return;
-    openTimer.current = window.setTimeout(open, delay);
+    if (previews.warm()) open();
+    else openTimer.current = window.setTimeout(open, delay);
   };
 
   useEffect(() => clearTimers, []);
@@ -119,6 +130,19 @@ export const PeekCard: React.FC<PeekCardProps> = ({
     const left = Math.min(Math.max(rect.left + rect.width / 2 - width / 2, MARGIN), window.innerWidth - width - MARGIN);
     setPlace({ left, top: side === 'top' ? rect.top - MARGIN : rect.bottom + MARGIN, side });
   }, [isOpen, placement]);
+
+  useLayoutEffect(() => {
+    if (place && cardRef.current && from.current) comeFrom(cardRef.current, from.current);
+    from.current = null;
+  }, [place]);
+  useLayoutEffect(() => {
+    if (isOpen && cardRef.current) cardRef.current.style.visibility = '';
+    if (!isOpen) previews.closed(self.current!);
+  }, [isOpen]);
+  useEffect(() => {
+    const layer = self.current!;
+    return () => previews.forget(layer);
+  }, []);
 
   // Closed by a tap or a click elsewhere, Escape, a scroll or a new size of the window (it would be left behind).
   useEffect(() => {
@@ -202,6 +226,7 @@ export const PeekCard: React.FC<PeekCardProps> = ({
                   id={id}
                   // ioiti-ui: arrives and leaves as everything that floats beside its trigger (motion-recipes.ts).
                   {...motionEntrances.floating(place.side)}
+                  {...(passed ? { initial: false } : {})}
                   onPointerEnter={() => {
                     if (closeTimer.current) window.clearTimeout(closeTimer.current);
                     closeTimer.current = null;

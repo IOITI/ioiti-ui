@@ -1,16 +1,18 @@
 'use client';
 
-import React, { useState, useId } from 'react';
+import React, { createContext, useContext, useId, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Check, Clock, AlertCircle, AlertTriangle, Loader2, GitCommit, Copy, CheckCheck, ChevronDown } from 'lucide-react';
+import { Clock, AlertCircle, AlertTriangle, Loader2, GitCommit, Copy, CheckCheck, ChevronDown } from 'lucide-react';
 import { cn, copyToClipboard } from '../../lib/utils.js';
 import { motionEntrances } from '../../lib/motion-recipes.js';
 import { motionTransitions } from '../../lib/motion-tokens.js';
-import { CHEVRON, PRESSABLE, SECTION } from '../../lib/recipes.js';
+import { CHEVRON, FADES_IN, PRESSABLE, SECTION } from '../../lib/recipes.js';
 import { Hint } from '../Hint.js';
 // ioiti-ui: its words in the provider's language (`layout`).
 import { useMessages } from '../locale-context.js';
 import type { BoundMessages } from '../locale-context.js';
+import { useChanged } from '../../lib/changed.js';
+import { DrawnCheck } from '../DrawnCheck.js';
 
 // ioiti-ui: `warning`, a step that went on but not as it should (amber).
 export type TimelineStatus = 'completed' | 'in-progress' | 'pending' | 'failed' | 'warning';
@@ -73,6 +75,24 @@ function statusWord(words: BoundMessages['layout'], status: TimelineStatus): str
   }
 }
 
+// ioiti-ui: whether its status changed since the step was first drawn: what comes then is drawn coming.
+const StepChanged = createContext(false);
+
+function StepIcon({ status, children }: { status: TimelineStatus; children: React.ReactNode }) {
+  const changed = useChanged(status);
+  return (
+    <StepChanged value={changed}>
+      <span key={status} className={cn('grid', changed && FADES_IN)}>
+        {children}
+      </span>
+    </StepChanged>
+  );
+}
+
+function StepCheck({ className }: { className: string }) {
+  return <DrawnCheck still={!useContext(StepChanged)} className={className} />;
+}
+
 export const InteractiveTimeline: React.FC<InteractiveTimelineProps> = ({
   items = [],
   defaultSelectedId,
@@ -121,8 +141,9 @@ export const InteractiveTimeline: React.FC<InteractiveTimelineProps> = ({
   // under way is in the accent's colour, where the theme has one (accent:), in place of EasyUI's blue.
   const getStatusIcon = (status: TimelineStatus) => {
     switch (status) {
+      // ioiti-ui: drawn as a step is done in front of the reader, there otherwise.
       case 'completed':
-        return <Check className="size-3.5 text-accent-blue dark:text-foreground accent:text-brand-text" />;
+        return <StepCheck className="size-3.5 text-accent-blue dark:text-foreground accent:text-brand-text" />;
       case 'in-progress':
         return <Loader2 className="size-3.5 text-accent-blue dark:text-foreground accent:text-brand-text animate-spin" />;
       case 'failed':
@@ -236,7 +257,7 @@ export const InteractiveTimeline: React.FC<InteractiveTimelineProps> = ({
                     getStatusNodeStyle(item.status, isSelected)
                   )}
                 >
-                  {getStatusIcon(item.status)}
+                  <StepIcon status={item.status}>{getStatusIcon(item.status)}</StepIcon>
                   {item.status === 'in-progress' && (
                     <span className="absolute inset-0 rounded-full animate-ping bg-accent-blue/20 accent:bg-brand/20 -z-10" />
                   )}

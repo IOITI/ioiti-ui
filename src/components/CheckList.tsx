@@ -1,7 +1,10 @@
 import { CircleCheck, CircleDashed, CircleX } from 'lucide-react'
 
+import { useChanged } from '../lib/changed.js'
 import type { Check, CheckState } from '../lib/checks.js'
+import { FADES_IN } from '../lib/recipes.js'
 import { cn } from '../lib/utils.js'
+import { DrawnCheck } from './DrawnCheck.js'
 import { useLinkComponent } from './link-context.js'
 import { Room } from './Room.js'
 
@@ -22,9 +25,22 @@ export interface CheckIconProps {
 /** A check's outcome as an icon, named for a screen reader unless what it stands beside says it already. */
 export function CheckIcon({ state, named = true }: CheckIconProps) {
   const Icon = LOOK[state].icon
+  const changed = useChanged(state)
+  // It passes in front of the reader: its check is drawn; any other change fades in.
+  if (changed && state === 'pass') {
+    const look = cn('mt-0.5 size-4 shrink-0', LOOK[state].className)
+    return named ? (
+      <span role="img" aria-label={LOOK[state].said} className="inline-flex shrink-0">
+        <DrawnCheck round className={look} />
+      </span>
+    ) : (
+      <DrawnCheck round className={look} />
+    )
+  }
   return (
     <Icon
-      className={cn('mt-0.5 size-4 shrink-0', LOOK[state].className)}
+      key={state}
+      className={cn('mt-0.5 size-4 shrink-0', changed && FADES_IN, LOOK[state].className)}
       aria-label={named ? LOOK[state].said : undefined}
       aria-hidden={named ? undefined : true}
     />

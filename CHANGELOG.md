@@ -38,6 +38,19 @@ What is not released yet is under [Unreleased]. The versions before 0.24.0 keep 
   swatch fade with the series.
 - `DonutChart`: its segments are told by their label, and the figure in its middle no longer waits for the one before it.
   `ActivityHeatmap`: a week that passes pushes the others along. `StatCard`: there in 320 ms, not in 1.6 s.
+- `Sidebar`, `NotificationBell`, `StateSummary`, `SelectionBasket`, `DataTable`, `ProgressBar`: the digits of a count that changes
+  roll, and its box glides to its width. Never in the cells of a table.
+- `KpiTile`, `Meter`, `StatCard`, `SignedValue`: a tone that changes fades to the next. `CheckList`, `InteractiveTimeline`: a check
+  that passes in front of the reader is drawn. `RecoveryLedger`: the mark of the entry in use goes to the one restored.
+  `WorldClock`: a minute that passes rolls its figures; a second does not.
+- `NotificationBell`: the dot of something wrong beats once as it is shown, no longer for as long as it is not read.
+- `AIAgentActivity`: a new step fades in as the others make room for it, the line grows to it, and its spinner ends in a
+  drawn check. `AIResponse`: what it was doing gives way to its first words, its sources and actions unfold.
+  `PromptComposer`: its field glides as lines are added and once it is sent; Send and Stop take each other's place.
+- `Tooltip`, `Hint`, `PeekLink`: one after another, the next opens at once, from where the one before it was.
+- `Popover`: it glides to the height of what it now holds.
+- `ToastProvider`: those that wait show as edges behind the one read, two at most; they are still read out one at a time.
+  `UndoToast`, `StatusIsland`: their words change in place. `ScrollProgressNav`: its menu on a phone opens as what floats.
 
 ### Fixed
 

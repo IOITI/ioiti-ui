@@ -5,6 +5,8 @@ import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { cn } from '../../lib/utils.js';
 import { motionEntrances } from '../../lib/motion-recipes.js';
+import { comeFrom, hints } from '../../lib/passing.js';
+import type { Passed } from '../../lib/passing.js';
 import { TOOLTIP } from '../../lib/recipes.js';
 
 export type TooltipSide = 'top' | 'right' | 'bottom' | 'left';
@@ -127,6 +129,17 @@ export const Tooltip: React.FC<TooltipProps> = ({
   const id = useId();
   const descriptionId = `${id}-description`;
 
+  // ioiti-ui: one hint after another (passing.ts): there at once, from where the one before it was.
+  const self = useRef<Passed>(null);
+  self.current ??= { box: () => boxRef.current, close: () => handleClose() };
+  const [passed, setPassed] = useState(false);
+  const from = useRef<DOMRect | null>(null);
+  const show = () => {
+    from.current = hints.open(self.current!, triggerRef.current?.getBoundingClientRect());
+    setPassed(from.current !== null);
+    setOpen(true);
+  };
+
   // ioiti-ui: what opens, closes or toggles it calls off both the opening and the closing still to come.
   const clearTimers = () => {
     if (timeoutRef.current) window.clearTimeout(timeoutRef.current);
@@ -134,7 +147,8 @@ export const Tooltip: React.FC<TooltipProps> = ({
   };
   const handleOpen = () => {
     clearTimers();
-    timeoutRef.current = window.setTimeout(() => setOpen(true), delayDuration);
+    if (hints.warm()) show();
+    else timeoutRef.current = window.setTimeout(show, delayDuration);
   };
   const handleClose = () => {
     clearTimers();
@@ -162,6 +176,20 @@ export const Tooltip: React.FC<TooltipProps> = ({
     if (!trigger || !box) return;
     setPlace(placement(trigger.getBoundingClientRect(), { width: box.offsetWidth, height: box.offsetHeight }, side, align, offset));
   }, [isOpen, side, align, offset, content]);
+
+  useLayoutEffect(() => {
+    if (place && boxRef.current && from.current) comeFrom(boxRef.current, from.current);
+    from.current = null;
+  }, [place]);
+  // ioiti-ui: shown again as it was leaving, in sight again; closed, the next one knows it.
+  useLayoutEffect(() => {
+    if (open && boxRef.current) boxRef.current.style.visibility = '';
+    if (!open) hints.closed(self.current!);
+  }, [open]);
+  useEffect(() => {
+    const layer = self.current!;
+    return () => hints.forget(layer);
+  }, []);
 
   // ioiti-ui: a tap elsewhere (than its trigger and itself), Escape, or the page scrolling hides it.
   useEffect(() => {
@@ -222,7 +250,8 @@ export const Tooltip: React.FC<TooltipProps> = ({
     onPointerDown: (e: React.PointerEvent) => {
       if (e.pointerType === 'touch') {
         clearTimers();
-        setOpen((current) => !current);
+        if (open) setOpen(false);
+        else show();
       }
       (children.props as any).onPointerDown?.(e);
     },
@@ -252,6 +281,7 @@ export const Tooltip: React.FC<TooltipProps> = ({
                 // ioiti-ui: arrives and leaves as every tooltip (motion-recipes.ts): 2 px from what it names, where EasyUI's
                 // came 8 px.
                 {...motionEntrances.tooltip(place?.side ?? side)}
+                {...(passed ? { initial: false } : {})}
                 // ioiti-ui: the pointer over it keeps it (it took no pointer, and closed as the pointer went for it);
                 // leaving it closes it as leaving the trigger does.
                 onMouseEnter={stayOpen}

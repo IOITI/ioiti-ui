@@ -10,14 +10,17 @@ import {
   Pause,
   ChevronDown,
 } from 'lucide-react';
+import { useChanged } from '../../lib/changed.js';
 import { useControllableState } from '../../lib/controllable.js';
 import { motionEntrances } from '../../lib/motion-recipes.js';
 import { motionTransitions } from '../../lib/motion-tokens.js';
 import { cn } from '../../lib/utils.js';
-import { CHEVRON, SECTION } from '../../lib/recipes.js';
+import { CHEVRON, FADES_IN, SECTION } from '../../lib/recipes.js';
 import { useScrollRegion } from '../../lib/scroll-region.js';
 // ioiti-ui: its words in the provider's language.
+import { DrawnCheck } from '../DrawnCheck.js';
 import { useMessages } from '../locale-context.js';
+import { Room } from '../Room.js';
 
 // =============================================================================
 // TYPES & INTERFACES
@@ -242,6 +245,9 @@ export const AgentActivityItem: React.FC<AgentActivityItemProps> = ({
   const { expandedIds, toggleExpand, inputLabel, outputLabel } = useAgentActivity();
   // ioiti-ui: its words in the provider's language.
   const words = useMessages().ai;
+  // ioiti-ui: what is under way in front of the reader ends so: its check drawn, the line to the next step growing to it.
+  const moved = useChanged(activity.status);
+  const followed = useChanged(isLast);
   const isExpanded = expandedIds.has(activity.id);
   const hasDetails = Boolean(activity.details || activity.metadata);
   const detailsId = useId();
@@ -252,7 +258,12 @@ export const AgentActivityItem: React.FC<AgentActivityItemProps> = ({
     <div className={cn('relative flex items-start gap-3 sm:gap-4 group', className)}>
       {/* Subtle timeline connector line */}
       {!isLast && (
-        <div className="absolute left-[9px] sm:left-[11px] top-6 bottom-[-20px] w-px bg-border/60 group-last:hidden" />
+        <div
+          className={cn(
+            'absolute left-[9px] sm:left-[11px] top-6 bottom-[-20px] w-px bg-border/60 group-last:hidden',
+            followed && 'origin-top motion-safe:transition-[scale] motion-safe:duration-300 motion-safe:ease-soft motion-safe:starting:scale-y-0'
+          )}
+        />
       )}
 
       {/* Minimal state indicator */}
@@ -269,7 +280,13 @@ export const AgentActivityItem: React.FC<AgentActivityItemProps> = ({
               : 'bg-surface border border-border'
           )}
         >
-          {getActivityIcon(activity.type, activity.status)}
+          {moved && activity.status === 'success' ? (
+            <DrawnCheck className="size-3 text-positive" />
+          ) : (
+            <span key={activity.status} className={cn('grid', moved && FADES_IN)}>
+              {getActivityIcon(activity.type, activity.status)}
+            </span>
+          )}
         </div>
       </div>
 
@@ -490,12 +507,13 @@ export const AgentActivityTimeline: React.FC<AgentActivityTimelineProps> = ({ cl
         {words.noActivity}
       </div>
     ) : (
-      <div className={cn('px-4 sm:px-8 py-4 sm:py-7 space-y-2', className)}>
+      // ioiti-ui: a new step, or a new stretch of them, fades in as the timeline makes room for it.
+      <Room className={cn('px-4 sm:px-8 py-4 sm:py-7 space-y-2', className)}>
         {stretchesOf(activities).map((stretch) =>
           stretch.kind === 'note' ? (
             <AgentActivityNotes key={stretch.items[0].id} notes={stretch.items} />
           ) : (
-            <div key={stretch.items[0].id} className="space-y-2">
+            <Room key={stretch.items[0].id} className="space-y-2">
               {stretch.items.map((activity, index) => (
                 <AgentActivityItem
                   key={activity.id}
@@ -503,10 +521,10 @@ export const AgentActivityTimeline: React.FC<AgentActivityTimelineProps> = ({ cl
                   isLast={index === stretch.items.length - 1}
                 />
               ))}
-            </div>
+            </Room>
           )
         )}
-      </div>
+      </Room>
     );
 
   if (!collapsible) return body;

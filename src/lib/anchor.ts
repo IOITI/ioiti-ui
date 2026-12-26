@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { CSSProperties, KeyboardEvent, RefObject } from 'react'
 
-import { heightToCome } from './gliding-size.js'
+import { GLIDING_ATTRIBUTE, heightToCome } from './gliding-size.js'
 
 // A layer placed beside what opened it (a popover, a menu, a list): drawn in document.body at fixed
 // coordinates, out of every parent that would cut it, placed where the window has room and kept in it,
@@ -160,7 +160,8 @@ export function useAnchoredLayer({
     if (!anchor || !layer) return
     const next = placeBeside(
       anchor,
-      { width: layer.offsetWidth, height: layer.scrollHeight, rest: layer.scrollHeight + heightToCome(layer) },
+      // One that glides stands on its edge as it is drawn, not as it will be: above its trigger, it would leave it.
+      { width: layer.offsetWidth, height: layer.hasAttribute(GLIDING_ATTRIBUTE) ? layer.offsetHeight : layer.scrollHeight, rest: layer.scrollHeight + heightToCome(layer) },
       (keepSide && sideOpen.current) || side,
       align,
       offset,

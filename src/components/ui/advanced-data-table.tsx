@@ -39,6 +39,7 @@ import { LiveRow, LiveRows } from '../live-rows.js';
 import { Glides } from '../Glides.js';
 // ioiti-ui: its words in the provider's language (`table`), its counts in its locale.
 import { useFormat, useMessages } from '../locale-context.js';
+import { Count } from '../Count.js';
 
 // =============================================================================
 // TYPES & INTERFACES
@@ -230,7 +231,7 @@ export const DataTableToolbar: React.FC<DataTableToolbarProps> = ({
               {/* ioiti-ui: the dot, the filters on, the boxes, the sorted column and the rows selected in the accent, where the theme has one (accent:). */}
               <span className="size-1.5 rounded-full bg-foreground accent:bg-brand" />
               {/* ioiti-ui: counted in the provider's words. */}
-              {words.selectedCount(selectedCount)}
+              <Count>{words.selectedCount(selectedCount)}</Count>
             </span>
           )}
         </div>
@@ -360,7 +361,7 @@ export const DataTableToolbar: React.FC<DataTableToolbarProps> = ({
             <div className="flex flex-wrap items-center justify-between gap-2 p-2 sm:p-2.5 rounded-lg bg-surface-raised/30 border border-border/60 text-xs">
               {/* ioiti-ui: the selection and the bulk actions in the provider's words. */}
               <span className="text-xs text-muted-foreground font-normal tabular-nums">
-                {words.bulkSelected(selectedCount)}
+                <Count>{words.bulkSelected(selectedCount)}</Count>
               </span>
               <div className="flex items-center gap-2">
                 {onBulkExport && (

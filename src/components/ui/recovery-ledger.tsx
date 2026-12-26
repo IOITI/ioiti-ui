@@ -6,9 +6,10 @@ import { RotateCcw, ChevronDown, User, Clock, Loader2 } from 'lucide-react';
 import { cn } from '../../lib/utils.js';
 import { motionEntrances } from '../../lib/motion-recipes.js';
 import { motionTransitions } from '../../lib/motion-tokens.js';
-import { CHEVRON, PRESSABLE, SECTION } from '../../lib/recipes.js';
+import { CHEVRON, FADES_IN, PRESSABLE, SECTION } from '../../lib/recipes.js';
 import { useScrollRegion } from '../../lib/scroll-region.js';
 import { useLocale, useMessages } from '../locale-context.js';
+import { useChanged } from '../../lib/changed.js';
 
 export interface LedgerEntry {
   id: string;
@@ -97,6 +98,7 @@ export const RecoveryLedger: React.FC<RecoveryLedgerProps> = ({
   const [internalExpandedId, setInternalExpandedId] = useState<string | null>(null);
   const [restoringId, setRestoringId] = useState<string | null>(null);
   const baseId = useId();
+  const moved = useChanged(currentEntryId);
   const expandedId = controlledExpandedId !== undefined ? controlledExpandedId : internalExpandedId;
 
   const toggleExpand = (id: string) => {
@@ -169,7 +171,7 @@ export const RecoveryLedger: React.FC<RecoveryLedgerProps> = ({
                     {entry.action}
                   </span>
                   {isCurrent && (
-                    <span className="px-1.5 py-0.5 rounded-sm text-[11px] font-mono bg-positive/5 text-positive border border-positive/30 dark:bg-positive/10">
+                    <span className={cn('px-1.5 py-0.5 rounded-sm text-[11px] font-mono bg-positive/5 text-positive border border-positive/30 dark:bg-positive/10', moved && FADES_IN)}>
                       {currentLabel}
                     </span>
                   )}
@@ -214,7 +216,8 @@ export const RecoveryLedger: React.FC<RecoveryLedgerProps> = ({
                       : 'border-border'
                   )}
                 >
-                  {isCurrent && <div className="size-1.5 rounded-full bg-positive" />}
+                  {/* ioiti-ui: one mark, which goes to the entry restored. */}
+                  {isCurrent && <motion.div layoutId={`${baseId}-current`} transition={motionTransitions.easeSoft} className="size-1.5 rounded-full bg-positive" />}
                 </div>
 
                 {/* Entry Card */}

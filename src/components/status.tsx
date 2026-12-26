@@ -116,7 +116,7 @@ export function SignedValue({
     )
   }
   return (
-    <span className={cn('tabular-nums', tone, className)}>
+    <span className={cn('tabular-nums transition-colors duration-300', tone, className)}>
       {animate === false ? text : <MovingFigure>{text}</MovingFigure>}
       {said}
     </span>

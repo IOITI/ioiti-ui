@@ -64,3 +64,60 @@ export function useGlidingHeight(
     }
   }, [box, held, foot, of, on])
 }
+
+/**
+ * *layer* glides to its height as what is put in it changes: a layer whose content is the application's own (a popover),
+ * where an element around it, for `useGlidingHeight` to read, would change how it is laid out. The same otherwise.
+ */
+export function useGlidingContents(layer: RefObject<HTMLElement | null>, on: boolean): void {
+  useLayoutEffect(() => {
+    const box = layer.current
+    if (!on || !box || typeof ResizeObserver === 'undefined' || typeof MutationObserver === 'undefined') return
+    let last = sizeOf(box, 'height')
+    let moving = 0
+    const change = () => {
+      const from = box.hasAttribute(GLIDING_ATTRIBUTE) ? sizeOf(box, 'height') : last
+      endGlide(box)
+      last = sizeOf(box, 'height')
+      // A second change in the next frame is a motion, which the layer follows.
+      if (moving === 0) glideSize(box, 'height', from)
+      cancelAnimationFrame(moving)
+      moving = requestAnimationFrame(() => {
+        moving = requestAnimationFrame(() => {
+          moving = 0
+        })
+      })
+    }
+    /** What is in it, each by its size: told once as it starts to be watched, of what is there already. */
+    const sizes = new Map<Element, string>()
+    const resized = new ResizeObserver((entries) => {
+      let changed = false
+      for (const { target, contentRect } of entries) {
+        const size = `${contentRect.width} ${contentRect.height}`
+        if (sizes.has(target) && sizes.get(target) !== size) changed = true
+        sizes.set(target, size)
+      }
+      if (changed) change()
+    })
+    const watch = () => {
+      for (const [child] of sizes) {
+        if (child.parentElement === box) continue
+        resized.unobserve(child)
+        sizes.delete(child)
+      }
+      for (const child of box.children) if (!sizes.has(child)) resized.observe(child)
+    }
+    watch()
+    const replaced = new MutationObserver(() => {
+      watch()
+      change()
+    })
+    replaced.observe(box, { childList: true })
+    return () => {
+      resized.disconnect()
+      replaced.disconnect()
+      cancelAnimationFrame(moving)
+      endGlide(box)
+    }
+  }, [layer, on])
+}

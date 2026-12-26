@@ -12,7 +12,8 @@ import type { MeterPart } from './meter-parts.js'
 import { METER_FILL, METER_TRACK } from './meter-tones.js'
 import type { MeterTone } from './meter-tones.js'
 import { MovingFigure } from './MovingFigure.js'
-import { KPI_GRID, KPI_GRID_COLUMNS, SECTION_FRAME } from '../lib/recipes.js'
+import { FADES_IN, KPI_GRID, KPI_GRID_COLUMNS, SECTION_FRAME } from '../lib/recipes.js'
+import { useChanged } from '../lib/changed.js'
 
 interface KpiTileBaseProps {
   label: string
@@ -89,29 +90,31 @@ export function KpiTile({
   const words = useMessages().status
   const { stale, says } = useStale(givenStale)
   const moves = useMoves(animate)
+  const toned = useChanged(tone)
   const tile = (
     <div
       className={cn(
-        SECTION_FRAME, 'relative isolate flex min-h-[7.5rem] min-w-0 flex-col p-4 sm:p-5 glass-tile glass-edge',
+        SECTION_FRAME, 'transition-[border-color] duration-300 ease-soft relative isolate flex min-h-[7.5rem] min-w-0 flex-col p-4 sm:p-5 glass-tile glass-edge',
         lead && 'col-span-2 sm:flex-row sm:items-end sm:gap-6',
         // A tile that needs attention has no glow under glass: its tint and the glow together took its text under 4.5:1.
         tone && cn(TONE_BORDER[tone], '[--glass-tile-glow:transparent]'),
         className,
       )}
     >
-      {tone && <div aria-hidden className={cn('pointer-events-none absolute inset-0 -z-10 rounded-[inherit]', TONE_TINT[tone])} />}
+      {/* There without a tone too, clear: the tint comes and goes in a fade. */}
+      <div aria-hidden className={cn('pointer-events-none absolute inset-0 -z-10 rounded-[inherit] transition-colors duration-300 ease-soft', tone && TONE_TINT[tone])} />
       <div className={cn('min-w-0', lead && 'sm:flex-1')}>
         {/* The tone's word goes under the label where both do not fit (a tile of a phone's two columns). */}
         <div className="flex flex-wrap items-start justify-between gap-x-2 gap-y-1">
           <p className="min-w-0 text-xs text-muted-foreground">{label}</p>
           {tone && (
-            <p className={cn('inline-flex shrink-0 items-center gap-1.5 text-xs font-medium', TONE_TEXT[tone])}>
+            <p className={cn('inline-flex shrink-0 items-center gap-1.5 text-xs font-medium', toned && FADES_IN, TONE_TEXT[tone])}>
               <span aria-hidden className="size-1.5 rounded-full bg-current" />
               {toneLabel}
             </p>
           )}
         </div>
-        <p className={cn('mt-2 text-xl font-semibold tracking-tight sm:text-2xl', lead && 'sm:text-3xl', stale && 'text-muted-foreground')}>
+        <p className={cn('mt-2 text-xl font-semibold tracking-tight transition-colors duration-300 sm:text-2xl', lead && 'sm:text-3xl', stale && 'text-muted-foreground')}>
           <MovingFigure>{value}</MovingFigure>
           {says && <span className="sr-only"> ({words.stale})</span>}
         </p>
@@ -194,7 +197,7 @@ export function MeterBar({ ratio, tone, label, labelledBy, parts, coloured, acti
       aria-valuemax={100}
       aria-valuenow={Math.round(clamped * 100)}
       aria-valuetext={valueText}
-      className={cn('h-1.5 w-full overflow-hidden rounded-full', METER_TRACK[tone], className)}
+      className={cn('h-1.5 w-full overflow-hidden rounded-full transition-colors duration-300 ease-soft', METER_TRACK[tone], className)}
     >
       {segments ? (
         // The parts share the fill a hair apart, so that each colour reads on its own; a new ratio slides them too.
@@ -219,7 +222,7 @@ export function MeterBar({ ratio, tone, label, labelledBy, parts, coloured, acti
       ) : (
         // A new ratio slides to its place: the change is seen.
         <div
-          className={cn('h-full rounded-full motion-safe:transition-[width] motion-safe:duration-300 motion-safe:ease-soft', METER_FILL[tone])}
+          className={cn('h-full rounded-full transition-colors duration-300 ease-soft motion-safe:transition-[width,background-color]', METER_FILL[tone])}
           style={{ width: `${clamped * 100}%` }}
         />
       )}

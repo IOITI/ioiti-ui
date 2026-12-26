@@ -12,17 +12,20 @@ import React, {
 // ioiti-ui: reduced motion as IoitiProvider says it too (useReducedMotionConfig), not the system's alone.
 import { AnimatePresence, motion, useReducedMotionConfig } from "framer-motion";
 import { ArrowUpRight, Check, ChevronDown, CircleAlert, Copy, RotateCcw, ThumbsDown, ThumbsUp, Wrench } from "lucide-react";
+import { useChanged } from "../../lib/changed.js";
 import { motionEntrances } from "../../lib/motion-recipes.js";
 import { motionTransitions } from "../../lib/motion-tokens.js";
 import { useNow } from "../../lib/now.js";
-import { CHEVRON, PRESSABLE, SECTION } from "../../lib/recipes.js";
+import { CHEVRON, FADES_IN, PRESSABLE, SECTION } from "../../lib/recipes.js";
 import { useScrollRegion } from "../../lib/scroll-region.js";
 import { cn, copyToClipboard } from "../../lib/utils.js";
 import { CodeBlock } from "../CodeBlock.js";
+import { CrossFade } from "../CrossFade.js";
 import { Hint } from "../Hint.js";
 import { useLinkComponent } from "../link-context.js";
 // ioiti-ui: its words in the provider's language (useMessages), its numbers in its locale (useFormat).
 import { useFormat, useMessages } from "../locale-context.js";
+import { Unfold } from "../Unfold.js";
 import type { CodeLanguage } from "../../lib/highlight.js";
 
 /* -------------------------------------------------------------------------- */
@@ -578,8 +581,22 @@ export interface AIResponseContentProps {
   className?: string;
 }
 
-export const AIResponseContent: React.FC<AIResponseContentProps> = ({ className }) => {
-  const { content, status, onRegenerate, thinking } = useAIResponseContext();
+export const AIResponseContent: React.FC<AIResponseContentProps> = (props) => {
+  const { content, status } = useAIResponseContext();
+  // ioiti-ui: what it was doing gives way to its first words, an answer to an error, the two crossing in one place.
+  const shown = status === "generating" && !content ? "waiting" : status === "error" ? "error" : content ? "content" : "idle";
+  return (
+    <div className="relative min-w-0">
+      <CrossFade of={shown} className="min-w-0">
+        <ResponseBody {...props} content={content} status={status} />
+      </CrossFade>
+    </div>
+  );
+};
+
+/** ioiti-ui: the content and its state given, not read: what leaves goes on showing what it showed. */
+const ResponseBody: React.FC<AIResponseContentProps & { content: string; status: AIResponseStatus }> = ({ className, content, status }) => {
+  const { onRegenerate, thinking } = useAIResponseContext();
   const reduce = useReducedMotionConfig();
   // ioiti-ui: its words in the provider's language.
   const words = useMessages().ai;
@@ -883,6 +900,7 @@ export const AIResponseActions: React.FC<AIResponseActionsProps> = ({ className 
   const { copied, copyContent, onRegenerate, onFeedback, feedback, status, content } = useAIResponseContext();
   // ioiti-ui: its hints and names in the provider's language.
   const words = useMessages().ai;
+  const copiedOnce = useChanged(copied);
   const busy = status === "streaming" || status === "generating";
   const chosen = "bg-surface-hover !text-foreground";
   // ioiti-ui: nothing to copy, regenerate or judge before its first word.
@@ -894,9 +912,9 @@ export const AIResponseActions: React.FC<AIResponseActionsProps> = ({ className 
       <Hint content={copied ? words.copied : words.copy}>
         <button type="button" onClick={copyContent} className={iconBtn} aria-label={copied ? words.responseCopied : words.copyResponse}>
           {copied ? (
-            <Check aria-hidden className="size-[15px] text-positive" />
+            <Check aria-hidden className={cx("size-[15px] text-positive", FADES_IN)} />
           ) : (
-            <Copy aria-hidden className="size-[15px]" />
+            <Copy aria-hidden className={cx("size-[15px]", copiedOnce && FADES_IN)} />
           )}
         </button>
       </Hint>
@@ -1014,8 +1032,9 @@ export const AIResponse: React.FC<AIResponseProps> = ({
           <>
             <AIResponseHeader />
             <AIResponseContent />
-            {sources.length > 0 && <AIResponseSources />}
-            <AIResponseActions />
+            {/* ioiti-ui: what comes once it has something to say unfolds under it. */}
+            <Unfold>{sources.length > 0 && <AIResponseSources />}</Unfold>
+            <Unfold>{!(status === "generating" && !content) && <AIResponseActions />}</Unfold>
           </>
         )}
       </article>

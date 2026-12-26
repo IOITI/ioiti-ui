@@ -9,6 +9,7 @@ import { PRESSABLE, TONE_MARK, TONE_SOFT } from '../lib/recipes.js'
 import { cn } from '../lib/utils.js'
 import { byGravity, gravestTone, quietLead, STATE_TONE, standsOut, stateSentence } from './state-summary.js'
 import type { StateItem, StateTone } from './state-summary.js'
+import { Count } from '../components/Count.js'
 
 // The pill in the gravest tone, as StateChip draws a state: its faint ground, a step stronger under the pointer
 // and while it is open. Quiet, it is the top bar's plain button.
@@ -90,8 +91,12 @@ export function StateSummary({ items, label: givenLabel, okLabel: givenOkLabel, 
               </span>
               {out.length > 1 && (
                 <span aria-hidden className="tabular-nums">
-                  <span className="hidden xl:inline">+{out.length - 1}</span>
-                  <span className="xl:hidden">{out.length}</span>
+                  <span className="hidden xl:inline">
+                    <Count>{`+${out.length - 1}`}</Count>
+                  </span>
+                  <span className="xl:hidden">
+                    <Count>{out.length}</Count>
+                  </span>
                 </span>
               )}
             </>

@@ -19,6 +19,7 @@ import type { BoundMessages } from '../locale-context.js';
 // ioiti-ui: the tooltip by the name of its role (Tooltip, EasyUI's DirectionalTooltip).
 import { Tooltip } from './directional-tooltip.js';
 import { Hint } from '../Hint.js';
+import { Count } from '../Count.js';
 
 export interface SelectionActionItem {
   id: string;
@@ -125,8 +126,8 @@ export const SelectionBasket: React.FC<SelectionBasketProps> = ({
             {/* Selected Count Indicator */}
             <div className="flex items-center gap-2 pl-3 pr-2 py-1 border-r border-border shrink-0">
               {/* ioiti-ui: the count, and the primary action below, in the accent (accent:). */}
-              <span className="min-w-5 h-5 px-1 rounded-full bg-primary text-primary-foreground accent:bg-brand accent:text-brand-foreground text-[11px] font-semibold font-mono tabular-nums flex items-center justify-center">
-                {formatNumber(selectedCount)}
+              <span className="min-w-5 h-5 px-1 rounded-full bg-primary text-primary-foreground accent:bg-brand accent:text-brand-foreground data-gliding:overflow-hidden text-[11px] font-semibold font-mono tabular-nums flex items-center justify-center">
+                <Count>{formatNumber(selectedCount)}</Count>
               </span>
               {/* ioiti-ui: the noun given, or the provider's, agreeing with the count as its language does. */}
               <span className="text-sm font-medium text-foreground whitespace-nowrap">

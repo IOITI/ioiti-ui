@@ -8,12 +8,14 @@ import React, { useEffect, useId, useRef } from 'react';
 import { motion, AnimatePresence, useReducedMotionConfig } from 'framer-motion';
 import { X } from 'lucide-react';
 // ioiti-ui: held by its caller or by itself, as every state (useControllableState).
+import { useChanged } from '../../lib/changed.js';
 import { useControllableState } from '../../lib/controllable.js';
 import { motionTransitions } from '../../lib/motion-tokens.js';
-import { CLOSE_SM, FLOATING } from '../../lib/recipes.js';
+import { CLOSE_SM, FADES_IN, FLOATING, RESHAPES } from '../../lib/recipes.js';
 import { cn } from '../../lib/utils.js';
 // ioiti-ui: what it says to a screen reader in the provider's language.
 import { useMessages } from '../locale-context.js';
+import { Reshape } from '../Reshape.js';
 
 // ioiti-ui: named after its role, `StatusIsland` (EasyUI's `DynamicIsland`, its former name, removed in 1.0).
 export type StatusIslandState = 'collapsed' | 'expanded';
@@ -58,6 +60,7 @@ export const StatusIsland: React.FC<StatusIslandProps> = ({
   const closeRef = useRef<HTMLButtonElement>(null);
   const shouldReduceMotion = useReducedMotionConfig();
   const words = useMessages().toast;
+  const changed = useChanged(typeof compact === 'string' ? compact : null);
 
   // ioiti-ui: the keyboard follows the island: into it when it opens, back to the pill when it closes.
   const opened = useRef(false);
@@ -116,18 +119,21 @@ export const StatusIsland: React.FC<StatusIslandProps> = ({
         ref={pillRef}
         type="button"
         layoutId={expanded ? undefined : instanceId}
+        // ioiti-ui: its place is read as it opens and closes; another state only glides it to its width, its words not squeezed.
+        layoutDependency={expanded}
         transition={springTransition}
         onClick={() => handleStateChange('expanded')}
         aria-expanded={expanded}
         aria-controls={expanded ? `${instanceId}-panel` : undefined}
         className={cn(
           pillSurface,
+          RESHAPES,
           'inline-flex h-8 items-center gap-2 rounded-full px-3 text-sm font-medium cursor-pointer motion-safe:active:scale-[0.97] hover:bg-surface-hover',
           expanded && 'invisible'
         )}
       >
         <span className="sr-only">{words.islandName(label)}</span>{' '}
-        {compact}
+        <Reshape>{typeof compact === 'string' ? <span key={compact} className={cn(changed && FADES_IN)}>{compact}</span> : compact}</Reshape>
       </motion.button>
 
       {/* STATE 2: EXPANDED */}
