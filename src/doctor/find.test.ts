@@ -357,3 +357,23 @@ describe('the doctor: a page laid out by hand', () => {
     expect(RULES['page-stack'].kind).toBe('advice')
   })
 })
+
+describe('the doctor: a part that jumps open', () => {
+  it('is said as advice under the button that opens it, never a layer, a row nor what no button opens', () => {
+    const page = `
+      export const Page = () => (
+        <>
+          <button aria-expanded={open} onClick={toggle}>Items</button>
+          {open && <div className="pt-4">Items</div>}
+          {open ? (<p>More</p>) : null}
+          {open && <div className="absolute top-8">A layer</div>}
+          {open && <tr><td>A row</td></tr>}
+          {late && <p>Late</p>}
+          <button aria-haspopup="menu" aria-expanded={menu}>Menu</button>
+          {menu && <div>Menu</div>}
+        </>
+      )`
+    expect(found(page).map((finding) => [finding.rule, finding.line])).toEqual([['fold-by-hand', 5], ['fold-by-hand', 6]])
+    expect(RULES['fold-by-hand'].kind).toBe('advice')
+  })
+})

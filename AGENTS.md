@@ -136,8 +136,15 @@ E2E_SOURCE=1 E2E_PORT=4181 npm run e2e -- a11y.spec   # on the source (vite's de
   hovered row, where text holds 4.5:1 in every look (not on the accent's tint, where it does not). A dot beats once for
   each answer (`animate-beat`), never for ever; whether an answer is fresh is one rule (`src/lib/freshness.ts`), which
   `QueryState every` says to the figures it holds. An action that is done draws `DrawnCheck`. What the reader did is no
-  news: it is never marked, and is made at once in the page, though its drawing may take time, but a table's sort, search and
+  news: it is never marked (but what Undo brings back, as the part one is led to: `useRemoval`'s `back`), and is made at once in the page, though its drawing may take time, but a table's sort, search and
   pages, drawn at once. No row is read out: a list that polls would talk all day.
+- **What is held is written by hand on the page, never rendered at each step**, and only its end is React's: a list put in
+  order (`SortableList`, `src/lib/sorting.ts`: the others moved by `transform`, the order given once), a band across a chart
+  (`src/components/chart-span.tsx`), a toast (`Swept`, `src/lib/sweep.ts`). Escape gives it up, heard before a dialog's; the
+  keys do as much. The moment read is shared out of React's tree (`src/lib/chart-group.ts`): a chart takes `useReadPlace`,
+  never a state of its own. A chart that shows a stretch is `cut` at its edges (`ChartFrame`), its points all kept.
+- **What an application takes for its own markup is a piece of the package's, under the name of its role** (`ItemList` over
+  `Room`, `Fold` over `Unfold`, `Views` over `Passage`, `FollowEnd`): the inner ones stay internal.
 - **A layer placed beside its trigger** (a popover, a menu, a list) is placed by `src/lib/anchor.ts`
   (`useAnchoredLayer`): in `document.body`, following its trigger, its Escape and Tab its own inside a dialog.
   No new placement written by hand.

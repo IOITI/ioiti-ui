@@ -164,6 +164,12 @@ const en: {
     lineChartName: (series: readonly string[], _kit: MessageKit) => string
     stackedChartName: (series: readonly string[], _kit: MessageKit) => string
     timeColumn: string
+    wholePeriod: string
+    spanShown: ({…}: {
+      from: string
+      to: string
+    }) => string
+    wholeShown: string
     fanChartName: (lines: readonly string[], _kit: MessageKit) => string
     placeColumn: string
     bandRange: ({…}: {
@@ -497,6 +503,14 @@ const en: {
     people: string
     peopleList: (names: readonly string[], _kit: MessageKit) => string
     morePeople: (names: readonly string[], {…}: MessageKit) => string
+    latest: string
+    moveItem: (name: string) => string
+    moveItemHow: string
+    itemMoved: ({…}: {
+      name: string
+      place: number
+      count: number
+    }, {…}: MessageKit) => string
   }
   shell: {
     skipToPage: string

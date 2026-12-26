@@ -599,6 +599,15 @@ interface ChartDetail {
   value: string
 }
 
+component ChartGroup(props: ChartGroupProps): JSX.Element
+
+interface ChartGroupProps extends HTMLAttributes<HTMLDivElement> {
+  children: ReactNode
+  defaultSpan?: ChartSpan | null
+  onSpanChange?: (span: ChartSpan | null) => void
+  span?: ChartSpan | null
+}
+
 component ChartLegend(props: ChartLegendProps): JSX.Element
 
 interface ChartLegendItem {
@@ -614,6 +623,11 @@ interface ChartLegendProps {
   items: ChartLegendItem[]
   label?: string
   onToggle?: (index: number) => void
+}
+
+interface ChartSpan {
+  from: number
+  to: number
 }
 
 interface Check {
@@ -994,6 +1008,7 @@ interface DataTableProps<T = any> {
   onStateChange?: (state: DataTableState) => void
   paging?: DataTablePaging
   refreshing?: boolean
+  removal?: RemovalState
   renderSubComponent?: (row: T) => ReactNode
   rowLabel?: (row: T) => string
   selectable?: boolean
@@ -1471,6 +1486,32 @@ interface FilterBarProps {
   label?: string
 }
 
+component Fold(props: FoldProps): JSX.Element
+
+interface FoldProps extends HTMLAttributes<HTMLDivElement> {
+  children: ReactNode
+  id?: string
+  open: boolean
+}
+
+component FollowEnd(props: FollowEndProps): JSX.Element
+
+interface FollowEndOptions {
+  live?: boolean
+  of?: string | number
+}
+
+interface FollowEndProps extends HTMLAttributes<HTMLDivElement>, FollowEndOptions {
+  children: ReactNode
+  endLabel?: ReactNode
+}
+
+interface FollowEndState {
+  away: boolean
+  ref: RefCallback<HTMLElement>
+  toEnd: () => void
+}
+
 component Form: ForwardRefExoticComponent<FormProps & RefAttributes<HTMLFormElement>>
 
 function formatBytes: Formatters["formatBytes"]
@@ -1694,6 +1735,14 @@ interface IoitiProviderProps {
 
 function isPlainClick(event: Pick<MouseEvent, "button" | "metaKey" | "ctrlKey" | "shiftKey" | "altKey">): boolean
 
+component ItemList(props: ItemListProps): JSX.Element
+
+interface ItemListProps extends Omit<RoomProps, "still"> {
+  as?: RoomProps["as"]
+  children: RoomProps["children"]
+  removal?: RemovalState
+}
+
 component Kbd(props: KbdProps): JSX.Element
 
 interface KbdProps {
@@ -1765,15 +1814,18 @@ interface LineChartProps {
   className?: string
   connectGaps?: boolean
   data: LinePoint[]
+  defaultSpan?: ChartSpan | null
   details?: (point: LinePoint, index: number) => ChartDetail[]
   formatTick?: (value: number) => string
   formatTime?: (t: number) => string
   formatValue?: (value: number) => string
   height?: number
   markers?: LineMarker[]
+  onSpanChange?: (span: ChartSpan | null) => void
   references?: LineReference[]
   series: LineSeries[]
   showLegend?: boolean
+  span?: ChartSpan | null
   stacked?: boolean
   timeZone?: string
   zero?: boolean
@@ -1837,7 +1889,9 @@ component LiveListItem(props: LiveListItemProps): JSX.Element
 
 type LiveListItemProps = ComponentProps<"li">
 
-type LiveListProps = ComponentProps<"ul">
+interface LiveListProps extends ComponentProps<"ul"> {
+  removal?: RemovalState
+}
 
 component LiveValue(props: LiveValueProps): JSX.Element
 
@@ -2268,6 +2322,7 @@ const param: {
   list<const V extends string = string>(values?: readonly V[]): AddressCodec<V[]>
   day(fallback?: Date | null): AddressCodec<Date | null>
   range({…}?: RangeCodecOptions): AddressCodec<DateRange>
+  span(): AddressCodec<ChartSpan | null>
 }
 
 function parseLocaleNumber(text: string, locale?: string): number
@@ -2496,6 +2551,24 @@ interface RelativeTimeProps {
   past?: boolean
   timeZone?: string
   value: Date | number | string
+}
+
+interface Removal<Item> extends RemovalState {
+  kept: <Row extends Item>(items: readonly Row[]) => Row[]
+  remove: (item: Item) => void
+}
+
+interface RemovalOptions<Item> {
+  description?: string
+  duration?: number
+  getKey?: (item: Item) => string
+  onRemove: (item: Item) => unknown
+  title: string | ((item: Item) => string)
+}
+
+interface RemovalState {
+  back: string | null
+  hidden: ReadonlySet<string>
 }
 
 type RequestLifecycleStatus = "processing" | "verifying" | "success" | "failed" | "unknown"
@@ -2943,6 +3016,22 @@ interface SliderTick {
   value: number
 }
 
+component SortableList<Item>(props: SortableListProps<Item>): JSX.Element
+
+interface SortableListProps<Item> {
+  children: (item: Item, index: number) => ReactNode
+  className?: string
+  defaultValue?: readonly Item[]
+  disabled?: boolean
+  getKey: (item: Item) => string
+  getName?: (item: Item) => string
+  itemClassName?: string
+  label: string
+  name?: string
+  onChange?: (items: Item[]) => void
+  value?: readonly Item[]
+}
+
 type SortDirection = "asc" | "desc" | null
 
 component Sparkline(props: SparklineProps): JSX.Element | null
@@ -3197,6 +3286,7 @@ component TableBody(props: TableBodyProps): JSX.Element
 
 interface TableBodyProps extends ComponentProps<"tbody"> {
   live?: boolean
+  removal?: RemovalState
 }
 
 component TableCell(props: TableCellProps): JSX.Element
@@ -3508,6 +3598,7 @@ interface UndoToastProps {
   duration?: number
   icon?: ReactNode
   onDismiss?: () => void
+  onExitComplete?: () => void
   onUndo?: () => void
   open?: boolean
   position?: UndoToastPosition
@@ -3517,6 +3608,7 @@ interface UndoToastProps {
   tone?: StatusTone
   undoLabel?: string
   wrapperClassName?: string
+  wrapperStyle?: CSSProperties
 }
 
 const UNNAMED: "…"
@@ -3559,6 +3651,8 @@ function useErrorReporter(): ErrorReporter | null
 
 function useEventStream<Events extends Record<string, unknown> = Record<string, unknown>>(url: string | null, handlers: EventStreamHandlers<Events>, {…}?: EventStreamOptions): EventStream
 
+function useFollowEnd({…}?: FollowEndOptions): FollowEndState
+
 function useFormat(): Formatters
 
 function useFreshness(source?: FreshnessSource): FreshnessReading | null
@@ -3578,6 +3672,8 @@ function useNow(interval?: number): number
 function usePageName(title: string | undefined, parents?: Crumb[]): void
 
 function usePageTrail(): Crumb[]
+
+function useRemoval<Item>(options: RemovalOptions<Item>): Removal<Item>
 
 component UserMenu(props: UserMenuProps): JSX.Element
 
@@ -3607,6 +3703,14 @@ function useTheme(): ThemeState
 function useToast(): ShowToast
 
 function useTrail(): Trail | null
+
+component Views(props: ViewsProps): JSX.Element
+
+interface ViewsProps extends HTMLAttributes<HTMLDivElement> {
+  children: ReactNode
+  order?: readonly string[]
+  value: string
+}
 
 function watchSystem(onChange: () => void): () => void
 
@@ -3795,6 +3899,14 @@ interface PromptSuggestion {
 
 // src/lib/motion.ts
 type ReducedMotion = "user" | "always" | "never"
+
+// src/components/Room.tsx
+interface RoomProps extends HTMLAttributes<HTMLElement> {
+  as?: "div" | "ul" | "ol" | "dl"
+  children: ReactNode
+  ref?: Ref<HTMLElement>
+  still?: boolean
+}
 
 // src/components/InlineEdit.tsx
 type Saved = void | boolean | string

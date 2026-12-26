@@ -24,7 +24,14 @@ import { useState } from 'react'
 
 import { useGalleryMotion } from '../motion-context'
 import { Demo, Rule } from '../parts'
+import AnAnswer from '../components/ai/follow-end/an-answer'
+import ReadTogether from '../components/charts/chart-group/read-together'
+import AStretch from '../components/charts/line-chart/a-stretch'
+import AChange from '../components/charts/topology-map/a-change'
+import InATable from '../components/feedback/undo-toast/in-a-table'
+import SortColumns from '../components/choices/sortable-list/columns'
 import WorkStateReport from '../components/states/work-state/report'
+import { PiecesScene, SweepScene } from './HoldScenes'
 import { ChartsScene, HandScene, LooksScene, OpeningScene, SizesScene, StatesScene } from './LivingScenes'
 import {
   ButtonsScene,
@@ -427,6 +434,84 @@ startTransition(() => setPathname(next))`} />
           className="block"
         >
           <DoneScene />
+        </Demo>
+      </Columns>
+
+      <Demo
+        id="stretch"
+        title="A stretch of a chart"
+        description="Drag across it: the scales glide to that stretch, the value axis fitting what is in sight. A finger holds still first; the keys are Shift and the arrows, then Enter. The button, a double click or Escape gives the whole back."
+        names={['LineChart']}
+        className="block"
+      >
+        <AStretch />
+      </Demo>
+
+      <Demo
+        id="together"
+        title="Charts read together"
+        description="Point at one: the same moment is read in all of them, their lines and figures with it. A stretch dragged in one is shown by all."
+        names={['ChartGroup']}
+        className="block"
+      >
+        <ReadTogether />
+      </Demo>
+
+      <Demo
+        id="map"
+        title="A map that lives"
+        description="Its cards glide to their places, their links with them at each frame. One that comes fades in as its link is drawn to it; a state that changes marks its card once."
+        names={['TopologyMap']}
+        className="block"
+      >
+        <AChange />
+      </Demo>
+
+      <Columns>
+        <Demo
+          id="undo"
+          title="Undo puts it back"
+          description="The row leaves at once and the others close up. Undone, it is back in its place, and marked: one looks for it."
+          names={['useRemoval', 'UndoToast']}
+          className="block"
+        >
+          <InATable />
+        </Demo>
+        <Demo
+          id="sort"
+          title="Put in order by hand"
+          description="Take one by its grip: it is under the hand, the others make it room, and it settles once let go of. Or the arrows, Home and End, with the grip in focus."
+          names={['SortableList']}
+          className="block"
+        >
+          <SortColumns />
+        </Demo>
+        <Demo
+          id="follow"
+          title="Followed to its end"
+          description="The view keeps to the foot as the words come. Scroll up, and it lets go; Latest glides back."
+          names={['FollowEnd', 'LogViewer']}
+          className="block"
+        >
+          <AnAnswer />
+        </Demo>
+        <Demo
+          id="sweep"
+          title="A toast swept away"
+          description="Push it sideways, or down: it goes on its way. Let go of too soon, it comes back. Its time stops while it is held."
+          names={['Toast', 'UndoToast']}
+          className="block"
+        >
+          <SweepScene />
+        </Demo>
+        <Demo
+          id="pieces"
+          title="The same, in your own markup"
+          description="What unfolds under a button of yours, what takes another's place, a list one adds to: one component each, which draw nothing of their own."
+          names={['Fold', 'Views', 'ItemList']}
+          className="block"
+        >
+          <PiecesScene />
         </Demo>
       </Columns>
 

@@ -15,7 +15,7 @@ interface, as a package any application can install. React 19, Tailwind CSS 4, f
 - **Motion**: calm and the same everywhere, framer-motion's springs and the stylesheets' curves alike. What stays
   goes to its new place, what opens comes from where it is, what the hand does is answered under it, what joins
   or leaves makes room, and each look moves as what it is made of. Reduced where the system asks.
-- **202 components** (counting their parts): 49 of EasyUI's, reworked for the keyboard, screen readers,
+- **208 components** (counting their parts): 49 of EasyUI's, reworked for the keyboard, screen readers,
   phones and a light theme; the blocks pages are made of (panels, tiles, tables, fields, charts, menus, inputs,
   a range of time, a tour); and the shell (sidebar, top bar, the trail of where a page is, keyboard shortcuts).
 - **Checked**: every text colour is 4.5:1 on every surface of every look (72), one focus ring everywhere, links
@@ -338,6 +338,11 @@ On by default, and reduced where the system asks: movement goes, fades stay, the
 - **The part of a page a link leads to** (`#part`) is outlined for a moment by `AppShell`; `landOn(element)` does the
   same for a row an action made, or a field to correct.
 - **An action that is done**: `<Button pending={save.isPending} done={save.isSuccess} doneText="Saved">` draws its check.
+- **What is held**: a `SortableList` put in order by its grips or the arrows; a stretch dragged across a `LineChart`
+  (`span`), which a `ChartGroup` shows in all its charts, the moment read with it; a toast pushed away.
+- **A row removed** (`useRemoval`) leaves at once, with the time to undo it; undone, it is back in its place, marked.
+- **In markup of your own**: `Fold` for what a button unfolds, `Views` for one view in place of another, `ItemList` for a
+  list one adds to, `FollowEnd` for text followed to its end as it is written.
 
 An application's own motion takes the same: `motionTransitions` for framer-motion, `motionEntrances` for a layer of its
 own (`<motion.div {...motionEntrances.floating('bottom')}>`), `ease-soft`, `ease-fast` and `ease-exit` for its classes,

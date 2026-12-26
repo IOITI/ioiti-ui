@@ -39,6 +39,7 @@ export class RoomItems extends Component<RoomItemsProps, object, Before | null> 
 export interface RoomProps extends HTMLAttributes<HTMLElement> {
   /** The element the list is. */
   as?: 'div' | 'ul' | 'ol' | 'dl'
+  /** Its element. */
   ref?: Ref<HTMLElement>
   /** Drawn at once: something else moves its items. */
   still?: boolean

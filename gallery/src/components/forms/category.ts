@@ -18,6 +18,7 @@ const forms: CategoryInfo = {
       { family: 'otp-input', when: 'A one-time code, a box per digit.' },
       { family: 'inline-edit', when: 'A value edited alone, where it is shown: a name, a title.' },
       { family: 'file-upload', when: 'Files, each followed to what it became.' },
+      { family: 'item-list', when: 'Items the reader adds and removes, in markup of your own: the rows of a form, rules.' },
     ],
   },
   families: [
@@ -131,6 +132,16 @@ const forms: CategoryInfo = {
         { id: 'statuses', title: 'Each state of a file', description: 'A list as it stands midway, given as initialFiles, a file in each status: queued, uploading, processing, complete with its link, error with why and a way to try again.' },
         { id: 'limits', title: 'What it takes, and what not', description: 'The types the chooser offers (accept), a largest size and a number of files: a file too large is listed with why, the files past the number are left out.' },
         { id: 'compact', title: 'Compact, or disabled', description: 'density="compact" for a form’s column; disabled, while what the files are for is not chosen yet.' },
+      ],
+    },
+    {
+      slug: 'item-list',
+      name: 'ItemList',
+      names: ['ItemList'],
+      keywords: ['list', 'add', 'remove', 'repeater', 'rows of a form', 'animate'],
+      examples: [
+        { id: 'rows-of-a-form', title: 'The rows of a form', description: 'One more fades in as the others make it room, one removed fades where it was; the focus goes to the one in its place. The markup and the spacing are yours.' },
+        { id: 'with-undo', title: 'Removed, with the time to undo', description: 'useRemoval takes the rule off at once and offers to undo it: back in its place, it is marked for a moment.' },
       ],
     },
   ],

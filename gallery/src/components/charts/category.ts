@@ -11,6 +11,7 @@ const charts: CategoryInfo = {
     heading: 'Which chart?',
     rows: [
       { family: 'line-chart', when: 'Values over time, up to four series; ranges that widen as they go, a `FanChart`.' },
+      { family: 'chart-group', when: 'Several measures over the same time, read at the same moment.' },
       { family: 'candlestick-chart', when: 'Prices over time, a candle a bar: what traded, trades marked, the last bars as they move.' },
       { family: 'live-line-chart', when: 'A value as it arrives, over the last minutes.' },
       { family: 'bar-chart', when: 'Values by category, side by side or stacked.' },
@@ -38,6 +39,17 @@ const charts: CategoryInfo = {
         { id: 'fan-expected-and-actual', title: 'FanChart: what was expected, and what happened', description: 'The ranges a simulation’s paths went through (90 % and half of them), its median dashed, the actual line as far as it goes over them. Its x axis counts steps, not times; the pointer or the arrow keys read a place, and a table gives screen readers every one.' },
         { id: 'fan-forecast-and-limit', title: 'FanChart: a forecast against a limit', description: 'One band and its median over months to come, the limit not to cross in its tone and the place something changes marked; without an actual line, a forecast alone.' },
         { id: 'canvas', title: 'On a canvas, in the same colours', description: 'A chart another library draws on a canvas (candles, a zoom) knows no token: useChartColours gives the design’s colours as values, again when the theme, the accent or the material changes, and the chart applies them where it stands.' },
+        { id: 'a-stretch', title: 'A stretch of it', description: 'Drag across it, or Shift and the arrows then Enter: the chart shows that stretch, its axis fitting what is in sight. The button, or a double click, gives the whole back. The page holds it (span), in its address if it likes (param.span).' },
+      ],
+    },
+    {
+      slug: 'chart-group',
+      name: 'ChartGroup',
+      names: ['ChartGroup'],
+      keywords: ['synchronised', 'crosshair', 'linked', 'small multiples', 'brush', 'zoom', 'shared tooltip'],
+      examples: [
+        { id: 'read-together', title: 'Three measures of one server', description: 'Point at one: the same hour is read in the three. Drag across one, and the three show that stretch; a double click, or the button, gives the whole back.' },
+        { id: 'with-candles', title: 'A share, and how much of it was held', description: 'The bar under the pointer and the line under it are read together, whichever one is pointed at.' },
       ],
     },
     {
@@ -152,6 +164,7 @@ const charts: CategoryInfo = {
         { id: 'two-servers', title: 'Two servers and what they go through', description: 'A card a server, its state in the application’s own word; the copy that goes from one to the other is an arrow with its delay, and what both reach stands in a row under them. Pressing a card chooses it.' },
         { id: 'a-link-cut', title: 'A link cut', description: 'Three servers, one lost: what carries nothing is a broken line in the tone of a loss, its state in a word.' },
         { id: 'narrow', title: 'Narrow', description: 'Where there is no room, the cards stand one under the other and the links are a list under them.' },
+        { id: 'a-change', title: 'A server lost, another in its place', description: 'The cards glide to their places with their links, one that comes fades in as its link is drawn to it, and a state that changes marks its card for a moment.' },
       ],
     },
   ],

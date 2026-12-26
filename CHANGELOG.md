@@ -11,6 +11,33 @@ What is not released yet is under [Unreleased]. The versions before 0.24.0 keep 
 
 ## [Unreleased]
 
+### Added
+
+- `Fold`: what a button that stands elsewhere opens unfolds, what is below making room, in place of a bare `{open && …}`.
+- `Views`: one view in place of another in the same box, from its side where they have an `order`.
+- `ItemList`: a list the reader adds to and takes from, in your own markup, which makes room.
+- `FollowEnd`, `useFollowEnd`: what is being written kept in sight to its end; scrolling up lets go, "Latest" leads back.
+- `SortableList`: a list put in order by its grips, with the pointer, a finger or the arrows; `name` sends the order.
+- `useRemoval`: a removal with the time to undo it. The row leaves at once; undone, it is back in its place, marked.
+  `DataTable`, `TableBody`, `LiveList` and `ItemList` take its `removal`. Its toast stays as the page changes.
+- `ChartGroup`: `LineChart`, `FanChart` and `CandlestickChart` read together, at the same moment.
+- `LineChart`, `ChartGroup`: `span`, `defaultSpan`, `onSpanChange`, a stretch of time chosen by dragging across a chart or by
+  the keys, and `param.span` to keep it in the address.
+- `UndoToast`: `wrapperStyle`, `onExitComplete`, as `Toast`.
+- `npx ioiti-ui doctor`: advice for a part that jumps open under a button (`fold-by-hand`).
+
+### Changed
+
+- `TopologyMap`: its cards glide to their places with their links, one that comes fades in as its link is drawn to it, one
+  that goes fades with its own, and a state that changes marks its card for a moment.
+- `Toast`, `UndoToast`: pushed sideways or to their edge, they are closed, as by their button. Their time stops while they are
+  held, and their words can be selected with a mouse.
+- `LogViewer`: "Jump to the end" glides there.
+
+### Upgrading
+
+- A test that reads where a `LogViewer` is scrolled right after "Jump to the end" waits for it (`waitFor`).
+
 ## [1.13.0] - 2026-12-26
 
 ### Added

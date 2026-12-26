@@ -475,9 +475,29 @@
   "height": 164
  },
  {
+  "name": "Fold",
+  "group": "Data display",
+  "height": 220
+ },
+ {
   "name": "LiveValue",
   "group": "Data display",
   "height": 72
+ },
+ {
+  "name": "ItemList",
+  "group": "Data display",
+  "height": 220
+ },
+ {
+  "name": "SortableList",
+  "group": "Data display",
+  "height": 250
+ },
+ {
+  "name": "FollowEnd",
+  "group": "Data display",
+  "height": 260
  },
  {
   "name": "RelativeTime",
@@ -543,6 +563,11 @@
   "name": "LineChart",
   "group": "Charts",
   "height": 544
+ },
+ {
+  "name": "ChartGroup",
+  "group": "Charts",
+  "height": 420
  },
  {
   "name": "BarChart",

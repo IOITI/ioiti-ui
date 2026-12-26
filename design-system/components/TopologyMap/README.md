@@ -15,6 +15,7 @@ What runs, and how each part reaches the others: a card for each server or site,
 
 - Two or three cards a row, their details two or three short lines; what they all go through in a row of its own, under them. Many small things that call each other are a `DependencyTrace`.
 - A line is `positive`, `warning` or `negative`, broken where it carries nothing, with an icon and its `label` in its middle.
+- It lives: a card that changes place glides there with its links, one that comes fades in as its link is drawn to it, one that goes fades with its own. A state that changes marks its card for a moment. Its `id` tells a card.
 - Narrower than 560 px, the cards stand one under the other and the links are a list under them.
 
 ## Accessibility

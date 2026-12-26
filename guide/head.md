@@ -29,6 +29,9 @@ have been written before the component was, and is no model to copy.
   `Button pending={…} done={…}`.
 - **Data that polls**: rows `live` (`TableBody`, `DataTable`, `LiveList`), keyed by id; `every` on its `QueryState`; a
   `Freshness`, never a pulsing dot.
+- **What a button unfolds elsewhere**: `Fold`, never a bare `{open && …}`; one view for another: `Views`.
+- **A list edited in the page**: `ItemList`; ordered by hand: `SortableList`; a row removed: `useRemoval`, to undo.
+- **Text that streams**: `FollowEnd`. **Charts over the same time**: `ChartGroup`.
 - **A row that opens its page**: `TextLink variant="hover"`, in the words of the page's title.
 - **Controls above what they govern**: `FilterBar`; parts side by side: `Columns`. The page is a column already.
 - **What the reader chose** (a tab, a range, a table's search and page): in the address, `useAddressParam`,

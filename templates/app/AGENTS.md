@@ -51,6 +51,9 @@ have been written before the component was, and is no model to copy.
   `Button pending={…} done={…}`.
 - **Data that polls**: rows `live` (`TableBody`, `DataTable`, `LiveList`), keyed by id; `every` on its `QueryState`; a
   `Freshness`, never a pulsing dot.
+- **What a button unfolds elsewhere**: `Fold`, never a bare `{open && …}`; one view for another: `Views`.
+- **A list edited in the page**: `ItemList`; ordered by hand: `SortableList`; a row removed: `useRemoval`, to undo.
+- **Text that streams**: `FollowEnd`. **Charts over the same time**: `ChartGroup`.
 - **A row that opens its page**: `TextLink variant="hover"`, in the words of the page's title.
 - **Controls above what they govern**: `FilterBar`; parts side by side: `Columns`. The page is a column already.
 - **What the reader chose** (a tab, a range, a table's search and page): in the address, `useAddressParam`,
@@ -111,6 +114,7 @@ Each is imported from `ioiti-ui` unless its line says otherwise.
 - `FilterBar`: The controls that govern what is under them, in one row that wraps.
 - `Columns`: Parts of a page side by side from a wide screen, one under the other below it.
 - `ResizablePanels`, `ResizablePanel`, `ResizableHandle`: Panels side by side or one over the other, each sized by the handle between them.
+- `Fold`, `Views`: What a button that stands elsewhere opens and closes.
 - `Disclosure`: More, shown on demand.
 - `Accordion`: Questions and their answers, opened one at a time or several.
 - `SaveBar`: The bar of unsaved changes, at the bottom of the page while there are any.
@@ -150,6 +154,7 @@ Each is imported from `ioiti-ui` unless its line says otherwise.
 - `OTPInput`: A one-time code, a box per digit.
 - `InlineEdit`: A value edited alone, where it is shown: a name, a title.
 - `FileUpload`: Files, each followed to what it became.
+- `ItemList`: Items the reader adds and removes, in markup of your own: the rows of a form, rules.
 
 **Choices**
 
@@ -160,6 +165,7 @@ Each is imported from `ioiti-ui` unless its line says otherwise.
 - `MultiSelect`: Several values from a list, typed to filter it, each a chip; a tag of one’s own.
 - `SelectMenu`: One value from a short list that opens under its button, an option with a second line. A list to search is a Combobox; the system’s own list, a Select.
 - `Slider`, `RangeSlider`: A value along a scale, or a range between two, where its place on the scale says more than its figure.
+- `SortableList`: Items the reader puts in order by hand.
 
 **Dates and time**
 
@@ -243,6 +249,7 @@ Each is imported from `ioiti-ui` unless its line says otherwise.
 **Charts**
 
 - `LineChart`, `FanChart`: Values over time, up to four series; ranges that widen as they go, a `FanChart`.
+- `ChartGroup`: Several measures over the same time, read at the same moment.
 - `CandlestickChart` (from `ioiti-ui/candles`): Prices over time, a candle a bar: what traded, trades marked, the last bars as they move.
 - `LiveLineChart`: A value as it arrives, over the last minutes.
 - `BarChart`: Values by category, side by side or stacked.
@@ -269,6 +276,7 @@ Each is imported from `ioiti-ui` unless its line says otherwise.
 - `AIAgentActivity`, `AgentActivityHeader`, `AgentActivityTimeline`, `AgentActivityItem`, `AgentActivityNotes`: What an assistant did, step by step.
 - `PromptComposer`: A request to an assistant.
 - `ContextMeter`: How full a model's context window is, and with what.
+- `FollowEnd`: What is being written, kept in sight to its end.
 - `AttachmentChip`: Something attached to a request or a message.
 
 <!-- ioiti-ui:guide end -->

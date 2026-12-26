@@ -17,6 +17,7 @@ const choices: CategoryInfo = {
       { family: 'select-menu', when: 'One value from a short list that opens under its button, an option with a second line. A list to search is a [Combobox](/components/forms/combobox); the system’s own list, a [Select](/components/forms/select).' },
       { family: 'multi-select', when: 'Several values from a list, typed to filter it, each a chip; a tag of one’s own.' },
       { family: 'slider', when: 'A value along a scale, or a range between two, where its place on the scale says more than its figure.' },
+      { family: 'sortable-list', when: 'Items the reader puts in order by hand.' },
     ],
   },
   families: [
@@ -96,6 +97,16 @@ const choices: CategoryInfo = {
         { id: 'input', title: 'With a field to type', description: 'showInput puts a field beside it, for a precise value; the page holds it and says it.' },
         { id: 'range', title: 'A range between two', description: 'RangeSlider: two thumbs that cannot cross, ticks at every step (ticks) or at the values given.' },
         { id: 'disabled', title: 'Disabled', description: 'Its value still said, its thumbs still; why, under it.' },
+      ],
+    },
+    {
+      slug: 'sortable-list',
+      name: 'SortableList',
+      names: ['SortableList'],
+      keywords: ['reorder', 'drag and drop', 'order', 'sort by hand', 'grip', 'handle'],
+      examples: [
+        { id: 'columns', title: 'The columns of a table', description: 'Each item is dragged by its grip, the others making it room, or moved by the arrows, Home and End once the grip has the focus. The new order is said, and given once.' },
+        { id: 'long-and-scrolled', title: 'A long list that scrolls', description: 'Near an edge, the frame goes on under the hand. A finger scrolls it everywhere but on a grip. name sends the order with a form.' },
       ],
     },
   ],

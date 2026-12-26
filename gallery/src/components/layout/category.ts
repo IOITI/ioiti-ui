@@ -83,6 +83,18 @@ const layout: CategoryInfo = {
       ],
     },
     {
+      slug: 'fold',
+      name: 'Fold',
+      names: ['Fold', 'Views'],
+      keywords: ['collapse', 'expand', 'unfold', 'show', 'hide', 'aria-expanded', 'steps', 'wizard', 'swap', 'edit in place'],
+      examples: [
+        { id: 'under-a-button', title: 'Opened by a button elsewhere', description: 'What a button beside it opens: it unfolds, what is below making room, where a bare condition jumps. The button says whether it is open (aria-expanded).' },
+        { id: 'by-a-setting', title: 'Asked for by a setting', description: 'A field that only one answer asks for unfolds under it. Its space goes inside the fold, and is gone with it.' },
+        { id: 'views-steps', title: 'Views: the steps of an order', description: 'order gives the side each comes from: the next from the right, the one before from the left. The new one is in use at once.' },
+        { id: 'views-read-and-edit', title: 'Views: read, then edited', description: 'Two views without an order: one fades in the place of the other, the box gliding to its height.' },
+      ],
+    },
+    {
       slug: 'disclosure',
       name: 'Disclosure',
       names: ['Disclosure'],

@@ -111,6 +111,7 @@ const feedback: CategoryInfo = {
         { id: 'remove', title: 'A removal to undo', description: 'An Undo instead of a question: nothing is sent before the time runs out. The time runs on under the pointer; it stops while the keyboard is in the toast, the time to reach Undo.' },
         { id: 'variants', title: 'Tones and words', description: 'Its tone follows what was done; its Undo and what it says once undone can be said in the page’s words.' },
         { id: 'positions', title: 'Positions and countdown', description: 'Bottom centre by default; the countdown bar can go, the time stays.' },
+        { id: 'in-a-table', title: 'In a table, by useRemoval', description: 'The row leaves at once, the others closing up; undone, it is back in its place, marked. onRemove is called once its time is up, its toast is closed or another row goes: the toast stays as the page changes.' },
       ],
     },
     {

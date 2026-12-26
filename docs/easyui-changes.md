@@ -1059,6 +1059,10 @@ otherwise).
   place, a menu that opens as what floats.
 - `sidebar`, `breadcrumb`, `stepper` (1.13.0): words that fade together, sections that go to their places
   (`src/components/Shifts.tsx`), steps told by their address, a check in place of the number.
+- `velocity-toast`, `undo-toast` (Unreleased): pushed away by hand (`src/components/Swept.tsx`), their time stopped while they
+  are held, their words selected with a mouse. `undo-toast`'s `wrapperStyle` and `onExitComplete`, as `velocity-toast`'s:
+  `ToastProvider` draws the one of `useRemoval`.
+- `advanced-data-table` (Unreleased): `removal`, what `useRemoval` gives.
 
 ## ioiti-ui's own changes
 

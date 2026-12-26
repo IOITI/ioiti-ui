@@ -121,6 +121,10 @@ Calm, the same everywhere, and only where it says what changed: **what stays goe
 - **A page comes from where it stands beside the one left**, as the old one fades out (150ms): 12px from below or from above, as in the menu; 14px from the right for a page under it or for the next one, from the left on the way back up or for the one before. Its blocks come one after the other, 40ms apart; any other page rises 6px. The shell stays still and in use.
 - **The name of a row grows into the title of the page it opens** (320ms), where both say the same words, and stands there while the record loads. Back and Forward change the page at once, and give it back where it was left, the row marked and its link in focus.
 - **What is under the hand is answered there**: one ground goes from row to row under the pointer or the arrows, and the rows never move; the focus ring closes on what takes the focus from the keyboard, from 9px around it to its place, in 200ms.
+- **What is held follows the hand, and goes on from there.** An item put in order is under the pointer while the others make it room, and settles once let go of; a toast pushed away goes on its way, or comes back; a stretch dragged across a chart becomes its scale. Escape gives a drag up, and what a drag does the keys do too.
+- **Undo puts it back where it was**, marked as the part one is led to: one looks for it. It is the one thing the reader did that is marked.
+- **What is written is followed to its end at once**, never in a glide that lags behind; the reader who scrolls up is left alone.
+- **Charts over the same time are read together**: one moment, its line and its figures in each.
 - A change of look is one cross-fade of the whole page (260ms).
 - **Reduced when asked**: movement goes, fades stay (a row's mark, an outline), loops (spinners, pings) and beats stop. A click is answered at once; an animation never delays what was asked.
 

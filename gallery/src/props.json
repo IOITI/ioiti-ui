@@ -319,6 +319,11 @@
     "description": "Its rows come and go by themselves, as the page polls its server: one that comes is marked for a moment, the others glide to their new place, one that leaves fades first. What the reader chooses (the search, a filter, the sort, a page) is made at once, the server's answer to it too; so are the rows of another question (other days), known by the `QueryState` around it. Its rows need an id of their own: theirs, or `getRowId`'s."
    },
    {
+    "name": "removal",
+    "type": "RemovalState",
+    "description": "What `useRemoval` gives: a row removed fades and the others close up, one that Undo brings back is marked in its place. Any other change of the rows is made at once, unless they are `live`."
+   },
+   {
     "name": "error",
     "type": "string | null"
    },
@@ -1886,6 +1891,37 @@
    }
   ]
  },
+ "ChartGroup": {
+  "entry": "ioiti-ui",
+  "file": "src/components/ChartGroup.tsx",
+  "props": [
+   {
+    "name": "span",
+    "type": "ChartSpan | null",
+    "description": "The stretch of time every `LineChart` in it shows; `null` for all they have."
+   },
+   {
+    "name": "defaultSpan",
+    "type": "ChartSpan | null",
+    "description": "The one they show first, left to the group: `null` for all, and one can be chosen."
+   },
+   {
+    "name": "onSpanChange",
+    "type": "(span: ChartSpan | null) => void",
+    "description": "Told of the stretch chosen in one of them, `null` once the whole is back."
+   },
+   {
+    "name": "children",
+    "type": "ReactNode",
+    "required": true,
+    "description": "The charts, and whatever stands among them."
+   }
+  ],
+  "inherits": {
+   "count": 277,
+   "element": "div"
+  }
+ },
  "ChartLegend": {
   "entry": "ioiti-ui",
   "file": "src/components/ChartLegend.tsx",
@@ -2776,6 +2812,11 @@
     "type": "boolean",
     "default": "false",
     "description": "Its rows come and go by themselves, as the page polls its server: one that comes is marked for a moment, the others glide to their new place, one that leaves fades first. What the reader chooses (the search, a filter, the sort, a page) is made at once, the server's answer to it too; so are the rows of another question (other days), known by the `QueryState` around it. Its rows need an id of their own: theirs, or `getRowId`'s."
+   },
+   {
+    "name": "removal",
+    "type": "RemovalState",
+    "description": "What `useRemoval` gives: a row removed fades and the others close up, one that Undo brings back is marked in its place. Any other change of the rows is made at once, unless they are `live`."
    },
    {
     "name": "error",
@@ -4275,6 +4316,65 @@
    }
   ]
  },
+ "Fold": {
+  "entry": "ioiti-ui",
+  "file": "src/components/Fold.tsx",
+  "props": [
+   {
+    "name": "open",
+    "type": "boolean",
+    "required": true,
+    "description": "Whether it is shown: held by the page, which draws what opens it."
+   },
+   {
+    "name": "id",
+    "type": "string",
+    "description": "What the button that opens it names (`aria-controls`)."
+   },
+   {
+    "name": "children",
+    "type": "ReactNode",
+    "required": true,
+    "description": "What it holds, out of the page while it is folded."
+   }
+  ],
+  "inherits": {
+   "count": 276,
+   "element": "div"
+  }
+ },
+ "FollowEnd": {
+  "entry": "ioiti-ui",
+  "file": "src/components/FollowEnd.tsx",
+  "props": [
+   {
+    "name": "children",
+    "type": "ReactNode",
+    "required": true,
+    "description": "What is written: a conversation, the steps of a job. It scrolls in the page, or in the frame around it."
+   },
+   {
+    "name": "endLabel",
+    "type": "ReactNode",
+    "description": "The way back's words: \"Latest\" in the provider's language by default."
+   },
+   {
+    "name": "of",
+    "type": "string | number",
+    "description": "What is written, by a name of its own (a conversation's id, its latest request's): another one is followed from its foot."
+   },
+   {
+    "name": "live",
+    "type": "boolean",
+    "default": "true",
+    "description": "It is being written: what grows is followed. Once it is not, the view stays where it is."
+   }
+  ],
+  "inherits": {
+   "count": 277,
+   "element": "div"
+  }
+ },
  "Form": {
   "entry": "ioiti-ui",
   "file": "src/components/ui/form.tsx",
@@ -4785,6 +4885,46 @@
    }
   ]
  },
+ "ItemList": {
+  "entry": "ioiti-ui",
+  "file": "src/components/ItemList.tsx",
+  "props": [
+   {
+    "name": "as",
+    "type": "RoomProps['as']",
+    "values": [
+     "div",
+     "dl",
+     "ol",
+     "ul"
+    ],
+    "default": "'ul'",
+    "description": "The element it is: a `ul` by default, a `div` where its items are no list items (the rows of a form)."
+   },
+   {
+    "name": "children",
+    "type": "RoomProps['children']",
+    "required": true,
+    "description": "Its items, an element each, with a `key` of its own: its id, never its place."
+   },
+   {
+    "name": "removal",
+    "type": "RemovalState",
+    "description": "What `useRemoval` gives: an item that Undo brings back is marked in its place."
+   },
+   {
+    "name": "ref",
+    "type": "Ref<HTMLElement>",
+    "description": "Its element."
+   }
+  ],
+  "inherits": {
+   "count": 277,
+   "omit": [
+    "still"
+   ]
+  }
+ },
  "Kbd": {
   "entry": "ioiti-ui",
   "file": "src/components/Kbd.tsx",
@@ -5044,6 +5184,21 @@
     "description": "A missing value is passed over and the line drawn through it: series measured on days of their own (runs compared over the days of each). A gap in the line otherwise."
    },
    {
+    "name": "span",
+    "type": "ChartSpan | null",
+    "description": "The stretch of time shown, `null` for the whole. With it, `defaultSpan` or `onSpanChange`, the reader chooses one: by dragging across the chart, or with Shift and the arrows, then Enter; a double click, or a button, gives the whole back. The value axis fits what is shown. In a `ChartGroup` that has one, the group's."
+   },
+   {
+    "name": "defaultSpan",
+    "type": "ChartSpan | null",
+    "description": "The stretch shown first, left to the chart: `null` for the whole, and one can be chosen."
+   },
+   {
+    "name": "onSpanChange",
+    "type": "(span: ChartSpan | null) => void",
+    "description": "Told of the stretch chosen, `null` once the whole is back."
+   },
+   {
     "name": "showLegend",
     "type": "boolean",
     "default": "true"
@@ -5182,7 +5337,13 @@
  "LiveList": {
   "entry": "ioiti-ui",
   "file": "src/components/LiveList.tsx",
-  "props": [],
+  "props": [
+   {
+    "name": "removal",
+    "type": "RemovalState",
+    "description": "What `useRemoval` gives: an item that Undo brings back is marked in its place. An item's `key` is its own."
+   }
+  ],
   "inherits": {
    "count": 280,
    "element": "ul"
@@ -8437,6 +8598,73 @@
    }
   ]
  },
+ "SortableList": {
+  "entry": "ioiti-ui",
+  "file": "src/components/SortableList.tsx",
+  "props": [
+   {
+    "name": "value",
+    "type": "readonly Item[]",
+    "description": "The items, in their order."
+   },
+   {
+    "name": "defaultValue",
+    "type": "readonly Item[]",
+    "default": "[]",
+    "description": "The items it starts with, the order left to it."
+   },
+   {
+    "name": "onChange",
+    "type": "(items: Item[]) => void",
+    "description": "Told of the items in their new order, once one is let go of or moved by a key."
+   },
+   {
+    "name": "getKey",
+    "type": "(item: Item) => string",
+    "required": true,
+    "description": "An item's key: its id, never its place."
+   },
+   {
+    "name": "getName",
+    "type": "(item: Item) => string",
+    "default": "getKey",
+    "description": "An item's name, its grip's for a screen reader (\"Move Orders\"), and what is said once it moved: its key by default."
+   },
+   {
+    "name": "label",
+    "type": "string",
+    "required": true,
+    "description": "What is put in order (\"Columns of the table\"): the list's name for a screen reader."
+   },
+   {
+    "name": "children",
+    "type": "(item: Item, index: number) => ReactNode",
+    "required": true,
+    "description": "What an item shows, beside its grip."
+   },
+   {
+    "name": "name",
+    "type": "string",
+    "description": "Sends the items' keys with a form, in their order, each under this name."
+   },
+   {
+    "name": "disabled",
+    "type": "boolean",
+    "default": "false",
+    "description": "Nothing can be moved."
+   },
+   {
+    "name": "className",
+    "type": "string",
+    "description": "Added to the list."
+   },
+   {
+    "name": "itemClassName",
+    "type": "string",
+    "description": "Added to each item."
+   }
+  ]
+ },
  "Sparkline": {
   "entry": "ioiti-ui",
   "file": "src/components/Sparkline.tsx",
@@ -9163,6 +9391,11 @@
     "type": "boolean",
     "default": "false",
     "description": "Its rows come and go by themselves, as the page polls its server: one that comes is marked for a moment, the others glide to their new place, one that leaves fades first. Each row a child of its own, with a `key` that is its id. What the reader asked for is no news: a `QueryState` around it knows the answer to another question (other days), and the body takes a `key` for each list the page makes itself (a filter of its rows)."
+   },
+   {
+    "name": "removal",
+    "type": "RemovalState",
+    "description": "What `useRemoval` gives: a row removed fades and the others close up, one that Undo brings back is marked in its place. Any other change of the rows is made at once, unless they are `live`. A row's `key` is its item's."
    }
   ],
   "inherits": {
@@ -9834,6 +10067,16 @@
     "name": "wrapperClassName",
     "type": "string",
     "description": "Classes for the positioned wrapper, e.g. to clear a bar fixed at the bottom (as Toast's)."
+   },
+   {
+    "name": "wrapperStyle",
+    "type": "CSSProperties",
+    "description": "The positioned wrapper's style: lifted above a bar at the bottom of the page (ToastProvider)."
+   },
+   {
+    "name": "onExitComplete",
+    "type": "() => void",
+    "description": "Once it has left, its exit played (as Toast's)."
    }
   ]
  },
@@ -9894,6 +10137,34 @@
     "type": "string"
    }
   ]
+ },
+ "Views": {
+  "entry": "ioiti-ui",
+  "file": "src/components/Views.tsx",
+  "props": [
+   {
+    "name": "value",
+    "type": "string",
+    "required": true,
+    "description": "The view shown, by its name."
+   },
+   {
+    "name": "order",
+    "type": "readonly string[]",
+    "default": "NONE",
+    "description": "The names of the views in their order: the next one comes from its side. Without it, they fade in their place."
+   },
+   {
+    "name": "children",
+    "type": "ReactNode",
+    "required": true,
+    "description": "The view shown, drawn by the page."
+   }
+  ],
+  "inherits": {
+   "count": 277,
+   "element": "div"
+  }
  },
  "WorkState": {
   "entry": "ioiti-ui",

@@ -8,7 +8,7 @@ import { sweptTo } from '../lib/sweep.js'
 const ON = 120
 
 // Let go of too soon, it comes back as a sheet does.
-const { stiffness: bounceStiffness, damping: bounceDamping } = motionTransitions.springSheet as Record<'stiffness' | 'damping', number>
+const SHEET = motionTransitions.springSheet as Record<'stiffness' | 'damping', number>
 
 export interface SweptProps {
   /** The edge it came from: it goes sideways, or back there. */
@@ -42,7 +42,7 @@ export function Swept({ edge, onSwept, onHeld, children }: SweptProps) {
       dragMomentum={false}
       dragConstraints={{ left: 0, right: 0, top: 0, bottom: 0 }}
       dragElastic={{ left: 1, right: 1, top: edge === 'top' ? 1 : 0.06, bottom: edge === 'bottom' ? 1 : 0.06 }}
-      dragTransition={{ bounceStiffness, bounceDamping }}
+      dragTransition={{ bounceStiffness: SHEET.stiffness, bounceDamping: SHEET.damping }}
       style={{ x, y }}
       className="touch-none"
       onPointerDown={start}

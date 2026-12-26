@@ -40,9 +40,11 @@ export const KEYBOARD_FAMILIES = [
   'NotificationBell',
   'SpotlightSearch',
   'ShortcutsDialog',
+  'SortableList',
   'DataTable',
   'StatCard',
   'LineChart',
+  'ChartGroup',
   'CandlestickChart',
   'BarChart',
   'FunnelChart',
@@ -53,6 +55,7 @@ export const KEYBOARD_FAMILIES = [
   'DiffEditor',
   'LogViewer',
   'PromptComposer',
+  'FollowEnd',
   'ContextMeter',
 ]
 
@@ -60,4 +63,4 @@ export const KEYBOARD_FAMILIES = [
  * The families among them with nothing of their own but the browser's buttons, links and fields: their section says so
  * in a sentence, without a table.
  */
-export const NATIVE_FAMILIES = ['Select', 'DateRangeFilter', 'Breadcrumb', 'ScrollProgressNav', 'TopBarTrail', 'Accordion', 'Disclosure', 'ShowMore', 'Matrix']
+export const NATIVE_FAMILIES = ['Select', 'DateRangeFilter', 'Breadcrumb', 'ScrollProgressNav', 'TopBarTrail', 'Accordion', 'Disclosure', 'Fold', 'ItemList', 'ShowMore', 'Matrix']

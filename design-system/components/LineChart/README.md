@@ -2,7 +2,7 @@
 
 Values over time: up to four series compared in `chart-compare-1…4`, or one series in `chart-series` with an area, its limit and the moments that matter.
 
-**You provide** `aria-label`, `data` (`[{ t, <key>: number | null }]`), `series` (`[{ key, label, dashed? }]`), `formatValue`, `timeZone`; `area`, `stacked`, `zero`, `height`; `references` (`[{ value, label, tone }]`), `markers` (`[{ t, label }]`), `details(point)` for the tooltip; `connectGaps`.
+**You provide** `aria-label`, `data` (`[{ t, <key>: number | null }]`), `series` (`[{ key, label, dashed? }]`), `formatValue`, `timeZone`; `area`, `stacked`, `zero`, `height`; `references` (`[{ value, label, tone }]`), `markers` (`[{ t, label }]`), `details(point)` for the tooltip; `connectGaps`; `span` and `onSpanChange`, or `defaultSpan`, where a stretch of time can be chosen.
 
 ```tsx
 <LineChart aria-label="Delay of the orders" data={readings} series={[{ key: 'delay', label: 'Delay' }]}
@@ -14,6 +14,8 @@ Values over time: up to four series compared in `chart-compare-1…4`, or one se
 - `stacked` draws the series as bands, each on the one under it, the first at the bottom, from zero: the parts of a total over time (visits by channel, a balance by account). Each band is its colour, faint, under its edge in full. A moment missing one value is a gap across the whole stack, its total unknown (`connectGaps` joins across it); the tooltip lists the series as drawn, the top one first, then the total, and the table has a column of the totals. A band has no dashes.
 - Parts of a total at one moment are a `DonutChart`, or a `Meter` with `parts`; over categories, a stacked `BarChart`.
 - The pointer or the arrow keys read a moment; a table gives screen readers every point.
+- With `span`, `defaultSpan` or `onSpanChange`, a stretch is chosen by dragging across the chart, or held by a finger then dragged: the scales glide to it, the value axis fitting what is in sight. "Whole period", or a double click, gives all of it back. `param.span()` keeps it in the address.
+- Charts over the same time are read together in a `ChartGroup`.
 - New data glides in, on either chart: the window, the scale and the points move together, one that comes growing from the end of the line. The data of another chart (more than half of its points were not there) is drawn at once.
 
 ## FanChart
@@ -44,4 +46,6 @@ Each chart, `LineChart` and `FanChart`, is an image named by its `aria-label` ("
 | →, ← | The next moment (a place, in a `FanChart`), or the one before |
 | Page Up, Page Down | A tenth of the moments on, or back |
 | Home, End | The first moment, the last |
-| Escape | Hides the tooltip |
+| Shift+→, Shift+← | In a `LineChart` whose stretch can be chosen: extends one from the moment read |
+| Enter | Shows the stretch extended |
+| Escape | Gives up the stretch being extended, hides the tooltip, or gives the whole period back, one at a time |

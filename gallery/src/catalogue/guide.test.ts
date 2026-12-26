@@ -43,8 +43,9 @@ describe('the guide an application\'s agents read', () => {
 
   it('stays short: it is read at the start of every session', () => {
     const words = wordsOf(groups)
-    // About ten words a family more (the list has a line for each): 2,900 until 1.11.0, work that ends and what moves.
-    expect(words.split(/\s+/).length).toBeLessThan(2965)
+    // About ten words a family more (the list has a line for each): 2,900 until 1.11.0, work that ends and what moves; 2,965 until
+    // 1.14.0, five families, and what an application's own markup takes.
+    expect(words.split(/\s+/).length).toBeLessThan(3085)
     // Its two places, left for the file that will hold it; nothing else left to write.
     expect(words).toContain('{guide}/components/<Name>.md')
     expect(words).toContain('{package}/CHANGELOG.md')

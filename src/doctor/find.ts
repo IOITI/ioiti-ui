@@ -1,7 +1,7 @@
 // One file of an application, read for what it wrote by hand that the package has: a table in a Table's classes, a
 // grid of tiles in a KpiGrid's, a title where a Hint says it; and what may be the package's (a list of terms, buttons
 // pressed one at a time, a colour in a class without its other theme's beside it, a query's states given one by one,
-// an earlier answer dimmed by hand, an action's error drawn by hand, a page standing itself in a column of its own),
+// an earlier answer dimmed by hand, an action's error drawn by hand, a page standing itself in a column of its own, a part that jumps open under a button),
 // said as advice; a bar of controls in a FilterBar's classes and parts side by side in Columns', as drift. Read with the application's
 // TypeScript, the parser alone; nothing is changed here.
 import type * as TS from 'typescript'
@@ -25,6 +25,7 @@ export type RuleId =
   | 'filter-bar'
   | 'columns'
   | 'page-stack'
+  | 'fold-by-hand'
 
 /** A rule: whether what it finds is the package's for sure (drift) or may be (advice), and the guide's file about it. */
 export interface Rule {
@@ -48,6 +49,7 @@ export const RULES: Record<RuleId, Rule> = {
   'filter-bar': { kind: 'drift', finds: 'a bar of controls written by hand', read: 'components/FilterBar.md' },
   columns: { kind: 'drift', finds: 'parts side by side written by hand', read: 'components/Columns.md' },
   'page-stack': { kind: 'advice', finds: 'a page standing itself in the column the shell gives', read: 'components/Columns.md' },
+  'fold-by-hand': { kind: 'advice', finds: 'a part that jumps open under a button', read: 'components/Fold.md' },
 }
 
 export interface Finding {
@@ -146,6 +148,32 @@ export function examine(ts: typeof TS, fileName: string, source: string): Findin
     return count
   }
 
+  /** What the buttons of the file say they open (`aria-expanded={open}`): but a layer's, which says so (`aria-haspopup`). */
+  const unfolds = new Set<string>()
+  const readUnfolds = (node: TS.Node): void => {
+    if (isElement(ts, node) && !attributeOf(ts, node, 'aria-haspopup', file)) {
+      const value = attributeOf(ts, node, 'aria-expanded', file)?.initializer
+      if (value && ts.isJsxExpression(value) && value.expression) unfolds.add(value.expression.getText(file))
+    }
+    ts.forEachChild(node, readUnfolds)
+  }
+  readUnfolds(file)
+  /** What `{open && <div>…</div>}` or `{open ? <div>…</div> : null}` shows, where a button of the file opens it; a row, or what floats, is no fold. */
+  const jumpsOpen = (node: TS.JsxExpression): boolean => {
+    const shown = node.expression
+    if (!shown || ts.isJsxAttribute(node.parent)) return false
+    const [when, then] =
+      ts.isBinaryExpression(shown) && shown.operatorToken.kind === ts.SyntaxKind.AmpersandAmpersandToken
+        ? [shown.left, shown.right]
+        : ts.isConditionalExpression(shown) && shown.whenFalse.kind === ts.SyntaxKind.NullKeyword
+          ? [shown.condition, shown.whenTrue]
+          : []
+    if (!when || !then || !unfolds.has(when.getText(file))) return false
+    const element = ts.isParenthesizedExpression(then) ? then.expression : then
+    if (!isElement(ts, element) || !isIntrinsic(tagOf(ts, element, file)) || /^(tr|td|th|tbody|li|option)$/.test(tagOf(ts, element, file))) return false
+    return !/\b(absolute|fixed)\b/.test(attributeOf(ts, element, 'className', file)?.getText(file) ?? '')
+  }
+
   const visit = (node: TS.Node): void => {
     if (isElement(ts, node)) {
       const tag = tagOf(ts, node, file)
@@ -222,6 +250,9 @@ export function examine(ts: typeof TS, fileName: string, source: string): Findin
       }
     } else if (ts.isJsxAttribute(node) && attributeName(node, file) === 'className' && DIMMED.test(node.getText(file))) {
       say(node, 'dimmed-by-hand', 'an earlier answer dimmed by hand: QueryState given the query dims it while the next comes, and says it busy (aria-busy)')
+    }
+    if (ts.isJsxExpression(node) && jumpsOpen(node)) {
+      say(node, 'fold-by-hand', 'a part that jumps open under a button (aria-expanded): <Fold open={…}> unfolds it, what is below making room')
     }
     if (ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node) || ts.isTemplateHead(node) || ts.isTemplateMiddle(node) || ts.isTemplateTail(node)) {
       const line = lineOf(node)

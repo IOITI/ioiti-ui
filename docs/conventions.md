@@ -28,6 +28,11 @@ which removes it (`docs/stability.md`).
 - What opens (a dialog, a sheet, a menu, a popover, a palette, a panel): `open`, `defaultOpen` and `onOpenChange(open)`.
   A dialog's `onClose` is told too, when it closes.
 
+## Chosen in a chart
+
+- `span`, `defaultSpan` and `onSpanChange(span)`: the stretch of time shown (`{ from, to }`, in milliseconds), `null` for
+  the whole. Any of the three lets the reader choose one.
+
 ## Busy
 
 - `loading`: content that is not there yet (a table's rows, a palette's results); its place says so.
