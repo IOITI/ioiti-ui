@@ -1,0 +1,50 @@
+import type { RefCallback } from 'react';
+import type { BarsFrame } from './bars-frame.js';
+import type { ChartFrame, Plot, PlotFrame } from './chart-frame.js';
+export interface ChartBox {
+    /** As wide as the chart, in pixels. */
+    width: number;
+    /** The plot's own height, and its margins but the left one, which the drawing says. */
+    height: number;
+    top: number;
+    right: number;
+}
+/** A chart as its parts are drawn: each takes the drawing on its way (`at`), or the one it rests in. */
+export interface GlidingPlot<Drawing extends PlotFrame = PlotFrame> extends ChartBox {
+    /** Drawn at once, always. */
+    still: boolean;
+    /** An element's attributes, as each drawing has them: `glide.ts`. */
+    drawn: <Of extends Record<string, string | number | undefined>>(name: string, of: (at: Drawing) => Of) => Of & {
+        ref: RefCallback<Element>;
+    };
+    /** How wide its plot is there. */
+    roomOf: (at: PlotFrame) => number;
+    /** Where a value is drawn. */
+    y: (value: number, at?: PlotFrame) => number;
+    /** Whether a mark at a place of the plot (0 to 1) is seen: on its way, not once it has left it. */
+    seen: (place: number, at: PlotFrame) => {
+        visibility: 'hidden' | undefined;
+    };
+}
+/** A chart of lines. */
+export interface GlidingChart extends GlidingPlot<ChartFrame> {
+    /** The plot of a drawing: the fractions of it in pixels. */
+    plotOf: (at: ChartFrame) => Plot;
+    /** Where a moment is drawn. */
+    x: (moment: number, at?: ChartFrame) => number;
+    /** Where a point of a line is: on its way, where the line has it. */
+    point: (line: string, moment: number, value: number, at: ChartFrame) => {
+        cx: number;
+        cy: number;
+    };
+}
+interface Rest {
+    /** It has no data: nothing is drawn. */
+    empty: boolean;
+    still: boolean;
+}
+/** A chart of lines as *drawing* has it; new data glides in, but where it is `still`. */
+export declare function useChartGlide(drawing: ChartFrame, box: ChartBox, rest: Rest): GlidingChart;
+/** A chart of bars as *drawing* has it; new data glides in, but where it is `still`. */
+export declare const useBarsGlide: (drawing: BarsFrame, box: ChartBox, rest: Rest) => GlidingPlot<BarsFrame>;
+export {};

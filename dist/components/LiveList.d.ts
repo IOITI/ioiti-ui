@@ -1,0 +1,18 @@
+import type { ComponentProps } from 'react';
+/** The props of `LiveList`: a `<ul>`'s. */
+export type LiveListProps = ComponentProps<'ul'>;
+/**
+ * A list whose items come and go by themselves, as a page polls its server or hears its events: one that comes is
+ * marked for a moment, the others glide to their new place, one that leaves fades first. Its items are its children,
+ * each a `LiveListItem` with a `key` of its own (its id, never its place). What was there as it was drawn is no news,
+ * nor is another list in its place: the answer to another question (other days), known by the `QueryState` around it, a
+ * `key` of its own for each list the page makes itself (a filter), or fewer than half of its items there before.
+ */
+export declare function LiveList({ ref, className, children, ...props }: LiveListProps): import("react").JSX.Element;
+/** The props of `LiveListItem`: a `<li>`'s. */
+export type LiveListItemProps = ComponentProps<'li'>;
+/**
+ * An item of a `LiveList`. Its mark goes 12 px past its text on each side, within the padding of what holds the list; an
+ * item with a padding of its own keeps it in (`[--mark-reach:0px]`).
+ */
+export declare function LiveListItem({ className, ...props }: LiveListItemProps): import("react").JSX.Element;
