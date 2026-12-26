@@ -62,8 +62,8 @@ What is not released yet is under [Unreleased]. The versions before 0.24.0 keep 
 - `AppShell`: the name of a row grows into the title of the page it opens, where both say the same words. Any link that is
   its words alone does so, in sight in the page.
 - `RouterAppShell`: Back and Forward bring a page back as it was left: where it was scrolled, once its content is there, the
-  row that was opened marked for a moment and its link in focus. The reader who scrolls, presses or types meanwhile keeps
-  the page where they are. It opened at its top.
+  row (on a phone, the card) that was opened marked for a moment and its link in focus. The reader who scrolls, presses or
+  types meanwhile keeps the page where they are. It opened at its top.
 - `Badge` and `StatusBadge`: one whose word changes glides to its new width (in a table, it takes it at once), and one
   whose tone changes fades to its new colours. Both were at once.
 - `StateChip`: one that comes into the top bar in front of the reader unfolds there. It was there at once.
@@ -95,6 +95,9 @@ What is not released yet is under [Unreleased]. The versions before 0.24.0 keep 
   Print, it is stamped, from 107 % in 150 ms, and fades away. A toast and a bar move so from their edge. The same in every
   look before. Flat, a tooltip, a sheet and a scrim are as they were.
 - `DataTable`: the list of its columns arrives and leaves as what floats. It was there, then gone, at once.
+- What an application bundles, recorded again on purpose (`test/size-budget.json`): ioiti-ui whole 230 kB gzipped (14.7 kB
+  more than 1.10.0, half of them what draws a chart on its way), its router's entry 61 kB (where a page comes from, and
+  Back's return), the template 234 kB (6 kB more). `Button` alone is as it was (14.6 kB).
 
 ### Fixed
 

@@ -1035,6 +1035,8 @@ otherwise).
   and gone at once; it arrives and leaves as the others. `product-tour` leaves out of its entrance what would move its card,
   which stands at its step's place. The island of `dynamic-island` still grows from its pill in every look, lit or its
   relief closing meanwhile.
+- `advanced-data-table` (1.11.0): a card says it is a row (`data-table-card`), and the one Back brings back to is marked
+  whole (`src/shell/page-return.ts`).
 
 ## ioiti-ui's own changes
 

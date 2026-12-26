@@ -11,7 +11,7 @@ import {
   motionTransitions,
   PageHeader,
   Panel,
-  SegmentedControl,
+  SelectMenu,
   Switch,
   TextLink,
   ThemeToggle,
@@ -100,12 +100,12 @@ function LookTrial() {
   return (
     <div className="flex flex-wrap items-center gap-2">
       <ThemeToggle />
-      <SegmentedControl
-        label="Accent"
-        size="sm"
+      <SelectMenu
+        aria-label="Accent"
         value={accent}
-        onChange={setAccent}
+        onChange={(value) => setAccent(ACCENTS.find((each) => each === value) ?? accent)}
         options={ACCENTS.map((value) => ({ value, label: accentName(value, look) }))}
+        className="w-44"
       />
     </div>
   )

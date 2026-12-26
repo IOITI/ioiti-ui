@@ -12,6 +12,9 @@ export interface Visit {
 /** How long a page is waited for: its rows may still be on their way. */
 const WAIT = 3000
 
+/** What a link opened, in the page it stands in: the row of a table or of a list, the card a phone shows for one. */
+const ROW = 'tr, li, [data-table-card]'
+
 /** What the reader does meanwhile: the page is theirs from then on. */
 const TAKES_OVER = ['wheel', 'touchstart', 'pointerdown', 'keydown'] as const
 
@@ -37,7 +40,7 @@ export function returnTo(main: HTMLElement, { top, link }: Visit): () => void {
     if (!opened) return true
     // Shorter than it was, or its rows in another order: the row in sight all the same.
     opened.scrollIntoView?.({ block: 'nearest' })
-    done = markLanded(opened.closest('tr, li') ?? opened)
+    done = markLanded(opened.closest(ROW) ?? opened)
     if (isFocusFree()) opened.focus({ preventScroll: true })
     return true
   }

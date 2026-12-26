@@ -1,10 +1,11 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { useSyncExternalStore } from 'react'
+import { useMemo, useState, useSyncExternalStore } from 'react'
 import { Link, MemoryRouter, Route, Routes, useNavigate } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { expectAccessible } from '../../test/a11y.js'
+import { DataTable } from '../components/ui/advanced-data-table.js'
 import { IoitiProvider } from '../components/IoitiProvider.js'
 import { PageHeader } from '../components/Panel.js'
 import { TextLink } from '../components/TextLink.js'
@@ -60,6 +61,31 @@ function OrdersPage() {
   )
 }
 
+/** The same orders as a phone shows them. */
+function CardsPage() {
+  return (
+    <>
+      <PageHeader title="Customers" />
+      <DataTable
+        defaultViewMode="cards"
+        data={ORDERS.map((id) => ({ id }))}
+        columns={[
+          {
+            id: 'id',
+            header: 'Order',
+            accessorKey: 'id',
+            cell: ({ row: { id } }) => (
+              <TextLink variant="hover" href={`/orders/${id}`}>
+                {id}
+              </TextLink>
+            ),
+          },
+        ]}
+      />
+    </>
+  )
+}
+
 /** A record named once its server has answered. */
 function OrderPage({ id }: { id: string }) {
   const there = useAnswer(id)
@@ -77,15 +103,23 @@ function Browser() {
   )
 }
 
+/** The shell of an application whose menu is made again at each answer: its badges. */
+function Shop() {
+  const [late, setLate] = useState(0)
+  const menu = useMemo(() => ({ ...MENU, entries: MENU.entries.map((entry) => (entry.id === 'orders' ? { ...entry, badge: late } : entry)) }), [late])
+  return <RouterAppShell menu={menu} topBarEnd={<button onClick={() => setLate(late + 1)}>One more is late</button>} />
+}
+
 function renderApp(path = '/orders') {
   return render(
     <IoitiProvider appName="Shop">
       <MemoryRouter initialEntries={[path]}>
         <Routes>
           <Route element={<RouterRoot />}>
-            <Route element={<RouterAppShell menu={MENU} />}>
+            <Route element={<Shop />}>
               <Route index element={<PageHeader title="Dashboard" />} />
               <Route path="orders" element={<OrdersPage />} />
+              <Route path="customers" element={<CardsPage />} />
               {ORDERS.map((id) => (
                 <Route key={id} path={`orders/${id}`} element={<OrderPage id={id} />} />
               ))}
@@ -182,6 +216,22 @@ describe('a page come back to', () => {
     expect(row('2026-0163')).toHaveAttribute('data-landed')
   })
 
+  it('marks the whole card of a row a phone shows as one', async () => {
+    const user = userEvent.setup()
+    renderApp('/customers')
+    await user.click(screen.getByRole('link', { name: '2026-0163' }))
+    press('Back')
+
+    // Not the link: its card cuts what is drawn around it.
+    const link = screen.getByRole('link', { name: '2026-0163' })
+    const [card, ...more] = document.querySelectorAll('[data-landed]')
+    expect(more).toEqual([])
+    expect(card).not.toBe(link)
+    expect(card).toContainElement(link)
+    expect(within(card as HTMLElement).getAllByRole('link')).toEqual([link])
+    expect(link).toHaveFocus()
+  })
+
   it('leaves the focus where the reader has it', async () => {
     const user = userEvent.setup()
     await openAnOrder(user)
@@ -212,6 +262,21 @@ describe('a page come back to', () => {
     await act(() => new Promise((resolve) => setTimeout(resolve, 0)))
     expect(row('2026-0162')).not.toHaveAttribute('data-landed')
     expect(main().scrollTop).toBe(100)
+  })
+
+  it('goes on waiting for its rows as the menu changes under it', async () => {
+    const user = userEvent.setup()
+    await openAnOrder(user)
+    server = answers()
+    press('Back')
+    press('One more is late')
+    server.give('orders')
+    await vi.waitFor(() => expect(row('2026-0163')).toHaveAttribute('data-landed'))
+    expect(main().scrollTop).toBe(740)
+
+    // Nor is its row left unmarked at once by the next change.
+    press('One more is late')
+    expect(row('2026-0163')).toHaveAttribute('data-landed')
   })
 
   it('has no row to mark once it was left by the menu', async () => {

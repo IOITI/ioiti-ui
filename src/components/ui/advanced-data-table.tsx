@@ -866,7 +866,9 @@ export const DataTableContent: React.FC<DataTableContentProps> = ({
 
             return (
               <LiveRow key={rowId}>
+                {/* ioiti-ui: a row all the same, for what marks one (page-return.ts). */}
                 <div
+                  data-table-card=""
                   onClick={expandOnClick(rowId)}
                   className={cn(
                     'rounded-xl border border-border/60 bg-surface/30 p-4 space-y-2.5 sm:space-y-3 transition-colors',

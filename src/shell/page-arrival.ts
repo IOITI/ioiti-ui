@@ -72,11 +72,16 @@ export function usePageArrival({ main, links, menu, page, pathname, search, visi
   const last = useRef({ page, pathname, search, visitKey })
   const visits = useRef(new Map<string, Visit>())
   const back = useRef(false)
+  // What stops the page being brought back to what it was: another page does, never another menu or another query, which
+  // come while its rows are still awaited.
+  const stop = useRef<() => void>(undefined)
 
   useLayoutEffect(() => {
     const from = last.current
     last.current = { page, pathname, search, visitKey }
     if (from.page === page) return
+    stop.current?.()
+    stop.current = undefined
     const link = links.take()
     const left = from.visitKey === undefined ? undefined : visits.current.get(from.visitKey)
     const led = link !== null && leadsTo(link.pathname, pathname)
@@ -88,7 +93,10 @@ export function usePageArrival({ main, links, menu, page, pathname, search, visi
     const visit = returned && visitKey !== undefined ? visits.current.get(visitKey) : undefined
     back.current = visit !== undefined
     if (!main.current) return
-    if (visit) return returnTo(main.current, visit)
+    if (visit) {
+      stop.current = returnTo(main.current, visit)
+      return
+    }
 
     if (isMotionReduced() || !inViewTransition()) return
     const way = pageWay(menu, from, { pathname, search }, led ? link.rel : '')
@@ -98,6 +106,7 @@ export function usePageArrival({ main, links, menu, page, pathname, search, visi
     window.setTimeout(forget, 400)
     if (way && main.current.firstElementChild) comeInTurn(main.current.firstElementChild, FROM[way])
   }, [main, links, menu, page, pathname, search, visitKey, returned])
+  useEffect(() => () => stop.current?.(), [])
 
   // How far down the page is, kept as it is scrolled: once it is left, its frame is gone.
   useEffect(() => {
