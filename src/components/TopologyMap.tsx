@@ -1,13 +1,21 @@
 import { Check, CircleQuestionMark, Minus, TriangleAlert, X } from 'lucide-react'
-import { useLayoutEffect, useRef, useState } from 'react'
+import { AnimatePresence, motion, useReducedMotionConfig } from 'framer-motion'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { ComponentType, ReactNode } from 'react'
+import { flushSync } from 'react-dom'
 
+import { useGlide } from '../lib/glide.js'
 import type { HealthStatus } from '../lib/health.js'
+import { markOnceSeen } from '../lib/mark.js'
+import { timing } from '../lib/motion-timing.js'
+import { motionTransitions } from '../lib/motion-tokens.js'
 import { PRESSABLE, SECTION } from '../lib/recipes.js'
-import { topologyLine, topologyRows } from '../lib/topology.js'
-import type { TopologyBox } from '../lib/topology.js'
+import { lineIn, linkKey, sameBoxes, sameTopology, topologyGlide, topologyRows } from '../lib/topology.js'
+import type { TopologyBox, TopologyDrawing, TopologyLine } from '../lib/topology.js'
 import { cn } from '../lib/utils.js'
+import { CrossFade } from './CrossFade.js'
 import { useMessages } from './locale-context.js'
+import { Room } from './Room.js'
 import { StatusBadge } from './status.js'
 
 /** One thing of a TopologyMap: a server, a database, what they all go through. */
@@ -77,11 +85,29 @@ const ICON: Record<HealthStatus, ComponentType<{ className?: string }>> = {
 // Under this width, in pixels, the cards stand one under the other and the links are a list.
 const ROOM = 560
 
+const FADES = { initial: { opacity: 0 }, animate: { opacity: 1 }, exit: { opacity: 0, transition: motionTransitions.easeExit }, transition: motionTransitions.easeSoft }
+
+/** Before the map is measured. */
+const UNDRAWN: TopologyDrawing = { width: 0, height: 0, boxes: new Map(), links: new Map() }
+
+/** How far a glide draws a card from its place, as it wrote it on it. */
+function awayOf(item: HTMLElement | null): readonly [number, number] {
+  const [x = 0, y = 0] = (item?.style.translate ?? '').split(' ').map(Number.parseFloat)
+  return [x || 0, y || 0]
+}
+
+const ends = (line: TopologyLine | null) => (line ? { x1: line.x1, y1: line.y1, x2: line.x2, y2: line.y2 } : {})
+const head = (line: TopologyLine | null) =>
+  line ? { transform: `translate(${line.x2} ${line.y2}) rotate(${(Math.atan2(line.y2 - line.y1, line.x2 - line.x1) * 180) / Math.PI})` } : {}
+
 /**
  * What runs, and how each part reaches the others: servers and the copies between them, sites, what they all go
  * through. Each node is a card with its state in a word; each link a line in its tone, with what it says of itself.
  * Where there is no room the cards stand one under the other, and the links are a list under them, which a screen reader
  * reads everywhere.
+ *
+ * It lives: a card that changes place glides there with its links, one that comes fades in as its link is drawn to it, one
+ * that goes fades with its own; a state that changes marks its card for a moment.
  */
 export function TopologyMap({ nodes, links, label, value, onChange, className }: TopologyMapProps) {
   const words = useMessages().layout
@@ -91,72 +117,117 @@ export function TopologyMap({ nodes, links, label, value, onChange, className }:
   const rows = topologyRows(nodes)
   const wide = drawn !== null && drawn.width >= ROOM
 
-  // Where the cards stand is the stylesheet's to say: the lines follow it.
+  // Where the cards stand is the stylesheet's to say: the lines follow it. Read after each drawing, a card's words may have
+  // made it higher; at rest, whatever glide is under way.
   const places = nodes.map((node) => `${node.id}@${node.row ?? 0}`).join(' ')
-  useLayoutEffect(() => {
+  const measure = useRef(() => {
     const root = map.current
     if (!root) return
-    const measure = () => {
-      const from = root.getBoundingClientRect()
-      const boxes = new Map<string, TopologyBox>()
-      for (const [id, card] of cards.current) {
-        const box = card.getBoundingClientRect()
-        boxes.set(id, { x: box.left - from.left, y: box.top - from.top, width: box.width, height: box.height })
-      }
-      setDrawn({ width: from.width, height: from.height, boxes })
+    const from = root.getBoundingClientRect()
+    const boxes = new Map<string, TopologyBox>()
+    for (const [id, card] of cards.current) {
+      const box = card.getBoundingClientRect()
+      const [x, y] = awayOf(card.closest('li'))
+      boxes.set(id, { x: box.left - from.left - x, y: box.top - from.top - y, width: box.width, height: box.height })
     }
-    measure()
-    if (typeof ResizeObserver === 'undefined') return
-    const watched = new ResizeObserver(measure)
+    setDrawn((was) => (was && was.width === from.width && was.height === from.height && sameBoxes(was.boxes, boxes) ? was : { width: from.width, height: from.height, boxes }))
+  })
+  useLayoutEffect(() => measure.current())
+  useLayoutEffect(() => {
+    const root = map.current
+    if (!root || typeof ResizeObserver === 'undefined') return
+    // Before the page is painted: the lines are never a frame behind their cards.
+    const watched = new ResizeObserver(() => flushSync(() => measure.current()))
     watched.observe(root)
     for (const card of cards.current.values()) watched.observe(card)
     return () => watched.disconnect()
-  }, [places, wide])
+  }, [places])
 
   const nameOf = (id: string) => nodes.find((node) => node.id === id)?.name ?? id
   const kept = links.filter((link) => nodes.some((node) => node.id === link.from) && nodes.some((node) => node.id === link.to))
+  const drawing: TopologyDrawing = drawn
+    ? { ...drawn, links: new Map(kept.filter((link) => drawn.boxes.has(link.from) && drawn.boxes.has(link.to)).map((link) => [linkKey(link), link])) }
+    : UNDRAWN
   const lines = wide
     ? kept.flatMap((link) => {
-        const from = drawn.boxes.get(link.from)
-        const to = drawn.boxes.get(link.to)
-        const line = from && to && topologyLine(from, to)
+        const line = lineIn(drawing, link)
         return line ? [{ link, line }] : []
       })
     : []
+  // Narrow, its cards are a list's, which makes room by itself.
+  const reduced = useReducedMotionConfig() ?? false
+  const glide = useGlide(drawing, { same: sameTopology, between: topologyGlide, still: reduced || !wide })
+
+  // A card that goes is drawn where it was while it fades: a picture, out of the page's reach.
+  const [last, setLast] = useState<{ nodes: TopologyNode[]; gone: { key: number; node: TopologyNode; box: TopologyBox }[]; count: number }>({ nodes, gone: [], count: 0 })
+  if (last.nodes !== nodes) {
+    const left = wide
+      ? last.nodes.flatMap((node, index) => {
+          const box = drawn.boxes.get(node.id)
+          return box && !nodes.some((each) => each.id === node.id) ? [{ key: last.count + index, node, box }] : []
+        })
+      : []
+    setLast({ nodes, gone: [...last.gone, ...left], count: last.count + last.nodes.length })
+  }
+
+  // What came, and whose state changed, since the last drawing of the map: nothing at its first.
+  const states = useRef<Map<string, HealthStatus> | null>(null)
+  useEffect(() => {
+    const before = states.current
+    states.current = new Map(nodes.map((node) => [node.id, node.status]))
+    if (!before) return
+    for (const node of nodes) {
+      const card = cards.current.get(node.id)
+      if (!card) continue
+      const was = before.get(node.id)
+      if (was !== undefined && was !== node.status) markOnceSeen(card, 'landed')
+    }
+  }, [nodes])
+  const known = useRef<Set<string> | null>(null)
+  useLayoutEffect(() => {
+    const before = known.current
+    known.current = new Set(nodes.map((node) => node.id))
+    if (!before || !wide) return
+    for (const [id, card] of cards.current)
+      if (!before.has(id) && typeof card.animate === 'function') card.animate([{ opacity: 0 }, { opacity: 1 }], timing(motionTransitions.easeSoft))
+  }, [nodes, wide])
 
   return (
     <section aria-label={label} className={cn('min-w-0', className)}>
       <div ref={map} className="relative">
         {wide && (
           <svg aria-hidden className="pointer-events-none absolute inset-0 size-full overflow-visible">
-            {lines.map(({ link, line }) => (
-              <g key={`${link.from} ${link.to}`} className={cn('transition-colors duration-300 ease-soft', LINE[link.status])}>
-                <line
-                  x1={line.x1}
-                  y1={line.y1}
-                  x2={line.x2}
-                  y2={line.y2}
-                  stroke="currentColor"
-                  strokeWidth={2}
-                  strokeLinecap="round"
-                  strokeDasharray={DASH[link.status]}
-                />
-                {link.directed && (
-                  <path
-                    d="M-9 -5L1 0L-9 5Z"
-                    fill="currentColor"
-                    transform={`translate(${line.x2} ${line.y2}) rotate(${(Math.atan2(line.y2 - line.y1, line.x2 - line.x1) * 180) / Math.PI})`}
+            <AnimatePresence initial={false}>
+              {lines.map(({ link }) => (
+                <motion.g key={linkKey(link)} {...FADES} className={cn('transition-colors duration-300 ease-soft', LINE[link.status])}>
+                  <line
+                    {...glide(`line:${linkKey(link)}`, (at) => ends(lineIn(at, link)))}
+                    stroke="currentColor"
+                    strokeWidth={2}
+                    strokeLinecap="round"
+                    strokeDasharray={DASH[link.status]}
                   />
-                )}
-              </g>
-            ))}
+                  {link.directed && <path d="M-9 -5L1 0L-9 5Z" fill="currentColor" {...glide(`head:${linkKey(link)}`, (at) => head(lineIn(at, link)))} />}
+                </motion.g>
+              ))}
+            </AnimatePresence>
           </svg>
         )}
         <div className={cn('relative flex flex-col', wide ? 'gap-20' : 'gap-3')}>
           {rows.map((row) => (
-            <ul key={row[0].row ?? 0} className={cn('flex', wide ? 'justify-around gap-36' : 'flex-col gap-3')}>
+            <Room as="ul" key={row[0].row ?? 0} still={wide} className={cn('flex', wide ? 'justify-around gap-36' : 'flex-col gap-3')}>
               {row.map((node) => (
-                <li key={node.id} className={cn('min-w-0', wide && 'w-60')}>
+                <li
+                  key={node.id}
+                  ref={
+                    // Written on the way alone: at rest a card has nothing of it.
+                    glide(`card:${node.id}`, (at): { style?: string } => {
+                      const [on, to] = [at.boxes.get(node.id), drawing.boxes.get(node.id)]
+                      return on && to && (on.x !== to.x || on.y !== to.y) ? { style: `translate: ${on.x - to.x}px ${on.y - to.y}px` } : { style: undefined }
+                    }).ref
+                  }
+                  className={cn('min-w-0', wide && 'w-60')}
+                >
                   <NodeCard
                     node={node}
                     chosen={value === node.id}
@@ -168,25 +239,52 @@ export function TopologyMap({ nodes, links, label, value, onChange, className }:
                   />
                 </li>
               ))}
-            </ul>
+            </Room>
           ))}
         </div>
-        {lines.map(({ link, line }) => (
-          <span
-            key={`${link.from} ${link.to}`}
+        {last.gone.map(({ key, node, box }) => (
+          <motion.div
+            key={key}
             aria-hidden
-            style={{ left: line.middle.x, top: line.middle.y }}
-            className="absolute flex max-w-32 -translate-x-1/2 -translate-y-1/2 items-center gap-1.5 rounded-md border border-border bg-surface px-2 py-1 text-xs tabular-nums text-foreground"
+            inert
+            initial={{ opacity: 1 }}
+            animate={{ opacity: 0 }}
+            transition={motionTransitions.easeExit}
+            onAnimationComplete={() => setLast((now) => ({ ...now, gone: now.gone.filter((each) => each.key !== key) }))}
+            className="pointer-events-none absolute"
+            style={{ left: box.x, top: box.y, width: box.width }}
           >
-            <LinkIcon status={link.status} />
-            <span className="min-w-0">{link.label ?? link.statusLabel}</span>
-          </span>
+            <NodeCard node={node} chosen={false} place={() => {}} />
+          </motion.div>
         ))}
+        {wide && (
+          <AnimatePresence initial={false}>
+            {lines.map(({ link, line }) => (
+              <span
+                key={linkKey(link)}
+                aria-hidden
+                ref={
+                  glide(`words:${linkKey(link)}`, (at): { style?: string } => {
+                    const middle = lineIn({ ...at, coming: undefined }, link)?.middle
+                    return middle ? { style: `left: ${middle.x}px; top: ${middle.y}px` } : {}
+                  }).ref
+                }
+                style={{ left: line.middle.x, top: line.middle.y }}
+                className="absolute -translate-x-1/2 -translate-y-1/2"
+              >
+                <motion.span {...FADES} className="flex w-max max-w-32 items-center gap-1.5 rounded-md border border-border bg-surface px-2 py-1 text-xs tabular-nums text-foreground">
+                  <LinkIcon status={link.status} />
+                  <span className="min-w-0">{link.label ?? link.statusLabel}</span>
+                </motion.span>
+              </span>
+            ))}
+          </AnimatePresence>
+        )}
       </div>
       {kept.length > 0 && (
-        <ul aria-label={words.topologyLinks} className={wide ? 'sr-only' : 'mt-4 divide-y divide-border/40 text-sm'}>
+        <Room as="ul" still={wide} aria-label={words.topologyLinks} className={wide ? 'sr-only' : 'mt-4 divide-y divide-border/40 text-sm'}>
           {kept.map((link) => (
-            <li key={`${link.from} ${link.to}`} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 py-2">
+            <li key={linkKey(link)} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 py-2">
               <span>
                 {words.topologyLink({ from: nameOf(link.from), to: nameOf(link.to) })}
                 {link.label && <span className="text-muted-foreground"> · {link.label}</span>}
@@ -194,7 +292,7 @@ export function TopologyMap({ nodes, links, label, value, onChange, className }:
               <StatusBadge status={link.status} label={link.statusLabel} />
             </li>
           ))}
-        </ul>
+        </Room>
       )}
     </section>
   )
@@ -202,7 +300,13 @@ export function TopologyMap({ nodes, links, label, value, onChange, className }:
 
 function LinkIcon({ status }: { status: HealthStatus }) {
   const Icon = ICON[status]
-  return <Icon className={cn('size-3.5 shrink-0', LINE[status])} />
+  return (
+    <span className="relative size-3.5 shrink-0">
+      <CrossFade of={status}>
+        <Icon className={cn('size-3.5', LINE[status])} />
+      </CrossFade>
+    </span>
+  )
 }
 
 function NodeCard({

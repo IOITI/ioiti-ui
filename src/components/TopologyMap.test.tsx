@@ -2,7 +2,7 @@ import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import { topologyLine, topologyRows } from '../lib/topology.js'
+import { lineIn, topologyGlide, topologyLine, topologyRows } from '../lib/topology.js'
 import { fr } from '../locales/fr.js'
 import { expectAccessible } from '../../test/a11y.js'
 import { IoitiProvider } from './IoitiProvider.js'
@@ -63,6 +63,32 @@ describe('a map of servers', () => {
       </IoitiProvider>,
     )
     expect(within(screen.getByRole('list', { name: 'Liaisons' })).getByText('Paris vers Lyon')).toBeInTheDocument()
+  })
+})
+
+describe('a map that lives', () => {
+  it('marks the card whose state changed, once, and no card that came', () => {
+    const { rerender } = render(<TopologyMap label="The servers" nodes={NODES} links={LINKS} />)
+    const marked = () => [...document.querySelectorAll('[data-landed]')].map((card) => card.textContent?.slice(0, 4))
+    expect(marked()).toEqual([])
+    rerender(<TopologyMap label="The servers" links={LINKS} nodes={[NODES[0], { ...NODES[1], status: 'ok' }, NODES[2], { id: 'd', name: 'Lille', status: 'ok' }]} />)
+    expect(marked()).toEqual(['Lyon'])
+    expect(screen.getByRole('list', { name: 'Links' })).toBeInTheDocument()
+  })
+
+  it('takes its cards to their places together, a link that comes drawn from the card that was there', () => {
+    const box = (x: number, y: number) => ({ x, y, width: 100, height: 40 })
+    const link = { from: 'b', to: 'a' }
+    const from = { width: 900, height: 40, boxes: new Map([['a', box(0, 0)]]), links: new Map() }
+    const to = { width: 900, height: 40, boxes: new Map([['a', box(100, 0)], ['b', box(400, 0)]]), links: new Map([['b a', link]]) }
+    const half = topologyGlide(from, to)!(0.5)
+    expect(half.boxes.get('a')).toEqual(box(50, 0))
+    expect(half.boxes.get('b')).toEqual(box(400, 0))
+    const line = lineIn(half, link)!
+    // From a's edge, half-way to b's.
+    expect([line.x1, line.x2]).toEqual([275, 156])
+    expect(lineIn(topologyGlide(half, to)!(1), link)).toMatchObject({ x1: 394, x2: 206 })
+    expect(topologyGlide(from, { ...to, width: 800 })).toBeNull()
   })
 })
 

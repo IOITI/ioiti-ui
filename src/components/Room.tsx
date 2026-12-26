@@ -11,6 +11,8 @@ import type { Before } from '../lib/room.js'
 export interface RoomItemsProps {
   /** The element they are in. */
   list: RefObject<HTMLElement | null>
+  /** Drawn at once: something else moves them. */
+  still?: boolean
   /** The items, one element each, told by their key: never by their place. */
   children: ReactNode
 }
@@ -21,8 +23,8 @@ export interface RoomItemsProps {
  */
 export class RoomItems extends Component<RoomItemsProps, object, Before | null> {
   getSnapshotBeforeUpdate(before: RoomItemsProps) {
-    const { list, children } = this.props
-    return children !== before.children && list.current ? standing(list.current) : null
+    const { list, children, still } = this.props
+    return children !== before.children && !still && !before.still && list.current ? standing(list.current) : null
   }
 
   componentDidUpdate(_before: RoomItemsProps, _state: object, stood: Before | null) {
@@ -38,6 +40,8 @@ export interface RoomProps extends HTMLAttributes<HTMLElement> {
   /** The element the list is. */
   as?: 'div' | 'ul' | 'ol' | 'dl'
   ref?: Ref<HTMLElement>
+  /** Drawn at once: something else moves its items. */
+  still?: boolean
   /** Its items, one element each, told by their key: never by their place. */
   children: ReactNode
 }
@@ -46,11 +50,11 @@ export interface RoomProps extends HTMLAttributes<HTMLElement> {
  * A list that makes room: an item that comes fades in as the others give it its place, one that goes fades where it was as
  * they close up, and the list glides to its new height. The list is as it is now from the first moment.
  */
-export function Room({ as: List = 'div', className, ref, children, ...rest }: RoomProps) {
+export function Room({ as: List = 'div', className, ref, still, children, ...rest }: RoomProps) {
   const [list, setList] = useForwardedRef<HTMLElement>(ref)
   return (
     <List {...rest} ref={setList as Ref<never>} className={className}>
-      <RoomItems list={list}>{children}</RoomItems>
+      <RoomItems list={list} still={still}>{children}</RoomItems>
     </List>
   )
 }
