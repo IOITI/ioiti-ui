@@ -175,7 +175,8 @@ export function StatCard({
       seen.current = false;
       return;
     }
-    if (!seen.current) {
+    // ioiti-ui: where motion is reduced, it is there at once.
+    if (!seen.current || reduce) {
       curX.jump(px);
       curY.jump(py);
       seen.current = true;
@@ -183,7 +184,7 @@ export function StatCard({
       curX.set(px);
       curY.set(py);
     }
-  }, [px, py, curX, curY]);
+  }, [px, py, curX, curY, reduce]);
 
   const move = (e: React.PointerEvent) => {
     if (n < 2 || !svgRef.current) return;

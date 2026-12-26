@@ -11,6 +11,23 @@ What is not released yet is under [Unreleased]. The versions before 0.24.0 keep 
 
 ## [Unreleased]
 
+### Changed
+
+- `SkeletonReveal`: its content is there at once and fades in as the skeleton fades, the box gliding to its height. It
+  waited for the skeleton to be gone, then the page jumped.
+
+### Fixed
+
+- `LineChart`, `FanChart`, `BarChart`, `FunnelChart`, `ActivityHeatmap`, `LiveLineChart`: a tooltip keeps its words as it
+  fades. It emptied first.
+- `FunnelChart`: the pointer and the keys are answered at once. Each part waited again the time it had waited to arrive, up
+  to a second.
+- `ToastProvider`: a toast being read stays, however many come behind it. The sixth took it away.
+- `StatCard`: its marker goes from point to point at once where motion is reduced.
+- `RecoveryLedger`: a long one is there within half a second. Its fortieth entry waited two.
+- `DataTable`: its rows come back from being dimmed in the fade they went in.
+- `SkeletonReveal`: no filter is left on its content, which kept the glass in it from what is behind.
+
 ## [1.11.0] - 2026-12-26
 
 ### Added

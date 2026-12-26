@@ -745,7 +745,7 @@ export const DataTableContent: React.FC<DataTableContentProps> = ({
   const bodyRef = useRef<HTMLTableSectionElement>(null);
   // ioiti-ui: rows that stay while others come are dimmed, and said busy.
   const busy = refreshing ? { 'aria-busy': true as const } : {};
-  const dimmed = refreshing && 'opacity-60 transition-opacity';
+  const dimmed = cn('transition-opacity', refreshing && 'opacity-60');
 
   // ioiti-ui: a click on a row opens it, unless it was meant for something inside
   // the row (a link, a button, a box) or it ended a selection of its text.

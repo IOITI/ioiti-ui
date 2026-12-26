@@ -1,0 +1,91 @@
+import { render, screen } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
+import { fakeAnimations } from '../test/animations.js'
+import { Room } from './Room.js'
+
+const asked = fakeAnimations(null)
+
+// jsdom lays nothing out: each item 20 px high under the one before it, in the page or as it fades.
+beforeEach(() => {
+  vi.spyOn(HTMLElement.prototype, 'offsetTop', 'get').mockImplementation(function (this: HTMLElement) {
+    return this.tagName === 'LI' ? [...this.parentElement!.children].indexOf(this) * 20 : 0
+  })
+  vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(20)
+})
+afterEach(() => {
+  vi.restoreAllMocks()
+  document.documentElement.removeAttribute('data-reduced-motion')
+})
+
+const list = (...names: string[]) => (
+  <Room as="ul" aria-label="Cities">
+    {names.map((name) => (
+      <li key={name} id={name}>
+        {name}
+        <input name="city" defaultValue={name} aria-label={`Of ${name}`} />
+      </li>
+    ))}
+  </Room>
+)
+const cities = () => screen.getAllByRole('listitem').map((item) => item.textContent)
+const of = (name: string) => asked.filter(({ box }) => box.textContent === name && box.tagName === 'LI')
+
+describe('a list that makes room', () => {
+  it('shows its items as they are at first, none of them moved', () => {
+    render(list('Paris', 'Lyon'))
+    expect(asked).toHaveLength(0)
+  })
+
+  it('fades in what comes as what is under it glides from where it was', () => {
+    const { rerender } = render(list('Paris', 'Lyon'))
+    rerender(list('Paris', 'Nantes', 'Lyon'))
+    expect(cities()).toEqual(['Paris', 'Nantes', 'Lyon'])
+    expect(of('Paris')).toHaveLength(0)
+    expect(of('Nantes')[0].frames[0]).toMatchObject({ opacity: 0 })
+    expect(of('Lyon')[0]).toMatchObject({ frames: [{ transform: 'translate(0px, -20px)' }, { transform: 'translate(0, 0)' }], options: { composite: 'add' } })
+  })
+
+  it('has let go of what goes at once: it only fades, out of the list, out of reach, sent by no form', () => {
+    const { container, rerender } = render(<form>{list('Paris', 'Nantes', 'Lyon')}</form>)
+    rerender(<form>{list('Paris', 'Lyon')}</form>)
+    expect(cities()).toEqual(['Paris', 'Lyon'])
+    expect(new FormData(container.querySelector('form')!).getAll('city')).toEqual(['Paris', 'Lyon'])
+    const gone = container.querySelector<HTMLElement>('[data-gone]')!
+    expect(gone).toHaveTextContent('Nantes')
+    expect(gone).toHaveAttribute('aria-hidden', 'true')
+    expect(gone.inert).toBe(true)
+    expect(gone.closest('ul')).toBeNull()
+    expect(gone.style.top).toBe('20px')
+    expect(container.querySelector('#Nantes')).toBeNull()
+    of('Nantes')[0].end()
+    expect(container.querySelector('[data-gone]')).toBeNull()
+  })
+
+  it('takes an item back that comes again as it fades', () => {
+    const { rerender } = render(list('Paris', 'Lyon'))
+    rerender(list('Paris'))
+    rerender(list('Paris', 'Lyon'))
+    expect(cities()).toEqual(['Paris', 'Lyon'])
+    expect(screen.getByRole('textbox', { name: 'Of Lyon' })).toBeInTheDocument()
+  })
+
+  it('draws another list, and a long one, at once', () => {
+    const many = (from: number, count: number) => Array.from({ length: count }, (_, index) => `City ${from + index}`)
+    const { rerender } = render(list('Paris'))
+    rerender(list(...many(0, 8)))
+    expect(asked).toHaveLength(0)
+    rerender(list(...many(0, 60)))
+    rerender(list(...many(1, 59)))
+    expect(asked).toHaveLength(0)
+  })
+
+  it('only fades in what comes where motion is reduced', () => {
+    document.documentElement.setAttribute('data-reduced-motion', 'always')
+    const { container, rerender } = render(list('Paris', 'Nantes'))
+    rerender(list('Lyon', 'Nantes'))
+    expect(asked).toHaveLength(1)
+    expect(asked[0].frames[0]).toEqual({ opacity: 0 })
+    expect(container.querySelector('[data-gone]')).toBeNull()
+  })
+})

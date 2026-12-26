@@ -199,7 +199,7 @@ export const RecoveryLedger: React.FC<RecoveryLedgerProps> = ({
                 key={entry.id}
                 initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
-                transition={{ ...motionTransitions.easeSoft, delay: idx * 0.05 }}
+                transition={{ ...motionTransitions.easeSoft, delay: Math.min(idx, 4) * 0.04 }}
                 className="relative pl-8"
               >
                 {/* Timeline Indicator Pip */}

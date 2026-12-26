@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useMemo, useRef } from "react";
+import React, { useCallback, useMemo, useRef, useState } from "react";
 import { motion, useReducedMotionConfig } from "framer-motion";
 import {
   clamp,
@@ -92,6 +92,10 @@ export function FunnelChart({
   const [rootRef, width] = useElementWidth<HTMLDivElement>(480);
   const n = stages.length;
   const [active, setActive] = useActivePlace(n);
+  // ioiti-ui: whether its stages have come, the last of its chips with them: the pointer and the keys are answered at
+  // once from then on, rather than after the wait each part had to come in its turn.
+  const [arrived, setArrived] = useState(!anim);
+  const coming = anim && !arrived && active === null;
   const wrapRef = useRef<HTMLDivElement>(null);
   useDismissOutside(wrapRef, active !== null, useCallback(() => setActive(null), [setActive]));
 
@@ -181,7 +185,7 @@ export function FunnelChart({
               fill={`url(#fg-${i})`}
               initial={anim ? { opacity: 0, d: bridge(i) } : false}
               animate={{ opacity: active === null ? 1 : active === i ? 1 : 0.35, d: bridge(i) }}
-              transition={anim ? { opacity: { ...motionTransitions.easeSoft, delay: 0.3 + i * 0.1 }, d: spring } : { d: spring, opacity: motionTransitions.easeFast }}
+              transition={coming ? { opacity: { ...motionTransitions.easeSoft, delay: 0.3 + i * 0.1 }, d: spring } : { d: spring, opacity: motionTransitions.easeFast }}
             />
           ))}
 
@@ -204,7 +208,7 @@ export function FunnelChart({
                   fill={color(i)}
                   initial={anim ? { x: width / 2, width: 0 } : false}
                   animate={{ x: bx(i), width: w(i) }}
-                  transition={anim ? { ...motionTransitions.easeSoft, delay: i * 0.09 } : spring}
+                  transition={coming ? { ...motionTransitions.easeSoft, delay: i * 0.09 } : spring}
                 />
               </g>
             );
@@ -219,7 +223,8 @@ export function FunnelChart({
                 key={i}
                 initial={anim ? { opacity: 0 } : false}
                 animate={{ opacity: active === null || hot ? 1 : 0.4 }}
-                transition={{ ...motionTransitions.easeSoft, delay: anim && active === null ? 0.6 + i * 0.1 : 0 }}
+                transition={coming ? { ...motionTransitions.easeSoft, delay: 0.6 + i * 0.1 } : motionTransitions.easeFast}
+                onAnimationComplete={i === n - 2 ? () => setArrived(true) : undefined}
               >
                 <rect
                   x={width / 2 - 28}

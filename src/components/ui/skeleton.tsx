@@ -1,11 +1,12 @@
 "use client";
 
 import * as React from "react";
-import { AnimatePresence, motion } from "framer-motion";
+import { motion } from "framer-motion";
 import { motionTransitions } from "../../lib/motion-tokens.js";
 import { cn } from "../../lib/utils.js";
 // ioiti-ui: what loads is named in the provider's language (`status`).
 import { useMessages } from "../locale-context.js";
+import { Passage } from "../Passage.js";
 
 export interface SkeletonProps extends React.ComponentProps<"div"> {}
 
@@ -70,43 +71,22 @@ export interface SkeletonRevealProps {
 }
 
 /**
- * Swap a skeleton for real content. Content eases in (fade, rise, un-blur).
- * Make the skeleton roughly the same size as the content so nothing jumps.
+ * Swap a skeleton for real content. The content is there at once and fades in as the skeleton fades, and the box glides to
+ * its height. Make the skeleton roughly the same size as the content all the same.
  */
-export function SkeletonReveal({
-  loading,
-  skeleton,
-  children,
-  className,
-}: SkeletonRevealProps) {
+export function SkeletonReveal({ loading, skeleton, children, className }: SkeletonRevealProps) {
   const words = useMessages().status;
   return (
-    <div className={className}>
-      <AnimatePresence mode="wait" initial={false}>
-        {loading ? (
-          <motion.div
-            key="skeleton"
-            role="status"
-            aria-busy="true"
-            aria-label={words.loadingName}
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.12 }}
-          >
-            {skeleton}
-          </motion.div>
-        ) : (
-          <motion.div
-            key="content"
-            initial={{ opacity: 0, y: 6, filter: "blur(4px)" }}
-            animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
-            transition={motionTransitions.easeSoft}
-          >
-            {children}
-          </motion.div>
-        )}
-      </AnimatePresence>
-    </div>
+    // ioiti-ui: from one to the other as from a tab's view to the next (Passage): EasyUI's content waited for the skeleton
+    // to be gone, and kept the filter of its blur, the root of what any glass in it blurs.
+    <Passage of={loading ? "skeleton" : "content"} way={0} className={className}>
+      {loading ? (
+        <div role="status" aria-busy="true" aria-label={words.loadingName}>
+          {skeleton}
+        </div>
+      ) : (
+        children
+      )}
+    </Passage>
   );
 }

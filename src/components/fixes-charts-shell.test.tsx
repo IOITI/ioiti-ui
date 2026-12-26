@@ -110,7 +110,7 @@ describe('a chart whose point read is gone', () => {
     expect(last).not.toBe('')
 
     rerender(chart(3))
-    expect(tooltip()).toHaveTextContent('')
+    await waitFor(() => expect(tooltip()).toBeEmptyDOMElement())
     await user.keyboard('{ArrowLeft}{ArrowUp}')
     expect(tooltip().textContent).not.toBe('')
     expect(tooltip().textContent).not.toBe(last)

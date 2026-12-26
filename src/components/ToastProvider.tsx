@@ -53,13 +53,23 @@ export function ToastProvider({ wrapperClassName, children }: ToastProviderProps
   const [leaving, setLeaving] = useState<number | null>(null)
   const nextId = useRef(0)
 
+  /** The toast on the page, being read: one that comes never takes it away. */
+  const reading = useRef<number | undefined>(undefined)
+
   const show = useCallback<ShowToast>(({ tone = 'neutral', ...message }) => {
     nextId.current += 1
     const toast = { ...message, tone, id: nextId.current }
-    setQueue((waiting) => [...waiting, toast].slice(-MAX_WAITING))
+    setQueue((waiting) => {
+      const [first, ...behind] = waiting
+      if (first === undefined || first.id !== reading.current) return [...waiting, toast].slice(-MAX_WAITING)
+      return [first, ...[...behind, toast].slice(1 - MAX_WAITING)]
+    })
   }, [])
 
   const current = queue[0]
+  useEffect(() => {
+    reading.current = current?.id
+  }, [current?.id])
 
   // The live regions what a control says is said in (announce.ts: "Copied", "3 unsaved changes"), there before the
   // first words: words put in a region as it is made are missed by some screen readers. A toast is said in its frame.

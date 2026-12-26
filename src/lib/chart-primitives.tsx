@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  memo,
   useCallback,
   useEffect,
   useLayoutEffect,
@@ -146,6 +147,14 @@ export function useDismissOutside(ref: RefObject<HTMLElement | null>, open: bool
 
 /* ---------------------------------- Tooltip -------------------------------- */
 
+// ioiti-ui: what the tooltip says, kept as it last was while the tooltip fades: a chart has no words left by then.
+const Said = memo(
+  function Said({ children }: { said: boolean; children: ReactNode }) {
+    return children;
+  },
+  (_, now) => !now.said,
+);
+
 export function Tooltip({
   pos,
   boundsWidth,
@@ -161,6 +170,10 @@ export function Tooltip({
   const y = useSpring(0, FOLLOW);
   // ioiti-ui: where motion is reduced (the system, or IoitiProvider's reducedMotion), it jumps to the pointer.
   const reduce = useReducedMotionConfig();
+  // ioiti-ui: whether it is on the page, seen or fading. Its words are let go of once it is not.
+  const [there, setThere] = useState(false);
+  const said = pos !== null;
+  if (said && !there) setThere(true);
 
   useLayoutEffect(() => {
     if (!pos) {
@@ -193,8 +206,11 @@ export function Tooltip({
       animate={{ opacity: pos ? 1 : 0 }}
       // ioiti-ui: it fades in as what floats arrives, and out quicker (easeFast, easeExit).
       transition={pos ? motionTransitions.easeFast : motionTransitions.easeExit}
+      onAnimationComplete={() => {
+        if (!said) setThere(false);
+      }}
     >
-      {children}
+      {(said || there) && <Said said={said}>{children}</Said>}
     </motion.div>
   );
 }

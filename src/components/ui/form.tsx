@@ -1,6 +1,6 @@
 'use client';
 
-import React, { forwardRef, useId } from 'react';
+import React, { createContext, forwardRef, useContext, useId } from 'react';
 import { motion } from 'framer-motion';
 import { ChevronDown, AlertCircle, Eye, EyeOff } from 'lucide-react';
 // ioiti-ui: a choice and a switch held by their caller or by themselves, as every control (useControllableState).
@@ -501,6 +501,7 @@ export const RadioGroup: React.FC<RadioGroupProps> = ({
       {...dataAttributes(rest)}
       className={cn('space-y-2', className)}
     >
+      <RadioGroupContext value={groupId}>
       {options.length > 0
         ? options.map((opt) => (
             <RadioGroupItem
@@ -515,6 +516,7 @@ export const RadioGroup: React.FC<RadioGroupProps> = ({
             />
           ))
         : children}
+      </RadioGroupContext>
     </div>
   );
 };
@@ -530,6 +532,10 @@ export interface RadioGroupItemProps {
   className?: string;
 }
 
+// ioiti-ui: the group a radio is in, whose dot goes from one of its radios to the next: two groups of one name, in two
+// forms, had one dot between them.
+const RadioGroupContext = createContext<string | null>(null);
+
 export const RadioGroupItem: React.FC<RadioGroupItemProps> = ({
   name,
   value,
@@ -541,6 +547,7 @@ export const RadioGroupItem: React.FC<RadioGroupItemProps> = ({
   className,
 }) => {
   const id = useId();
+  const group = useContext(RadioGroupContext);
 
   return (
     <div className={cn('flex items-start gap-2.5 select-none', disabled && 'opacity-50 cursor-not-allowed', className)}>
@@ -569,7 +576,7 @@ export const RadioGroupItem: React.FC<RadioGroupItemProps> = ({
         >
           {checked && (
             <motion.div
-              layoutId={`radio-dot-${name}`}
+              layoutId={`radio-dot-${group ?? name}`}
               className="size-2 rounded-full bg-foreground accent:bg-brand"
               transition={motionTransitions.springSnappy}
             />

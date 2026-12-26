@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useMemo } from 'react';
+import React, { useId, useState, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Check, Minus, Search, Sparkles, Filter, ChevronDown, Info } from 'lucide-react';
 import { cn } from '../../lib/utils.js';
@@ -107,6 +107,7 @@ export const ComparisonTable: React.FC<ComparisonTableProps> = ({
   const [selectedPlanId, setSelectedPlanId] = useState<string>(
     defaultPlanId || (plans.find((p) => p.featured)?.id || plans[0]?.id || '')
   );
+  const markId = useId();
   const [searchQuery, setSearchQuery] = useState('');
   const [diffOnly, setDiffOnly] = useState(false);
   const [collapsedCategories, setCollapsedCategories] = useState<Set<string>>(new Set());
@@ -251,7 +252,8 @@ export const ComparisonTable: React.FC<ComparisonTableProps> = ({
               >
                 {isSelected && (
                   <motion.div
-                    layoutId="smartComparisonMobileTab"
+                    // ioiti-ui: its own table's: two on a page had one between them.
+                    layoutId={`${markId}-plan`}
                     className="absolute inset-0 bg-surface border border-border rounded-lg -z-10"
                     transition={motionTransitions.springSnappy}
                   />
