@@ -19,8 +19,8 @@ function ItemListRowsOfAForm() {
           </li>
         ))}
       </ItemList>
-      <Button size="sm" variant="outline" onClick={() => setRows([...rows, { id: next.current++, address: '' }])}>
-        <Plus /> Another address
+      <Button size="sm" variant="outline" onClick={() => setRows([...rows, { id: next.current++, address: '' }])} leftIcon={<Plus />}>
+        Another address
       </Button>
     </div>
   )

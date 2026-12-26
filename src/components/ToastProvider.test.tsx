@@ -240,3 +240,14 @@ describe('a toast in a language', () => {
     expect(screen.getByRole('button', { name: 'Dismiss' })).toBeInTheDocument()
   })
 })
+
+describe('ToastProvider in a root that spaces its children', () => {
+  it('leaves two elements after the page, whatever it shows: one more would be a gap at its foot', () => {
+    const { container } = render(
+      <ToastProvider>
+        <main />
+      </ToastProvider>,
+    )
+    expect([...container.children].map((each) => each.tagName)).toEqual(['MAIN', 'DIV', 'DIV'])
+  })
+})

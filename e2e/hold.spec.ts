@@ -61,6 +61,8 @@ test.describe('a stretch of a chart', () => {
     await page.mouse.down()
     await page.mouse.move(box.x + box.width * 0.6, y, { steps: 6 })
     const line = chart.locator('path[stroke="var(--chart-series)"]').first()
+    // Before it is let go of: a slow machine may read its first frame once on its way.
+    const before = await line.evaluate((path: SVGPathElement) => path.getBBox().width)
     const widths = line.evaluate(async (path: SVGPathElement) => {
       const seen = new Set<number>()
       const until = performance.now() + 900
@@ -73,7 +75,7 @@ test.describe('a stretch of a chart', () => {
     await page.mouse.up()
     const seen = await widths
     expect(seen.length).toBeGreaterThan(3)
-    expect(seen.at(-1)!).toBeGreaterThan(seen[0] * 3)
+    expect(seen.at(-1)!).toBeGreaterThan(before * 3)
     await expect(caption).toContainText('From ')
     await whole.click()
     await expect(caption).toHaveText('Orders a day')

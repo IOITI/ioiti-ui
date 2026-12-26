@@ -48,6 +48,15 @@ export interface ToastProviderProps {
   children: ReactNode
 }
 
+/** What a toast in one of the provider's regions reads: it is no region of its own, and how many wait behind it. */
+function ToastFrame({ behind, children }: { behind: number; children: ReactNode }) {
+  return (
+    <ToastRegionContext.Provider value={true}>
+      <ToastBehindContext.Provider value={behind}>{children}</ToastBehindContext.Provider>
+    </ToastRegionContext.Provider>
+  )
+}
+
 /**
  * Toasts are shown one at a time, each for its full time. Two things happening
  * at once (an action's result and the event it caused) are shown one after the
@@ -155,30 +164,33 @@ export function ToastProvider({ wrapperClassName, children }: ToastProviderProps
       </UndoContext.Provider>
       {/* The live regions the toasts are said in, there from the start: a toast put in a region made with it is missed
           by some screen readers. Politely, or at once for what went wrong. */}
-      <ToastRegionContext.Provider value={true}>
-        <ToastBehindContext.Provider value={queue.length - 1}>
-          <div role="status">{current && !urgent && toast}</div>
+      <ToastFrame behind={queue.length - 1}>
+        <div role="status">{current && !urgent && toast}</div>
+      </ToastFrame>
+      {/* Two elements after the page, never one more: an application whose root spaces its children would gain a gap. */}
+      <div>
+        <ToastFrame behind={queue.length - 1}>
           <div role="alert">{current && urgent && toast}</div>
-        </ToastBehindContext.Provider>
-      </ToastRegionContext.Provider>
-      <div ref={undoing}>
-        {offers.map(({ id, open, title, description, duration, onUndo, onEnd }) => (
-          <UndoToast
-            key={id}
-            open={open}
-            title={title}
-            description={description}
-            duration={duration}
-            onUndo={onUndo}
-            onDismiss={() => {
-              onEnd()
-              setOffers((now) => now.map((each) => (each.id === id ? { ...each, open: false } : each)))
-            }}
-            onExitComplete={() => setOffers((now) => now.filter((each) => each.id !== id))}
-            wrapperClassName={frameClasses}
-            wrapperStyle={lift ? { marginBottom: lift } : undefined}
-          />
-        ))}
+        </ToastFrame>
+        <div ref={undoing}>
+          {offers.map(({ id, open, title, description, duration, onUndo, onEnd }) => (
+            <UndoToast
+              key={id}
+              open={open}
+              title={title}
+              description={description}
+              duration={duration}
+              onUndo={onUndo}
+              onDismiss={() => {
+                onEnd()
+                setOffers((now) => now.map((each) => (each.id === id ? { ...each, open: false } : each)))
+              }}
+              onExitComplete={() => setOffers((now) => now.filter((each) => each.id !== id))}
+              wrapperClassName={frameClasses}
+              wrapperStyle={lift ? { marginBottom: lift } : undefined}
+            />
+          ))}
+        </div>
       </div>
     </ToastContext.Provider>
   )
