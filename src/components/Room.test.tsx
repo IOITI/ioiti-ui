@@ -46,7 +46,7 @@ describe('a list that makes room', () => {
     expect(of('Lyon')[0]).toMatchObject({ frames: [{ transform: 'translate(0px, -20px)' }, { transform: 'translate(0, 0)' }], options: { composite: 'add' } })
   })
 
-  it('has let go of what goes at once: it only fades, out of the list, out of reach, sent by no form', () => {
+  it('has let go of what goes at once: it only fades, out of reach, sent by no form', () => {
     const { container, rerender } = render(<form>{list('Paris', 'Nantes', 'Lyon')}</form>)
     rerender(<form>{list('Paris', 'Lyon')}</form>)
     expect(cities()).toEqual(['Paris', 'Lyon'])
@@ -55,7 +55,7 @@ describe('a list that makes room', () => {
     expect(gone).toHaveTextContent('Nantes')
     expect(gone).toHaveAttribute('aria-hidden', 'true')
     expect(gone.inert).toBe(true)
-    expect(gone.closest('ul')).toBeNull()
+    expect(gone.previousElementSibling).toBeNull()
     expect(gone.style.top).toBe('20px')
     expect(container.querySelector('#Nantes')).toBeNull()
     of('Nantes')[0].end()
@@ -78,6 +78,15 @@ describe('a list that makes room', () => {
     rerender(list(...many(0, 60)))
     rerender(list(...many(1, 59)))
     expect(asked).toHaveLength(0)
+  })
+
+  it('gives the focus of an item that goes to the same control of the one in its place, then of the last', () => {
+    const { rerender } = render(list('Paris', 'Nantes', 'Lyon'))
+    screen.getByRole('textbox', { name: 'Of Nantes' }).focus()
+    rerender(list('Paris', 'Lyon'))
+    expect(screen.getByRole('textbox', { name: 'Of Lyon' })).toHaveFocus()
+    rerender(list('Paris'))
+    expect(screen.getByRole('textbox', { name: 'Of Paris' })).toHaveFocus()
   })
 
   it('only fades in what comes where motion is reduced', () => {

@@ -20,6 +20,7 @@ import { useFormat, useMessages } from '../locale-context.js';
 // ioiti-ui: a moment is said from now, its full date in a hint.
 import { RelativeTime } from '../RelativeTime.js';
 import { Hint } from '../Hint.js';
+import { Room } from '../Room.js';
 import { Skeleton } from './skeleton.js';
 
 /** ioiti-ui: what kind of news an entry is, for its dot. */
@@ -151,10 +152,11 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({
   // ioiti-ui: what has the focus in the panel, and the entries after its own. A control that goes once pressed (Read
   // all, an entry's Mark as read, Try again) gave it to the page's body, the panel still open: its Escape no longer
   // heard, the next Tab from the top of the page.
+  const entriesRef = useRef<HTMLElement>(null);
   const focused = useRef<{ control: HTMLElement; entry: HTMLElement | null; after: HTMLElement[] } | null>(null);
   const followFocus = (event: React.FocusEvent<HTMLElement>) => {
     const control = event.target;
-    const entries = Array.from(listRef.current?.children ?? []) as HTMLElement[];
+    const entries = Array.from(entriesRef.current?.children ?? []) as HTMLElement[];
     const at = entries.findIndex((entry) => entry.contains(control));
     focused.current =
       control === layerRef.current ? null : { control, entry: entries[at] ?? null, after: at >= 0 ? entries.slice(at + 1) : [] };
@@ -164,15 +166,16 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({
   // once, or once the application has had its answer.
   useLayoutEffect(() => {
     const had = focused.current;
-    if (!had || had.control.isConnected) return;
+    // An entry that is gone may still be fading in the list (Room): out of reach, as good as gone.
+    if (!had || (had.control.isConnected && !had.control.closest('[inert]'))) return;
     focused.current = null;
     const panel = layerRef.current;
     if (!isPanelOpen || !panel?.isConnected) return;
     // The focus already elsewhere (a press on the page): left there.
     if (document.activeElement && document.activeElement !== document.body) return;
-    const list = listRef.current;
+    const list = entriesRef.current;
     const listed = list ? (Array.from(list.children) as HTMLElement[]) : [];
-    const after = had.entry?.isConnected ? listed.slice(listed.indexOf(had.entry) + 1) : had.after.filter((entry) => entry.isConnected);
+    const after = had.entry?.isConnected ? listed.slice(listed.indexOf(had.entry) + 1) : had.after.filter((entry) => entry.isConnected && !entry.inert);
     const next = after.map((entry) => focusables(entry)[0]).find((control) => control !== undefined);
     (next ?? panel).focus();
   });
@@ -316,7 +319,7 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({
 
             {/* List */}
             {/* ioiti-ui: a stop of the keyboard while it scrolls holding no control (listRegion, above). */}
-            <div ref={listRef} {...listRegion} className="min-h-0 max-h-80 overflow-y-auto divide-y divide-border/40">
+            <div ref={listRef} {...listRegion} className="min-h-0 max-h-80 overflow-y-auto">
               {notifications.length === 0 && failed ? (
                 // ioiti-ui: what is true when nothing could be read: not "No notifications right now".
                 <div className="py-8 px-4 text-center">
@@ -343,17 +346,17 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({
                   <p className="text-xs text-muted-foreground">{words.empty}</p>
                 </div>
               ) : (
-                notifications.map((item) => {
+                // ioiti-ui: one that comes, or goes, and the others make room for it (Room).
+                <Room ref={entriesRef} className="divide-y divide-border/40">
+                {notifications.map((item) => {
                   const messageClass = cn(
                     'text-sm leading-relaxed text-muted-foreground',
                     !item.read && 'font-medium text-foreground'
                   );
 
                   return (
-                    <motion.div
+                    <div
                       key={item.id}
-                      initial={{ opacity: 0 }}
-                      animate={{ opacity: 1 }}
                       className={cn(
                         'p-3 flex items-start gap-3 transition-colors hover:bg-surface-hover',
                         !item.read && 'bg-surface-hover'
@@ -362,7 +365,7 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({
                       <span
                         aria-hidden="true"
                         className={cn(
-                          'size-2 rounded-full mt-1.5 shrink-0',
+                          'size-2 rounded-full mt-1.5 shrink-0 transition-colors',
                           item.read ? 'bg-transparent' : DOT[item.tone ?? 'danger']
                         )}
                       />
@@ -405,9 +408,10 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({
                           </button>
                         </Hint>
                       )}
-                    </motion.div>
+                    </div>
                   );
-                })
+                })}
+                </Room>
               )}
             </div>
 

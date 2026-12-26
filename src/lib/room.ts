@@ -1,7 +1,9 @@
 // A list that gains or loses items: what stays glides to its new place, what comes fades in there, what is gone fades where
-// it was. The page has the list as it is now from the first moment: what is gone is only drawn for a while longer, out of
-// the list, out of reach and out of what a form sends. By the browser's own animations, of which nothing is left at their
+// it was, the list gliding to its height. The page has the list as it is now from the first moment: what is gone is only
+// drawn for a while longer, out of reach and out of what a form sends. By the browser's own animations, of which nothing is left at their
 // end; there is none in a test, where the list is simply as it is. Drawn by Room (src/components/Room.tsx).
+import { focusables } from './anchor.js'
+import { glideSize, sizeOf } from './gliding-size.js'
 import { isMotionReduced } from './motion.js'
 import { timing } from './motion-timing.js'
 import { motionTransitions } from './motion-tokens.js'
@@ -11,53 +13,84 @@ const GOES = timing(motionTransitions.easeExit)
 
 /** The longest list whose items move: past it, as when most of a list is new, the change is drawn at once. */
 export const ROOM_FOR = 40
+/** On an item that is gone, while it fades. */
+const GONE = 'data-gone'
+
 /** The most items that come together and are seen to: more is another list. */
 const TOGETHER = 6
 
-/** Where an item stands, from the corner of the frame its list is in, and how large it is. */
-export interface Spot {
+/** Where an item stands in its list, and how large it is. */
+interface Spot {
   x: number
   y: number
   width: number
   height: number
 }
 
-/** Where each item of *list* stands in *frame*, a positioned element; how it is drawn meanwhile, on a glide, is not counted. */
-export function spotsIn(frame: HTMLElement, list: HTMLElement): Map<HTMLElement, Spot> {
-  const spots = new Map<HTMLElement, Spot>()
-  if (list.children.length > ROOM_FOR) return spots
-  const [left, top] = list.offsetParent === frame ? [list.offsetLeft, list.offsetTop] : [0, 0]
-  for (const item of list.children) {
-    if (!(item instanceof HTMLElement)) continue
-    const inList = item.offsetParent === list
-    spots.set(item, { x: item.offsetLeft + (inList ? left : 0), y: item.offsetTop + (inList ? top : 0), width: item.offsetWidth, height: item.offsetHeight })
-  }
-  return spots
+/** How a list stands before it changes: its items, its height, on its way or at rest, and what has the focus in it. */
+export interface Before {
+  focus: { item: HTMLElement; items: HTMLElement[]; control: number } | null
+  spots: Map<HTMLElement, Spot>
+  height: number
 }
 
-/** Draws *item*, taken out of the page, where it was in *frame*, and lets it fade: a picture, that no one can reach or read. */
-function fadeAway(frame: HTMLElement, item: HTMLElement, { x, y, width, height }: Spot): void {
+/** Where each item of *list*, a positioned element, stands; how it is drawn meanwhile, on a glide, is not counted. */
+function spotsIn(list: HTMLElement): Map<HTMLElement, Spot> {
+  const items = [...list.children].filter((item): item is HTMLElement => item instanceof HTMLElement && !item.hasAttribute(GONE))
+  if (items.length > ROOM_FOR) return new Map()
+  return new Map(items.map((item) => [item, { x: item.offsetLeft, y: item.offsetTop, width: item.offsetWidth, height: item.offsetHeight }]))
+}
+
+/** The item of *list* that has the focus, and which of its controls does, counted from its end. */
+function focusIn(list: HTMLElement): Before['focus'] {
+  const active = document.activeElement
+  if (!(active instanceof HTMLElement) || active === list || !list.contains(active)) return null
+  const items = [...list.children] as HTMLElement[]
+  const item = items.find((each) => each.contains(active))
+  if (!item) return null
+  const controls = focusables(item)
+  return { item, items, control: controls.length - controls.indexOf(active) }
+}
+
+/** Read as a list is about to change, for `makeRoom` once it has. */
+export const standing = (list: HTMLElement): Before => ({ spots: spotsIn(list), height: sizeOf(list, 'height'), focus: focusIn(list) })
+
+/** The item that had the focus gone, gives it to the same control of the item now in its place, or of the last one. */
+function keepFocus(focus: Before['focus']): void {
+  if (!focus || focus.item.isConnected || (document.activeElement && document.activeElement !== document.body)) return
+  const at = focus.items.indexOf(focus.item)
+  const next = [...focus.items.slice(at + 1), ...focus.items.slice(0, at).reverse()].find((item) => item.isConnected && !item.inert && focusables(item).length > 0)
+  if (!next) return
+  const controls = focusables(next)
+  controls[Math.max(0, controls.length - focus.control)].focus()
+}
+
+/** Draws *item*, which the page has let go of, where it was, and lets it fade: a picture, that no one can reach or read. */
+function fadeAway(list: HTMLElement, item: HTMLElement, { x, y, width, height }: Spot): void {
   for (const named of [item, ...item.querySelectorAll('[id], [name]')]) {
     named.removeAttribute('id')
     named.removeAttribute('name')
   }
   item.setAttribute('aria-hidden', 'true')
+  item.setAttribute(GONE, '')
   item.inert = true
-  item.dataset.gone = ''
   Object.assign(item.style, { position: 'absolute', left: `${x}px`, top: `${y}px`, width: `${width}px`, height: `${height}px`, margin: '0', pointerEvents: 'none' })
-  frame.append(item)
+  // Before the others, under them: after them, a list spaced or ruled by its last item would take it for that one.
+  list.prepend(item)
   item.animate([{ opacity: getComputedStyle(item).opacity }, { opacity: 0 }], { ...GOES, fill: 'forwards' }).onfinish = () => item.remove()
 }
 
-/** Moves the items of *list*, just changed, from where they stood *before* (`spotsIn`, read before the change). */
-export function makeRoom(frame: HTMLElement, list: HTMLElement, before: Map<HTMLElement, Spot>): void {
+/** Moves the items of *list*, just changed, from where they stood *before* (`standing`), and the list to its new height. */
+export function makeRoom(list: HTMLElement, { spots: before, height, focus }: Before): void {
+  keepFocus(focus)
   if (document.hidden || typeof list.animate !== 'function') return
-  const now = spotsIn(frame, list)
+  const now = spotsIn(list)
   const came = [...now.keys()].filter((item) => !before.has(item))
   const gone = [...before.keys()].filter((item) => !item.isConnected)
   if (list.children.length > ROOM_FOR || came.length > TOGETHER || (gone.length > TOGETHER && now.size > 0)) return
+  glideSize(list, 'height', height)
   for (const item of came) item.animate([{ opacity: 0 }, { opacity: getComputedStyle(item).opacity }], GLIDES)
-  // Where motion is reduced, what stays is in its new place at once: what is gone would be drawn over it.
+  // Where motion is reduced, what stays is in its new place at once: what is gone would be drawn under it.
   if (isMotionReduced()) return
   for (const [item, { x, y }] of now) {
     const was = before.get(item)
@@ -65,5 +98,17 @@ export function makeRoom(frame: HTMLElement, list: HTMLElement, before: Map<HTML
     // Added to a glide under way: an item moved again goes on from where it is seen.
     item.animate([{ transform: `translate(${was.x - x}px, ${was.y - y}px)` }, { transform: 'translate(0, 0)' }], { ...GLIDES, composite: 'add' })
   }
-  for (const item of gone.slice(0, ROOM_FOR)) fadeAway(frame, item, before.get(item)!)
+  for (const item of gone) fadeAway(list, item, before.get(item)!)
+}
+
+/** Keys for items told by a name that two of them may have: the second "Paris" is another than the first. */
+export function keysOf(names: readonly unknown[]): string[] {
+  const met = new Map<string, number>()
+  return names.map((name, index) => {
+    // A name that is no text (an element) says nothing of which it is: its place does.
+    if (typeof name !== 'string' && typeof name !== 'number') return `at-${index}`
+    const times = met.get(String(name)) ?? 0
+    met.set(String(name), times + 1)
+    return times ? `${name} (${times + 1})` : String(name)
+  })
 }

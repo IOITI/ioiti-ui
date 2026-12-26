@@ -96,7 +96,7 @@ describe('PromptComposer with attachments', () => {
 
     const group = screen.getByRole('group', { name: 'Attached' })
     expect(group).toHaveTextContent('chart.png')
-    expect(group.nextElementSibling).toBe(screen.getByRole('textbox'))
+    expect(group.compareDocumentPosition(screen.getByRole('textbox'))).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
   })
 
   it('hands over files dropped on its frame, shown while they are dragged over it', () => {

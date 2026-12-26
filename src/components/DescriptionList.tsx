@@ -1,6 +1,8 @@
 import type { CSSProperties, ReactNode } from 'react'
 
 import { cn } from '../lib/utils.js'
+import { keysOf } from '../lib/room.js'
+import { Room } from './Room.js'
 
 export interface DescriptionItem {
   term: ReactNode
@@ -35,7 +37,8 @@ export interface DescriptionListProps {
 const GRID_COLUMNS = { 2: 'sm:grid-cols-2', 3: 'sm:grid-cols-3', 4: 'sm:grid-cols-2 lg:grid-cols-4' }
 
 /**
- * Terms and their details, a `<dl>`: what a record is, a summary, figures side by side. The terms in the
+ * Terms and their details, a `<Room
+      as="dl">`: what a record is, a summary, figures side by side. The terms in the
  * secondary text, their details in the primary one.
  */
 export function DescriptionList({
@@ -49,25 +52,28 @@ export function DescriptionList({
   numeric = false,
   className,
 }: DescriptionListProps) {
+  const keys = keysOf(items.map((item) => item.term))
   const size = compressed ? 'text-xs' : 'text-sm'
   const details = cn('text-foreground', numeric && 'tabular-nums')
 
   if (layout === 'inline') {
     return (
-      <dl className={cn('flex flex-wrap gap-x-4 gap-y-1', size, className)}>
+      <Room
+      as="dl" className={cn('flex flex-wrap gap-x-4 gap-y-1', size, className)}>
         {items.map((item, index) => (
-          <div key={index} className="inline-flex gap-1.5">
+          <div key={keys[index]} className="inline-flex gap-1.5">
             <dt className="text-text-secondary">{item.term}</dt>
             <dd className={details}>{item.details}</dd>
           </div>
         ))}
-      </dl>
+      </Room>
     )
   }
 
   if (layout === 'grid') {
     return (
-      <dl
+      <Room
+      as="dl"
         className={cn(
           'grid grid-cols-1 gap-x-6',
           GRID_COLUMNS[columns],
@@ -78,18 +84,19 @@ export function DescriptionList({
         )}
       >
         {items.map((item, index) => (
-          <div key={index} className="min-w-0">
+          <div key={keys[index]} className="min-w-0">
             <dt className="text-xs text-text-secondary">{item.term}</dt>
             <dd className={cn('mt-0.5 font-medium', details)}>{item.details}</dd>
           </div>
         ))}
-      </dl>
+      </Room>
     )
   }
 
   const pad = compressed ? 'py-1.5' : 'py-2.5'
   return (
-    <dl
+    <Room
+      as="dl"
       className={cn(
         'flex flex-col',
         (boxed || divided || layout === 'columns') && 'divide-y divide-border/40',
@@ -101,7 +108,7 @@ export function DescriptionList({
       {items.map((item, index) =>
         layout === 'columns' ? (
           <div
-            key={index}
+            key={keys[index]}
             className={cn('grid gap-x-4 gap-y-0.5 sm:grid-cols-[var(--term)_minmax(0,1fr)]', pad)}
             style={{ '--term': termWidth } as CSSProperties}
           >
@@ -109,12 +116,12 @@ export function DescriptionList({
             <dd className={cn('min-w-0 break-words', details)}>{item.details}</dd>
           </div>
         ) : (
-          <div key={index} className={cn('flex items-baseline justify-between gap-3', boxed || divided ? pad : compressed ? 'py-0.5' : 'py-1')}>
+          <div key={keys[index]} className={cn('flex items-baseline justify-between gap-3', boxed || divided ? pad : compressed ? 'py-0.5' : 'py-1')}>
             <dt className="text-text-secondary">{item.term}</dt>
             <dd className={cn('min-w-0 text-right', details)}>{item.details}</dd>
           </div>
         ),
       )}
-    </dl>
+    </Room>
   )
 }

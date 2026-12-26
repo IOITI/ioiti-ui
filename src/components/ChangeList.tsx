@@ -2,7 +2,9 @@ import { ArrowRight } from 'lucide-react'
 import type { ReactNode } from 'react'
 
 import { cn } from '../lib/utils.js'
+import { keysOf } from '../lib/room.js'
 import { useMessages } from './locale-context.js'
+import { Room } from './Room.js'
 
 export interface Change {
   /** What changes: a setting, a field. */
@@ -63,6 +65,18 @@ function Row({ change, numeric }: { change: Change; numeric: boolean }) {
   )
 }
 
+/** Changes told by what changes: one made, or taken back, and the others make room for it. */
+function Changes({ changes, numeric, label, className }: { changes: Change[]; numeric: boolean; label?: string; className: string }) {
+  const keys = keysOf(changes.map((change) => change.label))
+  return (
+    <Room as="ul" aria-label={label} className={className}>
+      {changes.map((change, index) => (
+        <Row key={keys[index]} change={change} numeric={numeric} />
+      ))}
+    </Room>
+  )
+}
+
 /**
  * What changes, each from its value before to its value after: a configuration about to be applied, a
  * record edited, a run compared with the last. Screen readers hear "from … to …", in the provider's language.
@@ -74,21 +88,13 @@ export function ChangeList({ changes = [], groups, label, numeric = false, class
         {groups.map((group, index) => (
           <section key={index}>
             <h4 className="mb-1 text-xs font-medium text-text-secondary">{group.title}</h4>
-            <ul className="divide-y divide-border/40">
-              {group.changes.map((change, at) => (
-                <Row key={at} change={change} numeric={numeric} />
-              ))}
-            </ul>
+            <Changes changes={group.changes} numeric={numeric} className="divide-y divide-border/40" />
           </section>
         ))}
       </div>
     )
   }
   return (
-    <ul aria-label={label} className={cn('divide-y divide-border/40 text-sm', className)}>
-      {changes.map((change, index) => (
-        <Row key={index} change={change} numeric={numeric} />
-      ))}
-    </ul>
+    <Changes changes={changes} numeric={numeric} label={label} className={cn('divide-y divide-border/40 text-sm', className)} />
   )
 }

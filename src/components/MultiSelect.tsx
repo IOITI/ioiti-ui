@@ -18,6 +18,7 @@ import { useFieldControl } from './field-context.js'
 import { GlidingGround } from './gliding-ground.js'
 import { Hint } from './Hint.js'
 import { useFormat, useMessages } from './locale-context.js'
+import { RoomItems } from './Room.js'
 import { Badge } from './ui/badge.js'
 
 export interface MultiSelectOption {
@@ -234,7 +235,7 @@ export function MultiSelect({
         // The look of the form's Input, chips inside it.
         className={cn(
           // Its text 14px in (px-3.5), as the Input's: the frame's 8px and the input's 6px.
-          'relative flex min-h-10 w-full cursor-text flex-wrap items-center gap-1 rounded-lg border bg-surface pl-2 py-1 text-base sm:text-sm transition-colors',
+          'relative data-gliding:overflow-y-clip flex min-h-10 w-full cursor-text flex-wrap items-center gap-1 rounded-lg border bg-surface pl-2 py-1 text-base sm:text-sm transition-colors',
           // Room for the arrow that says it opens a list, and the clear button before it, both keeping to the first
           // line's end however many lines the chips take.
           chosen.length > 0 && !disabled ? 'pr-16' : 'pr-8',
@@ -242,6 +243,7 @@ export function MultiSelect({
           disabled && 'cursor-not-allowed opacity-50',
         )}
       >
+        <RoomItems list={fieldRef}>
         {shown.map((each) => (
           <Badge
             key={each}
@@ -283,8 +285,10 @@ export function MultiSelect({
           onFocus={() => setOpen(true)}
           onClick={() => setOpen(true)}
           onKeyDown={onKeyDown}
+          key="text"
           className="h-7 min-w-24 flex-1 bg-transparent px-1.5 text-base sm:text-sm text-foreground placeholder:text-text-subtle focus:outline-none disabled:cursor-not-allowed"
         />
+        </RoomItems>
         {/* A list to choose from, as a Combobox says: its arrow, which a click goes through to the field. */}
         <ChevronsUpDown aria-hidden className="pointer-events-none absolute right-2.5 top-3 size-4 shrink-0 text-muted-foreground" />
         {chosen.length > 0 && !disabled && (

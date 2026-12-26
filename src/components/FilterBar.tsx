@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 
 import { FILTER_BAR } from '../lib/recipes.js'
 import { cn } from '../lib/utils.js'
+import { Room } from './Room.js'
 
 /** The props of `FilterBar`. */
 export interface FilterBarProps {
@@ -25,14 +26,14 @@ export function FilterBar({ children, end, align = 'center', label, className }:
   const named = label ? { role: 'group' as const, 'aria-label': label } : {}
   if (end === undefined || end === null || end === false) {
     return (
-      <div {...named} className={cn(FILTER_BAR[align], className)}>
+      <Room {...named} className={cn(FILTER_BAR[align], className)}>
         {children}
-      </div>
+      </Room>
     )
   }
   return (
     <div {...named} className={cn(FILTER_BAR[align], FILTER_BAR.split, className)}>
-      <div className={FILTER_BAR.start[align]}>{children}</div>
+      <Room className={FILTER_BAR.start[align]}>{children}</Room>
       <div className={FILTER_BAR.ends}>{end}</div>
     </div>
   )

@@ -2,9 +2,11 @@ import { motion, useReducedMotionConfig } from 'framer-motion'
 import { useState } from 'react'
 
 import { motionTransitions } from '../lib/motion-tokens.js'
+import { keysOf } from '../lib/room.js'
 import { cn } from '../lib/utils.js'
 import { Hint } from './Hint.js'
 import { useFormat, useMessages } from './locale-context.js'
+import { Room } from './Room.js'
 
 type AvatarSize = 'xs' | 'sm' | 'md' | 'lg'
 
@@ -83,12 +85,13 @@ export function AvatarGroup({ people, max = 4, size = 'md', label, className }: 
   const { formatNumber } = useFormat()
   const shown = people.slice(0, max)
   const rest = people.slice(shown.length)
+  const keys = keysOf(shown.map((person) => person.name))
   const restNames = rest.map((person) => person.name)
   return (
-    <div role="group" aria-label={label ?? words.people} className={cn('flex items-center -space-x-2', className)}>
+    <Room role="group" aria-label={label ?? words.people} className={cn('flex items-center -space-x-2', className)}>
       {shown.map((person, index) => (
         <motion.span
-          key={`${person.name}-${index}`}
+          key={keys[index]}
           className="relative inline-flex rounded-full ring-2 ring-background"
           whileHover={reduce ? undefined : { y: -2 }}
           transition={motionTransitions.springSnappy}
@@ -97,7 +100,7 @@ export function AvatarGroup({ people, max = 4, size = 'md', label, className }: 
         </motion.span>
       ))}
       {rest.length > 0 && (
-        <span className="relative inline-flex rounded-full ring-2 ring-background">
+        <span key="more" className="relative inline-flex rounded-full ring-2 ring-background">
           <Hint content={words.peopleList(restNames)}>
             <span
               role="img"
@@ -110,6 +113,6 @@ export function AvatarGroup({ people, max = 4, size = 'md', label, className }: 
           </Hint>
         </span>
       )}
-    </div>
+    </Room>
   )
 }

@@ -5,7 +5,6 @@ import { motion, AnimatePresence } from 'framer-motion';
 import {
   Upload,
   File as FileIcon,
-  Check,
   AlertCircle,
   X,
   RotateCcw,
@@ -20,6 +19,9 @@ import { cn } from '../../lib/utils.js';
 import { motionTransitions } from '../../lib/motion-tokens.js';
 import { CLOSE_SM, TONE_LINE, TONE_SOFT } from '../../lib/recipes.js';
 import { useLinkComponent } from '../link-context.js';
+// ioiti-ui: its files make room for one another; a check drawn as one is done.
+import { DrawnCheck } from '../DrawnCheck.js';
+import { Room } from '../Room.js';
 // ioiti-ui: its words in the provider's language (useMessages), its sizes and progress in its locale (useFormat).
 import { useFormat, useMessages } from '../locale-context.js';
 
@@ -458,7 +460,8 @@ export const FileUpload: React.FC<FileUploadProps> = ({
               )}
             </div>
 
-            <div className="space-y-2">
+            {/* ioiti-ui: a file that is taken off fades as the others close up (Room): EasyUI's was gone at once. */}
+            <Room className="space-y-2">
               {files.map((file) => {
                 const IconComponent = getFileIcon(file.name, file.type);
                 const isComplete = file.status === 'complete';
@@ -467,13 +470,8 @@ export const FileUpload: React.FC<FileUploadProps> = ({
                 const isUploading = file.status === 'uploading';
 
                 return (
-                  <motion.div
+                  <div
                     key={file.id}
-                    layout
-                    initial={{ opacity: 0, y: 10, scale: 0.98 }}
-                    animate={{ opacity: 1, y: 0, scale: 1 }}
-                    exit={{ opacity: 0, scale: 0.95, transition: motionTransitions.easeExit }}
-                    transition={motionTransitions.springGentle}
                     className={cn(
                       'relative overflow-hidden rounded-xl border p-3 sm:p-3.5 bg-surface transition-colors',
                       isError
@@ -487,7 +485,7 @@ export const FileUpload: React.FC<FileUploadProps> = ({
                       {/* File Type Icon */}
                       <div
                         className={cn(
-                          'size-8 rounded-lg flex items-center justify-center shrink-0 border',
+                          'size-8 rounded-lg flex items-center justify-center shrink-0 border transition-colors',
                           isError
                             ? cn(TONE_SOFT.negative, TONE_LINE.negative)
                             : isComplete
@@ -520,7 +518,7 @@ export const FileUpload: React.FC<FileUploadProps> = ({
                           ) : isComplete ? (
                             <span className="text-positive flex items-center gap-2">
                               <span className="flex items-center gap-1">
-                                <Check className="size-3 shrink-0" />
+                                <DrawnCheck className="size-3 shrink-0" />
                                 <span>{doneLabel ?? words.ready}</span>
                               </span>
                               {file.link && (
@@ -577,10 +575,10 @@ export const FileUpload: React.FC<FileUploadProps> = ({
                         />
                       </div>
                     )}
-                  </motion.div>
+                  </div>
                 );
               })}
-            </div>
+            </Room>
           </motion.div>
         )}
       </AnimatePresence>

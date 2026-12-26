@@ -7,6 +7,8 @@ import { DISABLED, PRESSABLE } from '../lib/recipes.js'
 import { cn } from '../lib/utils.js'
 import { Hint } from './Hint.js'
 import { useFormat, useMessages } from './locale-context.js'
+import { Room } from './Room.js'
+import { Unfold } from './Unfold.js'
 
 interface PromptSuggestion {
   /** What the chip says. */
@@ -236,11 +238,13 @@ export function PromptComposer({
           dropping && 'border-dashed border-muted-foreground bg-surface-hover accent:border-brand',
         )}
       >
-        {attachments && (
-          <div className="flex flex-wrap gap-1.5 px-3 pt-2.5" role="group" aria-label={words.attachments}>
-            {attachments}
-          </div>
-        )}
+        <Unfold>
+          {attachments && (
+            <Room className="flex flex-wrap gap-1.5 px-3 pt-2.5" role="group" aria-label={words.attachments}>
+              {attachments}
+            </Room>
+          )}
+        </Unfold>
         <textarea
           ref={field}
           id={id}

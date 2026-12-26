@@ -3,6 +3,7 @@ import { CircleCheck, CircleDashed, CircleX } from 'lucide-react'
 import type { Check, CheckState } from '../lib/checks.js'
 import { cn } from '../lib/utils.js'
 import { useLinkComponent } from './link-context.js'
+import { Room } from './Room.js'
 
 const LOOK: Record<CheckState, { icon: typeof CircleCheck; className: string; said: string }> = {
   pass: { icon: CircleCheck, className: 'text-positive', said: 'Passed' },
@@ -48,7 +49,7 @@ export interface CheckListProps<T extends Check = Check> {
 export function CheckList<T extends Check>({ checks, label, hrefOf, className }: CheckListProps<T>) {
   const Link = useLinkComponent()
   return (
-    <ul className={cn('grid gap-x-6 gap-y-2.5 text-sm', className)} aria-label={label}>
+    <Room as="ul" className={cn('grid gap-x-6 gap-y-2.5 text-sm', className)} aria-label={label}>
       {checks.map((check) => {
         const href = hrefOf?.(check) ?? null
         return (
@@ -67,6 +68,6 @@ export function CheckList<T extends Check>({ checks, label, hrefOf, className }:
           </li>
         )
       })}
-    </ul>
+    </Room>
   )
 }

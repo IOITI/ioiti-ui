@@ -15,6 +15,10 @@ What is not released yet is under [Unreleased]. The versions before 0.24.0 keep 
 
 - `SkeletonReveal`: its content is there at once and fades in as the skeleton fades, the box gliding to its height. It
   waited for the skeleton to be gone, then the page jumped.
+- `MultiSelect`, `FileUpload`, `FilterBar`, `ChangeList`, `CheckList`, `DescriptionList`, `NotificationBell`, `AvatarGroup`,
+  `PromptComposer`'s attachments: a list makes room. An item that comes fades in as the others give it its place, one that
+  goes fades where it was as they close up, and the list glides to its height. The focus of an item that goes is given to
+  the one in its place. `ChangeList` and `DescriptionList` tell their rows by their label, no longer by their place.
 
 ### Fixed
 
