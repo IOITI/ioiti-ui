@@ -1,6 +1,25 @@
 // What the Motion page plays of the things that take time: the figures of a tab come back to, a mark sent to what is chosen,
-// an hour that passes.
-import { ALL_TIME, Button, DateRangeFilter, ExportButton, KpiGrid, KpiTile, Matrix, QueryState, StatusHistory, useFormat } from 'ioiti-ui'
+// an hour that passes, a day read in its chart and in its rows.
+import {
+  ALL_TIME,
+  Button,
+  ChartGroup,
+  DateRangeFilter,
+  ExportButton,
+  KpiGrid,
+  KpiTile,
+  LineChart,
+  Matrix,
+  QueryState,
+  StatusHistory,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeaderCell,
+  TableRow,
+  useFormat,
+} from 'ioiti-ui'
 import type { DateRange, HealthStatus, MatrixCellRef, QueryLike } from 'ioiti-ui'
 import { useState } from 'react'
 
@@ -122,5 +141,52 @@ export function SentMarksScene() {
         columns={[{ header: 'Discount', value: (row) => row.label }, ...DELIVERIES.map((days) => ({ header: days.label, value: (row: { id: string }) => effectOf(row.id, days.id, range) }))]}
       />
     </Scene>
+  )
+}
+
+/** An hour of a day of a shop, made up. */
+const hourOf = (hours: number) => Date.UTC(2026, 9, 12) + hours * HOUR
+/** What happened in it, and until when. */
+const HAPPENED = [
+  { what: 'The shop opens', from: hourOf(8), to: hourOf(8) },
+  { what: 'A sale', from: hourOf(9.5), to: hourOf(12) },
+  { what: 'The payments wait', from: hourOf(11.25), to: hourOf(12.75) },
+  { what: 'A newsletter is sent', from: hourOf(14), to: hourOf(14) },
+  { what: 'The shop closes', from: hourOf(19), to: hourOf(19) },
+]
+/** How far *t* is into what lasts from *from* to *to*: nothing outside of it, the whole of it in its middle. */
+const within = (t: number, from: number, to: number) => Math.max(0, Math.min(1, (t - from) / HOUR, (to - t) / HOUR + 0.4))
+const VISITS = Array.from({ length: 45 }, (_, index) => {
+  const t = hourOf(8 + index / 4)
+  const [sale, letter] = [within(t, hourOf(9.5), hourOf(12)), within(t, hourOf(14), hourOf(16))]
+  return { t, visits: Math.round(60 + Math.sin((index / 44) * Math.PI) * 90 + sale * 130 + letter * 90 + Math.sin(index * 2.1) * 8) }
+})
+
+/** A day in its chart, and what happened in it under the chart. */
+export function DayScene() {
+  const { formatTime } = useFormat()
+  const time = (t: number) => formatTime(new Date(t).toISOString(), 'UTC').replace(/:00$/, '')
+  return (
+    <ChartGroup className="grid gap-5">
+      <LineChart aria-label="Visits, a quarter of an hour each" height={170} data={VISITS} series={[{ key: 'visits', label: 'Visits' }]} area zero timeZone="UTC" />
+      <Table aria-label="What happened that day">
+        <TableHead>
+          <TableRow>
+            <TableHeaderCell>What happened</TableHeaderCell>
+            <TableHeaderCell numeric>From</TableHeaderCell>
+            <TableHeaderCell numeric>To</TableHeaderCell>
+          </TableRow>
+        </TableHead>
+        <TableBody>
+          {HAPPENED.map(({ what, from, to }) => (
+            <TableRow key={what} moment={{ from, to }}>
+              <TableCell>{what}</TableCell>
+              <TableCell numeric>{time(from)}</TableCell>
+              <TableCell numeric>{to === from ? '' : time(to)}</TableCell>
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
+    </ChartGroup>
   )
 }

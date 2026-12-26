@@ -304,6 +304,11 @@
     "description": "What names a row, for its expand button (\"Open …\")."
    },
    {
+    "name": "rowMoment",
+    "type": "(row: T) => RowMoment | null | undefined",
+    "description": "When a row is of, for the charts of the `ChartGroup` around the table: pointing at the row, or the focus in it, reads that moment in them, and a chart read there lights its rows. A moment, or `{ from, to }`, how long it lasted (`to: null`, it still does)."
+   },
+   {
     "name": "loading",
     "type": "boolean",
     "description": "The records are on their way: rows to come in their place, said, and nothing counted yet."
@@ -1920,7 +1925,7 @@
     "name": "children",
     "type": "ReactNode",
     "required": true,
-    "description": "The charts, and whatever stands among them."
+    "description": "The charts, their rows (`moment`) and whatever stands among them."
    }
   ],
   "inherits": {
@@ -2802,6 +2807,11 @@
     "name": "rowLabel",
     "type": "(row: T) => string",
     "description": "What names a row, for its expand button (\"Open …\")."
+   },
+   {
+    "name": "rowMoment",
+    "type": "(row: T) => RowMoment | null | undefined",
+    "description": "When a row is of, for the charts of the `ChartGroup` around the table: pointing at the row, or the focus in it, reads that moment in them, and a chart read there lights its rows. A moment, or `{ from, to }`, how long it lasted (`to: null`, it still does)."
    },
    {
     "name": "loading",
@@ -5358,7 +5368,13 @@
  "LiveListItem": {
   "entry": "ioiti-ui",
   "file": "src/components/LiveList.tsx",
-  "props": [],
+  "props": [
+   {
+    "name": "moment",
+    "type": "RowMoment | null",
+    "description": "When it is of, for the charts of the `ChartGroup` around it: pointing at the item, or the focus in it, reads that moment in them, and a chart read there lights the item. A moment, or `{ from, to }`, how long it lasted (`to: null`, it still does)."
+   }
+  ],
   "inherits": {
    "count": 281,
    "element": "li"
@@ -9470,7 +9486,13 @@
  "TableRow": {
   "entry": "ioiti-ui",
   "file": "src/components/Table.tsx",
-  "props": [],
+  "props": [
+   {
+    "name": "moment",
+    "type": "RowMoment | null",
+    "description": "When it is of, for the charts of the `ChartGroup` around it: pointing at the row, or the focus in it, reads that moment in them, and a chart read there lights the row. A moment, or `{ from, to }`, how long it lasted (`to: null`, it still does); under a chart of days, its day."
+   }
+  ],
   "inherits": {
    "count": 280,
    "element": "tr"

@@ -14,6 +14,9 @@ What is not released yet is under [Unreleased]. The versions before 0.24.0 keep 
 ### Added
 
 - `CandlestickChart`: `animated`, `false` for one that is drawn at once wherever it is sent.
+- `TableRow` and `LiveListItem`: `moment`; `DataTable`: `rowMoment`. In a `ChartGroup`, a row is read with the charts: pointing
+  at it, or the keys on what it holds, reads its moment there, and a chart that is read lights its rows. A moment, or
+  `{ from, to }`, how long it lasted.
 
 ### Changed
 
@@ -41,6 +44,8 @@ What is not released yet is under [Unreleased]. The versions before 0.24.0 keep 
 - `Dialog`, `Popover`: they grow evenly with what unfolds in them, without a step back at first.
 - `CodeBlock`: the focus ring of code that scrolls is whole; its block cut it on three sides, or all four.
 - The corner between two scrollbars is clear: it was white in dark.
+- `ChartGroup`: its candles read the bar that holds the moment, not the one that begins the nearest to it: the afternoon was
+  read on the next day's.
 
 ### Upgrading
 

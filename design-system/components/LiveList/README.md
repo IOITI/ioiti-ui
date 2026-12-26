@@ -14,6 +14,7 @@ A list whose items come and go by themselves, each change seen: one that comes i
 - The mark is the ground of a hovered row and, at its start, a 2px bar of the accent (`foreground` in the neutral look). It holds for a second, then fades. It says "this came by itself", never that a thing is chosen or matters more.
 - What the reader asks for is no news, and is drawn at once: the answer to another question (other days), which the `QueryState` around the list knows; a list with another `key`, where the page itself chooses among its items (a filter). So is one where fewer than half of the items were there before.
 - `removal`, from `useRemoval`, marks an item that Undo brings back.
+- `moment` on an item, in a `ChartGroup`: it is read with the charts there, and lit while they are read at its moment.
 - A key is the item's id, never its place: by its place, the last one would be marked when another comes first.
 - In a list cut short, an item that comes takes the oldest one's room. As one leaves, what fills the end was there already: it is not marked.
 - The mark goes 12px past the text on each side, in the padding of what holds the list. An item with a padding of its own keeps it in: `[--mark-reach:0px]`.

@@ -11,6 +11,9 @@ import { FanChart } from './FanChart.js'
 import { IoitiProvider } from './IoitiProvider.js'
 import { LineChart } from './LineChart.js'
 import type { LineChartProps } from './LineChart.js'
+import { LiveList, LiveListItem } from './LiveList.js'
+import { Table, TableBody, TableCell, TableRow } from './Table.js'
+import { AdvancedDataTable } from './ui/advanced-data-table.js'
 
 const DAY = 86_400_000
 const START = Date.UTC(2026, 9, 1)
@@ -180,5 +183,197 @@ describe('ChartGroup', () => {
     expect(values(orders)).toEqual(['106'])
     act(() => candles.hover())
     await waitFor(() => expect(orders.querySelector('circle')).toBeNull())
+  })
+})
+
+describe('the rows of a ChartGroup', () => {
+  const HOUR = 3_600_000
+  /** What each row is, and when it is of. */
+  const ROWS = [
+    { name: 'noon', at: day(3) },
+    { name: 'near', at: day(3) + 11 * HOUR },
+    { name: 'far', at: day(3) + 13 * HOUR },
+    { name: 'long', at: { from: day(1), to: day(4) } },
+    { name: 'open', at: { from: day(3) + 2 * HOUR, to: null } },
+    { name: 'none', at: null },
+  ]
+  const rows = (
+    <Table>
+      <TableBody>
+        {ROWS.map(({ name, at }) => (
+          <TableRow key={name} moment={at}>
+            <TableCell>{name}</TableCell>
+            <TableCell>
+              <button type="button">Open {name}</button>
+            </TableCell>
+          </TableRow>
+        ))}
+      </TableBody>
+    </Table>
+  )
+  const lit = () => [...document.querySelectorAll('[data-lit]')].map((row) => row.querySelector('td, span')!.textContent)
+  const chartOf = () => screen.getByRole('img')
+  const read = () => chartOf().parentElement!.querySelector('li span.text-foreground')?.textContent
+  const over = (target: Element, pointerType = 'mouse') => fireEvent.pointerOver(target, { pointerType })
+  /** As the keys give it: jsdom tells no way it came by. */
+  const byKeys = (control: HTMLElement) => {
+    vi.spyOn(control, 'matches').mockImplementation((selector) => selector === ':focus-visible')
+    act(() => control.focus())
+  }
+
+  it('are lit while the chart is read at their moment, half a step on each side, or anywhere they last', () => {
+    render(
+      <ChartGroup>
+        {line()}
+        {rows}
+      </ChartGroup>,
+    )
+    expect(lit()).toEqual([])
+    fireEvent.pointerMove(plotOf(chartOf()), { clientX: 31, pointerType: 'mouse' })
+    expect(lit()).toEqual(['noon', 'near', 'long', 'open'])
+    fireEvent.pointerMove(plotOf(chartOf()), { clientX: 41, pointerType: 'mouse' })
+    expect(lit()).toEqual(['far', 'long', 'open'])
+    fireEvent.pointerMove(plotOf(chartOf()), { clientX: 1, pointerType: 'mouse' })
+    expect(lit()).toEqual([])
+    fireEvent.pointerMove(plotOf(chartOf()), { clientX: 61, pointerType: 'mouse' })
+    expect(lit()).toEqual(['open'])
+    fireEvent.pointerLeave(plotOf(chartOf()), { pointerType: 'mouse' })
+    expect(lit()).toEqual([])
+  })
+
+  it('read their moment in the chart while pointed at, or while the keys are in them', async () => {
+    render(
+      <ChartGroup>
+        {line()}
+        {rows}
+      </ChartGroup>,
+    )
+    const dots = () => chartOf().querySelectorAll('circle')
+    over(screen.getByText('noon'))
+    expect(dots()).toHaveLength(1)
+    expect(read()).toBe('103')
+    expect(lit()).toEqual(['noon', 'long'])
+    over(screen.getByText('long'))
+    expect(read()).toBe('101')
+    // One of no moment, or the page between the rows, reads none.
+    over(screen.getByText('none'))
+    expect(lit()).toEqual([])
+    await waitFor(() => expect(dots()).toHaveLength(0))
+    over(screen.getByText('noon'))
+    fireEvent.pointerLeave(document.querySelector('[data-chart-group]')!, { pointerType: 'mouse' })
+    expect(lit()).toEqual([])
+
+    const far = screen.getByRole('button', { name: 'Open far' })
+    byKeys(far)
+    expect(read()).toBe('104')
+    act(() => far.blur())
+    expect(lit()).toEqual([])
+    // A press on a control says nothing of its own: the pointer does.
+    act(() => screen.getByRole('button', { name: 'Open near' }).focus())
+    expect(lit()).toEqual([])
+  })
+
+  it('are read by a tap, let go by one elsewhere, and read again', () => {
+    render(
+      <>
+        <ChartGroup>
+          {line()}
+          {rows}
+        </ChartGroup>
+        <p>Elsewhere</p>
+      </>,
+    )
+    const tap = (target: Element) => {
+      fireEvent.pointerDown(target, { pointerType: 'touch' })
+      fireEvent.click(target)
+    }
+    // A finger that scrolls goes over them.
+    over(screen.getByText('noon'), 'touch')
+    expect(lit()).toEqual([])
+    tap(screen.getByText('noon'))
+    expect(read()).toBe('103')
+    tap(screen.getByText('Elsewhere'))
+    expect(lit()).toEqual([])
+    tap(screen.getByText('noon'))
+    expect(read()).toBe('103')
+    fireEvent.pointerDown(plotOf(chartOf()), { clientX: 61, pointerType: 'touch' })
+    expect(lit()).toEqual(['open'])
+    tap(screen.getByText('noon'))
+    expect(read()).toBe('103')
+  })
+
+  it('are lit as they come while a moment is read, and as they become another’s', async () => {
+    const some = (list: typeof ROWS) => (
+      <ChartGroup>
+        {line()}
+        <LiveList>
+          {list.map(({ name, at }, index) => (
+            <LiveListItem key={index} moment={at}>
+              <span>{name}</span>
+            </LiveListItem>
+          ))}
+        </LiveList>
+      </ChartGroup>
+    )
+    const { rerender } = render(some(ROWS.slice(0, 1)))
+    fireEvent.pointerMove(plotOf(chartOf()), { clientX: 31, pointerType: 'mouse' })
+    expect(lit()).toEqual(['noon'])
+    rerender(some(ROWS.slice(0, 3)))
+    await waitFor(() => expect(lit()).toEqual(['noon', 'near']))
+    rerender(some([ROWS[2], ROWS[1]]))
+    await waitFor(() => expect(lit()).toEqual(['near']))
+  })
+
+  it('of a group in a group are its own', async () => {
+    render(
+      <ChartGroup>
+        {line()}
+        <ChartGroup>{rows}</ChartGroup>
+      </ChartGroup>,
+    )
+    fireEvent.pointerMove(plotOf(chartOf()), { clientX: 31, pointerType: 'mouse' })
+    expect(lit()).toEqual([])
+    fireEvent.pointerLeave(plotOf(chartOf()), { pointerType: 'mouse' })
+    over(screen.getByText('noon'))
+    expect(lit()).toEqual(['noon', 'long'])
+    await waitFor(() => expect(chartOf().querySelectorAll('circle')).toHaveLength(0))
+  })
+
+  it('of a DataTable say when they are of, as cards too', () => {
+    const orders = ROWS.map((row, index) => ({ ...row, id: String(index) }))
+    render(
+      <ChartGroup>
+        {line()}
+        <AdvancedDataTable data={orders} columns={[{ id: 'name', header: 'Order', accessorKey: 'name', cell: ({ row }) => <span>{row.name}</span> }]} getRowId={(row) => row.id} rowMoment={(row) => row.at} selectable={false} />
+      </ChartGroup>,
+    )
+    fireEvent.pointerMove(plotOf(chartOf()), { clientX: 31, pointerType: 'mouse' })
+    expect(lit()).toEqual(['noon', 'near', 'long', 'open'])
+    fireEvent.pointerLeave(plotOf(chartOf()), { pointerType: 'mouse' })
+    fireEvent.click(screen.getByRole('button', { name: /cards/i }))
+    over(screen.getByText('near'))
+    expect(read()).toBe('103')
+    expect(lit()).toEqual(['near', 'long', 'open'])
+  })
+
+  it('are read on the candle that holds their moment, all of which it lights', () => {
+    const onRead = vi.fn()
+    render(
+      <ChartGroup>
+        <CandlestickChart onRead={onRead} data={DAYS.map(({ t, a }) => ({ t, open: a, high: a, low: a, close: a }))} />
+        {rows}
+      </ChartGroup>,
+    )
+    const candles = charts.at(-1)!
+    over(screen.getByText('far'))
+    // Past noon, it is that day's still.
+    expect(onRead).toHaveBeenLastCalledWith(day(3))
+    expect(candles.crosshair).toEqual({ price: 103, time: day(3) / 1000 })
+    fireEvent.pointerLeave(document.querySelector('[data-chart-group]')!, { pointerType: 'mouse' })
+    expect(candles.crosshair).toBeNull()
+    act(() => candles.hover(day(3) / 1000))
+    expect(lit()).toEqual(['noon', 'near', 'far', 'long', 'open'])
+    act(() => candles.hover(day(2) / 1000))
+    expect(lit()).toEqual(['long'])
   })
 })

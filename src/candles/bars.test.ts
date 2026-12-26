@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { atOrBefore, barFrom, chartTime, decimalsOf, drawnBars, extremesOf, lineOf, placeAmong, placeMarkers, placeOnBars, prepare, sampleOf, stepOf, trendOf, zoneOffsetSeconds } from './bars.js'
+import { atOrBefore, barFrom, chartTime, decimalsOf, drawnBars, extremesOf, heldBy, lineOf, placeAmong, placeMarkers, placeOnBars, prepare, sampleOf, stepOf, trendOf, zoneOffsetSeconds } from './bars.js'
 
 const at = (iso: string) => new Date(iso).getTime()
 /** A wall clock's moment as the chart is given it: seconds, as if it were UTC's. */
@@ -233,6 +233,37 @@ describe('the markers', () => {
     // Nothing came for twenty seconds: no pause, since no gap was given.
     const place = placeOnBars(prepare([range(100, 100, 120), range(140, 140, 150)], 'UTC').bars)
     expect(place(130)).toBe(100)
+  })
+})
+
+describe('what a bar holds', () => {
+  const MINUTE = 60_000
+  const bar = (t: number, period?: { from: number; to: number }) => ({ t, open: 1, high: 1, low: 1, close: 1, ...(period && { period }) })
+  const heldIn = (given: ReturnType<typeof bar>[], timeZone = 'UTC') => {
+    const { bars } = prepare(given, timeZone)
+    return bars.map((each) => heldBy(bars, each, stepOf(bars.map(({ time }) => time))))
+  }
+
+  it('is one step, and a pause after it is nobody’s', () => {
+    expect(heldIn([bar(0), bar(MINUTE), bar(5 * MINUTE)])).toEqual([
+      { from: 0, to: MINUTE },
+      { from: MINUTE, to: 2 * MINUTE },
+      { from: 5 * MINUTE, to: 6 * MINUTE },
+    ])
+    expect(heldIn([bar(MINUTE)])).toEqual([{ from: MINUTE, to: MINUTE }])
+  })
+
+  it('is told on the page’s clock, not the chart’s: a day in New York is not UTC’s', () => {
+    const day = Date.UTC(2026, 6, 1, 4)
+    expect(heldIn([bar(day), bar(day + 1440 * MINUTE)], 'America/New_York')[0]).toEqual({ from: day, to: day + 1440 * MINUTE })
+  })
+
+  it('is its own period, where it says it, to the next one that follows it at once', () => {
+    const range = (from: number, to: number) => bar(from, { from, to })
+    expect(heldIn([range(100_000, 120_000), range(140_000, 150_000)])).toEqual([
+      { from: 100_000, to: 140_000 },
+      { from: 140_000, to: 150_000 },
+    ])
   })
 })
 

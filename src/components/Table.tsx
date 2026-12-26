@@ -4,6 +4,8 @@ import type { ComponentProps, ReactNode } from 'react'
 import { useFadingEdges } from '../lib/fading-edges.js'
 import { TABLE_DENSITY, TABLE_FRAME, TABLE_HEAD_STAYS } from '../lib/recipes.js'
 import { useForwardedRef } from '../lib/refs.js'
+import { momentText } from '../lib/row-moment.js'
+import type { RowMoment } from '../lib/row-moment.js'
 import { useScrollRegion } from '../lib/scroll-region.js'
 import { cn } from '../lib/utils.js'
 import { LiveRow, LiveRows } from './live-rows.js'
@@ -125,17 +127,24 @@ export function TableFoot({ className, children, ...props }: TableFootProps) {
   )
 }
 
-/** The props of `TableRow`: a `<tr>`'s. */
-export type TableRowProps = ComponentProps<'tr'>
+/** The props of `TableRow`: a `<tr>`'s, and when it is of. */
+export interface TableRowProps extends ComponentProps<'tr'> {
+  /**
+   * When it is of, for the charts of the `ChartGroup` around it: pointing at the row, or the focus in it, reads that moment
+   * in them, and a chart read there lights the row. A moment, or `{ from, to }`, how long it lasted (`to: null`, it still
+   * does); under a chart of days, its day.
+   */
+  moment?: RowMoment | null
+}
 
-export function TableRow({ className, ...props }: TableRowProps) {
+export function TableRow({ moment, className, ...props }: TableRowProps) {
   const density = useContext(DensityContext)
   const part = useContext(PartContext)
   const recipe = TABLE_DENSITY[density]
   // A row of the foot is set apart by the foot's own line, not by a row's.
   return (
     <LiveRow>
-      <tr className={cn(part === 'head' ? recipe.headRow : part === 'body' ? recipe.row : '', className)} {...props} />
+      <tr data-moment={momentText(moment)} className={cn(part === 'head' ? recipe.headRow : part === 'body' ? recipe.row : '', className)} {...props} />
     </LiveRow>
   )
 }

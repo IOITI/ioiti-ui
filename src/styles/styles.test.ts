@@ -239,7 +239,7 @@ describe('the stylesheets, as an application builds them', () => {
     expect(added.length).toBeGreaterThan(0)
     for (const block of added) {
       expect(block, block.slice(0, 80)).toMatch(
-        /^(:root\[data-(accent|material|reduced-motion)=|:root:is\(\[data-material=|@supports not \(\(backdrop-filter|@media \(prefers-reduced-(transparency|motion)|@media \(prefers-contrast: more\)|@keyframes ioiti-|\[data-table-frame|tr:is\(\[data-arrived\]|tr\[data-arrived\]|\[data-(arrived|landed)\]:not\(tr|\[data-leaving\]|::view-transition|:root\[data-page-way\]::view-transition|:root:active-view-transition:not\(\[data-look-change\]\) \[data-opening\]|h1\[data-opening\]|:root(:not\()?\[data-look-change\]|code,\s*kbd,\s*samp,\s*pre,\s*\.font-mono|::selection|:root\[data-accent\] ::selection|:root ::-webkit-scrollbar-(track|corner)|\[data-more(~="moved")?\]|:root \.focus-ring:not\(:focus-visible\) \{\s*outline-color: var\(--focus-ring\);\s*\}$|@layer components \{\s*:focus-visible:not\(\[tabindex="-1"\]\) \{\s*animation: var\(--animate-settle\);\s*\}\s*\}$|@supports \(-moz-appearance|\.np404-glass)/,
+        /^(:root\[data-(accent|material|reduced-motion)=|:root:is\(\[data-material=|@supports not \(\(backdrop-filter|@media \(prefers-reduced-(transparency|motion)|@media \(prefers-contrast: more\)|@keyframes ioiti-|\[data-table-frame|tr:is\(\[data-arrived\]|tr\[data-(arrived|lit)\]|\[data-(arrived|landed|lit)\]:not\(tr|\[data-leaving\]|::view-transition|:root\[data-page-way\]::view-transition|:root:active-view-transition:not\(\[data-look-change\]\) \[data-opening\]|h1\[data-opening\]|:root(:not\()?\[data-look-change\]|code,\s*kbd,\s*samp,\s*pre,\s*\.font-mono|::selection|:root\[data-accent\] ::selection|:root ::-webkit-scrollbar-(track|corner)|\[data-more(~="moved")?\]|:root \.focus-ring:not\(:focus-visible\) \{\s*outline-color: var\(--focus-ring\);\s*\}$|@layer components \{\s*:focus-visible:not\(\[tabindex="-1"\]\) \{\s*animation: var\(--animate-settle\);\s*\}\s*\}$|@supports \(-moz-appearance|\.np404-glass)/,
       )
     }
   })
@@ -335,7 +335,7 @@ describe('the motion, as an application builds it', () => {
 
   it('gives a mark its room beside a table without moving it: what its frame takes from its margin, it pads', async () => {
     const css = await build([])
-    const room = rule(css, '[data-table-frame~="flush"]:has(> table > tbody[data-live], > table > tbody > [data-landed])')
+    const room = rule(css, '[data-table-frame~="flush"]:has(> table > tbody[data-live], > table > tbody > :is([data-landed], [data-moment]))')
     expect(room).toContain('margin-inline: calc(-1 * var(--mark-reach))')
     expect(room).toContain('padding-inline: var(--mark-reach)')
     // A frame that scrolls down on purpose (maxHeight) goes on.

@@ -27,6 +27,8 @@ import { watchEdges } from '../../lib/fading-edges.js';
 import { fieldBorder } from '../../lib/field-border.js';
 // ioiti-ui: the filters' lists float as everything that floats.
 import { useAnchoredLayer } from '../../lib/anchor.js';
+import { momentText } from '../../lib/row-moment.js';
+import type { RowMoment } from '../../lib/row-moment.js';
 import { motionEntrances } from '../../lib/motion-recipes.js';
 import { CHEVRON, CLOSE_SM, DISABLED, FADES_IN, FLOATING, GLIDES, MENU_ROW, PRESSABLE, SECTION } from '../../lib/recipes.js';
 import { SelectionBasket } from './selection-basket.js';
@@ -119,6 +121,8 @@ export interface DataTableContextValue<T = any> {
   /** ioiti-ui: a click anywhere on a row opens it, and what names a row for its expand button. */
   expandOnRowClick: boolean;
   rowLabel?: (row: T) => string;
+  /** ioiti-ui: when a row is of, read with the charts of the ChartGroup around the table. */
+  rowMoment?: (row: T) => RowMoment | null | undefined;
   // Column Visibility
   hiddenColumnIds: Set<string>;
   toggleColumnVisibility: (columnId: string) => void;
@@ -754,6 +758,7 @@ const ShownContent: React.FC<DataTableContentProps> = ({
     renderSubComponent,
     expandOnRowClick,
     rowLabel,
+    rowMoment,
     viewMode,
     loading,
     refreshing,
@@ -894,6 +899,7 @@ const ShownContent: React.FC<DataTableContentProps> = ({
                 {/* ioiti-ui: a row all the same, for what marks one (page-return.ts). */}
                 <div
                   data-table-card=""
+                  data-moment={momentText(rowMoment?.(row))}
                   onClick={expandOnClick(rowId)}
                   className={cn(
                     'rounded-xl border border-border/60 bg-surface/30 p-4 space-y-2.5 sm:space-y-3 transition-colors',
@@ -1046,6 +1052,7 @@ const ShownContent: React.FC<DataTableContentProps> = ({
                 <React.Fragment key={rowId}>
                   <LiveRow>
                     <tr
+                      data-moment={momentText(rowMoment?.(row))}
                       onClick={expandOnClick(rowId)}
                       className={cn(
                         'transition-colors hover:bg-surface-hover group',
@@ -1362,6 +1369,12 @@ export interface DataTableProps<T = any> {
   singleExpand?: boolean;
   /** ioiti-ui: what names a row, for its expand button ("Open …"). */
   rowLabel?: (row: T) => string;
+  /**
+   * ioiti-ui: when a row is of, for the charts of the `ChartGroup` around the table: pointing at the row, or the focus in
+   * it, reads that moment in them, and a chart read there lights its rows. A moment, or `{ from, to }`, how long it lasted
+   * (`to: null`, it still does).
+   */
+  rowMoment?: (row: T) => RowMoment | null | undefined;
   /** ioiti-ui: the records are on their way: rows to come in their place, said, and nothing counted yet. */
   loading?: boolean;
   /**
@@ -1429,6 +1442,7 @@ export function DataTable<T = any>({
   expandOnRowClick = false,
   singleExpand = false,
   rowLabel,
+  rowMoment,
   // ioiti-ui: `loading`, the package's word for content not there yet, where EasyUI's said `isLoading`.
   loading,
   refreshing,
@@ -1705,6 +1719,7 @@ export function DataTable<T = any>({
     renderSubComponent,
     expandOnRowClick,
     rowLabel,
+    rowMoment,
     hiddenColumnIds,
     toggleColumnVisibility,
     currentPage,

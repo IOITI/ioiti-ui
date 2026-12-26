@@ -948,6 +948,7 @@ interface DataTableContextValue<T = any> {
   refreshing?: boolean
   renderSubComponent?: (row: T) => ReactNode
   rowLabel?: (row: T) => string
+  rowMoment?: (row: T) => RowMoment | null | undefined
   searchTerm: string
   selectable: boolean
   selectedRowIds: ReadonlySet<string>
@@ -1011,6 +1012,7 @@ interface DataTableProps<T = any> {
   removal?: RemovalState
   renderSubComponent?: (row: T) => ReactNode
   rowLabel?: (row: T) => string
+  rowMoment?: (row: T) => RowMoment | null | undefined
   selectable?: boolean
   selectedRowIds?: ReadonlySet<string>
   selectionBasket?: DataTableSelectionBasket
@@ -1887,7 +1889,9 @@ component LiveList(props: LiveListProps): JSX.Element
 
 component LiveListItem(props: LiveListItemProps): JSX.Element
 
-type LiveListItemProps = ComponentProps<"li">
+interface LiveListItemProps extends ComponentProps<"li"> {
+  moment?: RowMoment | null
+}
 
 interface LiveListProps extends ComponentProps<"ul"> {
   removal?: RemovalState
@@ -2631,6 +2635,11 @@ function resolveTheme(preference: ThemePreference, systemIsDark: boolean): Theme
 
 function resolveTimeRange(range: TimeRange, options?: Omit<DateMathOptions, "roundUp">): DateRange
 
+type RowMoment = Moment | {
+  from: Moment
+  to: Moment | null
+}
+
 function safeHref(raw: string | null | undefined, allowed?: string[]): string | null
 
 component SaveBar(props: SaveBarProps): JSX.Element
@@ -3315,7 +3324,9 @@ interface TableProps extends ComponentProps<"table"> {
 
 component TableRow(props: TableRowProps): JSX.Element
 
-type TableRowProps = ComponentProps<"tr">
+interface TableRowProps extends ComponentProps<"tr"> {
+  moment?: RowMoment | null
+}
 
 component TabPanel(props: TabPanelProps): JSX.Element
 
@@ -3878,6 +3889,9 @@ const LOOK: {
 type Message = string | ((value: any, kit: MessageKit) => string)
 
 // src/components/LineChart.tsx
+type Moment = number | string | Date
+
+// src/lib/row-moment.ts
 type Moment = number | string | Date
 
 // src/components/ui/date-picker.tsx

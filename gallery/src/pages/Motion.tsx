@@ -49,7 +49,7 @@ import {
   WorkScene,
 } from './TogetherScenes'
 import { DoneScene, FigureScene, FreshnessScene, LandingScene, RolesScene, RowsScene } from './MotionScenes'
-import { OnceBackScene, SentMarksScene } from './TimeScenes'
+import { DayScene, OnceBackScene, SentMarksScene } from './TimeScenes'
 
 const USES: Record<keyof typeof motionTransitions, string> = {
   springGentle: 'A dialog growing in, the arcs and the steps of a chart to their new size: about 400 ms, no overshoot.',
@@ -569,6 +569,16 @@ startTransition(() => setPathname(next))`} />
         className="block"
       >
         <SentMarksScene />
+      </Demo>
+
+      <Demo
+        id="day"
+        title="A day, its chart and its rows"
+        description="Point at a row: its moment is read in the chart. Read the chart: what happened then is lit under it, for as long as it lasted."
+        names={['ChartGroup', 'TableRow', 'LiveListItem', 'DataTable']}
+        className="block"
+      >
+        <DayScene />
       </Demo>
 
       <Panel title="Changing look" description="A theme, an accent or a material chosen changes the whole page in one cross-fade, the components' own transitions held still meanwhile.">

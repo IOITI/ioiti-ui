@@ -34,7 +34,7 @@ import type { ChartColours } from '../lib/chart-canvas.js'
 import { COMPARE_COLOURS, MUTED_COLOUR, SERIES_COLOUR } from '../lib/chart-colours.js'
 import { detailsText } from '../lib/chart-details.js'
 import type { ChartDetail } from '../lib/chart-details.js'
-import { ChartGroupContext, placeFor } from '../lib/chart-group.js'
+import { ChartGroupContext } from '../lib/chart-group.js'
 import { useChartFormat } from '../lib/chart-primitives.js'
 import { useControllableState } from '../lib/controllable.js'
 import { devWarn } from '../lib/dev.js'
@@ -43,7 +43,7 @@ import { motionTransitions } from '../lib/motion-tokens.js'
 import { TONE_TEXT } from '../lib/recipes.js'
 import type { StatusTone } from '../lib/tones.js'
 import { cn } from '../lib/utils.js'
-import { chartTime, decimalsOf, drawnBars, extremesOf, lineOf, msOf, placeAmong, placeMarkers, placeOnBars, prepare, sampleOf, stepOf, trendOf } from './bars.js'
+import { chartTime, decimalsOf, drawnBars, extremesOf, heldBy, lineOf, msOf, placeAmong, placeMarkers, placeOnBars, prepare, sampleOf, stepOf, trendOf } from './bars.js'
 import type { Bar, DrawnBars, DrawnCandle, DrawnValue, PlacedMarker } from './bars.js'
 import { glidingView, spanIn, timesOf } from './glide-view.js'
 import type { ScaleName, View } from './glide-view.js'
@@ -755,19 +755,20 @@ export function CandlestickChart<B extends Candle = Candle>({
       ledRef.current = null
       setLed(null)
     }
-    store.set(ownTime === null ? null : (moments.get(ownTime) ?? drawn.at(ownTime)?.t ?? null))
-  }, [store, ownTime, moments, drawn])
+    // The rows of all the bar holds are read with it (row-moment.ts).
+    const bar = ownTime === null ? undefined : drawn.at(ownTime)
+    if (bar) store.set(moments.get(bar.time) ?? bar.t, heldBy(drawn.all(), bar, step))
+    else store.set(ownTime === null ? null : (moments.get(ownTime) ?? null))
+  }, [store, ownTime, moments, drawn, step])
   useEffect(() => {
     if (!store) return
     const follow = () => {
       if (ownRef.current !== null) return
-      const shown = drawn.all()
-      const at = placeFor(
-        shown.map((bar) => bar.t),
-        store.read(),
-      )
+      // The bar that holds that moment, not the one whose beginning is nearest.
+      const moment = store.read()
+      const time = moment === null ? null : placeOnBars(drawn.all())(chartTime(moment, timeZone))
       const visible = chart.current?.timeScale().getVisibleRange()
-      const near = at === null ? undefined : shown[at]
+      const near = time === null ? undefined : drawn.at(time)
       const bar = near && (!visible || (near.time >= (visible.from as number) && near.time <= (visible.to as number))) ? near : undefined
       if ((bar?.time ?? null) === ledRef.current) return
       ledRef.current = bar?.time ?? null
@@ -777,7 +778,7 @@ export function CandlestickChart<B extends Candle = Candle>({
     }
     follow()
     return store.subscribe(follow)
-  }, [store, drawn])
+  }, [store, drawn, timeZone])
 
   /** The first and the last of the bars in view (by their index); all of them while the chart says nothing of it. */
   const inViewOf = (shown: readonly Bar[]): [number, number] => {

@@ -1,6 +1,8 @@
 import type { ComponentProps } from 'react'
 
 import { useForwardedRef } from '../lib/refs.js'
+import { momentText } from '../lib/row-moment.js'
+import type { RowMoment } from '../lib/row-moment.js'
 import { cn } from '../lib/utils.js'
 import { LiveRow, LiveRows } from './live-rows.js'
 import type { RemovalState } from './useRemoval.js'
@@ -29,17 +31,24 @@ export function LiveList({ removal, ref, className, children, ...props }: LiveLi
   )
 }
 
-/** The props of `LiveListItem`: a `<li>`'s. */
-export type LiveListItemProps = ComponentProps<'li'>
+/** The props of `LiveListItem`: a `<li>`'s, and when it is of. */
+export interface LiveListItemProps extends ComponentProps<'li'> {
+  /**
+   * When it is of, for the charts of the `ChartGroup` around it: pointing at the item, or the focus in it, reads that moment
+   * in them, and a chart read there lights the item. A moment, or `{ from, to }`, how long it lasted (`to: null`, it still
+   * does).
+   */
+  moment?: RowMoment | null
+}
 
 /**
  * An item of a `LiveList`. Its mark goes 12 px past its text on each side, within the padding of what holds the list; an
  * item with a padding of its own keeps it in (`[--mark-reach:0px]`).
  */
-export function LiveListItem({ className, ...props }: LiveListItemProps) {
+export function LiveListItem({ moment, className, ...props }: LiveListItemProps) {
   return (
     <LiveRow>
-      <li className={cn('py-2.5 [--mark-reach:0.75rem]', className)} {...props} />
+      <li data-moment={momentText(moment)} className={cn('py-2.5 [--mark-reach:0.75rem]', className)} {...props} />
     </LiveRow>
   )
 }

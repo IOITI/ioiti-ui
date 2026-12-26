@@ -322,12 +322,13 @@ h1[data-opening] {
    the text staying where it is. A row of a table has its first and last cells
    draw it there (no browser draws a shadow around one whose borders collapse),
    and its frame cuts what goes past them: Table's makes the room
-   (data-table-frame), its table keeping its place and its width. It does not
+   (data-table-frame), its table keeping its place and its width, before the
+   first of its marks where its rows are read with charts. It does not
    scroll down either onto a row that glides in from under the last one, unless
    it is capped.
    --------------------------------------------------------------------------- */
 
-[data-table-frame~="flush"]:has(> table > tbody[data-live], > table > tbody > [data-landed]) {
+[data-table-frame~="flush"]:has(> table > tbody[data-live], > table > tbody > :is([data-landed], [data-moment])) {
   --mark-reach: 0.75rem;
   margin-inline: calc(-1 * var(--mark-reach));
   padding-inline: var(--mark-reach);
@@ -346,7 +347,7 @@ tr[data-arrived] {
 }
 
 /* A cell that sticks holds what it draws as it is. */
-tr:is([data-arrived], [data-landed]) > :is(:first-child, :last-child):not([class*="sticky"]) {
+tr:is([data-arrived], [data-landed], [data-lit]) > :is(:first-child, :last-child):not([class*="sticky"]) {
   position: relative;
 }
 
@@ -383,6 +384,50 @@ tr:is([data-arrived], [data-landed]) > :last-child::after {
 /* The whole of it, under its content. */
 [data-arrived]:not(tr)::before {
   right: calc(-1 * var(--mark-reach, 0px));
+  width: auto;
+  z-index: -1;
+  border-radius: inherit;
+}
+
+/* A row of the moment read in the charts beside it (src/lib/row-moment.ts), for as long as it is read: on the ground of a
+   hovered one, as far past its text as a mark goes, there at once and gone at once, as what is read is. */
+tr[data-lit],
+tr[data-lit] > :first-child::before,
+tr[data-lit] > :last-child::after,
+[data-lit]:not(tr)::before {
+  background-color: var(--surface-hover);
+}
+
+tr[data-lit] {
+  outline: 1px solid transparent;
+  outline-offset: -1px;
+}
+
+[data-lit]:not(tr) {
+  position: relative;
+  isolation: isolate;
+}
+
+tr[data-lit] > :first-child::before,
+tr[data-lit] > :last-child::after,
+[data-lit]:not(tr)::before {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  width: var(--mark-reach, 0px);
+  pointer-events: none;
+}
+
+tr[data-lit] > :first-child::before {
+  left: calc(-1 * var(--mark-reach, 0px));
+}
+
+tr[data-lit] > :last-child::after {
+  right: calc(-1 * var(--mark-reach, 0px));
+}
+
+[data-lit]:not(tr)::before {
+  inset-inline: calc(-1 * var(--mark-reach, 0px));
   width: auto;
   z-index: -1;
   border-radius: inherit;

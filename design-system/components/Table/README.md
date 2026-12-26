@@ -18,4 +18,5 @@ The plain table of the pages: `Table`, `TableHead`, `TableBody`, `TableFoot`, `T
 - Totals go in a `TableFoot`, under a full line of `border` and in `medium`: its row named by its first cell, a `TableHeaderCell`.
 - A long list in a panel takes `maxHeight`: its rows scroll in the frame, under headings that stay in sight on the panel's own colour. In a panel inside another, the headings show as a faint band. A list cut short instead is a `ShowMore` under it.
 - A page that polls its server makes its rows `live`, on `TableBody`: one that comes is marked for a moment, the others glide, one that leaves fades first. Each row has its id for a `key`. What the reader asks for is no news: the `QueryState` around the table knows the answer to another question (other days); the body takes a `key` for each list the page makes itself (a filter of its rows).
+- Beside charts, in their `ChartGroup`, a row with a `moment` is read with them: pointing at it reads its moment there, and a chart read lights its rows.
 - Its frame is a stop of the keyboard while it scrolls, sideways or down, and holds no control: a region named as the table is.

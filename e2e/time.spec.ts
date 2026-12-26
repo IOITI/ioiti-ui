@@ -217,3 +217,41 @@ test('a table wider than its room fades on the side where there is more, not whi
   await page.keyboard.press('ArrowLeft')
   await expect.poll(fades).toBe('whole')
 })
+
+test('a chart and its rows are read together, the page where it was', { tag: ['@smoke'] }, async ({ page }) => {
+  await open(page)
+  const scene = page.locator('#day')
+  await scene.scrollIntoViewIfNeeded()
+  const lit = scene.locator('tr[data-lit]')
+  const dot = scene.locator('circle[data-read]')
+  const box = (await scene.locator('svg[role="img"] rect').last().boundingBox())!
+  const scrolled = () => page.evaluate(() => document.querySelector('main')!.scrollTop)
+  const before = await scrolled()
+
+  // A quarter past noon: of what lasted from morning, one is over.
+  await page.mouse.move(box.x + box.width * (4.25 / 11), box.y + box.height / 2)
+  await expect(lit).toHaveText([/The payments wait/])
+  await page.mouse.move(box.x + box.width * (3.5 / 11), box.y + box.height / 2)
+  await expect(lit).toHaveText([/A sale/, /The payments wait/])
+  // Lit as a row under the pointer is, past its text on both sides.
+  const ground = (selector: string) => lit.first().evaluate((row, selector) => getComputedStyle(row.querySelector('td:first-child')!, selector || undefined).backgroundColor, selector)
+  expect(await ground('::before')).toBe(await lit.first().evaluate((row) => getComputedStyle(row).backgroundColor))
+  expect(await scrolled()).toBe(before)
+
+  await scene.getByRole('cell', { name: 'A newsletter is sent' }).hover()
+  await expect(lit).toHaveText([/A newsletter is sent/])
+  await expect(dot).toHaveCount(1)
+  await expect.poll(async () => { const at = (await dot.boundingBox())!; return (at.x + at.width / 2 - box.x) / box.width }).toBeCloseTo(6 / 11, 2)
+  await scene.getByRole('heading').hover()
+  await expect(dot).toHaveCount(0)
+  await expect(lit).toHaveCount(0)
+
+  // By the keys, through what a row holds.
+  await page.goto('components/charts/chart-group')
+  await arrived(page)
+  const example = page.locator('#with-its-rows')
+  await example.getByRole('img').focus()
+  for (let step = 0; step < 6 && !(await example.getByRole('link', { name: 'INC-312' }).evaluate((link) => link === document.activeElement)); step += 1) await page.keyboard.press('Tab')
+  await expect(example.locator('tr[data-lit]')).toHaveText([/INC-312/])
+  await expect(example.locator('circle[data-read]')).toHaveCount(1)
+})

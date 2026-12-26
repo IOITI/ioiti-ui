@@ -14,23 +14,28 @@ export interface ChartSpan {
 /** The moment read by a group of charts. */
 export interface ReadStore {
   read: () => number | null
+  /** What the moment read stands for: all that a chart's point or bar does, a row's own moment alone. */
+  during: () => ChartSpan | null
   /** Told of each moment read, and of none. */
   subscribe: (told: () => void) => () => void
-  set: (moment: number | null) => void
+  set: (moment: number | null, during?: ChartSpan) => void
 }
 
 export function createReadStore(): ReadStore {
   let at: number | null = null
+  let during: ChartSpan | null = null
   const heard = new Set<() => void>()
   return {
     read: () => at,
+    during: () => during,
     subscribe: (told) => {
       heard.add(told)
       return () => heard.delete(told)
     },
-    set: (moment) => {
-      if (Object.is(at, moment)) return
-      at = moment
+    set: (moment, stretch) => {
+      const next = moment === null ? null : (stretch ?? { from: moment, to: moment })
+      if (Object.is(at, moment) && during?.from === next?.from && during?.to === next?.to) return
+      ;[at, during] = [moment, next]
       for (const told of heard) told()
     },
   }
@@ -71,6 +76,13 @@ export function placeFor(places: readonly number[], at: number | null): number |
   return Math.abs(places[near] - at) <= step / 2 ? near : null
 }
 
+/** What a point of a line stands for: up to half a step on each side; past an end, as much as on its other side. */
+export function aroundPlace(places: readonly number[], index: number): ChartSpan {
+  const at = places[index]
+  const [before, after] = [places[index - 1], places[index + 1]].map((other) => (other === undefined ? null : Math.abs(other - at) / 2))
+  return { from: at - (before ?? after ?? 0), to: at + (after ?? before ?? 0) }
+}
+
 const NEVER = () => () => {}
 
 type Place = number | null
@@ -83,7 +95,8 @@ export function useReadPlace(places: readonly number[]): readonly [Place, (next:
   const setShared = useCallback(
     (next: Place | ((active: Place) => Place)) => {
       const to = typeof next === 'function' ? next(placeFor(places, store?.read() ?? null)) : next
-      store?.set(to === null ? null : (places[to] ?? null))
+      if (to === null || places[to] === undefined) store?.set(null)
+      else store?.set(places[to], aroundPlace(places, to))
     },
     [places, store],
   )

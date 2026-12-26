@@ -135,6 +135,7 @@ export type { Change, ChangeGroup, ChangeListProps } from './components/ChangeLi
 export { ChartGroup } from './components/ChartGroup.js'
 export type { ChartGroupProps } from './components/ChartGroup.js'
 export type { ChartSpan } from './lib/chart-group.js'
+export type { RowMoment } from './lib/row-moment.js'
 export { ChartLegend } from './components/ChartLegend.js'
 export type { ChartLegendItem, ChartLegendProps } from './components/ChartLegend.js'
 export type { ChartDetail } from './lib/chart-details.js'

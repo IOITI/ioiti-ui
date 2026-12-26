@@ -340,6 +340,21 @@ export function placeOnBars(bars: readonly Bar[]): Place {
   }
 }
 
+/** When a bar begins, in milliseconds. */
+const begins = (bar: Bar) => bar.t + ((bar.period?.from ?? bar.time) - bar.time) * 1000
+
+/**
+ * What a bar holds, in milliseconds, as `placeOnBars` places it: one step (`stepOf`), or its own period, to the next one's
+ * beginning where that one follows it at once.
+ */
+export function heldBy(bars: readonly Bar[], bar: Bar, step: number): { from: number; to: number } {
+  const from = begins(bar)
+  const seconds = bar.period ? bar.period.to - bar.period.from : step
+  const to = from + (Number.isFinite(seconds) ? seconds * 1000 : 0)
+  const next = bars[bars.lastIndexOf(bar) + 1]
+  return { from, to: next && ((bar.period && bar.followed) || begins(next) < to) ? begins(next) : to }
+}
+
 /** The markers on the bars they fall in, in order; one that falls on none is left out. */
 export function placeMarkers(markers: readonly CandleMarker[], place: Place, timeZone: string): PlacedMarker[] {
   const placed: PlacedMarker[] = []
