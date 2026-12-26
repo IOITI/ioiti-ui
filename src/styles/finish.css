@@ -10,10 +10,14 @@
    - The design's scrollbar track is the page's `--bg` (tokens.css), which in
      dark (#111113) is not the page's ground (#09090b): a stripe down the
      window, and down every panel that scrolls. The track shows what is under
-     it; the thumb is the design's.
+     it, as the corner between two does; the thumb is the design's.
    - Firefox draws no ::-webkit-scrollbar: it takes the same colours, thin.
      Only there: a browser that reads scrollbar-color (Chrome too, now) leaves
      the ::-webkit-scrollbar the design draws.
+   - What scrolls sideways (a table, code: src/lib/fading-edges.ts) fades out over
+     24 px on the side where there is more. It fades itself, as it stands, so
+     that what it holds scrolls under the fade, whatever is behind; not while it
+     has the keyboard's focus, whose ring a mask would cut.
    - The 404's folder of frosted glass (NotFound) blurs what is behind it, cut
      to the folder by a mask: a clip-path does not cut a backdrop-filter in
      Chrome under a parent that clips with round corners (a card's
@@ -34,6 +38,10 @@
   background: transparent;
 }
 
+:root ::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
 @supports (-moz-appearance: none) {
   :root {
     scrollbar-color: var(--border) transparent;
@@ -44,4 +52,38 @@
 .np404-glass {
   -webkit-mask: url("./not-found-folder.svg") 0 0 / 100% 100% no-repeat;
   mask: url("./not-found-folder.svg") 0 0 / 100% 100% no-repeat;
+}
+
+/* The fades are the two ends of one mask: an end that hides nothing is drawn past its edge, and comes in from there. */
+[data-more]:not(:focus-visible) {
+  --more-width: calc(100% - var(--more-bar, 0px));
+  mask-image: linear-gradient(to right, transparent, #000 24px, #000 calc(100% - 24px), transparent), linear-gradient(#000, #000);
+  mask-size:
+    var(--more-width) 100%,
+    var(--more-bar, 0px) 100%;
+  mask-position:
+    0 0,
+    100% 0;
+  mask-repeat: no-repeat;
+}
+
+[data-more]:not([data-more~="start"], :focus-visible) {
+  mask-size:
+    calc(var(--more-width) + 24px) 100%,
+    var(--more-bar, 0px) 100%;
+  mask-position:
+    -24px 0,
+    100% 0;
+}
+
+[data-more]:not([data-more~="end"], :focus-visible) {
+  mask-size:
+    calc(var(--more-width) + 24px) 100%,
+    var(--more-bar, 0px) 100%;
+}
+
+[data-more~="moved"] {
+  transition:
+    mask-size 150ms var(--ease-fast),
+    mask-position 150ms var(--ease-fast);
 }

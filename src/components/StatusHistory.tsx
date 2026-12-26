@@ -1,3 +1,6 @@
+import { useRef } from 'react'
+
+import { useSlidingStrip } from '../lib/sliding-strip.js'
 import { summariseStatusHistory } from '../lib/status-history.js'
 import type { StatusHistorySlot, StatusHistoryUnit } from '../lib/status-history.js'
 import type { HealthStatus } from '../lib/health.js'
@@ -35,13 +38,19 @@ export interface StatusHistoryProps {
 export function StatusHistory({ slots, label, unit, summary, scale, className }: StatusHistoryProps) {
   const words = useMessages().status
   const said = summary ?? summariseStatusHistory(slots, unit, words)
+  const strip = useRef<HTMLDivElement>(null)
+  // As a slot of time passes, the strip moves along by its block.
+  const blocks = slots.map((slot) => ({ at: slot.at, className: cn('min-w-[2px] flex-1 rounded-[3px] transition-colors duration-300 ease-soft', BLOCK[slot.status]) }))
+  useSlidingStrip(strip, blocks)
   return (
     <div className={cn('min-w-0', className)}>
-      <div role="img" aria-label={words.historyName({ label, summary: said })} className="flex h-8 gap-[2px]">
-        {/* A block is a place of the strip: as time passes, each fades to the state that comes to stand there. */}
-        {slots.map((slot, index) => (
-          <span key={index} className={cn('min-w-[2px] flex-1 rounded-[3px] transition-colors duration-300 ease-soft', BLOCK[slot.status])} />
-        ))}
+      <div className="overflow-x-clip">
+        <div ref={strip} role="img" aria-label={words.historyName({ label, summary: said })} className="relative flex h-8 gap-[2px]">
+          {/* A block is a place of the strip: a state that changes fades to the one that comes to stand there. */}
+          {blocks.map((block, index) => (
+            <span key={index} className={block.className} />
+          ))}
+        </div>
       </div>
       {scale && (
         <div aria-hidden className="mt-1.5 flex justify-between text-xs tabular-nums text-muted-foreground">

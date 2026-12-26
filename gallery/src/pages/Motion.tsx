@@ -26,6 +26,7 @@ import { useGalleryMotion } from '../motion-context'
 import { Demo, Rule } from '../parts'
 import AnAnswer from '../components/ai/follow-end/an-answer'
 import UnderACondition from '../components/feedback/alert/under-a-condition'
+import TableNarrow from '../components/tables/table/narrow'
 import ReadTogether from '../components/charts/chart-group/read-together'
 import SentToAMoment from '../components/charts/candlestick-chart/sent-to-a-moment'
 import AStretch from '../components/charts/line-chart/a-stretch'
@@ -48,7 +49,7 @@ import {
   WorkScene,
 } from './TogetherScenes'
 import { DoneScene, FigureScene, FreshnessScene, LandingScene, RolesScene, RowsScene } from './MotionScenes'
-import { OnceBackScene } from './TimeScenes'
+import { OnceBackScene, SentMarksScene } from './TimeScenes'
 
 const USES: Record<keyof typeof motionTransitions, string> = {
   springGentle: 'A dialog growing in, the arcs and the steps of a chart to their new size: about 400 ms, no overshoot.',
@@ -549,7 +550,26 @@ startTransition(() => setPathname(next))`} />
         >
           <UnderACondition />
         </Demo>
+        <Demo
+          id="beyond"
+          title="More past the edge"
+          description="A table wider than its room fades out on the side where there is more. Scroll it: each side fades as it hides something, and is whole at the end. A cell the keys reach is brought past the fade."
+          names={['Table', 'DataTable', 'Matrix', 'CodeBlock']}
+          className="block"
+        >
+          <TableNarrow />
+        </Demo>
       </Columns>
+
+      <Demo
+        id="sent"
+        title="A mark sent to what is chosen"
+        description="Choose another range, another cell: the fill, the bar and the ring of the best one go there. An hour passes, and the strip moves along by its block. The file saved, its button says so."
+        names={['DateRangeFilter', 'Matrix', 'StatusHistory', 'ExportButton']}
+        className="block"
+      >
+        <SentMarksScene />
+      </Demo>
 
       <Panel title="Changing look" description="A theme, an accent or a material chosen changes the whole page in one cross-fade, the components' own transitions held still meanwhile.">
         <LookTrial />

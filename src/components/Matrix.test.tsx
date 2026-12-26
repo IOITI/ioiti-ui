@@ -4,9 +4,11 @@ import { describe, expect, it, vi } from 'vitest'
 
 import { expectAccessible } from '../../test/a11y.js'
 import { fr } from '../locales/fr.js'
+import { fakeAnimations } from '../test/animations.js'
 import { IoitiProvider } from './IoitiProvider.js'
 import { LinkProvider } from './LinkProvider.js'
 import { Matrix } from './Matrix.js'
+import type { MatrixMark } from './Matrix.js'
 
 const STOPS = [
   { id: 's1', label: 'Stop 1%' },
@@ -210,5 +212,28 @@ describe('a matrix of figures', () => {
     expect(button.textContent).toBe('1\u202f234,50')
     expect(button.getAttribute('aria-label')).toBe('1\u202f234,50\u00a0: Stop 1%, Target 2%')
     expect(screen.getAllByText('Aucune donnée')).toHaveLength(5)
+  })
+
+  describe('another cell chosen', () => {
+    const asked = fakeAnimations(null)
+
+    it('takes the bar, the best one the ring, each sent there; several set apart, none is', () => {
+      vi.spyOn(Element.prototype, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 80, 40))
+      const drawn = (selected: { row: string; column: string }, marked: MatrixMark | MatrixMark[]) => (
+        <Matrix aria-label="Result" rows={STOPS} columns={TARGETS} value={result} onCellPress={() => {}} selected={selected} marked={marked} />
+      )
+      const best = (row: string, column: string) => ({ row, column, label: 'Best' })
+      const { rerender } = render(drawn({ row: 's1', column: 't1' }, best('s1', 't2')))
+      expect(asked).toHaveLength(0)
+      rerender(drawn({ row: 's2', column: 't2' }, best('s2', 't1')))
+      const classes = asked.map(({ box }) => box.className)
+      expect(classes).toHaveLength(2)
+      expect(classes[0]).toContain('linear-gradient')
+      expect(classes[1]).toContain('ring-2')
+      expect(screen.getByRole('button', { name: /Stop 2%, Target 4%/ })).toContainElement(asked[0].box)
+      rerender(drawn({ row: 's2', column: 't2' }, [best('s1', 't1'), best('s1', 't3')]))
+      expect(asked).toHaveLength(2)
+      vi.restoreAllMocks()
+    })
   })
 })

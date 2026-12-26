@@ -10,7 +10,7 @@ async function open(page: Page) {
 }
 
 /** Presses the button *press*, then reads one measure of the element *of* at each frame, for *ms*. */
-const filmed = (page: Page, press: string, of: string, measure: 'top' | 'height' | 'width', ms = 600) =>
+const filmed = (page: Page, press: string, of: string, measure: 'top' | 'left' | 'height' | 'width', ms = 600) =>
   page.evaluate(
     async ([press, of, measure, ms]) => {
       const scene = document.querySelector(of.split(' ')[0])!
@@ -151,4 +151,69 @@ test.describe('a tab come back to', () => {
     expect(await line.locator('> span').first().evaluate((usual) => getComputedStyle(usual).opacity)).toBe('1')
     await expect(line.locator('> span').last()).toBeHidden()
   })
+})
+
+test.describe('what is chosen', () => {
+  /** Where the mark sent to what is chosen is, at each frame after *press*: nothing once it is taken away. */
+  const marks = (page: Page, press: string) =>
+    page.evaluate(async (press) => {
+      const scene = document.getElementById('sent')!
+      const button = [...scene.querySelectorAll<HTMLElement>('button')].find((each) => each.textContent?.trim() === press)!
+      button.scrollIntoView({ block: 'center', behavior: 'instant' })
+      await new Promise(requestAnimationFrame)
+      button.click()
+      const [seen, until] = [[] as number[], performance.now() + 700]
+      while (performance.now() < until) {
+        await new Promise(requestAnimationFrame)
+        const mark = button.querySelector(':scope > span[aria-hidden]')
+        if (mark) seen.push(mark.getBoundingClientRect().left)
+      }
+      return { seen, own: button.getBoundingClientRect().left, left: button.getAttribute('style') ?? '', drawn: button.querySelectorAll(':scope > span[aria-hidden]').length }
+    }, press)
+
+  test('has its mark sent to it, and nothing left of the way', { tag: ['@smoke'] }, async ({ page }) => {
+    await open(page)
+    const { seen, own, left, drawn } = await marks(page, '7 days')
+    expectGlide(seen)
+    expect(Math.abs(seen.at(-1)! - own)).toBeLessThan(1)
+    expect(left).not.toContain('z-index')
+    expect(drawn).toBe(0)
+    await expect(page.locator('#sent').getByRole('button', { name: '7 days' })).toHaveAttribute('aria-pressed', 'true')
+  })
+
+  test('has it at once where motion is reduced', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await open(page)
+    expect((await marks(page, '7 days')).seen).toEqual([])
+  })
+})
+
+test('an hour that passes moves its strip along, and leaves as many blocks', { tag: ['@smoke'] }, async ({ page }) => {
+  await open(page)
+  // It ends where it was: from the first frame, a block further along.
+  expectGlide((await filmed(page, 'An hour passes', '#sent [role="img"]', 'left')).slice(1))
+  await expect(page.locator('#sent').getByRole('img').locator('span')).toHaveCount(24)
+})
+
+test('a table wider than its room fades on the side where there is more, not while the keys are on it', { tag: ['@smoke'] }, async ({ page }) => {
+  await open(page)
+  const frame = page.locator('#beyond [data-table-frame]')
+  await frame.scrollIntoViewIfNeeded()
+  const fades = () =>
+    frame.evaluate((each) => {
+      const { maskImage, maskPosition, maskSize } = getComputedStyle(each)
+      if (maskImage === 'none') return 'whole'
+      // The mask's own ends, against the frame's: past it, an end hides nothing.
+      const [left, width] = [parseFloat(maskPosition), each.clientWidth + (/\+ 24px/.test(maskSize) ? 24 : 0)]
+      return `${left === 0 ? 'fades' : 'whole'}, ${left + width === each.clientWidth ? 'fades' : 'whole'}`
+    })
+  await expect.poll(fades).toBe('whole, fades')
+  await frame.evaluate((each) => each.scrollTo({ left: 80, behavior: 'instant' }))
+  await expect.poll(fades).toBe('fades, fades')
+  await frame.evaluate((each) => each.scrollTo({ left: each.scrollWidth, behavior: 'instant' }))
+  await expect.poll(fades).toBe('fades, whole')
+  // Its focus ring is drawn around it: a mask would cut it.
+  await frame.focus()
+  await page.keyboard.press('ArrowLeft')
+  await expect.poll(fades).toBe('whole')
 })

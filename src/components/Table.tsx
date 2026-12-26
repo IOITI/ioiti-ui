@@ -1,6 +1,7 @@
 import { createContext, useContext, useRef } from 'react'
 import type { ComponentProps, ReactNode } from 'react'
 
+import { useFadingEdges } from '../lib/fading-edges.js'
 import { TABLE_DENSITY, TABLE_FRAME, TABLE_HEAD_STAYS } from '../lib/recipes.js'
 import { useForwardedRef } from '../lib/refs.js'
 import { useScrollRegion } from '../lib/scroll-region.js'
@@ -46,6 +47,7 @@ export function Table({ density = 'regular', wrapperClassName, maxHeight, classN
   const frame = useRef<HTMLDivElement>(null)
   const unnamed = useMessages().table.region
   const region = useScrollRegion(frame, { label: props['aria-label'] ?? unnamed, labelledBy: props['aria-labelledby'] })
+  useFadingEdges(frame)
   return (
     <div
       ref={frame}

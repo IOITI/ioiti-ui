@@ -52,6 +52,8 @@ export const field = {
   // ExportButton.
   /** "Export CSV": the button that saves the rows as a CSV file. */
   exportCsv: 'Export CSV',
+  /** Once the file is saved, in place of the button's words, and heard by a screen reader. */
+  exported: 'Exported',
 
   // SplitButton.
   /** "More Save options": the name of the chevron and of its menu, its main action's label given (`menuLabel` over it). */

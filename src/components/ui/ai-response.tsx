@@ -14,9 +14,11 @@ import { AnimatePresence, motion, useReducedMotionConfig } from "framer-motion";
 import { ArrowUpRight, Check, ChevronDown, CircleAlert, Copy, RotateCcw, ThumbsDown, ThumbsUp, Wrench } from "lucide-react";
 import { useChanged } from "../../lib/changed.js";
 import { motionEntrances } from "../../lib/motion-recipes.js";
+import { timing } from "../../lib/motion-timing.js";
 import { motionTransitions } from "../../lib/motion-tokens.js";
 import { useNow } from "../../lib/now.js";
 import { CHEVRON, FADES_IN, PRESSABLE, SECTION } from "../../lib/recipes.js";
+import { useFadingEdges } from "../../lib/fading-edges.js";
 import { useScrollRegion } from "../../lib/scroll-region.js";
 import { cn, copyToClipboard } from "../../lib/utils.js";
 import { CodeBlock } from "../CodeBlock.js";
@@ -322,15 +324,30 @@ function Link({ href, children }: { href: string | undefined; children: React.Re
   );
 }
 
-function renderInline(text: string): React.ReactNode[] {
+// ioiti-ui: words that have just come, each fading in. Told by where it begins, a word that grows is the same one.
+function comingWords(text: string, from: number): React.ReactNode[] {
+  return Array.from(text.matchAll(/^\s+|\S+\s*/g), (word) => (
+    <span key={`word-${from + word.index}`} className={FADES_IN}>
+      {word[0]}
+    </span>
+  ));
+}
+
+// ioiti-ui: `seen`, how much of it was there before: what is past it has just come.
+function renderInline(text: string, seen = text.length): React.ReactNode[] {
   const nodes: React.ReactNode[] = [];
+  const plain = (from: number, to: number) => {
+    const edge = Math.min(Math.max(from, seen), to);
+    if (edge > from) nodes.push(text.slice(from, edge));
+    if (to > edge) nodes.push(...comingWords(text.slice(edge, to), edge));
+  };
   let last = 0;
   let m: RegExpExecArray | null;
   // A fresh regex per call: renderInline recurses, and a shared /g regex would
   // have its lastIndex clobbered by the nested call (infinite loop).
   const re = new RegExp(INLINE.source, "g");
   while ((m = re.exec(text)) !== null) {
-    if (m.index > last) nodes.push(text.slice(last, m.index));
+    if (m.index > last) plain(last, m.index);
     const t = m[0];
     const k = m.index;
     if (t.startsWith("`")) {
@@ -349,8 +366,51 @@ function renderInline(text: string): React.ReactNode[] {
     }
     last = re.lastIndex;
   }
-  if (last < text.length) nodes.push(text.slice(last));
+  if (last < text.length) plain(last, text.length);
   return nodes;
+}
+
+/** ioiti-ui: how long what has just come is in words of its own: the time they take to fade in. */
+const COMES_MS = timing(motionTransitions.easeFast).duration;
+
+/**
+ * ioiti-ui: the text of a block. What comes to one already drawn fades in, word by word, then is plain text as the rest of it.
+ * `seen`: how much of it was there before it was drawn, all of it by default. Where nothing is animated (a test), it is one
+ * text all along.
+ */
+function Written({ text, seen = text.length }: { text: string; seen?: number }) {
+  const [settled, setSettled] = useState(seen);
+  // Written again from its start, in the same place.
+  if (settled > text.length) setSettled(text.length);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const comes = settled < text.length && typeof Element.prototype.animate === "function";
+  // Not begun again at each word: what a long paragraph has in words is what came in the last moment, however fast.
+  useEffect(() => {
+    if (!comes || timer.current) return;
+    timer.current = setTimeout(() => {
+      timer.current = null;
+      setSettled(text.length);
+    }, COMES_MS);
+  }, [comes, text, settled]);
+  useEffect(
+    () => () => {
+      if (timer.current) clearTimeout(timer.current);
+      timer.current = null;
+    },
+    [],
+  );
+  return renderInline(text, comes ? settled : undefined);
+}
+
+/** ioiti-ui: a list, one item after the other: one that comes to a list already drawn fades in from its first word. */
+function WrittenItems({ items, caret }: { items: string[]; caret: React.ReactNode }) {
+  const [before] = useState(items.length);
+  return items.map((item, index) => (
+    <li key={index} className="break-words pl-1">
+      <Written text={item} seen={index < before ? undefined : 0} />
+      {index === items.length - 1 ? caret : null}
+    </li>
+  ));
 }
 
 // ioiti-ui: a table's frame, positioned, so that what it scrolls (its words for screen readers too) stays in it; wider
@@ -360,9 +420,13 @@ function TableFrame({ children }: { children: React.ReactNode }) {
   // ioiti-ui: named in the provider's language.
   const label = useMessages().ai.table;
   const region = useScrollRegion(frame, { label });
+  // ioiti-ui: it fades on the side where there is more, inside its border, which stays whole.
+  useFadingEdges(frame);
   return (
-    <div ref={frame} {...region} className="relative overflow-x-auto rounded-xl border border-border/60">
-      {children}
+    <div className="rounded-xl border border-border/60">
+      <div ref={frame} {...region} className="relative overflow-x-auto rounded-[inherit]">
+        {children}
+      </div>
     </div>
   );
 }
@@ -665,13 +729,13 @@ const ResponseBody: React.FC<AIResponseContentProps & { content: string; status:
             const size = { 1: "text-lg", 2: "text-base", 3: "text-sm", 4: "text-sm" }[b.level];
             return wrap(
               <h3 className={`${size} pt-2 font-semibold leading-snug tracking-[-0.02em] text-foreground`}>
-                {renderInline(b.text)}
+                <Written text={b.text} />
                 {caret}
               </h3>,
             );
           }
           case "paragraph":
-            return wrap(<p className="break-words">{renderInline(b.text)}{caret}</p>);
+            return wrap(<p className="break-words"><Written text={b.text} />{caret}</p>);
           case "code":
             // ioiti-ui: the package's code block, which scrolls a long line in itself.
             return wrap(<CodeBlock code={b.code} language={LANGUAGES[b.lang.toLowerCase()] ?? "text"} label={b.lang || words.plainText} className="my-4" />);
@@ -679,19 +743,14 @@ const ResponseBody: React.FC<AIResponseContentProps & { content: string; status:
             const Tag = b.ordered ? "ol" : "ul";
             return wrap(
               <Tag className={cx("space-y-1.5 pl-5 marker:text-muted-foreground", b.ordered ? "list-decimal marker:tabular-nums" : "list-disc")}>
-                {b.items.map((it, j) => (
-                  <li key={j} className="break-words pl-1">
-                    {renderInline(it)}
-                    {caret && j === b.items.length - 1 ? caret : null}
-                  </li>
-                ))}
+                <WrittenItems items={b.items} caret={caret} />
               </Tag>,
             );
           }
           case "quote":
             return wrap(
               <blockquote className="border-l-2 border-border pl-4 text-muted-foreground">
-                {renderInline(b.text)}
+                <Written text={b.text} />
                 {caret}
               </blockquote>,
             );

@@ -1,8 +1,9 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import type { AnchorHTMLAttributes, ReactNode } from 'react'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { fr } from '../locales/fr.js'
+import { fakeAnimations } from '../test/animations.js'
 import { IoitiProvider } from './IoitiProvider.js'
 import { LinkProvider } from './LinkProvider.js'
 import {
@@ -96,6 +97,67 @@ describe('AIResponse', () => {
     expect(screen.getByText('const')).toBeInTheDocument()
     expect(container.querySelector('[data-caret]')).not.toBeNull()
     expect(screen.getByText('Streaming')).toBeInTheDocument()
+  })
+
+  it('is one text all along as it streams, where nothing is animated', () => {
+    const { container, rerender } = render(<AIResponse content="Twelve orders" status="streaming" />)
+    rerender(<AIResponse content="Twelve orders were late" status="streaming" />)
+    expect(screen.getByText('Twelve orders were late')).toBeInTheDocument()
+    expect(container.querySelector('p span:not([data-caret])')).toBeNull()
+  })
+
+  describe('in a browser', () => {
+    fakeAnimations(null)
+    beforeEach(() => void vi.useFakeTimers())
+    afterEach(() => void vi.useRealTimers())
+    const words = (container: HTMLElement) => [...container.querySelectorAll('p span[class*="starting:opacity-0"], li span[class*="starting:opacity-0"]')]
+    const texts = (container: HTMLElement) => words(container).map((word) => word.textContent)
+
+    it('fades in each word that comes, then has it in one text with the rest', () => {
+      const { container, rerender } = render(<AIResponse content="It was **held** by a" status="streaming" />)
+      // Its first words come with their paragraph.
+      expect(texts(container)).toEqual([])
+      rerender(<AIResponse content="It was **held** by a ha" status="streaming" />)
+      expect(texts(container)).toEqual([' ', 'ha'])
+      const ha = words(container)[1]
+      rerender(<AIResponse content="It was **held** by a halt of" status="streaming" />)
+      // A word that grows is the same one: it does not begin again.
+      expect(texts(container)).toEqual([' ', 'halt ', 'of'])
+      expect(words(container)[1]).toBe(ha)
+      // Its last words fade in too, the answer finished.
+      rerender(<AIResponse content="It was **held** by a halt of trading." status="complete" />)
+      expect(texts(container).at(-1)).toBe('trading.')
+      expect(screen.getByText('held').parentElement).toHaveTextContent('It was held by a halt of trading.')
+      act(() => vi.advanceTimersByTime(250))
+      act(() => vi.advanceTimersByTime(250))
+      expect(texts(container)).toEqual([])
+      expect(screen.getByText('held').parentElement).toHaveTextContent('It was held by a halt of trading.')
+    })
+
+    it('holds in words only what came last, however fast it is written', () => {
+      const text = (count: number) => Array.from({ length: count }, (_, index) => `word${index}`).join(' ')
+      const { container, rerender } = render(<AIResponse content={text(1)} status="streaming" />)
+      for (let count = 2; count <= 60; count++) {
+        rerender(<AIResponse content={text(count)} status="streaming" />)
+        act(() => vi.advanceTimersByTime(20))
+      }
+      expect(words(container).length).toBeGreaterThan(0)
+      expect(words(container).length).toBeLessThan(25)
+    })
+
+    it('fades in the words of an answer written again in the place of another', () => {
+      const { container, rerender } = render(<AIResponse content="It was held by a halt of trading." status="complete" />)
+      rerender(<AIResponse content="Twelve" status="streaming" />)
+      rerender(<AIResponse content="Twelve orders" status="streaming" />)
+      expect(texts(container)).toEqual([' ', 'orders'])
+    })
+
+    it('fades in an item that comes to a list from its first word, not those that came with it', () => {
+      const { container, rerender } = render(<AIResponse content={'- one'} status="streaming" />)
+      expect(texts(container)).toEqual([])
+      rerender(<AIResponse content={'- one\n- two of them'} status="streaming" />)
+      expect(texts(container)).toEqual(['two ', 'of ', 'them'])
+    })
   })
 
   it('says an error with a way to try again, and a stop', () => {

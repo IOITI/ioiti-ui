@@ -236,6 +236,7 @@ exports[`the English catalogue > has the keys it had: a word added or taken away
     "discard",
     "edit",
     "exportCsv",
+    "exported",
     "hidePassword",
     "moreOptions",
     "otpDigit",

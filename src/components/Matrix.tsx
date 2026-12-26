@@ -2,7 +2,9 @@ import { useRef } from 'react'
 import type { CSSProperties, ReactElement, ReactNode } from 'react'
 
 import { PRESSABLE, TABLE_FRAME } from '../lib/recipes.js'
+import { useFadingEdges } from '../lib/fading-edges.js'
 import { useScrollRegion } from '../lib/scroll-region.js'
+import { onlyOne, useSentMark } from '../lib/sent-mark.js'
 import { cn } from '../lib/utils.js'
 import { Hint } from './Hint.js'
 import { useLinkComponent } from './link-context.js'
@@ -102,6 +104,9 @@ const MARKED = 'ring-2 ring-foreground/60'
 // A bar along its foot, as a chosen tab has: told at a glance from the ring of a cell set apart, and drawn with it.
 // An image over the tint, which is the ground's colour: the two are kept.
 const SELECTED = 'bg-[linear-gradient(to_top,var(--foreground)_3px,transparent_3px)]'
+// Another cell chosen, or set apart: its bar, its ring, goes there.
+const BAR = { className: cn('rounded-lg', SELECTED), bare: { 'background-image': 'none' } }
+const RING = { className: cn('rounded-lg ring-inset', MARKED), bare: { '--tw-ring-color': 'transparent' } }
 
 /**
  * Values by two dimensions, read exactly: a table whose every cell holds its figure, tinted by it. For a sweep of two
@@ -134,6 +139,9 @@ export function Matrix({
   const Link = useLinkComponent()
   const frame = useRef<HTMLDivElement>(null)
   const region = useScrollRegion(frame, { label: named['aria-label'], labelledBy: named['aria-labelledby'] })
+  useFadingEdges(frame)
+  useSentMark(() => onlyOne(frame.current, '[data-cell~="chosen"]'), BAR)
+  useSentMark(() => onlyOne(frame.current, '[data-cell~="marked"]'), RING)
   const write = format ?? ((figure: number) => formatNumber(figure, Number.isInteger(figure) ? 0 : 2))
 
   const marks: readonly MatrixMark[] = marked === undefined ? [] : 'row' in marked ? [marked] : marked
@@ -209,6 +217,7 @@ export function Matrix({
                 const muted = isCellMuted?.(row.id, column.id) ?? false
                 const shade = muted ? undefined : tint(figure)
                 const look = {
+                  'data-cell': cn(isSelected && 'chosen', mark && 'marked') || undefined,
                   className: cn(CELL, muted && 'text-muted-foreground', mark && MARKED, isSelected && SELECTED),
                   style: shade ? ({ '--matrix-tint': shade } as CSSProperties) : undefined,
                 }

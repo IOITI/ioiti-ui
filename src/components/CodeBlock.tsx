@@ -3,6 +3,7 @@ import type { CSSProperties, ReactNode } from 'react'
 
 import { highlightCode, splitLines } from '../lib/highlight.js'
 import type { CodeLanguage, CodeToken, CodeTokenKind } from '../lib/highlight.js'
+import { useFadingEdges } from '../lib/fading-edges.js'
 import { useScrollRegion } from '../lib/scroll-region.js'
 import { cn } from '../lib/utils.js'
 import { CopyButton } from './CopyButton.js'
@@ -81,10 +82,11 @@ export function CodeBlock({
   const pre = useRef<HTMLPreElement>(null)
   const labelId = useId()
   const region = useScrollRegion(pre, label ? { labelledBy: labelId } : { label: words.code })
+  useFadingEdges(pre)
   const copy = copyable && <CopyButton value={code} label={words.copyCode} size="sm" />
 
   return (
-    <figure className={cn('relative min-w-0 overflow-hidden rounded-xl border border-border bg-surface', className)}>
+    <figure className={cn('relative min-w-0 rounded-xl border border-border bg-surface', className)}>
       {label && (
         <figcaption className="flex items-center justify-between gap-3 border-b border-border py-1 pl-3 pr-1.5 text-xs text-text-secondary">
           <span id={labelId} className="truncate">
@@ -96,7 +98,7 @@ export function CodeBlock({
       {/* Over the code's first line, centred on it (its 12 px of padding and 20 px line: 44 px), whatever the button's
           size: on the block's own surface, the code scrolled under it fading out before it, never showing through. */}
       {!label && copy && (
-        <div className="absolute right-0 top-0 z-10 flex h-11 items-center bg-surface pl-1 pr-2.5 before:pointer-events-none before:absolute before:inset-y-0 before:right-full before:w-6 before:bg-linear-to-l before:from-surface before:to-transparent">
+        <div className="absolute right-0 top-0 z-10 flex h-11 items-center rounded-tr-xl bg-surface pl-1 pr-2.5 before:pointer-events-none before:absolute before:inset-y-0 before:right-full before:w-6 before:bg-linear-to-l before:from-surface before:to-transparent">
           {copy}
         </div>
       )}
@@ -105,9 +107,10 @@ export function CodeBlock({
         {...region}
         style={scroll}
         className={cn(
-          'overflow-auto py-3 font-mono text-[13px] leading-5 text-foreground',
+          'overflow-auto rounded-b-xl py-3 font-mono text-[13px] leading-5 text-foreground',
           // Wrapped, a word longer than the line (a URL, a hash) breaks too: `break-words` kept the code as wide.
           wrap ? 'whitespace-pre-wrap wrap-anywhere' : 'whitespace-pre',
+          !label && 'rounded-t-xl',
           !label && copyable && 'pr-10',
         )}
       >

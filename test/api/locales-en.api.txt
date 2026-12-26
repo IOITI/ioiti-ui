@@ -420,6 +420,7 @@ const en: {
     copyCode: string
     code: string
     exportCsv: string
+    exported: string
     moreOptions: (label: string) => string
   }
   status: {

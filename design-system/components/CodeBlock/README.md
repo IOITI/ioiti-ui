@@ -9,3 +9,4 @@ Code to read and copy (a payload, a configuration, a command, a diff), coloured 
 ```
 
 - Set in `code-block`, on `surface-raised`. Code to edit is `CodeEditor` (`ioiti-ui/code`, not in this bundle); a process's output is a `LogViewer`.
+- A line longer than the block scrolls sideways in it, fading out on the side where there is more; `wrap` folds it instead.

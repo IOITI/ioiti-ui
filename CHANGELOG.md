@@ -26,12 +26,21 @@ What is not released yet is under [Unreleased]. The versions before 0.24.0 keep 
 - `Alert`, `ErrorText`: drawn under a condition of the page's own (`{error && <Alert>…</Alert>}`), they unfold as they come and
   fold as they go, the page making room; nothing to wrap. One that comes with its page, its panel or its answer is simply
   there. A test still sees them come and go at once.
+- `Table`, `DataTable`, `Matrix`, `CodeBlock`, the tables of `AIResponse`: wider than their room, they fade out over 24 px on
+  the side where there is more, at rest too. A control the keys reach in them is brought past the fade.
+- `DateRangeFilter`, `Matrix`: the fill of the range chosen, the bar of the cell chosen and the ring of the one set apart go to
+  their new place.
+- `StatusHistory`: as a slot of time passes (told by the slots' `at`), the strip moves along by its block.
+- `ExportButton`: it says "Exported" for a moment, to a screen reader too.
+- `AIResponse`: each word fades in as it is written, then is one text with the rest.
 
 ### Fixed
 
 - What unfolds in a box of a height of its own (a sheet's body, a card as tall as its neighbours) no longer jumps: a field's
   error, `Fold`, `ErrorText`.
 - `Dialog`, `Popover`: they grow evenly with what unfolds in them, without a step back at first.
+- `CodeBlock`: the focus ring of code that scrolls is whole; its block cut it on three sides, or all four.
+- The corner between two scrollbars is clear: it was white in dark.
 
 ### Upgrading
 

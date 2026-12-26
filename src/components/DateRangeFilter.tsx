@@ -1,8 +1,11 @@
-import { Button } from './ui/button.js'
+import { useRef } from 'react'
+
+import { Button, buttonClassName } from './ui/button.js'
 import type { DateRange } from './ui/calendar.js'
 import { DateRangePicker } from './ui/date-picker.js'
 import { useMessages } from './locale-context.js'
 import { ALL_TIME, lastDays, rangeParams } from '../lib/dateRange.js'
+import { onlyOne, useSentMark } from '../lib/sent-mark.js'
 
 /** A range offered at once: the last so many days (ending on `today`), or a range of its own. */
 export interface DateRangePreset {
@@ -13,6 +16,13 @@ export interface DateRangePreset {
 
 /** The days of the presets offered by default, each named in the provider's words ("7 days": `date.lastDays`). */
 const PRESET_DAYS = [7, 30, 90]
+
+// The fill of the range chosen, which goes from one button to the next.
+const FILL = {
+  className: buttonClassName({ variant: 'primary', size: 'sm' }),
+  bare: { 'background-color': 'transparent', 'background-image': 'none', 'border-color': 'transparent', 'box-shadow': 'none' },
+  behind: true,
+}
 
 /** The props of `DateRangeFilter`. */
 export interface DateRangeFilterProps {
@@ -43,6 +53,8 @@ export function DateRangeFilter({
   maxDate,
 }: DateRangeFilterProps) {
   const words = useMessages().date
+  const box = useRef<HTMLDivElement>(null)
+  useSentMark(() => onlyOne(box.current, ':scope > [aria-pressed="true"]'), FILL)
   const offered = presets ?? PRESET_DAYS.map((days) => ({ label: words.lastDays(days), days }))
   const isAllTime = !value.from && !value.to
   const current = rangeParams(value)
@@ -52,7 +64,7 @@ export function DateRangeFilter({
     return range.from === current.from && range.to === current.to
   }
   return (
-    <div className="flex flex-wrap items-center gap-2">
+    <div ref={box} className="isolate flex flex-wrap items-center gap-2">
       {offered.map((preset) => (
         <Button
           key={preset.label}

@@ -23,6 +23,7 @@ import {
 import { cn } from '../../lib/utils.js';
 // ioiti-ui: what it says to its developer where a page asks the server for its pages and gives too little.
 import { devWarn } from '../../lib/dev.js';
+import { watchEdges } from '../../lib/fading-edges.js';
 import { fieldBorder } from '../../lib/field-border.js';
 // ioiti-ui: the filters' lists float as everything that floats.
 import { useAnchoredLayer } from '../../lib/anchor.js';
@@ -810,6 +811,8 @@ const ShownContent: React.FC<DataTableContentProps> = ({
     observer.observe(frame);
     return () => observer.disconnect();
   }, [frame, renderSubComponent]);
+  // ioiti-ui: it fades on the side where there is more, as every table does (src/lib/fading-edges.ts).
+  useLayoutEffect(() => (frame ? watchEdges(frame) : undefined), [frame]);
 
   // ioiti-ui: what it says while it shows no row (its failure, its loading, none, none found) in the provider's words.
   if (error) {
