@@ -1,10 +1,12 @@
+import { useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 
 import { cn } from '../lib/utils.js'
 import type { Crumb } from '../shell/navigation.js'
 import { useOpenedName, usePageName, useTabTitle } from '../shell/page-trail-context.js'
-import { SECTION, SECTION_SIZE } from '../lib/recipes.js'
+import { FADES_IN, GLIDES, SECTION, SECTION_SIZE } from '../lib/recipes.js'
 import { useMessages } from './locale-context.js'
+import { PanelBodyContext } from './panel-body-context.js'
 import { SectionContext, under } from './section-context.js'
 import { Skeleton } from './ui/skeleton.js'
 
@@ -41,6 +43,7 @@ const HEADER = SECTION_SIZE.sheet
  * is laid out in its width, cut short or scrolled in its own frame, rather than widening the column.
  */
 export function Panel({ id, title, description, action, bar = false, className, bodyClassName, density = 'regular', children }: PanelProps) {
+  const body = useRef<HTMLDivElement>(null)
   return (
     <section
       id={id}
@@ -60,7 +63,11 @@ export function Panel({ id, title, description, action, bar = false, className, 
       )}
       {/* Its parts (Sections) under its title, a step smaller: never larger than what holds them. */}
       <SectionContext.Provider value={under(title ? 2 : 1, 'part')}>
-        <div className={cn('p-5', density === 'compact' && 'pt-2', bodyClassName)}>{children}</div>
+        <PanelBodyContext value={body}>
+          <div ref={body} className={cn('p-5', GLIDES, density === 'compact' && 'pt-2', bodyClassName)}>
+            {children}
+          </div>
+        </PanelBodyContext>
       </SectionContext.Provider>
     </section>
   )
@@ -117,6 +124,9 @@ export function PageHeader({ title: givenTitle, name, description, actions, pare
   const opened = useOpenedName()
   const words = useMessages().status
   const title = givenTitle ?? opened
+  // Whether its skeleton was shown: the title then fades in over it, on the same line.
+  const [waited, setWaited] = useState(title === undefined || title === null)
+  if (!waited && (title === undefined || title === null)) setWaited(true)
   usePageName(name ?? title, parents)
   useTabTitle(name ?? title)
 
@@ -124,7 +134,9 @@ export function PageHeader({ title: givenTitle, name, description, actions, pare
     <div className="flex flex-wrap items-end justify-between gap-4">
       <div className="min-w-0">
         <h1 className="text-balance break-words text-2xl tracking-tight">
-          {title ?? (
+          {title !== undefined && title !== null ? (
+            waited ? <span className={FADES_IN}>{title}</span> : title
+          ) : (
             // As high as a line of it: nothing under it moves as its name comes.
             <span className="flex h-lh items-center">
               <span className="sr-only">{words.loading}</span>

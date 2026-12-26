@@ -189,6 +189,9 @@ export const FADES_IN = 'transition-opacity duration-150 ease-fast starting:opac
 /** On a button or a chip whose width glides to what it now holds (Reshape): that is cut at its edge, never squeezed. */
 export const RESHAPES = 'data-gliding:overflow-hidden data-gliding:*:shrink-0'
 
+/** On a frame whose height glides to what it now holds (Glides, Room): that is cut at its edge. */
+export const GLIDES = 'data-gliding:overflow-y-clip'
+
 /**
  * The arrow that turns as what it opens opens (a row, a section, a list), with `rotate-90` or `rotate-180` once open: one
  * timing everywhere, at once where motion is reduced.

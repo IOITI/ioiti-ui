@@ -28,6 +28,16 @@ What is not released yet is under [Unreleased]. The versions before 0.24.0 keep 
   under the finger at once. The thumb is drawn by the slider, over it the browser's own input still, unseen.
 - `Calendar`: a range is one band a week, which grows to the day chosen. `ResizablePanels`: a key or a double click sends a
   panel to its size. `Sheet`: one that pushes slides in as the page makes room for it.
+- `SpotlightSearch`, `Combobox`, `MultiSelect`: at each letter the rows are there at once, and the edge of what shows them
+  glides to their height.
+- `QueryState`: what comes where a skeleton was, or where there was nothing, comes one block after the other, and the
+  `Panel` it is in glides to its height. `DataTable`: its skeleton, its rows, the words for none and for a failure stand in
+  one frame that glides. `PageHeader`'s title fades in over its skeleton, `Avatar`'s picture over the initials.
+- `LineChart`: a series hidden fades as the others take its room, and comes back where it is, in a stack too. The moment
+  read goes from one to the next with its tooltip, and fades with it (`FanChart` too). `ChartLegend`'s words, line and
+  swatch fade with the series.
+- `DonutChart`: its segments are told by their label, and the figure in its middle no longer waits for the one before it.
+  `ActivityHeatmap`: a week that passes pushes the others along. `StatCard`: there in 320 ms, not in 1.6 s.
 
 ### Fixed
 

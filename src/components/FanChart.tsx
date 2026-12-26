@@ -363,16 +363,14 @@ export function FanChart({
           </InPlot>
 
           <Limits chart={chart} limits={references} />
-          {active !== null && (
-            <ReadMoment
-              chart={chart}
-              moment={places[active]}
-              points={shownLines.flatMap((line) => {
-                const value = valueOf(data[active], line.key)
-                return value === null ? [] : [{ key: line.key, color: line.color, value }]
-              })}
-            />
-          )}
+          <ReadMoment
+            chart={chart}
+            moment={active === null ? null : places[active]}
+            points={shownLines.flatMap((line) => {
+              const value = active === null ? null : valueOf(data[active], line.key)
+              return value === null ? [] : [{ key: line.key, color: line.color, value }]
+            })}
+          />
 
           <rect
             x={M.left}

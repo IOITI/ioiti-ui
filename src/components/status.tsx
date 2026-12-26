@@ -3,12 +3,16 @@ import type { ReactNode, RefObject } from 'react'
 
 import { toneOf } from '../lib/format.js'
 import type { HealthStatus } from '../lib/health.js'
+import { blocksOf, LAST, STEP } from '../lib/in-turn.js'
+import { isMotionReduced } from '../lib/motion.js'
 import type { SignTone, StatusTone } from '../lib/tones.js'
 import { cn } from '../lib/utils.js'
 import { useDescribeError } from './error-context.js'
 import { AskedAgainContext, EarlierContext, FreshnessContext, StaleContext, useFreshness, useStale } from './freshness-context.js'
+import { Glides } from './Glides.js'
 import { useFormat, useMessages } from './locale-context.js'
 import { MovingFigure } from './MovingFigure.js'
+import { PanelBodyContext } from './panel-body-context.js'
 import { Alert, AlertDescription, AlertTitle } from './ui/alert.js'
 import { AnimatedNumber } from './ui/animated-number.js'
 import { Badge } from './ui/badge.js'
@@ -194,11 +198,23 @@ function reveal(element: Element) {
   const done = (event: Event) => {
     if (event.target !== element) return // one of its own children's animations
     element.classList.remove(REVEAL)
+    if (element instanceof HTMLElement) element.style.animationDelay = ''
     element.removeEventListener('animationend', done)
     element.removeEventListener('animationcancel', done)
   }
   element.addEventListener('animationend', done)
   element.addEventListener('animationcancel', done)
+}
+
+/** *blocks* fade in one after the other, as a page's do; the fifth and those after it together. */
+function revealInTurn(blocks: Element[]) {
+  // What lays nothing out, or only holds others, is what it holds.
+  const [only] = blocks
+  const each = blocks.length === 1 && only.parentElement ? blocksOf(only.parentElement).filter((block) => only.contains(block)) : blocks
+  ;(each.length > 0 ? each : blocks).forEach((block, index) => {
+    if (block instanceof HTMLElement && !isMotionReduced()) block.style.animationDelay = index ? `${Math.min(index, LAST) * STEP}ms` : ''
+    reveal(block)
+  })
 }
 
 /**
@@ -225,11 +241,7 @@ function useRevealOfWhatReplaces(marker: RefObject<HTMLTemplateElement | null>, 
       // A change of another part of the page: this skeleton still waits.
       if (!records.some((record) => Array.from(record.removedNodes).includes(node!))) return false
       observer.disconnect()
-      for (const record of records) {
-        for (const added of Array.from(record.addedNodes)) {
-          if (added instanceof Element && added.isConnected) reveal(added)
-        }
-      }
+      revealInTurn(records.flatMap((record) => Array.from(record.addedNodes)).filter((added) => added instanceof Element && added.isConnected) as Element[])
       return true
     }
     observer.observe(parent, { childList: true })
@@ -317,14 +329,28 @@ export function QueryState<const T = unknown>({
       }
     : undefined
 
+  const showsEmpty = holdsNothing && empty !== undefined
+  // From none to some, or back: what comes fades in too.
+  const showedEmpty = useRef({ waiting, showsEmpty })
+  useLayoutEffect(() => {
+    const before = showedEmpty.current
+    showedEmpty.current = { waiting, showsEmpty }
+    if (!waiting && !before.waiting && before.showsEmpty !== showsEmpty && box.current) revealInTurn([...box.current.children])
+  }, [waiting, showsEmpty])
+  // Its box lays nothing out: the panel it is in glides to the height of what comes.
+  const panel = useContext(PanelBodyContext)
+  const glides = <Glides key="glides" box={panel} of={waiting ? 'skeleton' : showsEmpty ? 'empty' : 'data'} />
+
   const content = waiting ? (
     <>
+      {glides}
       {/* Where the skeleton is, never shown (a template is allowed in a table's rows and a list too). */}
       <template key="marker" ref={marker} />
       <Fragment key="skeleton">{skeleton ?? <Skeleton className="h-40 w-full rounded-2xl" />}</Fragment>
     </>
   ) : (
     <>
+      {glides}
       {/* A refresh that fails: said above what is there, which makes room for it. */}
       <Unfold key="error">
         {error != null && (
@@ -346,7 +372,7 @@ export function QueryState<const T = unknown>({
       </Unfold>
       {hasData && (
         <Fragment key="data">
-          {holdsNothing && empty !== undefined ? empty : typeof children === 'function' ? children(data) : children}
+          {showsEmpty ? empty : typeof children === 'function' ? children(data) : children}
         </Fragment>
       )}
     </>

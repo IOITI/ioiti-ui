@@ -10,8 +10,9 @@ import { useControllableState } from '../lib/controllable.js'
 import { dataAttributes } from '../lib/data-attributes.js'
 import type { DataAttributes } from '../lib/data-attributes.js'
 import { fieldBorder, invalidOf } from '../lib/field-border.js'
+import { useGlidingHeight } from '../lib/gliding-height.js'
 import { motionEntrances } from '../lib/motion-recipes.js'
-import { CLOSE_SM, FLOATING, MENU_ROW } from '../lib/recipes.js'
+import { CLOSE_SM, FADES_IN, FLOATING, MENU_ROW } from '../lib/recipes.js'
 import { useForwardedRef } from '../lib/refs.js'
 import { cn } from '../lib/utils.js'
 import { useFieldControl } from './field-context.js'
@@ -130,6 +131,9 @@ export function MultiSelect({
   const fieldRef = useRef<HTMLDivElement | null>(null)
   const [inputRef, setInput] = useForwardedRef<HTMLInputElement>(ref)
   const layerRef = useRef<HTMLDivElement | null>(null)
+  const scrollRef = useRef<HTMLDivElement>(null)
+  const foundRef = useRef<HTMLDivElement>(null)
+  useGlidingHeight(scrollRef, foundRef, { on: open })
   const layer = useAnchoredLayer({ open, onClose: () => setOpen(false), triggerRef: fieldRef, layerRef, focus: 'keep', offset: 4 })
   // The list as wide as the field, read as it opens.
   const [width, setWidth] = useState<number>()
@@ -319,15 +323,18 @@ export function MultiSelect({
                 ref={layerRef}
                 style={{ ...layer.style, width }}
                 {...motionEntrances.floating(layer.side)}
-                className={cn('z-50 overflow-auto p-1', FLOATING)}
+                className={cn('z-50 flex flex-col overflow-hidden', FLOATING)}
               >
+                {/* Its options are there at each letter; its edge glides to their height. */}
+                <div ref={scrollRef} className="min-h-0 overflow-auto data-gliding:overflow-y-hidden">
+                <div ref={foundRef} className="p-1">
                 {full && (
                   <p id={fullId} className="px-2.5 pb-1 pt-1.5 text-xs text-muted-foreground">
                     {fullSaid}
                   </p>
                 )}
                 {rows.length === 0 && (
-                  <p id={emptyId} className="px-2.5 py-2 text-xs text-muted-foreground">
+                  <p id={emptyId} className={cn('px-2.5 py-2 text-xs text-muted-foreground', FADES_IN)}>
                     {nothing}
                   </p>
                 )}
@@ -380,6 +387,8 @@ export function MultiSelect({
                     </li>
                   ))}
                 </ul>
+                </div>
+                </div>
               </motion.div>
             )}
           </AnimatePresence>,

@@ -62,7 +62,8 @@ describe('DonutChart', () => {
     await user.tab()
     expect(screen.getByRole('button', { name: /Shop/ })).toHaveFocus()
     await waitFor(() => expect(screen.getAllByText('Shop')).toHaveLength(3))
-    expect(screen.queryByText('Total')).not.toBeInTheDocument()
+    // The total fades as the segment comes.
+    await waitFor(() => expect(screen.queryByText('Total')).not.toBeInTheDocument())
     await expectAccessible(container)
   })
 

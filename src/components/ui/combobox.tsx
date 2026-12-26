@@ -11,6 +11,7 @@ import { useAnnounceWhen } from "../../lib/announce.js";
 import { useControllableState } from "../../lib/controllable.js";
 import { fieldBorder, invalidOf } from "../../lib/field-border.js";
 import { motionEntrances } from "../../lib/motion-recipes.js";
+import { useGlidingHeight } from "../../lib/gliding-height.js";
 import { motionTransitions } from "../../lib/motion-tokens.js";
 import { DISABLED, FLOATING, MENU_ROW } from "../../lib/recipes.js";
 import { cn } from "../../lib/utils.js";
@@ -284,6 +285,8 @@ function Panel({
 
   const inputRef = React.useRef<HTMLInputElement>(null);
   const scrollRef = React.useRef<HTMLDivElement>(null);
+  const foundRef = React.useRef<HTMLDivElement>(null);
+  useGlidingHeight(scrollRef, foundRef);
   const itemRefs = React.useRef<(HTMLDivElement | null)[]>([]);
   const byKeyboard = React.useRef(false);
 
@@ -369,7 +372,9 @@ function Panel({
         />
       </div>
 
-      <div ref={scrollRef} className="max-h-64 overflow-y-auto overscroll-contain">
+      {/* ioiti-ui: the rows are there at each letter; the edge of what shows them glides to their height (useGlidingHeight). */}
+      <div ref={scrollRef} className="max-h-64 overflow-y-auto overscroll-contain data-gliding:overflow-y-hidden">
+        <div ref={foundRef}>
         {/* ioiti-ui: named as the trigger is; options alone in it, its padding theirs. */}
         <div
           id={id}
@@ -432,6 +437,7 @@ function Panel({
             {emptyText}
           </motion.p>
         )}
+        </div>
       </div>
     </>
   );

@@ -397,7 +397,8 @@ describe('SpotlightSearch', () => {
     try {
       const many = Array.from({ length: 10 }, (_, index): SpotlightSearchItem => ({ id: `e${index}`, title: `Entry ${index}`, category: 'Entries' }))
       render(<SpotlightSearch open onOpenChange={() => {}} items={many} label="Go to" />)
-      const scroller = screen.getByRole('listbox').parentElement!
+      // The box that scrolls, around the one its height is read from.
+      const scroller = screen.getByRole('listbox').parentElement!.parentElement!
       await waitFor(() => expect(screen.getByRole('combobox', { name: 'Search' })).toHaveFocus())
       await user.keyboard('{ArrowDown}{ArrowDown}{ArrowDown}')
       expect(screen.getByRole('option', { name: /Entry 3/ })).toHaveAttribute('aria-selected', 'true')

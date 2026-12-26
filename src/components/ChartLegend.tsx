@@ -35,7 +35,7 @@ function Swatch({ color, shape = 'square' }: { color: string; shape?: ChartLegen
       aria-hidden
       style={style}
       className={cn(
-        'inline-block shrink-0',
+        'inline-block shrink-0 transition-opacity duration-200',
         shape === 'square' && 'size-2.5 rounded-[3px]',
         shape === 'dot' && 'size-2 rounded-full',
         shape === 'line' && 'h-0.5 w-3.5 rounded-full',
@@ -59,7 +59,11 @@ export function ChartLegend({ items, onToggle, label, className }: ChartLegendPr
         const content = (
           <>
             <Swatch color={item.color} shape={item.shape} />
-            <span className={cn(shown ? 'text-text-secondary' : 'text-muted-foreground line-through')}>{item.label}</span>
+            <span className={cn(
+                // Struck through as its line leaves the chart, and back: the stroke's colour fades with the words'.
+                'line-through transition-[color,text-decoration-color] duration-200',
+                shown ? 'text-text-secondary decoration-transparent forced-colors:no-underline' : 'text-muted-foreground',
+              )}>{item.label}</span>
             {/* A space for the name a screen reader hears: a flex row draws none. */}
             {item.value !== undefined && (
               <>

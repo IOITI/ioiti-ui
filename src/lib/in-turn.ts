@@ -7,9 +7,9 @@ import { motionTransitions } from './motion-tokens.js'
 const ARRIVES = timing(motionTransitions.easeSoft)
 
 /** How long after the block before it each one starts, in milliseconds. */
-const STEP = 40
+export const STEP = 40
 /** The last one that waits its turn: those after it come with it. */
-const LAST = 4
+export const LAST = 4
 /** The most blocks that move: a page of cards, a long form have no more of them in sight. */
 const MOST = 16
 

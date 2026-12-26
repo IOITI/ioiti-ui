@@ -1,11 +1,13 @@
 // What the charts draw alike, each part where the drawing on its way has it (src/lib/chart-glide.ts).
 import { AnimatePresence, motion } from 'framer-motion'
-import { useId } from 'react'
+import { useId, useLayoutEffect, useRef } from 'react'
 import type { ReactNode } from 'react'
 
 import { AXIS_COLOUR, GRID_COLOUR } from '../lib/chart-colours.js'
 import { placeOn } from '../lib/chart-frame.js'
 import type { GlidingChart, GlidingPlot } from '../lib/chart-glide.js'
+import { isMotionReduced } from '../lib/motion.js'
+import { timing } from '../lib/motion-timing.js'
 import { motionTransitions } from '../lib/motion-tokens.js'
 import { METER_COLOUR } from './meter-tones.js'
 import type { MeterTone } from './meter-tones.js'
@@ -145,14 +147,65 @@ export function InPlot({ chart, children }: { chart: GlidingPlot; children: Reac
   )
 }
 
-/** The moment that is read: a line across the plot, and a dot on each line there. */
-export function ReadMoment({ chart, moment, points }: { chart: GlidingChart; moment: number; points: { key: string; color: string; value: number }[] }) {
+interface ReadProps {
+  chart: GlidingChart
+  points: { key: string; color: string; value: number }[]
+}
+
+/**
+ * The moment that is read: a line across the plot, and a dot on each line there. It goes from a moment to the next as the
+ * chart's tooltip does, and fades with it once nothing is read (`null`).
+ */
+export function ReadMoment({ moment, ...read }: ReadProps & { moment: number | null }) {
   return (
-    <g>
-      <line {...chart.drawn('read', (at) => ({ x1: chart.x(moment, at), x2: chart.x(moment, at) }))} y1={chart.top} y2={chart.top + chart.height} stroke={AXIS_COLOUR} />
+    <AnimatePresence initial={false}>
+      {moment !== null && (
+        <motion.g
+          key="read"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0, transition: motionTransitions.easeExit }}
+          transition={motionTransitions.easeFast}
+        >
+          <Read moment={moment} {...read} />
+        </motion.g>
+      )}
+    </AnimatePresence>
+  )
+}
+
+const FOLLOWS = timing(motionTransitions.easeFast)
+
+function Read({ chart, moment, points }: ReadProps & { moment: number }) {
+  const marks = useRef<SVGGElement>(null)
+  const last = useRef<{ moment: number; places: Map<string, readonly [number, number]> } | null>(null)
+  const x = chart.x(moment)
+  useLayoutEffect(() => {
+    const before = last.current
+    const places = new Map([['', [x, 0] as const], ...points.map((point) => [point.key, [x, chart.y(point.value)] as const] as const)])
+    last.current = { moment, places }
+    // What new data moves is moved by the chart's own glide.
+    if (!before || before.moment === moment || chart.still || isMotionReduced()) return
+    for (const mark of marks.current?.children ?? []) {
+      const [was, is] = [before.places.get(mark.getAttribute('data-read') ?? ''), places.get(mark.getAttribute('data-read') ?? '')]
+      if (!was || !is || typeof mark.animate !== 'function') continue
+      // Added to the way it is on: sent further before it is there, it goes on from where it is seen.
+      mark.animate([{ transform: `translate(${was[0] - is[0]}px, ${was[1] - is[1]}px)` }, { transform: 'translate(0, 0)' }], { ...FOLLOWS, composite: 'add' })
+    }
+  })
+  return (
+    <g ref={marks}>
+      <line
+        data-read=""
+        {...chart.drawn('read', (at) => ({ x1: chart.x(moment, at), x2: chart.x(moment, at) }))}
+        y1={chart.top}
+        y2={chart.top + chart.height}
+        stroke={AXIS_COLOUR}
+      />
       {points.map((point) => (
         <circle
           key={point.key}
+          data-read={point.key}
           {...chart.drawn(`read:${point.key}`, (at) => chart.point(point.key, moment, point.value, at))}
           r={3.5}
           fill={point.color}

@@ -494,13 +494,13 @@ export function SheetContent({
   }, [open, mounted, modal, closesOutside, isChild, contentId, setOpen]);
 
   // ioiti-ui: a pushed sheet takes its width from the page.
-  React.useEffect(() => {
+  React.useLayoutEffect(() => {
     if (!open || !mounted || !pushing) return;
     const edge = side === "left" ? "left" : "right";
     setPush(contentId, edge, width);
   }, [open, mounted, pushing, side, width, contentId]);
   // Given back once it goes, not between two of its widths.
-  React.useEffect(() => {
+  React.useLayoutEffect(() => {
     if (!open || !mounted || !pushing) return;
     const edge = side === "left" ? "left" : "right";
     return () => setPush(contentId, edge, null);

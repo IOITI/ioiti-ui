@@ -42,6 +42,8 @@ export interface AvatarProps {
 /** A person, as their picture or their initials. */
 export function Avatar({ name, src, size = 'md', hint = false, className }: AvatarProps) {
   const [failed, setFailed] = useState(false)
+  // The picture that has come: it fades in over the initials, which stand there until it has.
+  const [loaded, setLoaded] = useState<string | undefined>(undefined)
   const picture = src && !failed
   const drawn = (
     <span
@@ -55,7 +57,20 @@ export function Avatar({ name, src, size = 'md', hint = false, className }: Avat
       )}
     >
       {picture ? (
-        <img src={src} alt="" className="size-full object-cover" onError={() => setFailed(true)} />
+        <span className="relative grid size-full place-items-center">
+          {loaded !== src && <span aria-hidden>{initialsOf(name)}</span>}
+          <img
+            src={src}
+            alt=""
+            // One the browser has already is there at once.
+            ref={(image) => {
+              if (image?.complete && image.naturalWidth > 0) setLoaded(src)
+            }}
+            onLoad={() => setLoaded(src)}
+            onError={() => setFailed(true)}
+            className={cn('absolute inset-0 size-full object-cover transition-opacity duration-150 ease-fast', loaded !== src && 'opacity-0')}
+          />
+        </span>
       ) : (
         <span aria-hidden>{initialsOf(name)}</span>
       )}

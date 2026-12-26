@@ -27,7 +27,7 @@ import { fieldBorder } from '../../lib/field-border.js';
 // ioiti-ui: the filters' lists float as everything that floats.
 import { useAnchoredLayer } from '../../lib/anchor.js';
 import { motionEntrances } from '../../lib/motion-recipes.js';
-import { CHEVRON, CLOSE_SM, DISABLED, FLOATING, MENU_ROW, PRESSABLE, SECTION } from '../../lib/recipes.js';
+import { CHEVRON, CLOSE_SM, DISABLED, FADES_IN, FLOATING, GLIDES, MENU_ROW, PRESSABLE, SECTION } from '../../lib/recipes.js';
 import { SelectionBasket } from './selection-basket.js';
 import type { SelectionActionItem } from './selection-basket.js';
 // ioiti-ui: every box of the table is the package's checkbox, EasyUI's draw-checkbox.
@@ -36,6 +36,7 @@ import { Skeleton } from './skeleton.js';
 import { Hint } from '../Hint.js';
 import type { LiveGiven } from '../../lib/live-rows.js';
 import { LiveRow, LiveRows } from '../live-rows.js';
+import { Glides } from '../Glides.js';
 // ioiti-ui: its words in the provider's language (`table`), its counts in its locale.
 import { useFormat, useMessages } from '../locale-context.js';
 
@@ -700,7 +701,25 @@ export interface DataTableContentProps {
   emptyDescription?: string;
 }
 
-export const DataTableContent: React.FC<DataTableContentProps> = ({
+// ioiti-ui: its skeleton, its rows, the words for none and for a failure stand in one frame, which glides from the height
+// of the one to the other's, what comes fading in.
+export const DataTableContent: React.FC<DataTableContentProps> = (props) => {
+  const { loading, error, paginatedData } = useDataTable();
+  const box = useRef<HTMLDivElement>(null);
+  const shown = error ? 'error' : loading ? 'loading' : paginatedData.length === 0 ? 'none' : 'rows';
+  const [last, setLast] = useState({ shown, changed: false });
+  if (last.shown !== shown) setLast({ shown, changed: true });
+  return (
+    <div ref={box} className={GLIDES}>
+      <Glides box={box} of={shown} />
+      <div key={shown} className={cn(last.changed && FADES_IN)}>
+        <ShownContent {...props} />
+      </div>
+    </div>
+  );
+};
+
+const ShownContent: React.FC<DataTableContentProps> = ({
   className,
   emptyTitle,
   emptyDescription,

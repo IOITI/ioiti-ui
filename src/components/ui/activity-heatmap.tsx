@@ -2,6 +2,7 @@
 
 import {
   useCallback,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -19,6 +20,7 @@ import {
   useElementWidth,
 } from "../../lib/chart-primitives.js";
 import type { HourCycle, WeekDay } from "../../lib/locale.js";
+import { timing } from "../../lib/motion-timing.js";
 import { motionTransitions } from "../../lib/motion-tokens.js";
 import { useLocale, useMessages } from "../locale-context.js";
 
@@ -264,6 +266,23 @@ export function ActivityHeatmap({
   const byKey = useMemo(() => new Map(model.cells.map((x) => [`${x.c}:${x.r}`, x])), [model.cells]);
   const gx = (c: number) => LW + c * (cwEff + gap);
   const gy = (r: number) => TOP + r * (ch + gap);
+  // ioiti-ui: once a week has passed, the weeks move on by it, those that stay from where they were.
+  const weeksRef = useRef<SVGGElement>(null);
+  const [arrived, setArrived] = useState(false);
+  const before = useRef<{ first: number; cols: number; step: number } | null>(null);
+  const step = cwEff + gap;
+  useLayoutEffect(() => {
+    const was = before.current;
+    before.current = { first: model.first, cols, step };
+    if (hours || !was || was.first === model.first || was.cols !== cols || was.step !== step) return;
+    setArrived(true);
+    const passed = (model.first - was.first) / 7;
+    if (reduce || !Number.isInteger(passed) || Math.abs(passed) > cols / 2 || typeof weeksRef.current?.animate !== "function") return;
+    weeksRef.current.animate([{ transform: `translateX(${passed * step}px)` }, { transform: "translateX(0)" }], {
+      ...timing(motionTransitions.easeSoft),
+      composite: "add",
+    });
+  }, [hours, model.first, cols, step, reduce]);
   const svgH = TOP + rows * ch + (rows - 1) * gap + 2;
 
   // month / hour labels
@@ -412,17 +431,11 @@ export function ActivityHeatmap({
           onBlur={() => setActive(null)}
           className="block touch-pan-y overflow-visible rounded-md"
         >
-          {topLabels.map((l) => (
-            <text key={l.c} x={gx(l.c)} y={11} className="fill-muted-foreground text-[11px]">
-              {l.text}
-            </text>
-          ))}
           {rowNames.map((l) => (
             <text key={l.r} x={0} y={gy(l.r) + ch / 2} dominantBaseline="middle" className="fill-muted-foreground text-[11px]">
               {l.text}
             </text>
           ))}
-
           {/* crosshair bands (hours mode) */}
           {hours && (
             <>
@@ -449,22 +462,31 @@ export function ActivityHeatmap({
             </>
           )}
 
+          <g ref={weeksRef}>
+          {topLabels.map((l) => (
+            <text key={l.c} x={gx(l.c)} y={11} className="fill-muted-foreground text-[11px]">
+              {l.text}
+            </text>
+          ))}
+
           {model.cells.map((x) => {
             const l = model.level(x.v);
             return (
               <rect
-                key={`${x.c}:${x.r}`}
+                // ioiti-ui: told by its day, which moves on a column as a week comes.
+                key={hours ? `${x.c}:${x.r}` : `day:${model.first + x.c * 7 + x.r}`}
                 x={gx(x.c)}
                 y={gy(x.r)}
                 width={cwEff}
                 height={ch}
                 rx={Math.min(3, cwEff / 4)}
                 // ioiti-ui: new data fades its cells from one level to the next.
-                className={cx("transition-[fill] duration-300 ease-soft", anim && "cj-cell", l === 0 && "fill-foreground/5")}
+                className={cx("transition-[fill] duration-300 ease-soft", anim && !arrived && "cj-cell", l === 0 && "fill-foreground/5")}
                 style={{ ...lvlFill(x.v, l), ["--d" as string]: anim ? `${(x.c * 0.012 + x.r * 0.02).toFixed(3)}s` : undefined } as CSSProperties}
               />
             );
           })}
+          </g>
 
           {/* active ring */}
           <motion.rect

@@ -14,8 +14,9 @@ import { findEntry, forgetEntry, readRemembered, rememberEntry, rememberedKey, s
 import type { RememberedEntry } from '../../lib/spotlight.js';
 import { cn } from '../../lib/utils.js';
 import { motionEntrances } from '../../lib/motion-recipes.js';
+import { useGlidingHeight } from '../../lib/gliding-height.js';
 import { motionTransitions } from '../../lib/motion-tokens.js';
-import { DIALOG, PRESSABLE, SCRIM } from '../../lib/recipes.js';
+import { DIALOG, FADES_IN, PRESSABLE, SCRIM } from '../../lib/recipes.js';
 import { GlidingGround } from '../gliding-ground.js';
 import { Hint } from '../Hint.js';
 import { useLinkComponent, useNavigateTo } from '../link-context.js';
@@ -334,6 +335,8 @@ function Palette({
   const inputRef = useRef<HTMLInputElement>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
+  const foundRef = useRef<HTMLDivElement>(null);
+  useGlidingHeight(scrollRef, foundRef);
   const listRef = useRef<HTMLDivElement>(null);
 
   // ioiti-ui: as it opens, its caller is told that nothing is typed (the entries of a search made before go), and the
@@ -772,7 +775,7 @@ function Palette({
         <div className="flex items-center gap-3 px-4 py-3 border-b border-border">
           {/* ioiti-ui: searching, it turns (still where motion is reduced: --animate-spin). */}
           {loading ? (
-            <Loader2 aria-hidden className="size-4 text-muted-foreground shrink-0 animate-spin" />
+            <Loader2 aria-hidden className={cn('size-4 text-muted-foreground shrink-0 animate-spin', FADES_IN)} />
           ) : (
             <Search aria-hidden className="size-4 text-muted-foreground shrink-0" />
           )}
@@ -843,7 +846,9 @@ function Palette({
         )}
 
         {/* Search Results List (ioiti-ui: what scrolls is a box of its own, its end not passing the scroll on to the page) */}
-        <div ref={scrollRef} className="relative max-h-[340px] overflow-y-auto overscroll-contain">
+        {/* ioiti-ui: its edge glides to the height of what is found, the entries there at each letter. */}
+        <div ref={scrollRef} className="relative max-h-[340px] overflow-y-auto overscroll-contain data-gliding:overflow-y-hidden">
+          <div ref={foundRef}>
           {/* ioiti-ui: options only, under their headings as groups; what is said of the list is outside it. A list of
               an entry arrives from the side it is gone into, a few pixels (faded only where motion is reduced), with
               no leaving: two listboxes never stand together. */}
@@ -904,7 +909,7 @@ function Palette({
             ) : (
               query !== '' && (
                 // ioiti-ui: the provider's language's words, the query in them in the text's colour.
-                <div className="py-10 text-center text-xs text-muted-foreground">
+                <div className={cn('py-10 text-center text-xs text-muted-foreground', FADES_IN)}>
                   {messages.noResultsFor(QUERY_MARK).split(QUERY_MARK).map((part, index) => (
                     <React.Fragment key={index}>
                       {index > 0 && <span className="text-foreground">{query}</span>}
@@ -919,6 +924,7 @@ function Palette({
               {messages.more(more)}
             </p>
           )}
+          </div>
         </div>
         {footer && <div className="border-t border-border px-4 py-2.5 text-xs text-muted-foreground">{footer}</div>}
         {/* ioiti-ui: what an entry with a list says of itself (aria-describedby). */}

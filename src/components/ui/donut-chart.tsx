@@ -23,7 +23,9 @@ import {
 } from "../../lib/chart-primitives.js";
 // ioiti-ui: the design's colours for things compared, and its grey for the rest.
 import { MUTED_COLOUR, seriesColours } from "../../lib/chart-colours.js";
+import { HALF_GONE } from "../../lib/crossing.js";
 import { motionTransitions } from "../../lib/motion-tokens.js";
+import { keysOf } from "../../lib/room.js";
 // ioiti-ui: the words in the interface's language.
 import { useMessages } from "../locale-context.js";
 
@@ -216,6 +218,8 @@ export function DonutChart({
     return { ...it, f, a0: room > 0 ? a0 + pad : mid, a1: room > 0 ? a1 - pad : mid };
   });
 
+  const keys = keysOf(items.map((item) => item.label));
+
   const toggle = (i: number) =>
     setHidden((h) => (h.includes(i) ? h.filter((x) => x !== i) : items.length - h.length > 1 ? [...h, i] : h));
   const act = active !== null ? segs[active] : null;
@@ -247,7 +251,8 @@ export function DonutChart({
           />
           {segs.map((sg, i) => (
             <Arc
-              key={i}
+              // ioiti-ui: told by its label: it goes to its new place, where EasyUI's took another's.
+              key={keys[i]}
               centre={centre}
               r={r}
               a0={sg.a0}
@@ -267,7 +272,8 @@ export function DonutChart({
 
         {/* centre readout */}
         <div className={cx("pointer-events-none absolute inset-x-0 flex flex-col items-center text-center", semi ? "bottom-0 justify-end" : "inset-y-0 justify-center")}>
-          <AnimatePresence mode="wait" initial={false}>
+          {/* ioiti-ui: a segment's figure fades in as the one before it goes, rather than once it is gone. */}
+          <AnimatePresence mode="popLayout" initial={false}>
             <motion.div
               key={active ?? "total"}
               className="max-w-[70%]"
@@ -275,7 +281,7 @@ export function DonutChart({
               animate={{ opacity: 1, y: 0 }}
               // ioiti-ui: in as what arrives, out quicker (easeFast, easeExit).
               exit={{ opacity: 0, y: reduce ? 0 : -4, transition: motionTransitions.easeExit }}
-              transition={motionTransitions.easeFast}
+              transition={{ ...motionTransitions.easeFast, delay: HALF_GONE }}
             >
               <p className={`truncate text-xs ${muted}`}>{act ? act.label : centerLabel}</p>
               <p className="font-semibold leading-tight tracking-[-0.03em] tabular-nums text-foreground" style={{ fontSize: valueSize }}>
@@ -304,10 +310,10 @@ export function DonutChart({
                 className={`flex h-10 w-full cursor-pointer items-center gap-3 rounded-lg px-2.5 text-left text-sm transition-[background-color,opacity] duration-150 [-webkit-tap-highlight-color:transparent] [@media(hover:hover)]:hover:bg-surface-hover ${focus}`}
               >
                 {/* ioiti-ui: a hidden segment's words stay readable (muted, struck through), its dot faded. */}
-                <span className={cx("inline-flex", sg.off && "opacity-40")}>
+                <span className={cx("inline-flex transition-opacity duration-200", sg.off && "opacity-40")}>
                   <Dot color={sg.color} />
                 </span>
-                <span className={cx("min-w-0 flex-1 truncate", sg.off ? "text-muted-foreground line-through" : "text-text-secondary")}>{sg.label}</span>
+                <span className={cx("min-w-0 flex-1 truncate line-through transition-[color,text-decoration-color] duration-200", sg.off ? "text-muted-foreground" : "text-text-secondary decoration-transparent forced-colors:no-underline")}>{sg.label}</span>
                 <span className={cx("tabular-nums", sg.off ? "text-muted-foreground" : "text-foreground")}>{formatValue(sg.value)}</span>
                 <span className={`w-9 text-right text-xs tabular-nums ${muted}`}>{sg.off ? "—" : chartFormat.share(sg.f)}</span>
               </button>

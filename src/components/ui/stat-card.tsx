@@ -159,7 +159,8 @@ export function StatCard({
     const c = animate(
       shown,
       target,
-      reduce ? { duration: 0 } : intro ? { ...motionTransitions.easeSoft, duration: 1.1 } : motionTransitions.easeFast,
+      // ioiti-ui: there in the house's time (EasyUI's counted for 1.1 s).
+      reduce ? { duration: 0 } : intro ? motionTransitions.easeSoft : motionTransitions.easeFast,
     );
     return () => c.stop();
   }, [active, value, trend, shown, reduce]);
@@ -281,7 +282,7 @@ export function StatCard({
               fill={`url(#${uid}-g)`}
               initial={anim ? { opacity: 0 } : false}
               animate={{ opacity: 1 }}
-              transition={{ ...motionTransitions.easeSoft, duration: 0.8, delay: 0.5 }}
+              transition={motionTransitions.easeSoft}
             />
             <motion.path
               {...drawn("line", (at) => ({ d: curveOf(at.lines.trend[0], at, plot) }))}
@@ -292,7 +293,7 @@ export function StatCard({
               strokeLinejoin="round"
               initial={anim ? { pathLength: 0 } : false}
               animate={{ pathLength: 1 }}
-              transition={{ ...motionTransitions.easeSoft, duration: 1.1, delay: 0.15 }}
+              transition={motionTransitions.easeSoft}
             />
             {/* latest point */}
             <g className="transition-opacity" style={{ opacity: active === null ? 1 : 0 }}>
