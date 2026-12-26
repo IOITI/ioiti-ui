@@ -105,6 +105,8 @@ What is not released yet is under [Unreleased]. The versions before 0.24.0 keep 
   container once it has some. It kept the width it has before it is measured, 480 to 640 px.
 - `LineChart`, `FanChart` and `BarChart`: new data with fewer points no longer throws, under a pointer at rest on one of
   those gone.
+- `LiveLineChart`: no dot is drawn before there is a line for it to be the end of. With a single value it stood at the corner
+  of the chart, out of its plot.
 - `NotificationBell`: it shakes as a notice comes. It did as one was read, too.
 - `DropdownMenu`, `SelectMenu`, `MultiSelect`, `Combobox`, `SplitButton` and `SpotlightSearch`: the row the keys are on is
   outlined where a browser forces its own colours (the contrast themes of Windows). Nothing told it from the others.

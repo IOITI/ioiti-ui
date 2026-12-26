@@ -1,4 +1,4 @@
-import { act, render, screen } from '@testing-library/react'
+import { act, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 
@@ -32,6 +32,22 @@ describe('a chart whose values come one after another', () => {
     act(() => push(6))
     expect(ring()).toBeNull()
     expect(halo()).not.toHaveClass('motion-safe:animate-beat')
+  })
+
+  it('draws no dot before it has a line for it to be the end of', async () => {
+    let push = (_value: number) => {}
+    const { container } = render(<LiveLineChart initial={[3]} source={(give) => void (push = give)} />)
+    const line = () => container.querySelector('svg[role="img"] path[stroke]')!
+    const [halo, head] = container.querySelectorAll('svg[role="img"] circle')
+    const placed = () => [halo, head].map((dot) => [dot.closest('[visibility="hidden"]') === null, dot.hasAttribute('cx')])
+    // One value makes no line: a dot without a place stood at the corner of the chart.
+    await act(() => new Promise((resolve) => setTimeout(resolve, 60)))
+    expect(line()).not.toHaveAttribute('d')
+    expect(placed()).toEqual([[false, false], [false, false]])
+
+    act(() => push(5))
+    await waitFor(() => expect(line()).toHaveAttribute('d'))
+    expect(placed()).toEqual([[true, true], [true, true]])
   })
 
   it('no longer says it is live once its values stopped, its figure muted and said stale', async () => {

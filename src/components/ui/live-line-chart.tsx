@@ -149,6 +149,8 @@ export function LiveLineChart({
   const areaEl = useRef<SVGPathElement>(null);
   const headEl = useRef<SVGCircleElement>(null);
   const haloEl = useRef<SVGCircleElement>(null);
+  // ioiti-ui: the two, hidden until the line they are the head of is drawn: without a place, they stood at the corner.
+  const headOf = useRef<SVGGElement>(null);
   const crossLine = useRef<SVGLineElement>(null);
   const crossDot = useRef<SVGCircleElement>(null);
   const tickEls = useRef<(SVGTextElement | null)[]>([]);
@@ -282,6 +284,7 @@ export function LiveLineChart({
         headEl.current.setAttribute("cy", String(f.head.y));
         haloEl.current.setAttribute("cx", String(f.head.x));
         haloEl.current.setAttribute("cy", String(f.head.y));
+        headOf.current?.removeAttribute("visibility");
       }
 
       // y-axis labels (updated ~5×/s so the numbers stay readable while the range eases)
@@ -513,16 +516,18 @@ export function LiveLineChart({
           </g>
 
           {/* head of the line */}
-          <circle
-            ref={haloEl}
-            r={4}
-            fill={color}
-            // ioiti-ui: a ring leaves the head once as a value comes (EasyUI's never stopped); kept there, for the loop
-            // that draws the line places it with the head.
-            className={cx("origin-center opacity-0 [transform-box:fill-box]", beating && "motion-safe:animate-beat")}
-            onAnimationEnd={onAnimationEnd}
-          />
-          <circle ref={headEl} r={4} fill={color} className="stroke-surface" strokeWidth={2} />
+          <g ref={headOf} visibility="hidden">
+            <circle
+              ref={haloEl}
+              r={4}
+              fill={color}
+              // ioiti-ui: a ring leaves the head once as a value comes (EasyUI's never stopped); kept there, for the loop
+              // that draws the line places it with the head.
+              className={cx("origin-center opacity-0 [transform-box:fill-box]", beating && "motion-safe:animate-beat")}
+              onAnimationEnd={onAnimationEnd}
+            />
+            <circle ref={headEl} r={4} fill={color} className="stroke-surface" strokeWidth={2} />
+          </g>
 
           {/* scrubber */}
           <g className="transition-opacity" style={{ opacity: hovering ? 1 : 0 }} pointerEvents="none">

@@ -996,6 +996,7 @@ otherwise).
   (`src/components/chart-parts.tsx`), whose marks fade as they come and go. `animated` rules its entrance alone.
 - `stat-card` (1.11.0): its line glides on as a point comes, as the other charts' do (`src/lib/chart-frame.ts`).
 - `live-line-chart` (1.11.0): `animate`, the digits of its current value that changed move (`src/components/MovingFigure.tsx`).
+  The dot at the head of its line is hidden until there is a line: with one value, it had no place and stood at the corner.
 - `activity-heatmap` (1.11.0): a cell fades from one colour to the next.
 - `animated-number` (1.11.0): the parts of a figure are read by `src/lib/figure.ts`, which a tile's figure shares.
 - `notification-bell` (1.11.0): the bell shakes as a notice comes, where it did at each change of their number, one read
