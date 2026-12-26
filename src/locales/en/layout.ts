@@ -35,6 +35,12 @@ export const layout = {
   /** "8 connections": how many links the graph draws. */
   connections: (count: number, { plural }: MessageKit) => plural(count, { one: '# connection', other: '# connections' }),
 
+  // TopologyMap.
+  /** "Links": the name of the list of its links, which a screen reader reads. */
+  topologyLinks: 'Links',
+  /** "Paris to Lyon": a link, by the names of its two ends. */
+  topologyLink: ({ from, to }: { from: string; to: string }) => `${from} to ${to}`,
+
   // InteractiveTimeline.
   /** "Deploy: Done": the name and the hint of an item's node, its title and its state (`statusLabel`, or the next words). */
   timelineItem: ({ title, status }: { title: string; status: string }) => `${title}: ${status}`,

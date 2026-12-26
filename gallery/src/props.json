@@ -9697,6 +9697,45 @@
    }
   ]
  },
+ "TopologyMap": {
+  "entry": "ioiti-ui",
+  "file": "src/components/TopologyMap.tsx",
+  "props": [
+   {
+    "name": "nodes",
+    "type": "TopologyNode[]",
+    "required": true,
+    "description": "What it shows, a card each, two or three a row."
+   },
+   {
+    "name": "links",
+    "type": "TopologyLink[]",
+    "required": true,
+    "description": "What goes between them; a link to a node that is not there is left out."
+   },
+   {
+    "name": "label",
+    "type": "string",
+    "required": true,
+    "description": "What it is the map of (\"The servers of the shop\"): its name for a screen reader."
+   },
+   {
+    "name": "value",
+    "type": "string | null",
+    "description": "The node chosen, whose details the page shows."
+   },
+   {
+    "name": "onChange",
+    "type": "(id: string) => void",
+    "description": "Makes each node a button; given the node pressed."
+   },
+   {
+    "name": "className",
+    "type": "string",
+    "description": "Added to its outermost element."
+   }
+  ]
+ },
  "UndoToast": {
   "entry": "ioiti-ui",
   "file": "src/components/ui/undo-toast.tsx",

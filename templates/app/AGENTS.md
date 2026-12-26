@@ -252,6 +252,7 @@ Each is imported from `ioiti-ui` unless its line says otherwise.
 - `ActivityHeatmap`: Days on a calendar, or weekdays by the hour.
 - `ChartLegend`: What a chart's colours stand for, each swatch drawn as the chart draws its series (a bar, a line, a dashed line, a point, a moment marked); its items can show and hide their series.
 - `DependencyTrace`: What calls what, and the health of each.
+- `TopologyMap`: Servers or sites, a card each, and the state of what links them.
 
 **Code**
 

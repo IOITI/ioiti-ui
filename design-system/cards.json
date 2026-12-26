@@ -590,6 +590,11 @@
   "height": 352
  },
  {
+  "name": "TopologyMap",
+  "group": "Charts",
+  "height": 352
+ },
+ {
   "name": "EmptyState",
   "group": "States",
   "height": 328

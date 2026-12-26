@@ -476,6 +476,11 @@ const en: {
     traceCalledBy: (names: readonly string[], _kit: MessageKit) => string
     traceHint: string
     connections: (count: number, {…}: MessageKit) => string
+    topologyLinks: string
+    topologyLink: ({…}: {
+      from: string
+      to: string
+    }) => string
     timelineItem: ({…}: {
       title: string
       status: string

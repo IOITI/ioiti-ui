@@ -19,6 +19,7 @@ const charts: CategoryInfo = {
       { family: 'funnel-chart', when: 'Where things went, stage after stage, and what each lost.' },
       { family: 'activity-heatmap', when: 'Days on a calendar, or weekdays by the hour.' },
       { family: 'dependency-trace', when: 'What calls what, and the health of each.' },
+      { family: 'topology-map', when: 'Servers or sites, a card each, and the state of what links them.' },
     ],
   },
   families: [
@@ -140,6 +141,17 @@ const charts: CategoryInfo = {
         { id: 'services', title: 'What calls what', description: 'A node’s health is a ring, an icon and a word; tracing one (the pointer, the focus, a click, Enter) says what it calls and what calls it.' },
         { id: 'every-health', title: 'Every health', description: 'Up, slow, down, unknown and switched off, each with its words and what was seen; a node with none is an outside service. The page is told which node is traced.' },
         { id: 'placed-round', title: 'Placed round', description: 'Nodes given no place go round an ellipse; the canvas scales to its container.' },
+      ],
+    },
+    {
+      slug: 'topology-map',
+      name: 'TopologyMap',
+      names: ['TopologyMap'],
+      keywords: ['cluster', 'servers', 'network', 'replication', 'topology', 'graph'],
+      examples: [
+        { id: 'two-servers', title: 'Two servers and what they go through', description: 'A card a server, its state in the application’s own word; the copy that goes from one to the other is an arrow with its delay, and what both reach stands in a row under them. Pressing a card chooses it.' },
+        { id: 'a-link-cut', title: 'A link cut', description: 'Three servers, one lost: what carries nothing is a broken line in the tone of a loss, its state in a word.' },
+        { id: 'narrow', title: 'Narrow', description: 'Where there is no room, the cards stand one under the other and the links are a list under them.' },
       ],
     },
   ],

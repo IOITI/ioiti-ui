@@ -11,6 +11,13 @@ What is not released yet is under [Unreleased]. The versions before 0.24.0 keep 
 
 ## [Unreleased]
 
+### Added
+
+- `TopologyMap` (`TopologyMapProps`, `TopologyNode`, `TopologyLink`): what runs and how each part reaches the others, a
+  card for each server and a line for each link, in its tone and with what it says of itself. One card under the other
+  where there is no room, the links a list under them.
+- `layout.topologyLinks` and `layout.topologyLink` in the catalogue ("Links", "Paris to Lyon").
+
 ## [1.11.0] - 2026-12-26
 
 ### Added
