@@ -6,8 +6,9 @@ import { Loader2 } from 'lucide-react';
 import { announce } from '../../lib/announce.js';
 import { cn } from '../../lib/utils.js';
 import { motionTransitions } from '../../lib/motion-tokens.js';
-import { TONE_LINE, TONE_SOFT } from '../../lib/recipes.js';
+import { FADES_IN, RESHAPES, TONE_LINE, TONE_SOFT } from '../../lib/recipes.js';
 import { DrawnCheck } from '../DrawnCheck.js';
+import { Reshape } from '../Reshape.js';
 
 export type ButtonVariant =
   | 'default'
@@ -197,8 +198,10 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
     const wordsOf = (each: ButtonFace) => (each === 'pending' ? loadingText : each === 'done' ? doneText : undefined) || children;
     // ioiti-ui: words that take the place of others fade in. The same ones stay as they are, what stands before them changed:
     // "Save" would go and come back as its spinner does.
-    const [last, setLast] = useState({ face, fades: false });
-    if (last.face !== face) setLast({ face, fades: wordsOf(face) !== wordsOf(last.face) });
+    const [last, setLast] = useState({ face, fades: false, moved: false });
+    if (last.face !== face) setLast({ face, fades: wordsOf(face) !== wordsOf(last.face), moved: true });
+    // ioiti-ui: what comes in a button already drawn fades in; one just drawn is simply there.
+    const comes = done === undefined && last.moved && FADES_IN;
 
     // ioiti-ui: what each face holds: an icon, or the spinner or the check in its place, then the words (none in a button
     // that is an icon: the spinner stood beside it). A face not shown keeps its room without moving, its check drawn as it
@@ -208,11 +211,15 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
       const words = size === 'icon' && each !== 'rest' ? null : wordsOf(each);
       return (
         <>
-          {each === 'pending' && <Loader2 className={cn('shrink-0', shown && 'animate-spin', SPINNER_SIZE[size ?? 'md'])} />}
+          {each === 'pending' && <Loader2 key="spinner" className={cn('shrink-0', shown && 'animate-spin', comes, SPINNER_SIZE[size ?? 'md'])} />}
           {each === 'done' && (shown ? <DrawnCheck className={cn('shrink-0', SPINNER_SIZE[size ?? 'md'])} /> : <span className={cn('shrink-0', SPINNER_SIZE[size ?? 'md'])} />)}
-          {each === 'rest' && leftIcon && <span className={buttonIconClassName(size)}>{leftIcon}</span>}
-          {words && <span className={BUTTON_LABEL_CLASS}>{words}</span>}
-          {each === 'rest' && rightIcon && <span className={buttonIconClassName(size)}>{rightIcon}</span>}
+          {each === 'rest' && leftIcon && <span className={cn(buttonIconClassName(size), comes)}>{leftIcon}</span>}
+          {words && (
+            <span key={last.fades ? each : 'words'} className={cn(BUTTON_LABEL_CLASS, last.fades && comes)}>
+              {words}
+            </span>
+          )}
+          {each === 'rest' && rightIcon && <span className={cn(buttonIconClassName(size), comes)}>{rightIcon}</span>}
         </>
       );
     };
@@ -232,7 +239,9 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
           className: cn(
             // ioiti-ui: what it has done is said at full strength, even with nothing left to press it for.
             isDisabled && (saysDone ? 'cursor-not-allowed pointer-events-none' : 'opacity-50 cursor-not-allowed pointer-events-none'),
-            done !== undefined && 'transition-[color,background-color,border-color,opacity]',
+            // ioiti-ui: its dimming fades, and its width glides to its new words.
+            'transition-[color,background-color,border-color,opacity]',
+            RESHAPES,
             className
           ),
         })}
@@ -250,7 +259,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
             the one shown fades in where its words are others, those it stands in for gone at once: two words are never
             read through each other. */}
         {done === undefined ? (
-          faceOf(face)
+          <Reshape of={`${face} ${typeof wordsOf(face) === 'string' ? wordsOf(face) : ''}`}>{faceOf(face)}</Reshape>
         ) : (
           <span className="grid min-w-0 gap-[inherit]">
             {(['rest', 'pending', 'done'] as const).map((each) => (

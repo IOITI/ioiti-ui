@@ -98,6 +98,9 @@ export function Calendar(props: CalendarProps) {
   const [dir, setDir] = React.useState(1);
   const [focus, setFocus] = React.useState<Date>(from ?? today);
   const [hover, setHover] = React.useState<Date | null>(null);
+  // ioiti-ui: the month a day was last chosen in, whose band then grows; and whether a finger did, which hovers nothing.
+  const [chosenIn, setChosenIn] = React.useState<number | null>(null);
+  const byTouch = React.useRef(false);
   const gridRef = React.useRef<HTMLDivElement>(null);
   const shouldFocus = React.useRef(false);
 
@@ -134,6 +137,7 @@ export function Calendar(props: CalendarProps) {
   const pick = (d: Date) => {
     if (disabled(d)) return;
     setFocus(d);
+    setChosenIn(y * 12 + m);
     if (!isRange) setSelected({ from: d, to: null });
     else if (!from || to || d < from) setSelected({ from: d, to: null });
     else setSelected({ from, to: d });
@@ -170,6 +174,27 @@ export function Calendar(props: CalendarProps) {
     shouldFocus.current = false;
     gridRef.current?.querySelector<HTMLElement>(`[data-date="${dayKey(focus)}"]`)?.focus();
   }, [focus, view]);
+
+  const isInBand = (d: Date) => isRange && !!from && !!rangeEnd && !isSameDay(from, rangeEnd) && d >= from && d <= rangeEnd;
+  // ioiti-ui: the range is one band a week, behind its days, in the accent where the theme has one (accent:). It grows to
+  // the day chosen, and from its start in a week it comes to; under the pointer, it is there at once.
+  const band = (week: (Date | null)[]) => {
+    const first = week.findIndex((d) => d !== null && isInBand(d));
+    if (first === -1) return null;
+    const days = week.filter((d) => d !== null && isInBand(d)).length;
+    return (
+      <span
+        aria-hidden
+        data-band=""
+        className={cn(
+          "absolute inset-y-0 w-(--band) rounded-lg bg-surface-hover accent:bg-brand-soft",
+          !(hover && from && !to) && "motion-safe:transition-[left,width] duration-200 ease-soft",
+          chosenIn === y * 12 + m && !hover && "motion-safe:starting:w-0"
+        )}
+        style={{ left: `${first * 2.25}rem`, "--band": `${days * 2.25}rem` } as React.CSSProperties}
+      />
+    );
+  };
 
   return (
     <div className={cn("w-fit select-none p-3", className)}>
@@ -218,6 +243,9 @@ export function Calendar(props: CalendarProps) {
           aria-label={monthFmt.format(view)}
           onKeyDown={onKeyDown}
           onMouseLeave={() => setHover(null)}
+          onPointerDownCapture={(e) => {
+            byTouch.current = e.pointerType === "touch";
+          }}
           className="relative h-[216px]"
         >
           <AnimatePresence initial={false} custom={dir}>
@@ -232,15 +260,15 @@ export function Calendar(props: CalendarProps) {
               className="absolute inset-0"
             >
               {Array.from({ length: 6 }, (_, r) => (
-                <div key={r} role="row" className="flex">
+                <div key={r} role="row" className="relative flex">
+                  {band(cells.slice(r * 7, r * 7 + 7))}
                   {cells.slice(r * 7, r * 7 + 7).map((d, col) => {
                     if (!d) return <div key={col} role="gridcell" className="h-9 w-9" />;
 
                     const isStart = isSameDay(d, from);
                     const isEnd = !isStart && isRange && isSameDay(d, to);
                     const picked = isStart || isEnd;
-                    const inBand =
-                      isRange && !!from && !!rangeEnd && !isSameDay(from, rangeEnd) && d >= from && d <= rangeEnd;
+                    const inBand = isInBand(d);
                     const off = disabled(d);
                     const isToday = isSameDay(d, today);
 
@@ -250,11 +278,7 @@ export function Calendar(props: CalendarProps) {
                         role="gridcell"
                         aria-selected={picked || inBand}
                         className={cn(
-                          "relative h-9 w-9",
-                          // ioiti-ui: the range, the day picked and today in the accent, where the theme has one (accent:).
-                          inBand && "bg-surface-hover accent:bg-brand-soft",
-                          inBand && (isSameDay(d, from) || col === 0 || d.getDate() === 1) && "rounded-l-lg",
-                          inBand && (isSameDay(d, rangeEnd) || col === 6 || d.getDate() === dim) && "rounded-r-lg"
+                          "relative h-9 w-9"
                         )}
                       >
                         <button
@@ -265,7 +289,9 @@ export function Calendar(props: CalendarProps) {
                           aria-disabled={off || undefined}
                           aria-current={isToday ? "date" : undefined}
                           onClick={() => pick(d)}
-                          onMouseEnter={() => setHover(d)}
+                          onMouseEnter={() => {
+                            if (!byTouch.current) setHover(d);
+                          }}
                           className={cn(
                             // ioiti-ui: the design's focus ring alone (design.css), not one of its own beside it.
                             "relative grid size-9 cursor-pointer place-items-center rounded-lg text-sm tabular-nums outline-none transition-colors",

@@ -2,11 +2,12 @@ import { Copy, TriangleAlert } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 
 import { announce } from '../lib/announce.js'
-import { PRESSABLE } from '../lib/recipes.js'
+import { FADES_IN, PRESSABLE, RESHAPES } from '../lib/recipes.js'
 import { cn, copyToClipboard } from '../lib/utils.js'
 import { DrawnCheck } from './DrawnCheck.js'
 import { Hint } from './Hint.js'
 import { useMessages } from './locale-context.js'
+import { Reshape } from './Reshape.js'
 
 type Outcome = 'idle' | 'copied' | 'failed'
 
@@ -33,6 +34,8 @@ export function CopyButton({ value, label: givenLabel, showLabel = false, size =
   const label = givenLabel ?? words.copy
   const said: Record<Outcome, string> = { idle: '', copied: words.copied, failed: words.copyFailed }
   const [outcome, setOutcome] = useState<Outcome>('idle')
+  // Whether it has copied since it was drawn: its icon then fades back in after the check.
+  const [used, setUsed] = useState(false)
   const button = useRef<HTMLButtonElement>(null)
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
 
@@ -42,6 +45,7 @@ export function CopyButton({ value, label: givenLabel, showLabel = false, size =
     const copied = await copyToClipboard(typeof value === 'function' ? value() : value).catch(() => false)
     // Where the clipboard is not given to the page, copying borrows the focus: it comes back here.
     button.current?.focus()
+    setUsed(true)
     setOutcome(copied ? 'copied' : 'failed')
     announce(copied ? said.copied : said.failed)
     onCopy?.(copied)
@@ -53,9 +57,9 @@ export function CopyButton({ value, label: givenLabel, showLabel = false, size =
     outcome === 'copied' ? (
       <DrawnCheck className="text-positive" />
     ) : outcome === 'failed' ? (
-      <TriangleAlert className="text-warning" aria-hidden />
+      <TriangleAlert className={cn('text-warning', FADES_IN)} aria-hidden />
     ) : (
-      <Copy aria-hidden />
+      <Copy className={cn(used && FADES_IN)} aria-hidden />
     )
 
   const drawn = (
@@ -67,14 +71,21 @@ export function CopyButton({ value, label: givenLabel, showLabel = false, size =
       className={cn(
         'inline-flex shrink-0 items-center justify-center gap-1.5 rounded-md text-text-secondary transition-[color,background-color,scale] hover:bg-surface-hover hover:text-foreground',
         PRESSABLE,
+        RESHAPES,
         // Small, inline in a chip or a bar's corner (24 px); else a small control's 32 px.
         size === 'sm' ? 'h-6 min-w-6 text-sm [&>svg]:size-3.5' : 'h-8 min-w-8 text-sm [&>svg]:size-4',
         showLabel && 'px-2',
         className,
       )}
     >
-      {icon}
-      {showLabel && <span>{outcome === 'idle' ? label : said[outcome]}</span>}
+      <Reshape of={outcome}>
+        {icon}
+        {showLabel && (
+          <span key={outcome} className={cn(used && FADES_IN)}>
+            {outcome === 'idle' ? label : said[outcome]}
+          </span>
+        )}
+      </Reshape>
     </button>
   )
 

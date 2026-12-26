@@ -4,6 +4,7 @@ import type { MouseEvent, ReactNode } from 'react'
 
 import { useControllableState } from '../lib/controllable.js'
 import { isPlainClick } from '../lib/links.js'
+import { FADES_IN } from '../lib/recipes.js'
 import { cn } from '../lib/utils.js'
 import { ButtonLink } from './ButtonLink.js'
 import { Hint } from './Hint.js'
@@ -108,7 +109,7 @@ export function SignInProviders({
                 href={disabled ? null : provider.href}
                 reloadDocument
                 variant={variant}
-                leftIcon={busy ? <LoaderCircle className="size-4 motion-safe:animate-spin" aria-hidden /> : provider.icon}
+                leftIcon={busy ? <LoaderCircle className={cn('size-4 motion-safe:animate-spin', FADES_IN)} aria-hidden /> : provider.icon}
                 aria-disabled={busy || undefined}
                 aria-busy={busy || undefined}
                 onClick={(event: MouseEvent<HTMLAnchorElement>) => {

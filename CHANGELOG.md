@@ -19,6 +19,15 @@ What is not released yet is under [Unreleased]. The versions before 0.24.0 keep 
   `PromptComposer`'s attachments: a list makes room. An item that comes fades in as the others give it its place, one that
   goes fades where it was as they close up, and the list glides to its height. The focus of an item that goes is given to
   the one in its place. `ChangeList` and `DescriptionList` tell their rows by their label, no longer by their place.
+- `Button`, `ButtonLink`, `CopyButton`: the width glides to the words an action gives them, as a badge's does, the spinner
+  and the words fading in; not in a table, where it is taken at once. A button that works dims in a fade. `IconButton`'s icon,
+  a password's eye and `CopyButton`'s fade from one to the next.
+- `InlineEdit`: reading and editing glide from one height to the other, its error unfolds, and a check is drawn in the
+  pencil's place once saved. `DragToConfirm`: its fill goes on to the end with the thumb, and its check is drawn.
+- `Slider`, `RangeSlider`: a press on the track or a key sends the thumb and the fill there, in 200 ms; dragged, they are
+  under the finger at once. The thumb is drawn by the slider, over it the browser's own input still, unseen.
+- `Calendar`: a range is one band a week, which grows to the day chosen. `ResizablePanels`: a key or a double click sends a
+  panel to its size. `Sheet`: one that pushes slides in as the page makes room for it.
 
 ### Fixed
 

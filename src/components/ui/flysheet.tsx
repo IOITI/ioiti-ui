@@ -10,6 +10,8 @@ import { useControllableState } from "../../lib/controllable.js";
 // ioiti-ui: the focus kept as every layer keeps it (useFocusScope): its own trap and its list of the sheets open are gone.
 import { useFocusScope } from "../../lib/focus-scope.js";
 import { motionEntrances } from "../../lib/motion-recipes.js";
+import { isMotionReduced } from "../../lib/motion.js";
+import { timing } from "../../lib/motion-timing.js";
 import { motionTransitions } from "../../lib/motion-tokens.js";
 import { CLOSE_MD, SCRIM } from "../../lib/recipes.js";
 import { useScrollRegion } from "../../lib/scroll-region.js";
@@ -138,7 +140,15 @@ function useViewportWidth(active: boolean) {
 const pushes = { left: new Map<string, number>(), right: new Map<string, number>() };
 let bodyMargins: { left: string; right: string } | null = null;
 
+/** ioiti-ui: the page's way to the room a pushing sheet leaves it, on each side. */
+const roomMade: { left?: Animation; right?: Animation } = {};
+
 function setPush(id: string, side: "left" | "right", width: number | null) {
+  // ioiti-ui: the page makes room as the sheet comes in, and takes it back as it goes, in the same time on the same curve;
+  // a sheet being resized is followed at once.
+  const property = side === "left" ? "marginLeft" : "marginRight";
+  const comes = width === null || !pushes[side].has(id);
+  const from = comes ? getComputedStyle(document.body)[property] : "";
   if (width === null) pushes[side].delete(id);
   else pushes[side].set(id, width);
   const total = (each: "left" | "right") => [...pushes[each].values()].reduce((sum, value) => sum + value, 0);
@@ -155,6 +165,11 @@ function setPush(id: string, side: "left" | "right", width: number | null) {
     }
   }
   if (!total("left") && !total("right")) bodyMargins = null;
+  roomMade[side]?.cancel();
+  roomMade[side] = undefined;
+  if (!comes || document.hidden || isMotionReduced() || typeof document.body.animate !== "function") return;
+  const to = getComputedStyle(document.body)[property];
+  if (to !== from) roomMade[side] = document.body.animate([{ [property]: from }, { [property]: to }], timing(motionTransitions.easeSoft));
 }
 
 /**
@@ -483,8 +498,13 @@ export function SheetContent({
     if (!open || !mounted || !pushing) return;
     const edge = side === "left" ? "left" : "right";
     setPush(contentId, edge, width);
-    return () => setPush(contentId, edge, null);
   }, [open, mounted, pushing, side, width, contentId]);
+  // Given back once it goes, not between two of its widths.
+  React.useEffect(() => {
+    if (!open || !mounted || !pushing) return;
+    const edge = side === "left" ? "left" : "right";
+    return () => setPush(contentId, edge, null);
+  }, [open, mounted, pushing, side, contentId]);
 
   // ioiti-ui: Elastic's resizable flyout: the inner edge dragged, or the arrow keys on it (Shift for
   // larger steps, Home and End for its narrowest and widest).
@@ -636,10 +656,11 @@ export function SheetContent({
         zIndex: z,
         ...(horizontal && swipe ? { touchAction: "pan-y" } : null),
       }}
-      initial={pushing ? false : cfg.from}
+      // ioiti-ui: a sheet that pushes slides in as the others do, on the curve of the page that makes room for it.
+      initial={cfg.from}
       animate={cfg.to}
-      exit={pushing ? undefined : cfg.from}
-      transition={spring}
+      exit={cfg.from}
+      transition={pushing ? motionTransitions.easeSoft : spring}
       drag={swipe ? cfg.axis : false}
       dragControls={controls}
       dragListener={false}

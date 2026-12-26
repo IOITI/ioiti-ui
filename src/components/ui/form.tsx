@@ -8,7 +8,7 @@ import { useControllableState } from '../../lib/controllable.js';
 import { fieldBorder, invalidOf } from '../../lib/field-border.js';
 import { cn } from '../../lib/utils.js';
 import { motionTransitions } from '../../lib/motion-tokens.js';
-import { DISABLED } from '../../lib/recipes.js';
+import { DISABLED, FADES_IN } from '../../lib/recipes.js';
 // ioiti-ui: the units inside a field, measured as they change.
 import { useUnitPadding } from '../../lib/unit-padding.js';
 // ioiti-ui: what a FormItem (or a Field) tells the control in it: its id, what describes it, whether it is wrong.
@@ -297,7 +297,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
             className="absolute right-3 text-muted-foreground hover:text-foreground transition-colors focus-ring rounded-md cursor-pointer"
           >
             {showPassword ? (
-              <EyeOff className="size-4" />
+              <EyeOff className={cn("size-4", FADES_IN)} />
             ) : (
               <Eye className="size-4" />
             )}

@@ -1,17 +1,20 @@
 import { Check, Loader2, Pencil, X } from 'lucide-react'
-import { useCallback, useEffect, useId, useRef, useState } from 'react'
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import type { KeyboardEvent, Ref } from 'react'
 
 import { dataAttributes } from '../lib/data-attributes.js'
 import type { DataAttributes } from '../lib/data-attributes.js'
 import { fieldBorder, invalidOf } from '../lib/field-border.js'
-import { PRESSABLE } from '../lib/recipes.js'
+import { glideSize, sizeOf } from '../lib/gliding-size.js'
+import { FADES_IN, PRESSABLE } from '../lib/recipes.js'
 import { assignRef } from '../lib/refs.js'
 import { cn } from '../lib/utils.js'
+import { DrawnCheck } from './DrawnCheck.js'
 import { joinIds, useFieldControl, useLabelWords } from './field-context.js'
 import { Hint } from './Hint.js'
 import { useMessages } from './locale-context.js'
 import { ErrorText } from './messages.js'
+import { Unfold } from './Unfold.js'
 
 /** What a save answered: nothing or `true` for done, `false` to stay in the field, words for what went wrong. */
 type Saved = void | boolean | string
@@ -82,6 +85,21 @@ export function InlineEdit({
   const reading = useRef<HTMLButtonElement>(null)
   const field = useRef<HTMLInputElement>(null)
   const wasEditing = useRef(false)
+  // The box of the field, and how high what was there before stood: the one glides to the other's height.
+  const box = useRef<HTMLDivElement>(null)
+  const height = useRef<number | null>(null)
+  useLayoutEffect(() => {
+    const now = editing ? box.current : reading.current
+    if (now && height.current !== null) glideSize(now, 'height', height.current)
+    height.current = null
+  }, [editing])
+  // Just saved: a check, drawn, in the pencil's place for a moment.
+  const [saved, setSaved] = useState(false)
+  useEffect(() => {
+    if (!saved) return
+    const timer = setTimeout(() => setSaved(false), 1500)
+    return () => clearTimeout(timer)
+  }, [saved])
   // What the value is: its own words, else those of what names it (a Field's label, a FormItem's), which describes it
   // and marks it too. Its control, the button then the field, takes the id their label points to.
   const ownLabel = givenLabel ?? ariaLabel
@@ -131,10 +149,17 @@ export function InlineEdit({
     if (readOnly) return
     setDraft(value)
     setError(null)
+    setSaved(false)
+    height.current = reading.current ? sizeOf(reading.current, 'height') : null
     setEditing(true)
   }
-  const cancel = () => {
+  /** Closes the field on the value it leaves, how high it was kept for what takes its place. */
+  const close = () => {
+    height.current = box.current ? sizeOf(box.current, 'height') : null
     setEditing(false)
+  }
+  const cancel = () => {
+    close()
     setError(null)
   }
   const save = async () => {
@@ -153,7 +178,10 @@ export function InlineEdit({
     try {
       const answer = await onSave(draft)
       if (typeof answer === 'string') setError(answer)
-      else if (answer !== false) setEditing(false)
+      else if (answer !== false) {
+        close()
+        setSaved(true)
+      }
     } catch {
       setError(words.saveFailed)
     } finally {
@@ -197,7 +225,11 @@ export function InlineEdit({
             <span className={cn('truncate', value ? 'text-foreground' : 'text-text-subtle')}>{value || placeholder}</span>
             {!readOnly && (
               <>
-                <Pencil aria-hidden className="size-4 shrink-0 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100" />
+                {saved ? (
+                  <DrawnCheck className="size-4 shrink-0 text-positive" />
+                ) : (
+                  <Pencil aria-hidden className="size-4 shrink-0 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100" />
+                )}
                 {label && <span className="sr-only">, {words.edit(label)}</span>}
               </>
             )}
@@ -209,7 +241,7 @@ export function InlineEdit({
   }
 
   return (
-    <div {...data} className={cn('flex min-w-0 flex-col gap-1', className)}>
+    <div {...data} ref={box} className={cn('flex min-w-0 flex-col data-gliding:overflow-y-clip', className)}>
       <div className="flex items-center gap-1">
         <input
           ref={setField}
@@ -240,7 +272,7 @@ export function InlineEdit({
               PRESSABLE,
             )}
           >
-            {saving ? <Loader2 aria-hidden className="motion-safe:animate-spin" /> : <Check aria-hidden />}
+            {saving ? <Loader2 aria-hidden className={cn('motion-safe:animate-spin', FADES_IN)} /> : <Check aria-hidden className={FADES_IN} />}
           </button>
         </Hint>
         <Hint content={words.cancel}>
@@ -258,11 +290,9 @@ export function InlineEdit({
           </button>
         </Hint>
       </div>
-      {error && (
-        <span id={errorId}>
-          <ErrorText className="text-xs">{error}</ErrorText>
-        </span>
-      )}
+      <Unfold as="span" id={errorId} className="pt-1">
+        {error && <ErrorText className="text-xs">{error}</ErrorText>}
+      </Unfold>
       {sent}
     </div>
   )

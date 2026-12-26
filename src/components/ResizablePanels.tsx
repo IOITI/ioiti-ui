@@ -79,6 +79,7 @@ export function ResizablePanels({ direction = 'horizontal', onSizesChange, stack
   const id = useId()
   const box = useRef<HTMLDivElement>(null)
   const drag = useRef<{ index: number; start: number; sizes: number[]; room: number } | null>(null)
+  const [dragged, setDragged] = useState(false)
   const horizontal = direction === 'horizontal'
 
   // Narrower than `stackBelow`: one under the other.
@@ -150,6 +151,7 @@ export function ResizablePanels({ direction = 'horizontal', onSizesChange, stack
     const handles = Array.from(element.querySelectorAll<HTMLElement>(':scope > [role="separator"]'))
     const taken = handles.reduce((sum, handle) => sum + (horizontal ? handle.offsetWidth : handle.offsetHeight), 0)
     const room = Math.max((horizontal ? element.clientWidth : element.clientHeight) - taken, 1)
+    setDragged(true)
     drag.current = { index, start: horizontal ? event.clientX : event.clientY, sizes, room }
     event.currentTarget.setPointerCapture?.(event.pointerId)
   }
@@ -162,6 +164,7 @@ export function ResizablePanels({ direction = 'horizontal', onSizesChange, stack
   const onPointerUp = () => {
     if (!drag.current) return
     drag.current = null
+    setDragged(false)
     onSizesChange?.(sizes)
   }
 
@@ -178,7 +181,8 @@ export function ResizablePanels({ direction = 'horizontal', onSizesChange, stack
               key={item.key ?? `panel-${index}`}
               id={`${id}-${index}`}
               label={panel.label}
-              className={cn(folded[index] !== undefined && 'invisible', panel.className)}
+              // Sent to a size, by a key or a double click, it goes there, seen until it is folded; dragged, it is under the hand.
+              className={cn(!dragged && 'motion-safe:transition-[flex-grow,visibility] duration-200 ease-soft', folded[index] !== undefined && 'invisible', panel.className)}
               style={stacked ? undefined : { flex: `${sizes[index]} 1 0px` }}
             >
               {panel.children}

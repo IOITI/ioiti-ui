@@ -1,8 +1,10 @@
 import { Loader2 } from 'lucide-react'
 import type { ComponentProps, MouseEvent, ReactNode } from 'react'
 
+import { FADES_IN, RESHAPES } from '../lib/recipes.js'
 import { cn } from '../lib/utils.js'
 import { useLinkComponent } from './link-context.js'
+import { Reshape } from './Reshape.js'
 import { Button, BUTTON_LABEL_CLASS, buttonClassName, buttonIconClassName } from './ui/button.js'
 import type { ButtonSize, ButtonVariant } from './ui/button.js'
 
@@ -65,7 +67,7 @@ export function ButtonLink({
         variant,
         size,
         // On its way, it looks as a pending Button does (DISABLED's half), and gives no more under a press.
-        className: cn('transition', pending ? 'cursor-not-allowed opacity-50' : 'motion-safe:active:scale-[0.97]', className),
+        className: cn('transition', RESHAPES, pending ? 'cursor-not-allowed opacity-50' : 'motion-safe:active:scale-[0.97]', className),
       })}
       aria-busy={pending || undefined}
       aria-disabled={pending || undefined}
@@ -73,8 +75,9 @@ export function ButtonLink({
       onClick={pending ? (event: MouseEvent<HTMLAnchorElement>) => event.preventDefault() : onClick}
       {...props}
     >
+      <Reshape of={pending ? 'pending' : 'rest'}>
       {pending ? (
-        <span className={buttonIconClassName(size)}>
+        <span className={cn(buttonIconClassName(size), FADES_IN)}>
           <Loader2 className="motion-safe:animate-spin" aria-hidden />
         </span>
       ) : (
@@ -82,6 +85,7 @@ export function ButtonLink({
       )}
       {children && <span className={BUTTON_LABEL_CLASS}>{children}</span>}
       {!pending && rightIcon && <span className={buttonIconClassName(size)}>{rightIcon}</span>}
+      </Reshape>
     </Link>
   )
 }

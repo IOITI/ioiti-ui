@@ -183,6 +183,12 @@ export const DISABLED = 'disabled:cursor-not-allowed disabled:opacity-50'
  */
 export const PRESSABLE = `cursor-pointer transition-[color,background-color,border-color,box-shadow,opacity,scale,translate] motion-safe:active:scale-[0.97] ${DISABLED}`
 
+/** What takes the place of another (a spinner, an icon, a word): it fades in as it is put in the page, the other gone at once. */
+export const FADES_IN = 'transition-opacity duration-150 ease-fast starting:opacity-0'
+
+/** On a button or a chip whose width glides to what it now holds (Reshape): that is cut at its edge, never squeezed. */
+export const RESHAPES = 'data-gliding:overflow-hidden data-gliding:*:shrink-0'
+
 /**
  * The arrow that turns as what it opens opens (a row, a section, a list), with `rotate-90` or `rotate-180` once open: one
  * timing everywhere, at once where motion is reduced.

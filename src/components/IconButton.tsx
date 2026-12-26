@@ -1,6 +1,7 @@
+import { cloneElement, isValidElement, useState } from 'react'
 import type { ComponentProps, ReactNode } from 'react'
 
-import { PRESSABLE } from '../lib/recipes.js'
+import { FADES_IN, PRESSABLE } from '../lib/recipes.js'
 import { cn } from '../lib/utils.js'
 import { Hint } from './Hint.js'
 
@@ -19,6 +20,10 @@ export interface IconButtonProps extends Omit<ComponentProps<'button'>, 'childre
 
 /** A button that is an icon alone, as the top bar's: square, quiet until hovered. */
 export function IconButton({ label, icon, hint, className, type = 'button', ...props }: IconButtonProps) {
+  // An icon that becomes another one (play, pause) fades in; the one drawn first is simply there.
+  const kind = isValidElement(icon) ? icon.type : null
+  const [last, setLast] = useState({ kind, times: 0 })
+  if (last.kind !== kind) setLast({ kind, times: last.times + 1 })
   const button = (
     <button
       type={type}
@@ -30,7 +35,7 @@ export function IconButton({ label, icon, hint, className, type = 'button', ...p
       )}
       {...props}
     >
-      {icon}
+      {last.times > 0 && isValidElement<{ className?: string }>(icon) ? cloneElement(icon, { key: last.times, className: cn(icon.props.className, FADES_IN) }) : icon}
     </button>
   )
   // Its Hint kept while it says nothing (`hint=""`: a Popover silences its trigger's while open): drawn without it, the

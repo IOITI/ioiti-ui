@@ -169,7 +169,8 @@ describe('a button told whether its action is done', () => {
     expect(button().querySelector('.animate-spin')).not.toBeNull()
 
     rerender(<Button loadingText="Saving">Save</Button>)
-    expect(button().children).toHaveLength(1)
+    // Its words, and the mark by which it knows its width (Reshape), which is not drawn.
+    expect(button().querySelectorAll(':scope > :not([hidden])')).toHaveLength(1)
     expect(button()).toHaveTextContent(/^Save$/)
   })
 

@@ -2,7 +2,7 @@
 
 import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { motion, useMotionValue, useMotionValueEvent, useTransform, animate, useReducedMotionConfig } from 'framer-motion';
-import { ChevronRight, Check, Trash2, Lock, Unlock, Archive, ArrowRight } from 'lucide-react';
+import { ChevronRight, Trash2, Lock, Unlock, Archive, ArrowRight } from 'lucide-react';
 import { cn } from '../../lib/utils.js';
 import { motionTransitions } from '../../lib/motion-tokens.js';
 import { TONE_LINE, TONE_SOFT, TONE_SOLID, TONE_TEXT, type Tone } from '../../lib/recipes.js';
@@ -11,6 +11,7 @@ import { TONE_LINE, TONE_SOFT, TONE_SOLID, TONE_TEXT, type Tone } from '../../li
 import type { StatusTone } from '../../lib/tones.js';
 // ioiti-ui: its words in the provider's language, its percentage in its locale.
 import { useFormat, useMessages } from '../locale-context.js';
+import { DrawnCheck } from '../DrawnCheck.js';
 
 export type DragConfirmActionType =
   | 'delete'
@@ -170,7 +171,8 @@ export const DragToConfirm: React.FC<DragToConfirmProps> = ({
   // Progressive fill width right behind the draggable handle
   const progressFillWidth = useTransform(
     x,
-    (val) => `${Math.min(dragMax + currentSize.thumbSize + 4, val + currentSize.thumbSize + 4)}px`
+    // ioiti-ui: the track whole once the thumb is at its end, the thumb's margin with it.
+    (val) => `${val + currentSize.thumbSize + 4 + 4 * Math.min(1, Math.max(0, val / dragMax))}px`
   );
 
   // ioiti-ui: how far the thumb is, in tenths of its track (all of it once confirmed), and in words: the confirmed
@@ -303,7 +305,8 @@ export const DragToConfirm: React.FC<DragToConfirmProps> = ({
         {/* Progressive Dynamic Fill behind the Thumb */}
         <motion.div
           style={{
-            width: isConfirmed ? '100%' : progressFillWidth,
+            // ioiti-ui: it goes on to the end with the thumb, where EasyUI's jumped there as it was let go.
+            width: progressFillWidth,
           }}
           className={cn(
             'absolute left-0 top-0 bottom-0 rounded-full pointer-events-none z-0 transition-colors duration-200',
@@ -378,13 +381,8 @@ export const DragToConfirm: React.FC<DragToConfirmProps> = ({
           }}
         >
           {isConfirmed ? (
-            <motion.div
-              initial={{ scale: 0, rotate: -20 }}
-              animate={{ scale: 1, rotate: 0 }}
-              transition={motionTransitions.springSnappy}
-            >
-              {confirmedIcon ?? <Check className={currentSize.iconSize} />}
-            </motion.div>
+            // ioiti-ui: the package's check, drawn (DrawnCheck).
+            confirmedIcon ?? <DrawnCheck className={currentSize.iconSize} />
           ) : (
             icon ?? getActionIcon()
           )}

@@ -1,4 +1,4 @@
-import { useId } from 'react'
+import { useId, useRef, useState } from 'react'
 import type { ChangeEvent, ReactNode, Ref } from 'react'
 
 import { useControllableState } from '../lib/controllable.js'
@@ -76,11 +76,17 @@ export interface RangeSliderProps extends SliderBase {
 /** Whether a label is drawn: something to show, not nothing. */
 const shown = (label: ReactNode) => label !== undefined && label !== null && label !== false && label !== ''
 
-// The browser's own range input, its track hidden (the slider draws its own under it), its thumb drawn
-// here in both engines: a disc in the page's colour, ringed in the text's (the accent's, where the look has one).
+// The browser's own range input, over the slider: what the pointer, the keys, a form and a screen reader have. Its track is
+// hidden, and its thumb there to be taken but not seen: a browser moves it at once wherever it is sent. The slider draws its
+// own of the same size at the same place, which can glide. In forced colours the browser's is seen, and the slider's is not.
 const THUMB =
-  '[&::-webkit-slider-thumb]:pointer-events-auto [&::-webkit-slider-thumb]:size-4 [&::-webkit-slider-thumb]:cursor-grab [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:border-2 [&::-webkit-slider-thumb]:border-foreground [&::-webkit-slider-thumb]:bg-background [&::-webkit-slider-thumb]:shadow-subtle active:[&::-webkit-slider-thumb]:cursor-grabbing accent:[&::-webkit-slider-thumb]:border-brand ' +
-  '[&::-moz-range-thumb]:pointer-events-auto [&::-moz-range-thumb]:size-3 [&::-moz-range-thumb]:cursor-grab [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:border-2 [&::-moz-range-thumb]:border-foreground [&::-moz-range-thumb]:bg-background accent:[&::-moz-range-thumb]:border-brand'
+  '[&::-webkit-slider-thumb]:pointer-events-auto [&::-webkit-slider-thumb]:size-4 [&::-webkit-slider-thumb]:cursor-grab [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:border-2 [&::-webkit-slider-thumb]:opacity-0 active:[&::-webkit-slider-thumb]:cursor-grabbing forced-colors:[&::-webkit-slider-thumb]:opacity-100 ' +
+  '[&::-moz-range-thumb]:pointer-events-auto [&::-moz-range-thumb]:size-3 [&::-moz-range-thumb]:cursor-grab [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:border-2 [&::-moz-range-thumb]:opacity-0 forced-colors:[&::-moz-range-thumb]:opacity-100'
+/** The thumb as it is drawn: a disc in the page's colour, ringed in the text's (the accent's, where the look has one). */
+const DRAWN_THUMB =
+  'pointer-events-none absolute top-1/2 size-4 -translate-y-1/2 rounded-full border-2 border-foreground bg-background shadow-subtle accent:border-brand forced-colors:hidden'
+/** Sent elsewhere, by a press on the track or a key, the thumb and the fill go there; held, they are under the finger at once. */
+const GOES = 'motion-safe:transition-[left,width] duration-200 ease-soft'
 const RANGE = cn(
   'absolute inset-x-0 top-1/2 h-5 w-full -translate-y-1/2 cursor-pointer appearance-none bg-transparent disabled:cursor-not-allowed',
   '[&::-webkit-slider-runnable-track]:bg-transparent [&::-moz-range-track]:bg-transparent',
@@ -96,10 +102,35 @@ function tickList(ticks: SliderBase['ticks'], min: number, max: number, step: nu
   return ticks.map((tick) => (typeof tick === 'number' ? { value: tick } : tick))
 }
 
+/** Whether a slider's thumb is being dragged: pressed, and moved since. */
+function useDragged() {
+  const [dragged, setDragged] = useState(false)
+  const pressed = useRef(false)
+  const letGo = () => {
+    pressed.current = false
+    setDragged(false)
+  }
+  return {
+    dragged,
+    drag: {
+      onPointerDown: () => {
+        pressed.current = true
+      },
+      onPointerMove: () => {
+        if (pressed.current && !dragged) setDragged(true)
+      },
+      onPointerUp: letGo,
+      onPointerCancel: letGo,
+    },
+  }
+}
+
 /** The track: its bands, its fill from `from` to `to` (in percent), its ticks under it. */
 function Track({
   from,
   to,
+  thumbs,
+  dragged,
   levels,
   ticks,
   min,
@@ -108,6 +139,9 @@ function Track({
 }: {
   from: number
   to: number
+  /** Where its thumbs are, in percent. */
+  thumbs: number[]
+  dragged: boolean
   levels: SliderLevel[]
   ticks: SliderTick[]
   min: number
@@ -130,10 +164,14 @@ function Track({
           ))}
           <span
             aria-hidden
-            className="absolute inset-y-0 rounded-full bg-foreground/70 accent:bg-brand"
+            className={cn('absolute inset-y-0 rounded-full bg-foreground/70 accent:bg-brand', !dragged && GOES)}
             style={{ left: `${from}%`, width: `${Math.max(to - from, 0)}%` }}
           />
         </div>
+        {thumbs.map((thumb, index) => (
+          // Where the browser puts its own: a thumb's width in all from the track's ends.
+          <span key={index} aria-hidden data-thumb="" className={cn(DRAWN_THUMB, !dragged && GOES)} style={{ left: `calc(${thumb / 100} * (100% - 1rem))` }} />
+        ))}
         {children}
       </div>
       {ticks.map((tick) => (
@@ -194,6 +232,7 @@ export function Slider({
   ...rest
 }: SliderProps) {
   const format = useValueFormat(given, step)
+  const { dragged, drag } = useDragged()
   const [current, setCurrent] = useControllableState(value, defaultValue ?? min, onChange)
   const id = useId()
   // Named by what it is given, else by its label, else by a Field's or a FormItem's around it, which describe it and
@@ -211,7 +250,7 @@ export function Slider({
       {/* Disabled, half its strength (DISABLED), the field beside it on its own. */}
       <div className={cn('min-w-0 flex-1', disabled && 'opacity-50')}>
         <Header id={id} label={label} said={format(current)} />
-        <Track from={0} to={at} levels={levels} ticks={tickList(ticks, min, max, step)} min={min} max={max}>
+        <Track from={0} to={at} thumbs={[at]} dragged={dragged} levels={levels} ticks={tickList(ticks, min, max, step)} min={min} max={max}>
           <input
             ref={ref}
             id={control.id}
@@ -228,6 +267,7 @@ export function Slider({
             aria-describedby={control.describedBy}
             aria-invalid={control.invalid || undefined}
             onChange={(event: ChangeEvent<HTMLInputElement>) => setCurrent(Number(event.target.value))}
+            {...drag}
             className={RANGE}
           />
         </Track>
@@ -281,6 +321,7 @@ export function RangeSlider({
   ...rest
 }: RangeSliderProps) {
   const format = useValueFormat(given, step)
+  const { dragged, drag } = useDragged()
   const words = useMessages().numberInput
   const [current, setCurrent] = useControllableState<[number, number]>(value, defaultValue ?? [min, max], onChange)
   const id = useId()
@@ -307,7 +348,7 @@ export function RangeSlider({
       className={cn('w-full', disabled && 'opacity-50', className)}
     >
       <Header id={id} label={label} said={words.rangeValue({ from: format(low), to: format(high) })} />
-      <Track from={at(low)} to={at(high)} levels={levels} ticks={tickList(ticks, min, max, step)} min={min} max={max}>
+      <Track from={at(low)} to={at(high)} thumbs={[at(low), at(high)]} dragged={dragged} levels={levels} ticks={tickList(ticks, min, max, step)} min={min} max={max}>
         {/* Two inputs over each other, each taking the pointer on its thumb only. */}
         <input
           ref={ref}
@@ -324,6 +365,7 @@ export function RangeSlider({
           aria-describedby={thumb.describedBy}
           aria-invalid={thumb.invalid}
           onChange={(event: ChangeEvent<HTMLInputElement>) => setCurrent([Math.min(Number(event.target.value), high), high])}
+          {...drag}
           // At the top of the scale, the lower thumb is the one that can still move: it is above the other.
           className={cn(RANGE, 'pointer-events-none', low >= max - step ? 'z-20' : 'z-10')}
         />
@@ -340,6 +382,7 @@ export function RangeSlider({
           aria-describedby={thumb.describedBy}
           aria-invalid={thumb.invalid}
           onChange={(event: ChangeEvent<HTMLInputElement>) => setCurrent([low, Math.max(Number(event.target.value), low)])}
+          {...drag}
           className={cn(RANGE, 'pointer-events-none z-10')}
         />
       </Track>
