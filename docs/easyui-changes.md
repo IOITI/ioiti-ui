@@ -99,7 +99,8 @@ otherwise).
   toast), 0.95 (the bell's panel, `selection-basket`), 0.96 (`settle-modal`, `date-picker`, `combobox`, `peek-card`,
   `split-button`'s menu, `product-tour`'s card) or 0.98 (`spring-select`, `spotlight-search`), over 0 to 24 px. All grow
   from 0.97 and shrink to 0.98, 4 px from their trigger on whichever side they are (`spring-select` came from above on
-  either, the bell's panel rose toward the bell), a tooltip 2, a dialog 6, a toast or a bar 16 from its edge.
+  either, the bell's panel rose toward the bell), a tooltip 2, a dialog 6, a toast or a bar 16 from its edge. Since 1.11.0
+  each look has its own; these are the flat one's.
   `split-button`'s menu fades where motion is reduced, as the others. `check-source` refuses an entrance of its own.
 - **Text by its role** (0.22.0). Every size is one of the design's (`design-system/guide/README.md`, Type): what is
   read or acted on (an option, a row, a message, a label of a choice, a button from `sm`) is `text-sm`; what is typed
@@ -1027,6 +1028,13 @@ otherwise).
   (`src/components/gliding-ground.tsx`), as `combobox` and `spotlight-search` each drew their own; those of `split-button`
   and `spring-select` were each row's. `split-button` takes the option the pointer moves on, no longer one that comes under
   it at rest.
+- `advanced-data-table`, `combobox`, `date-picker`, `notification-bell`, `peek-card`, `product-tour`, `selection-basket`,
+  `settle-modal`, `split-button`, `spotlight-search`, `spring-select`, `undo-toast` and `velocity-toast` (1.11.0): what
+  opens moves as its look does (`motionEntrances`), and carries `glass-opens` through its recipe (`src/lib/recipes.ts`): a
+  light along the edge of glass, the relief closing under a sticker. The list of columns of `advanced-data-table` was there
+  and gone at once; it arrives and leaves as the others. `product-tour` leaves out of its entrance what would move its card,
+  which stands at its step's place. The island of `dynamic-island` still grows from its pill in every look, lit or its
+  relief closing meanwhile.
 
 ## ioiti-ui's own changes
 

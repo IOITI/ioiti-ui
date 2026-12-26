@@ -24,8 +24,9 @@ import {
   TableRow,
   TextLink,
   useFormat,
+  useTheme,
 } from 'ioiti-ui'
-import type { MotionEntrance } from 'ioiti-ui'
+import type { Material, MotionEntrance } from 'ioiti-ui'
 import { Play } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
@@ -220,27 +221,40 @@ const Lines = ({ widths }: { widths: string[] }) => (
 
 const LAYER = 'absolute space-y-2 border border-border bg-surface shadow-elevated'
 
+/** What a role does in each look, in words: in the one shown. A role that is the same in all has one. */
+type Words = string | Record<Material, string>
+const wordsIn = (words: Words, material: Material) => (typeof words === 'string' ? words : words[material])
+
 interface Role {
   id: string
   kind: string
   where: string
-  arriving: string
-  leaving: string
-  entrance: MotionEntrance
+  arriving: Words
+  leaving: Words
+  /** Asked for at the press: it is the look's shown then. */
+  entrance: () => MotionEntrance
   /** The layer as the stage draws it. */
   layer: string
   lines: string[]
 }
+
+const GLASS = 'easeSoft, from 98.5 %, a light along its edge'
+const PEELED = 'easeExit, in 200 ms, the same way'
 
 const ROLES: Role[] = [
   {
     id: 'floating',
     kind: 'What opens beside its trigger',
     where: 'Popovers, menus, the list of a field, the palette',
-    arriving: 'springSnappy, 4 px from its trigger',
-    leaving: 'easeExit',
-    entrance: motionEntrances.floating('bottom'),
-    layer: 'left-1/2 top-16 -ml-24 w-48 rounded-xl p-3',
+    arriving: {
+      flat: 'springSnappy, 4 px from its trigger',
+      glass: GLASS,
+      sticker: 'easeSoft, put down turning by 3°',
+      print: 'easeSoft in 150 ms, from 107 %',
+    },
+    leaving: { flat: 'easeExit', glass: 'easeExit', sticker: PEELED, print: 'easeExit, a fade' },
+    entrance: () => motionEntrances.floating('bottom'),
+    layer: 'left-1/2 top-16 -ml-24 w-48 rounded-xl p-3 glass-float glass-opens',
     lines: ['w-24', 'w-36', 'w-28'],
   },
   {
@@ -249,28 +263,43 @@ const ROLES: Role[] = [
     where: 'Hint, the tips of a folded sidebar',
     arriving: 'springSnappy, 2 px from what it names',
     leaving: 'easeExit',
-    entrance: motionEntrances.tooltip('bottom'),
-    layer: 'left-1/2 top-16 -ml-14 w-28 rounded-lg px-3 py-2',
+    entrance: () => motionEntrances.tooltip('bottom'),
+    layer: 'left-1/2 top-16 -ml-14 w-28 rounded-lg px-3 py-2 glass-float',
     lines: ['w-20'],
   },
   {
     id: 'dialog',
     kind: 'A dialog',
     where: 'Dialog, ConfirmAction, the card of a tour',
-    arriving: 'springGentle, 6 px lower',
-    leaving: 'easeExit',
-    entrance: motionEntrances.dialog(),
-    layer: 'left-1/2 top-16 -ml-32 w-64 rounded-2xl p-5',
+    arriving: {
+      flat: 'springGentle, 6 px lower',
+      glass: GLASS,
+      sticker: 'easeSoft, put down turning by 1°',
+      print: 'easeSoft in 150 ms, from 107 %',
+    },
+    leaving: { flat: 'easeExit', glass: 'easeExit', sticker: PEELED, print: 'easeExit, a fade' },
+    entrance: () => motionEntrances.dialog(),
+    layer: 'left-1/2 top-16 -ml-32 w-64 rounded-2xl p-5 glass-float glass-opens',
     lines: ['w-32', 'w-52', 'w-44'],
   },
   {
     id: 'bar',
     kind: 'A toast, a bar over the page',
     where: 'The toasts, SaveBar, the selection basket',
-    arriving: 'springSnappy, 16 px from its edge',
-    leaving: 'easeExit, 8 px back to it',
-    entrance: motionEntrances.bar('bottom'),
-    layer: 'bottom-4 left-1/2 -ml-36 w-72 rounded-xl p-4',
+    arriving: {
+      flat: 'springSnappy, 16 px from its edge',
+      glass: `${GLASS}, 16 px from the page’s`,
+      sticker: 'easeSoft, 16 px from its edge, turning by 1°',
+      print: 'easeSoft in 150 ms, 16 px from its edge, from 103 %',
+    },
+    leaving: {
+      flat: 'easeExit, 8 px back to it',
+      glass: 'easeExit, 8 px back to it',
+      sticker: 'easeExit, in 200 ms, 8 px back to it',
+      print: 'easeExit, a fade',
+    },
+    entrance: () => motionEntrances.bar('bottom'),
+    layer: 'bottom-4 left-1/2 -ml-36 w-72 rounded-xl p-4 glass-float glass-opens',
     lines: ['w-40'],
   },
   {
@@ -279,8 +308,8 @@ const ROLES: Role[] = [
     where: 'Sheet, the sidebar on a phone',
     arriving: 'springSheet, from its side',
     leaving: 'springSheet, back to its side',
-    entrance: { initial: { x: '100%' }, animate: { x: 0 }, exit: { x: '100%' }, transition: motionTransitions.springSheet },
-    layer: 'inset-y-0 right-0 w-56 border-y-0 border-r-0 p-5',
+    entrance: () => ({ initial: { x: '100%' }, animate: { x: 0 }, exit: { x: '100%' }, transition: motionTransitions.springSheet }),
+    layer: 'inset-y-0 right-0 w-56 border-y-0 border-r-0 p-5 glass-float',
     lines: ['w-28', 'w-40', 'w-36', 'w-20'],
   },
   {
@@ -289,7 +318,7 @@ const ROLES: Role[] = [
     where: 'Behind a dialog, a sheet, the drawer, the palette',
     arriving: 'easeFast',
     leaving: 'easeExit',
-    entrance: motionEntrances.scrim(),
+    entrance: () => motionEntrances.scrim(),
     layer: 'inset-0 border-0 bg-black/40 shadow-none dark:bg-black/60',
     lines: [],
   },
@@ -300,6 +329,7 @@ const STAY = 1100
 
 /** Each role's entrance and exit, played on a stage: one press, both. */
 export function RolesScene() {
+  const { material } = useTheme()
   const [played, setPlayed] = useState<{ role: Role; key: number } | null>(null)
   // A key for each press: one pressed while the last still leaves comes beside it, rather than in its place.
   const presses = useRef(0)
@@ -327,7 +357,7 @@ export function RolesScene() {
         <span className="absolute left-1/2 top-6 -ml-10 h-8 w-20 rounded-lg border border-border bg-surface" />
         <AnimatePresence>
           {played && (
-            <motion.div key={played.key} data-role={played.role.id} {...played.role.entrance} className={cn(LAYER, played.role.layer)}>
+            <motion.div key={played.key} data-role={played.role.id} {...played.role.entrance()} className={cn(LAYER, played.role.layer)}>
               <Lines widths={played.role.lines} />
             </motion.div>
           )}
@@ -351,8 +381,8 @@ export function RolesScene() {
                 </Button>
               </TableCell>
               <TableCell>{role.where}</TableCell>
-              <TableCell>{role.arriving}</TableCell>
-              <TableCell>{role.leaving}</TableCell>
+              <TableCell>{wordsIn(role.arriving, material)}</TableCell>
+              <TableCell>{wordsIn(role.leaving, material)}</TableCell>
             </TableRow>
           ))}
         </TableBody>

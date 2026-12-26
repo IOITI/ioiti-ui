@@ -470,6 +470,87 @@ test.describe('what is under the hand', () => {
   })
 })
 
+test.describe('each look', () => {
+  type Seen = { transforms: string[]; shadows: string[]; lights: string[]; opacity: number[] }
+
+  /**
+   * Opens the menu of the looks' scene in a look, and reads at each frame it is seen at, for 600 ms from its first one, how
+   * it is held (its turn and its size, from its matrix), its relief, and the animation of the ring along its edge.
+   */
+  async function opens(page: Page, material: string, reduced = false) {
+    await page.addInitScript((kept) => window.localStorage.setItem('ioiti-gallery.theme.material', kept), material)
+    if (reduced) await page.emulateMedia({ reducedMotion: 'reduce' })
+    await page.goto('foundations/motion')
+    const trigger = page.locator('#look').getByRole('button', { name: 'A menu' })
+    await trigger.scrollIntoViewIfNeeded()
+    const read = page.evaluate(
+      () =>
+        new Promise<Seen>((resolve) => {
+          const seen: Seen = { transforms: [], shadows: [], lights: [], opacity: [] }
+          let until = Number.POSITIVE_INFINITY
+          const sample = () => {
+            const menu = document.querySelector('[role="menu"]')
+            if (menu) {
+              if (until === Number.POSITIVE_INFINITY) until = performance.now() + 600
+              const drawn = getComputedStyle(menu)
+              if (Number(drawn.opacity) > 0) {
+                seen.transforms.push(drawn.transform)
+                seen.shadows.push(drawn.boxShadow)
+                seen.opacity.push(Number(drawn.opacity))
+              }
+              for (const animation of menu.getAnimations({ subtree: true })) {
+                const effect = animation.effect as KeyframeEffect
+                if (effect.target === menu && effect.pseudoElement) seen.lights.push(`${effect.pseudoElement} ${(animation as CSSAnimation).animationName}`)
+              }
+            }
+            if (performance.now() < until) requestAnimationFrame(sample)
+            else resolve(seen)
+          }
+          requestAnimationFrame(sample)
+        }),
+    )
+    await trigger.click()
+    const { transforms, shadows, lights, opacity } = await read
+    const held = transforms.map((transform) => {
+      const [a = 1, b = 0] = (/^matrix\(([^)]*)\)$/.exec(transform)?.[1] ?? '1,0').split(',').map(Number)
+      return { turn: (Math.atan2(b, a) * 180) / Math.PI, size: Math.hypot(a, b) }
+    })
+    return { held, shadows: new Set(shadows), lights: new Set(lights), opacity }
+  }
+  const turned = (held: { turn: number }[]) => Math.max(...held.map(({ turn }) => Math.abs(turn)))
+
+  test('opens a menu as what it is made of: glass lit along its edge, a sticker put down, print stamped', { tag: ['@smoke'] }, async ({ page }) => {
+    const glass = await opens(page, 'glass')
+    expect([...glass.lights]).toEqual(['::after ioiti-gleam'])
+    expect(Math.min(...glass.held.map(({ size }) => size))).toBeGreaterThanOrEqual(0.985)
+    expect(turned(glass.held)).toBe(0)
+
+    const sticker = await opens(page, 'sticker')
+    expect(sticker.lights.size).toBe(0)
+    expect(turned(sticker.held)).toBeGreaterThan(0.2)
+    expect(turned(sticker.held)).toBeLessThanOrEqual(3)
+    expect(sticker.shadows.size).toBeGreaterThan(3)
+    expect(sticker.held.at(-1)).toEqual({ turn: 0, size: 1 })
+
+    const print = await opens(page, 'print')
+    expect(print.lights.size).toBe(0)
+    expect(print.shadows.size).toBe(1)
+    expect(turned(print.held)).toBe(0)
+    expect(Math.max(...print.held.map(({ size }) => size))).toBeGreaterThan(1)
+    expect(print.held.at(-1)).toEqual({ turn: 0, size: 1 })
+  })
+
+  for (const material of ['glass', 'sticker', 'print'])
+    test(`only fades in under reduced motion: ${material}`, async ({ page }) => {
+      const { held, shadows, lights, opacity } = await opens(page, material, true)
+      expect(held.every(({ turn, size }) => turn === 0 && size === 1)).toBe(true)
+      expect(shadows.size).toBe(1)
+      expect(lights.size).toBe(0)
+      expect(opacity[0]).toBeLessThan(1)
+      expect(opacity.at(-1)).toBe(1)
+    })
+})
+
 test.describe('what changes by itself', () => {
   test('a row that comes is marked for a moment as the others glide to their place; one that leaves fades, then they close up', { tag: ['@smoke'] }, async ({ page }) => {
     await page.goto('/foundations/motion')

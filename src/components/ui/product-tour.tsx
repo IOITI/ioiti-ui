@@ -442,7 +442,11 @@ export function ProductTour({
 
   if (!mounted) return null;
   const isLast = index === steps.length - 1;
+  // ioiti-ui: as every dialog (motion-recipes.ts), but that it comes to its place from nowhere else: its place is the
+  // step's (cx, cy).
   const arriving = motionEntrances.dialog();
+  const { x: _x, y: _y, ...away } = arriving.initial;
+  const { x: _atX, y: _atY, ...atRest } = arriving.animate;
   const titleId = `${uid}-title`;
 
   return createPortal(
@@ -496,9 +500,8 @@ export function ProductTour({
             // ioiti-ui: the surface, the text and the glass of a dialog.
             className={cn(DIALOG, "absolute left-0 top-0 w-[calc(100vw-24px)] max-w-[440px] overflow-hidden sm:w-[340px] sm:max-w-none")}
             style={{ x: cx, y: cy }}
-            // ioiti-ui: as every dialog (motion-recipes.ts), but that it does not rise: its place is the step's (cx, cy).
-            initial={{ opacity: 0, scale: arriving.initial.scale }}
-            animate={{ opacity: ready ? 1 : 0, scale: ready ? 1 : arriving.initial.scale }}
+            initial={away}
+            animate={ready ? atRest : away}
             transition={arriving.transition}
           >
             <div className="flex items-center justify-between px-4 pt-3 text-xs tabular-nums text-muted-foreground">

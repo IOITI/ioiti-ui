@@ -93,6 +93,10 @@ export function Themes() {
             What floats over the page, blurred the most and nearly opaque: its text holds 4.5:1 whatever is behind it.
             Popovers, menus, dialogs over a lighter scrim, toasts, tooltips, the drawer.
           </Rule>
+          <Rule title="glass-opens">
+            Beside glass-float on what opens (not a tooltip): a light going once along its edge as it comes, never over its
+            words.
+          </Rule>
         </ul>
         <p className="mt-4 text-sm text-muted-foreground">
           Asked for less transparency or more contrast, the browser gets opaque surfaces and no blur.
@@ -110,6 +114,9 @@ export function Themes() {
           <Rule title="glass-float">
             What floats over the page: as a tile, the deepest relief, its scrim with no blur. In Print, a hairline on a
             soft relief.
+          </Rule>
+          <Rule title="glass-opens">
+            Beside it on what opens: in Sticker, its relief closing under it as it is put down. In Print, nothing.
           </Rule>
           <Rule title="inked:">
             A control's outline, its relief and its press: a button, the sidebar's current page, a tab, a segmented
@@ -141,8 +148,9 @@ ioiti({ themeStorageKey: 'my-app.theme', accent: 'golden', material: 'sticker' }
             accent:text-brand-fill-foreground. Neutral changes nothing.
           </Rule>
           <Rule title="A surface's material by its role">
-            glass-bar, glass-card, glass-tile or glass-float (and glass-edge) after the surface's own classes; they do
-            nothing until the material is glass, sticker or print. A control adds its inked: classes after its own.
+            glass-bar, glass-card, glass-tile or glass-float (and glass-edge, or glass-opens on what opens) after the
+            surface's own classes; they do nothing until the material is glass, sticker or print. A control adds its
+            inked: classes after its own.
           </Rule>
           <Rule title="No blur over a fixed child">
             A blur makes an element the containing block of its fixed children, and the end of the blur of what floats

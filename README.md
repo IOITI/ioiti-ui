@@ -302,7 +302,8 @@ An application's own classes follow them the way the components do: `accent:` an
 `data-accent` and `data-material` of `<html>`), the accent's tokens (`bg-brand`, `text-brand-foreground`,
 `bg-brand-soft`, `text-brand-text`; for a filled, primary control, `bg-(image:--brand-fill)` and
 `text-brand-fill-foreground` after them, the accent's gradient where it has one) and the glass's utilities
-(`glass-bar`, `glass-card`, `glass-float`). `useTheme()` says what is shown (`theme`, `accent`, `material`).
+(`glass-bar`, `glass-card`, `glass-float`, and `glass-opens` beside it on what opens). `useTheme()` says what is shown
+(`theme`, `accent`, `material`).
 
 ## Motion
 

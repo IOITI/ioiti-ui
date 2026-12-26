@@ -122,6 +122,36 @@ describe('the stylesheets, as an application builds them', () => {
     expect(css).not.toContain(`.glass-edge${INKED}`)
   })
 
+  it('light the edge of what opens on glass, never its words, and close the relief under a sticker put down; print and flat draw nothing', async () => {
+    const css = await build(['glass-float', 'glass-opens'])
+    const glass = '.glass-opens:is(:root[data-material="glass"] *)::after'
+    const sticker = '.glass-opens:is(:root[data-material="sticker"] *)'
+    const branches = [...css.matchAll(/\.glass-opens[^{,]*/g)].map(([selector]) => selector.trim())
+    expect(branches).toEqual([glass, sticker])
+
+    // A ring of one pixel cut out by a mask, as a lit edge's; inside the border, for a layer that scrolls or cuts what it holds.
+    const ring = rule(css, glass)
+    expect(ring).toContain('background-image: var(--glass-light)')
+    expect(ring).toMatch(/(?<!-)\binset: 0;/)
+    expect(ring).toContain('padding: 1px')
+    expect(ring).toContain('mask-composite: exclude')
+    expect(ring).toContain('pointer-events: none')
+    expect(ring).toContain('animation: var(--animate-gleam)')
+    // Out of the layer at rest and at its end: nothing of it is seen but as it passes.
+    expect(ring).toContain('background: 100% 0 / 300% 100% no-repeat')
+    expect(css).toMatch(/@keyframes ioiti-gleam \{\s*to \{\s*background-position: 0 0;\s*\}\s*\}/)
+    // No light where less transparency or more contrast is asked for.
+    expect(css).toMatch(/@media \(prefers-reduced-transparency: reduce\), \(prefers-contrast: more\) \{\s*:root\[data-material="glass"\] \{[^}]*--glass-light: none;/)
+
+    expect(rule(css, sticker)).toContain('animation: var(--animate-lay)')
+    // From the relief of what is held over the page to its own, which its material gives it.
+    expect(css).toMatch(/@keyframes ioiti-lay \{\s*from \{\s*box-shadow: var\(--ink-held-shadow\);\s*\}\s*\}/)
+    // As many shadows, or the browser would change them at once, half way.
+    const shadows = (name: string) => (new RegExp(`${name}:([^;]*);`).exec(css)?.[1] ?? '').split(/,(?![^(]*\))/).length
+    expect(shadows('--ink-held-shadow')).toBe(3)
+    expect(shadows('--ink-held-shadow')).toBe(shadows('--ink-float-shadow'))
+  })
+
   it('put a control\'s inked classes after its accent\'s and glass\'s, and press it only where motion is allowed', async () => {
     const css = await build(['accent:shadow-[0_4px_14px_-6px_var(--brand-glow)]', 'glass:shadow-[var(--glass-glow)]', 'inked:shadow-(--ink-fill-shadow)', 'motion-safe:inked:active:[translate:var(--ink-fill-press)]', 'inked:active:shadow-(--ink-fill-pressed)'])
     const at = (selector: string) => css.indexOf(selector)
@@ -281,6 +311,13 @@ describe('the motion, as an application builds it', () => {
     expect(css).toMatch(/@layer theme, base, components, utilities;/)
   })
 
+  it('draws what a look does as a layer opens once, beside its movement: a light, a relief in the time of the sticker\'s', async () => {
+    const css = await build([])
+
+    expect(css).toContain('--animate-gleam: ioiti-gleam 720ms linear 90ms;')
+    expect(css).toContain(`--animate-lay: ioiti-lay ${length(motionTransitions.easeSoft)} ${curve(motionTransitions.easeSoft)};`)
+  })
+
   it('marks what changed by itself in the accent, the ink where there is none, and fades to the ground it had', async () => {
     const css = await build([])
 
@@ -390,12 +427,14 @@ describe('the motion, as an application builds it', () => {
     expect(css).toMatch(/:root\[data-reduced-motion="always"\] \{[^}]*--animate-pulse: none;/)
   })
 
-  it('stops a beat, leaves the focus ring in its place and lets a row only fade in where motion is reduced, whoever asks for it', async () => {
+  it('stops a beat, leaves the focus ring in its place, draws no light nor relief that moves, and lets a row only fade in where motion is reduced, whoever asks for it', async () => {
     const css = await build([])
     const asked = /@media \(prefers-reduced-motion: reduce\) \{\s*:root:not\(\[data-reduced-motion="never"\]\) \{([^}]*)\}/.exec(css)?.[1] ?? ''
     for (const reduced of [asked, rule(css, ':root[data-reduced-motion="always"]')]) {
       expect(reduced).toContain('--animate-beat: none;')
       expect(reduced).toContain('--animate-settle: none;')
+      expect(reduced).toContain('--animate-gleam: none;')
+      expect(reduced).toContain('--animate-lay: none;')
       expect(reduced).toMatch(/--animate-arrive: ioiti-reveal [^;]* backwards;/)
     }
   })

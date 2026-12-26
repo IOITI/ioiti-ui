@@ -19,6 +19,9 @@
                   opaque: its text holds 4.5:1 whatever is behind it, black or
                   white; no sheen on it for that (its light and its reflection
                   would take the text under 4.5:1 there).
+   - glass-opens  with glass-float, on what opens (a popover, a menu, a dialog, a
+                  toast): a light going once along its edge as it comes, never
+                  over its words
 
    Two blur: the tiles and what floats. Not the bars: they stand on the still
    backdrop, which a blur barely changes (a step or two of 255 under them), and
@@ -101,6 +104,10 @@
   --glass-reflection: var(--brand-reflection, rgb(125 211 252 / 0.12));
   --glass-shadow: rgb(20 22 50 / 0.16);
   --glass-scrim: rgb(20 22 50 / 0.2);
+  /* The light that goes along an edge: white is not seen on white, so it is of the accent's glow, twice over itself. */
+  --glass-light:
+    linear-gradient(105deg, transparent 38%, var(--brand-glow, rgb(79 70 229 / 0.35)) 50%, transparent 62%),
+    linear-gradient(105deg, transparent 38%, var(--brand-glow, rgb(79 70 229 / 0.35)) 50%, transparent 62%);
   --shadow-subtle: 0 1px 2px 0 rgb(20 22 50 / 0.06), 0 0 0 1px rgb(20 22 50 / 0.05);
   --shadow-elevated: 0 1px 2px rgb(20 22 50 / 0.05), 0 18px 40px -14px rgb(20 22 50 / 0.22), 0 0 0 1px rgb(20 22 50 / 0.05);
   --muted-foreground: #63636e;
@@ -131,6 +138,7 @@
   --glass-reflection: var(--brand-reflection, rgb(34 211 238 / 0.06));
   --glass-shadow: rgb(0 0 0 / 0.55);
   --glass-scrim: rgb(0 0 0 / 0.45);
+  --glass-light: linear-gradient(105deg, transparent 38%, rgb(255 255 255 / 0.6) 50%, transparent 62%);
   --shadow-subtle: 0 1px 2px 0 rgb(0 0 0 / 0.3), 0 0 0 1px rgb(255 255 255 / 0.04);
   --shadow-elevated: 0 1px 2px rgb(0 0 0 / 0.3), 0 20px 44px -14px rgb(0 0 0 / 0.6), 0 0 0 1px rgb(255 255 255 / 0.06);
   --text-subtle: #92929a;
@@ -256,6 +264,28 @@
   }
 }
 
+/* What opens over the page: as it comes, a light goes once along its edge (--animate-gleam, motion.css). It crosses the
+   whole layer, seen on a ring of one pixel alone, cut out as a lit edge's: no sheen over the words. Inside the border, not
+   over it: what scrolls or cuts what it holds cuts it there. At rest the light is out of the ring, which stays, empty. */
+@utility glass-opens {
+  &:is(:root[data-material="glass"] *)::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    padding: 1px;
+    background: 100% 0 / 300% 100% no-repeat;
+    background-image: var(--glass-light);
+    -webkit-mask:
+      linear-gradient(#000 0 0) content-box,
+      linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+    pointer-events: none;
+    animation: var(--animate-gleam);
+  }
+}
+
 /* No blur in this browser: what floats is nearly opaque, or the page behind it would be read through it. */
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   :root[data-material="glass"]:not(.dark) {
@@ -276,6 +306,7 @@
     --glass-blur: none;
     --glass-tile-blur: none;
     --glass-sheen: none;
+    --glass-light: none;
   }
 
   :root[data-material="glass"]:not(.dark) {

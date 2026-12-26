@@ -25,7 +25,7 @@ import { useState } from 'react'
 import { useGalleryMotion } from '../motion-context'
 import { Demo, Rule } from '../parts'
 import WorkStateReport from '../components/states/work-state/report'
-import { ChartsScene, HandScene, OpeningScene, SizesScene, StatesScene } from './LivingScenes'
+import { ChartsScene, HandScene, LooksScene, OpeningScene, SizesScene, StatesScene } from './LivingScenes'
 import { DoneScene, FigureScene, FreshnessScene, LandingScene, RolesScene, RowsScene } from './MotionScenes'
 
 const USES: Record<keyof typeof motionTransitions, string> = {
@@ -249,11 +249,21 @@ export function Motion() {
       <Demo
         id="layers"
         title="What opens over the page"
-        description="One entrance for each role, the same in every component. Press one: it comes, stays a moment, and leaves quicker than it came."
+        description="One entrance for each role, the same in every component, in the look shown. Press one: it comes, stays a moment, and leaves quicker than it came."
         names={['motionEntrances']}
         className="block"
       >
         <RolesScene />
+      </Demo>
+
+      <Demo
+        id="look"
+        title="Each look moves its own way"
+        description="What opens over the page moves as what it is made of. Choose a material, then open each: the whole gallery takes it, and keeps it."
+        names={['motionEntrances', 'LookPicker']}
+        className="block"
+      >
+        <LooksScene />
       </Demo>
 
       <Demo

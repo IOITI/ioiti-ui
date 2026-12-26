@@ -760,8 +760,8 @@ function Palette({
         aria-label={label}
         onKeyDown={onKeyDown}
         onMouseDown={keepFocus}
-        // ioiti-ui: from above, as what floats under its trigger (motion-recipes.ts): asked by a key, it is there at once.
-        {...motionEntrances.floating('bottom')}
+        // ioiti-ui: its own entrance (motion-recipes.ts): asked by a key, it is there at once.
+        {...motionEntrances.palette()}
         className={cn(
           DIALOG,
           'relative w-full max-w-lg overflow-hidden z-10',

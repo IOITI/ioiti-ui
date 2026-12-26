@@ -148,17 +148,20 @@ export const SECTION_BESIDE = {
   line: 'pt-0.5',
 } as const
 
+// What opens over the page carries `glass-opens` too, for what its look draws as it comes (glass.css, ink.css), beside
+// its role's motion (motion-recipes.ts). Not a tooltip, which comes and goes under the pointer all day.
+
 /** What floats beside its trigger: a popover, a menu, a list of options, a date picker, a panel of notifications. */
-export const FLOATING = 'rounded-xl border border-border bg-surface text-foreground shadow-elevated glass-float'
+export const FLOATING = 'rounded-xl border border-border bg-surface text-foreground shadow-elevated glass-float glass-opens'
 
 /** What says what a control means, or reads a chart: a Hint, a chart's tooltip, the collapsed sidebar's tip. */
 export const TOOLTIP = 'rounded-lg border border-border bg-surface text-foreground shadow-elevated glass-float'
 
 /** A dialog, the search, a tour's card: what floats over the whole page. */
-export const DIALOG = 'rounded-2xl border border-border bg-surface text-foreground shadow-elevated glass-float'
+export const DIALOG = 'rounded-2xl border border-border bg-surface text-foreground shadow-elevated glass-float glass-opens'
 
 /** A toast, a bar that floats over the page (a selection's actions). */
-export const TOAST = 'rounded-xl border border-border bg-surface text-foreground shadow-elevated glass-float'
+export const TOAST = 'rounded-xl border border-border bg-surface text-foreground shadow-elevated glass-float glass-opens'
 
 /** A row of a menu or of a list of options; what is under the pointer or the keyboard is `bg-surface-hover`. */
 export const MENU_ROW =

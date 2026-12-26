@@ -555,6 +555,23 @@ describe("the data table's list of columns", () => {
     await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Columns shown' })).not.toBeInTheDocument())
     expect(button).toHaveFocus()
   })
+
+  it('fades in, and out as it closes, the focus back on its button at once', async () => {
+    const user = userEvent.setup()
+    render(<AdvancedDataTable title="Rows" data={ROWS} columns={COLUMNS} />)
+    const button = screen.getByRole('button', { name: 'Columns shown' })
+    await user.click(button)
+    const list = await screen.findByRole('dialog', { name: 'Columns shown' })
+    expect(Number(list.style.opacity)).toBeLessThan(1)
+    await waitFor(() => expect(list.style.opacity).toBe('1'))
+    await waitFor(() => expect(within(list).getAllByRole('checkbox')[0]).toHaveFocus())
+
+    await user.keyboard('{Escape}')
+    expect(button).toHaveFocus()
+    expect(list).toBeInTheDocument()
+    await waitFor(() => expect(Number(list.style.opacity)).toBeLessThan(1))
+    await waitFor(() => expect(list).not.toBeInTheDocument())
+  })
 })
 
 /** What a part drawn in the table reads of its loading. */

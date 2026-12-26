@@ -14,6 +14,11 @@
    - animate-beat     a ring leaving a dot, once: an answer, a value came
    - animate-settle   the focus ring closing on what takes the focus from the
                       keyboard (design.css draws the ring)
+   - animate-gleam    a light going once along the edge of a layer of glass that
+                      opens, and
+   - animate-lay      the relief closing under a sticker put down: what a look
+                      draws as a layer comes (glass-opens, in glass.css and
+                      ink.css), beside its movement (motionEntrances)
    - --live-mark      the colour that says "this one": the accent, the ink where
                       there is none; what is new, where a link led
    - over-page        a layer fixed over the page, kept above it while it changes
@@ -46,6 +51,9 @@
   /* On a ring of no opacity of its own: nothing of it is seen before, nor after, nor where motion is reduced. */
   --animate-beat: ioiti-beat 700ms cubic-bezier(0.22, 1, 0.36, 1);
   --animate-settle: ioiti-settle 200ms cubic-bezier(0.2, 0, 0, 1);
+  /* A little after the layer, which is there to be lit; at an even pace, as a light passes. Out of the layer at both ends. */
+  --animate-gleam: ioiti-gleam 720ms linear 90ms;
+  --animate-lay: ioiti-lay 320ms cubic-bezier(0.22, 1, 0.36, 1);
   --live-mark: var(--brand, var(--foreground));
 
   @keyframes ioiti-reveal {
@@ -76,6 +84,18 @@
   @keyframes ioiti-settle {
     from {
       outline-offset: 9px;
+    }
+  }
+
+  @keyframes ioiti-gleam {
+    to {
+      background-position: 0 0;
+    }
+  }
+
+  @keyframes ioiti-lay {
+    from {
+      box-shadow: var(--ink-held-shadow);
     }
   }
 }
@@ -432,7 +452,8 @@ tr:is([data-arrived], [data-landed]) > :last-child::after {
 /* -----------------------------------------------------------------------------
    Motion reduced: the loops stop (their utilities read these variables,
    animate-spin, animate-ping…), a beat too, the focus ring is in its place at
-   once, and a page or a row arriving fades in where it is.
+   once, no light goes along an edge and no relief closes, and a page or a row
+   arriving fades in where it is.
    --------------------------------------------------------------------------- */
 
 @media (prefers-reduced-motion: reduce) {
@@ -443,6 +464,8 @@ tr:is([data-arrived], [data-landed]) > :last-child::after {
     --animate-bounce: none;
     --animate-beat: none;
     --animate-settle: none;
+    --animate-gleam: none;
+    --animate-lay: none;
     --animate-arrive: ioiti-reveal 320ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
   }
 
@@ -458,6 +481,8 @@ tr:is([data-arrived], [data-landed]) > :last-child::after {
   --animate-bounce: none;
   --animate-beat: none;
   --animate-settle: none;
+  --animate-gleam: none;
+  --animate-lay: none;
   --animate-arrive: ioiti-reveal 320ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
 

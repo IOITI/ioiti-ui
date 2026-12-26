@@ -2009,6 +2009,7 @@ const motionEntrances: {
   floating: (side?: Side) => MotionEntrance
   tooltip: (side?: Side) => MotionEntrance
   dialog: () => MotionEntrance
+  palette: () => MotionEntrance
   bar: (edge?: "top" | "bottom") => MotionEntrance
   fold: (side?: "height" | "width") => MotionEntrance
   scrim: () => MotionEntrance

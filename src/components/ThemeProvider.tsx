@@ -80,7 +80,12 @@ export function ThemeProvider({ storageKey, children }: ThemeProviderProps) {
   const setMaterial = useCallback(
     (next: Material) => {
       writeMaterial(next, key)
-      changeLook(() => flushSync(() => setMaterialShown(next)))
+      changeLook(() => {
+        // Before it is drawn, not after: a layer open meanwhile (LookPicker's own choices) is drawn again with the
+        // entrance of its look (motionEntrances reads <html>), and leaves as that look does.
+        applyMaterial(next)
+        flushSync(() => setMaterialShown(next))
+      })
     },
     [key],
   )

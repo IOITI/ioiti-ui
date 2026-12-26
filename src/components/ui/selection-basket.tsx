@@ -116,7 +116,7 @@ export const SelectionBasket: React.FC<SelectionBasketProps> = ({
               // ioiti-ui: a bar that floats over the page, a toast's surface (TOAST), its own padding round its
               // buttons; glass under the glass material (glass-float).
               TOAST,
-              'pointer-events-auto flex items-center gap-2 sm:gap-3 p-1.5 sm:p-2 overflow-x-auto max-w-full',
+              'pointer-events-auto relative flex items-center gap-2 sm:gap-3 p-1.5 sm:p-2 overflow-x-auto max-w-full',
               className
             )}
             role="toolbar"

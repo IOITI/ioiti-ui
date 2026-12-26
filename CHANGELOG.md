@@ -35,6 +35,10 @@ What is not released yet is under [Unreleased]. The versions before 0.24.0 keep 
   links, no panel.
 - `motionEntrances.fold`: how what unfolds in the page arrives and leaves, by its height, or by its width
   (`fold('width')`).
+- `motionEntrances.palette`: how the search arrives and leaves, as what floats where the look is flat, as a dialog in the
+  others.
+- `glass-opens`, beside `glass-float` on a layer that opens: what its look draws as it comes, a light going once along the
+  edge of glass, the relief closing under a sticker. The package's popovers, menus, dialogs and toasts carry it.
 
 ### Changed
 
@@ -85,6 +89,12 @@ What is not released yet is under [Unreleased]. The versions before 0.24.0 keep 
   menu opened, was taken for it.
 - The focus ring closes on what takes the focus from the keyboard, from 9 px around it to its place, 2 px, in 200 ms, in the
   ring's colour from the start. An element that has an animation of its own keeps it, its ring there at once.
+- `motionEntrances`: each look moves as what it is made of. Under Glass, a popover, a menu or a dialog comes forward from
+  98.5 % of its size, in 320 ms, as a light goes once along its edge; under Sticker, it is put down from the upper right,
+  turning by 3° (a dialog and the search, by 1°), its relief closing under it, and peeled off the same way in 200 ms; under
+  Print, it is stamped, from 107 % in 150 ms, and fades away. A toast and a bar move so from their edge. The same in every
+  look before. Flat, a tooltip, a sheet and a scrim are as they were.
+- `DataTable`: the list of its columns arrives and leaves as what floats. It was there, then gone, at once.
 
 ### Fixed
 
@@ -107,6 +117,9 @@ What is not released yet is under [Unreleased]. The versions before 0.24.0 keep 
 - `Tabs` with `renderContent={false}`: put what you draw under them in a `TabPanel` for it to move as the rest does.
   Nothing else to do: without it, a view changes at once, as before.
 - `DropdownMenu`: a test that moves the pointer over a row, then presses an arrow, goes on from that row.
+- `motionEntrances` reads the look as it is called: call it where the layer is drawn
+  (`<motion.div {...motionEntrances.floating('bottom')}>`), not once in a constant of a module, which would keep the look
+  shown as it loaded. Take its `animate` with its `initial`: under Sticker, it is what turns the layer back.
 - An `onAnimationEnd` of the application's hears the focus ring's animation (`ioiti-settle`) end on any control in the element
   it is on: look at the event's `target`.
 

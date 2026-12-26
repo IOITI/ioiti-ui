@@ -17,6 +17,9 @@
    - glass-tile   a figure's tile (KpiTile): outlined, its die-cut edge, a
                   deeper relief
    - glass-float  what floats over the page: as a tile, the deepest relief
+   - glass-opens  with glass-float, on what opens (a popover, a menu, a dialog, a
+                  toast): under sticker, held over its place, its relief far from
+                  it, then closing under it as it is put down
 
    glass-edge does nothing here. A control marks itself with `inked:` classes
    after its own (design.css): its outline, its relief (--ink-control-shadow,
@@ -49,6 +52,8 @@
   --ink-card-shadow: 0 0 0 0.5px var(--ink-panel-line), -3px 4px 10px -2px var(--ink-relief);
   --ink-tile-shadow: 0 0 0 0.5px var(--ink-line), 0 0 0 3.5px var(--ink-ring), -4px 6px 14px -1px var(--ink-relief);
   --ink-float-shadow: 0 0 0 0.5px var(--ink-line), 0 0 0 3.5px var(--ink-ring), -6px 8px 20px -2px var(--ink-relief);
+  /* The same, of what is held over the page: its relief further down to the left, and softer. */
+  --ink-held-shadow: 0 0 0 0.5px var(--ink-line), 0 0 0 3.5px var(--ink-ring), -22px 28px 36px -4px var(--ink-relief);
   --ink-control-shadow: 0 0 0 0.5px var(--ink-line), -2px 3px 5px -1px var(--ink-relief);
   --ink-control-pressed: 0 0 0 0.5px var(--ink-line);
   --ink-control-press: -2px 2px;
@@ -317,6 +322,14 @@
     background-color: var(--ink-float);
     border-color: var(--ink-line);
     box-shadow: var(--ink-float-shadow);
+  }
+}
+
+/* What opens over the page: its relief closes under it as it is put down (--animate-lay, motion.css; its movement is
+   motionEntrances', src/lib/motion-recipes.ts). Print is stamped flat: nothing to close. */
+@utility glass-opens {
+  &:is(:root[data-material="sticker"] *) {
+    animation: var(--animate-lay);
   }
 }
 

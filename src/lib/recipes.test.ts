@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 
 import { describe, expect, it } from 'vitest'
 
-import { TONE_SOFT } from './recipes.js'
+import { DIALOG, FLOATING, TOAST, TONE_SOFT, TOOLTIP } from './recipes.js'
 import type { Tone } from './recipes.js'
 
 // A stylesheet imported in a test is empty: read the design's tokens from disk.
@@ -41,5 +41,13 @@ describe('a tone on its faint ground', () => {
         expect(ratio, `${theme} ${tone} on ${surface}`).toBeGreaterThanOrEqual(4.5)
       }
     }
+  })
+})
+
+describe('what floats over the page', () => {
+  it('is glass where the look is, and what opens draws what its look does as it comes: not a tooltip', () => {
+    for (const recipe of [FLOATING, DIALOG, TOAST]) expect(recipe.split(' ')).toEqual(expect.arrayContaining(['glass-float', 'glass-opens']))
+    expect(TOOLTIP.split(' ')).toContain('glass-float')
+    expect(TOOLTIP.split(' ')).not.toContain('glass-opens')
   })
 })

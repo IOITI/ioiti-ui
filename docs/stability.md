@@ -15,8 +15,8 @@ reaches it.
 - **The tokens' names**: every custom property `tokens.css` and `theme.css` declare (`--background`, `--positive`,
   `--chart-series`…), and the Tailwind classes they make (`bg-surface`, `text-muted-foreground`…). Their values are the
   design's, and may be tuned in a minor version (a colour that reads better), never removed but in a major.
-- **The classes and attributes the docs name**: `glass-bar`, `glass-card`, `glass-tile`, `glass-float`, `glass-edge`;
-  the `accent:`, `glass:` and `inked:` variants; `ease-soft`, `ease-fast`, `ease-exit`; and on `<html>`, `data-accent`,
+- **The classes and attributes the docs name**: `glass-bar`, `glass-card`, `glass-tile`, `glass-float`, `glass-opens`,
+  `glass-edge`; the `accent:`, `glass:` and `inked:` variants; `ease-soft`, `ease-fast`, `ease-exit`; and on `<html>`, `data-accent`,
   `data-material` and `data-reduced-motion`, with the class `dark`. The ink materials' tokens (`--ink-*`, `ink.css`)
   are named as the design's are.
 - **The words of the catalogue**: its namespaces and keys (`useMessages().table.search`), which an application overrides

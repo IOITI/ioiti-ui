@@ -69,7 +69,8 @@ E2E_SOURCE=1 E2E_PORT=4181 npm run e2e -- a11y.spec   # on the source (vite's de
   `:root[data-accent="…"]:not(.dark)` and `:root[data-accent="…"].dark`, what both share under
   `:root[data-accent="…"]` (the same for `data-material`), never a rule in a layer (the reference holds the base
   layer whole), never an edit to a block of the design. A component keeps its classes and adds `accent:` ones
-  after them (the `brand` tokens), or `glass-bar`, `glass-card`, `glass-tile`, `glass-float` (and `glass-edge`). A filled, primary control adds
+  after them (the `brand` tokens), or `glass-bar`, `glass-card`, `glass-tile`, `glass-float` (and `glass-edge`; `glass-opens` beside `glass-float`
+  on what opens, never on what is always there nor on a tooltip). A filled, primary control adds
   `accent:bg-(image:--brand-fill) accent:text-brand-fill-foreground`, the accent's gradient where it has one
   (bloom, lagoon, aurora, dusk, golden): an image as `bg-(image:…)`, since tailwind-merge takes any other `bg-brand-…` for a colour and drops
   `bg-brand`. A grain is a PNG beside `accents.css`, made by `scripts/grains.mjs` (an SVG filter's noise
@@ -84,7 +85,7 @@ E2E_SOURCE=1 E2E_PORT=4181 npm run e2e -- a11y.spec   # on the source (vite's de
   `document.body`, as the sidebar's tip, the bell's panel and LookPicker's choices), never on white text on ink, never under an
   element with a `view-transition-name` at rest (a name makes it the root of its children's backdrop: their
   blur sees nothing of the page). What floats has no sheen: its text holds 4.5:1 over black or white behind it
-  (`gallery/src/tokens.test.ts`). The tones (gain, loss, warning)
+  (`gallery/src/tokens.test.ts`), and the light of what opens (`glass-opens`) goes along its edge, never over its words. The tones (gain, loss, warning)
   keep their colours. The two materials of ink (`ink.css`: `sticker`, `print`) give the same hooks a branch of their
   own (`&:is(:root:is([data-material="sticker"], [data-material="print"]) *)`, beside glass's: Tailwind writes every
   definition of a utility's name), opaque, outlined, on a soft relief falling down and to the left, no backdrop blur

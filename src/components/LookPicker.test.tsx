@@ -98,6 +98,19 @@ describe('the accent and material picker', () => {
     expect(html.getAttribute(ACCENT_ATTRIBUTE)).toBe('blue')
   })
 
+  it('leaves in the look just chosen: peeled off where it is a sticker now', async () => {
+    const user = userEvent.setup()
+    renderPicker()
+
+    await user.click(trigger())
+    await user.click(screen.getByRole('radio', { name: 'Sticker' }))
+    const panel = choices()
+    await user.keyboard('{Escape}')
+
+    await waitFor(() => expect(panel?.style.transform).toMatch(/rotate\((?!0deg)/))
+    await waitFor(() => expect(choices()).not.toBeInTheDocument(), { timeout: 3000 })
+  })
+
   it('goes on a click elsewhere', async () => {
     const user = userEvent.setup()
     renderPicker()

@@ -12,8 +12,11 @@ import {
   Input,
   KpiTile,
   LineChart,
+  materialName,
+  MATERIALS,
   MultiSelect,
   RequestStatus,
+  SegmentedControl,
   SelectMenu,
   Sparkline,
   StatusBadge,
@@ -27,8 +30,11 @@ import {
   Tabs,
   TextLink,
   useFormat,
+  useMessages,
+  useTheme,
+  useToast,
 } from 'ioiti-ui'
-import type { BadgeTone, HealthStatus, RequestLifecycleStatus } from 'ioiti-ui'
+import type { BadgeTone, HealthStatus, Material, RequestLifecycleStatus } from 'ioiti-ui'
 import { useEffect, useState } from 'react'
 
 import { useGalleryMotion } from '../motion-context'
@@ -248,6 +254,58 @@ export function HandScene() {
       <SelectMenu label="Sent by" options={CARRIERS} defaultValue="carrier" />
       <MultiSelect label="Also possible" options={CARRIERS} defaultValue={['post']} />
     </div>
+  )
+}
+
+/** What each look is made of, and so how what opens moves in it. */
+const MADE_OF: Record<Material, string> = {
+  flat: 'It grows from what opened it, a few pixels away, and shrinks as it goes.',
+  glass: 'It comes forward, slowly, and a light goes once along its edge.',
+  sticker: 'It is put down from the upper right, turning, its relief closing under it. Closed, it is peeled off.',
+  print: 'It is stamped on the page, at once, and fades away.',
+}
+
+/** What opens over the page, in the look chosen here: the gallery's own, as chosen in the top bar. */
+export function LooksScene() {
+  const { material, setMaterial } = useTheme()
+  const { look } = useMessages()
+  const toast = useToast()
+  const [open, setOpen] = useState(false)
+  return (
+    <Scene
+      controls={
+        <SegmentedControl
+          label="Material"
+          size="sm"
+          value={material}
+          onChange={setMaterial}
+          options={MATERIALS.map((value) => ({ value, label: materialName(value, look) }))}
+        />
+      }
+    >
+      <p className="text-sm text-muted-foreground">{MADE_OF[material]}</p>
+      <div className="flex flex-wrap items-center gap-2">
+        <DropdownMenu
+          label="Actions on the order"
+          trigger={<Button variant="outline">A menu</Button>}
+          items={[
+            { label: 'Print the slip', onSelect: () => {} },
+            { label: 'Send it again', onSelect: () => {} },
+            { type: 'separator' },
+            { label: 'Cancel the order', tone: 'danger', onSelect: () => {} },
+          ]}
+        />
+        <Button variant="outline" onClick={() => setOpen(true)}>
+          A dialog
+        </Button>
+        <Button variant="outline" onClick={() => toast({ title: 'Order 2026-0164 sent', tone: 'success' })}>
+          A toast
+        </Button>
+      </div>
+      <Dialog open={open} onOpenChange={setOpen} size="sm" title="Order 2026-0164" description="Acme, €1,840.00.">
+        <DescriptionList items={LINES} />
+      </Dialog>
+    </Scene>
   )
 }
 

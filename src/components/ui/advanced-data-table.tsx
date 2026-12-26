@@ -306,38 +306,45 @@ export const DataTableToolbar: React.FC<DataTableToolbarProps> = ({
               </motion.button>
             </Hint>
 
-            {isColumnPickerOpen && typeof document !== 'undefined' && createPortal(
-              <div
-                ref={columnLayerRef}
-                id={columnPickerId}
-                role="dialog"
-                aria-label={words.columnsShown}
-                tabIndex={-1}
-                onKeyDown={columnLayer.onLayerKeyDown}
-                style={columnLayer.style}
-                className={cn(FLOATING, 'z-50 w-48 overflow-y-auto p-2 font-sans outline-none')}
-              >
-                <div className="text-xs font-medium text-muted-foreground px-2 py-1">
-                  {words.columns}
-                </div>
-                <div className="divide-y divide-border/40">
-                  {columns.map((col) => {
-                    const isVisible = !hiddenColumnIds.has(col.id);
-                    return (
-                      <label
-                        key={col.id}
-                        className={cn(MENU_ROW, 'hover:bg-surface-hover')}
-                      >
-                        <DrawCheckbox
-                          checked={isVisible}
-                          onChange={() => toggleColumnVisibility(col.id)}
-                        />
-                        <span className="truncate">{col.header}</span>
-                      </label>
-                    );
-                  })}
-                </div>
-              </div>,
+            {typeof document !== 'undefined' && createPortal(
+              // ioiti-ui: arrives and leaves as everything that floats beside its trigger (motion-recipes.ts), as a filter's
+              // list does: it was there, then gone, at once.
+              <AnimatePresence>
+                {isColumnPickerOpen && (
+                  <motion.div
+                    ref={columnLayerRef}
+                    id={columnPickerId}
+                    role="dialog"
+                    aria-label={words.columnsShown}
+                    tabIndex={-1}
+                    onKeyDown={columnLayer.onLayerKeyDown}
+                    {...motionEntrances.floating(columnLayer.side)}
+                    style={{ ...columnLayer.style, transformOrigin: columnLayer.side === 'top' ? 'bottom right' : 'top right' }}
+                    className={cn(FLOATING, 'z-50 w-48 overflow-y-auto p-2 font-sans outline-none')}
+                  >
+                    <div className="text-xs font-medium text-muted-foreground px-2 py-1">
+                      {words.columns}
+                    </div>
+                    <div className="divide-y divide-border/40">
+                      {columns.map((col) => {
+                        const isVisible = !hiddenColumnIds.has(col.id);
+                        return (
+                          <label
+                            key={col.id}
+                            className={cn(MENU_ROW, 'hover:bg-surface-hover')}
+                          >
+                            <DrawCheckbox
+                              checked={isVisible}
+                              onChange={() => toggleColumnVisibility(col.id)}
+                            />
+                            <span className="truncate">{col.header}</span>
+                          </label>
+                        );
+                      })}
+                    </div>
+                  </motion.div>
+                )}
+              </AnimatePresence>,
               document.body,
             )}
           </div>
