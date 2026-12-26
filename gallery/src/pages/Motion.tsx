@@ -25,6 +25,7 @@ import { useState } from 'react'
 import { useGalleryMotion } from '../motion-context'
 import { Demo, Rule } from '../parts'
 import AnAnswer from '../components/ai/follow-end/an-answer'
+import UnderACondition from '../components/feedback/alert/under-a-condition'
 import ReadTogether from '../components/charts/chart-group/read-together'
 import AStretch from '../components/charts/line-chart/a-stretch'
 import AChange from '../components/charts/topology-map/a-change'
@@ -512,6 +513,18 @@ startTransition(() => setPathname(next))`} />
           className="block"
         >
           <PiecesScene />
+        </Demo>
+      </Columns>
+
+      <Columns>
+        <Demo
+          id="says"
+          title="A message makes room"
+          description="Drawn under a condition of the page, nothing around it: what is below glides down as it comes, and up as it goes. One that was there with its page does not move."
+          names={['Alert', 'ErrorText']}
+          className="block"
+        >
+          <UnderACondition />
         </Demo>
       </Columns>
 

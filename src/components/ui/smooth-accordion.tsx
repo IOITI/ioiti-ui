@@ -8,6 +8,8 @@ import { useControllableState } from '../../lib/controllable.js';
 import { cn } from '../../lib/utils.js';
 import { motionEntrances } from '../../lib/motion-recipes.js';
 import { CHEVRON } from '../../lib/recipes.js';
+// ioiti-ui: what comes in an answer later has room made for it (Alert).
+import { Region } from '../Region.js';
 
 export interface AccordionItem {
   id: string;
@@ -102,7 +104,7 @@ export const Accordion: React.FC<AccordionProps> = ({
                   className="overflow-hidden"
                 >
                   <div className="px-4 pb-4 pt-1 text-sm text-muted-foreground leading-relaxed">
-                    {item.content}
+                    <Region>{item.content}</Region>
                   </div>
                 </motion.div>
               )}

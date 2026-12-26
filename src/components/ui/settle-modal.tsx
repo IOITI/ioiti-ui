@@ -17,6 +17,8 @@ import { useGlidingHeight } from '../../lib/gliding-height.js';
 import { useMessages } from '../locale-context.js';
 // ioiti-ui: its parts (Section) are h3s, under its title.
 import { IN_A_DIALOG, SectionContext } from '../section-context.js';
+// ioiti-ui: what comes in it later has room made for it (Alert).
+import { Region } from '../Region.js';
 
 // ioiti-ui: named after its role, `Dialog` (EasyUI's `SettleModal`, its former name, removed in 1.0).
 export interface DialogProps {
@@ -221,7 +223,9 @@ export const Dialog: React.FC<DialogProps> = ({
               {/* ioiti-ui: its parts (Section) are h3s, under its title (an h2), never larger than it. */}
               {children && (
                 <div className="mt-5">
-                  <SectionContext.Provider value={IN_A_DIALOG}>{children}</SectionContext.Provider>
+                  <SectionContext.Provider value={IN_A_DIALOG}>
+                    <Region>{children}</Region>
+                  </SectionContext.Provider>
                 </div>
               )}
 

@@ -13,6 +13,7 @@ import { Glides } from './Glides.js'
 import { useFormat, useMessages } from './locale-context.js'
 import { MovingFigure } from './MovingFigure.js'
 import { PanelBodyContext } from './panel-body-context.js'
+import { Region } from './Region.js'
 import { Alert, AlertDescription, AlertTitle } from './ui/alert.js'
 import { AnimatedNumber } from './ui/animated-number.js'
 import { Badge } from './ui/badge.js'
@@ -371,9 +372,7 @@ export function QueryState<const T = unknown>({
         )}
       </Unfold>
       {hasData && (
-        <Fragment key="data">
-          {showsEmpty ? empty : typeof children === 'function' ? children(data) : children}
-        </Fragment>
+        <Region key="data">{showsEmpty ? empty : typeof children === 'function' ? children(data) : children}</Region>
       )}
     </>
   )

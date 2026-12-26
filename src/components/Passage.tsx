@@ -7,6 +7,7 @@ import { useGlidingHeight } from '../lib/gliding-height.js'
 import { motionTransitions } from '../lib/motion-tokens.js'
 import { cn } from '../lib/utils.js'
 import type { Way } from '../lib/way.js'
+import { Region } from './Region.js'
 
 /** How far from its place a view starts, on the side it is on, in pixels: as a page beside another. */
 const BESIDE = 14
@@ -64,7 +65,7 @@ function View({ ref, way, children }: { ref: Ref<HTMLDivElement>; way: Way; chil
       // Leaving, it stays where it was, over the box as it is by then, and is cut at its edge.
       className={cn(!here && 'absolute inset-0 overflow-y-clip')}
     >
-      {children}
+      <Region>{children}</Region>
     </motion.div>
   )
 }

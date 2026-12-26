@@ -30,6 +30,7 @@ const feedback: CategoryInfo = {
         { id: 'tones', title: 'Its tones', description: 'Neutral for what is only said, info for what helps, success for what went well; warning and danger, read out at once, for what needs looking at.' },
         { id: 'action', title: 'With an action', description: 'One small outline button at its end, for what the message asks: a review, another try.' },
         { id: 'dismissible', title: 'Dismissible', description: 'A message the reader may put away once read: it folds up, then onDismiss comes. What still matters is not dismissible.' },
+        { id: 'under-a-condition', title: 'Under a condition', description: 'Drawn where there is something to say, nothing around it: the page makes room as it comes, and takes it back as it goes. One that comes with its page is simply there.' },
         { id: 'in-a-panel', title: 'In a panel', description: 'Where what it is about would be: a feature switched off says so in its place. Its own icon, or none; a narrow column keeps it readable.' },
       ],
     },

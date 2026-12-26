@@ -1,7 +1,9 @@
+import { useRef } from 'react'
 import type { ReactNode } from 'react'
 
 import { cn } from '../lib/utils.js'
 import { useDescribeError } from './error-context.js'
+import { useRoomMade } from './region-context.js'
 import { Unfold } from './Unfold.js'
 
 /** The props of `EmptyText`. */
@@ -31,8 +33,9 @@ export interface ErrorTextProps {
 
 /**
  * What went wrong with an action, where it was asked (under its button): read out at once. Given the action's
- * error, it shows only while there is one, what is around it making room for it as it comes and goes. A line of its own
- * that may stand in a paragraph (a `<span>` shown as a block; `className="inline"` for one inside a sentence).
+ * error, it shows only while there is one. What is around it makes room for it as it comes and goes, drawn under a
+ * condition of the page's own too. A line of its own that may stand in a paragraph (a `<span>` shown as a block;
+ * `className="inline"` for one inside a sentence).
  */
 export function ErrorText({ className, children, ...given }: ErrorTextProps) {
   const describe = useDescribeError()
@@ -49,9 +52,16 @@ export function ErrorText({ className, children, ...given }: ErrorTextProps) {
       </Unfold>
     )
   }
+  return <Said className={look}>{said}</Said>
+}
+
+/** Drawn under a condition of the page's own: room is made for it all the same. */
+function Said({ className, children }: { className: string; children: ReactNode }) {
+  const line = useRef<HTMLSpanElement>(null)
+  useRoomMade(line)
   return (
-    <span role="alert" className={look}>
-      {said}
+    <span ref={line} role="alert" className={cn(className, 'data-gliding:overflow-hidden')}>
+      {children}
     </span>
   )
 }

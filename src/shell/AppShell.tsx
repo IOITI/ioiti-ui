@@ -6,6 +6,7 @@ import { ErrorBoundary } from '../components/ErrorBoundary.js'
 import type { ErrorBoundaryProps } from '../components/ErrorBoundary.js'
 import { useMessages } from '../components/locale-context.js'
 import { MainScrollContext } from '../components/main-scroll-context.js'
+import { Region } from '../components/Region.js'
 import { ShortcutsDialog } from '../components/ShortcutsDialog.js'
 import { ThemeToggle } from '../components/ThemeToggle.js'
 import { Sidebar, SidebarTrigger, useSidebar } from '../components/ui/sidebar.js'
@@ -275,13 +276,15 @@ function Shell<S extends string>({
                 <OpenedNameContext value={links.nameOf}>
                   {/* A page that throws as it draws shows what went wrong in its place, the shell kept; another page
                       clears it (resetKeys). The router's error page, where one is given, catches it first. */}
-                  {errorFallback === false ? (
-                    children
-                  ) : (
-                    <ErrorBoundary resetKeys={[pathname]} fallback={errorFallback ?? pageFallback}>
-                      {children}
-                    </ErrorBoundary>
-                  )}
+                  <Region>
+                    {errorFallback === false ? (
+                      children
+                    ) : (
+                      <ErrorBoundary resetKeys={[pathname]} fallback={errorFallback ?? pageFallback}>
+                        {children}
+                      </ErrorBoundary>
+                    )}
+                  </Region>
                 </OpenedNameContext>
               </MainScrollContext.Provider>
             </div>

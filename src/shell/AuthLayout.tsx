@@ -2,6 +2,7 @@ import { Lock } from 'lucide-react'
 import type { ReactNode } from 'react'
 
 import { Passage } from '../components/Passage.js'
+import { Region } from '../components/Region.js'
 import { ThemeToggle } from '../components/ThemeToggle.js'
 import { Unfold } from '../components/Unfold.js'
 import { cn } from '../lib/utils.js'
@@ -71,13 +72,15 @@ export function AuthLayout({ title, description, logo, icon, notice, footer, the
         </div>
         {/* Gone with its notice: an Alert dismissed leaves no room above the form. */}
         <Unfold className="mb-5 empty:hidden">{notice}</Unfold>
-        {step === undefined ? (
-          children
-        ) : (
-          <Passage of={step} way={way}>
-            {children}
-          </Passage>
-        )}
+        <Region>
+          {step === undefined ? (
+            children
+          ) : (
+            <Passage of={step} way={way}>
+              {children}
+            </Passage>
+          )}
+        </Region>
         {footer && <div className="mt-6 border-t border-border/70 pt-5 text-sm text-muted-foreground">{footer}</div>}
       </div>
     </main>

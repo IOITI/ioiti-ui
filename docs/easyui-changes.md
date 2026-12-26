@@ -1059,10 +1059,14 @@ otherwise).
   place, a menu that opens as what floats.
 - `sidebar`, `breadcrumb`, `stepper` (1.13.0): words that fade together, sections that go to their places
   (`src/components/Shifts.tsx`), steps told by their address, a check in place of the number.
-- `velocity-toast`, `undo-toast` (Unreleased): pushed away by hand (`src/components/Swept.tsx`), their time stopped while they
+- `velocity-toast`, `undo-toast` (1.14.0): pushed away by hand (`src/components/Swept.tsx`), their time stopped while they
   are held, their words selected with a mouse. `undo-toast`'s `wrapperStyle` and `onExitComplete`, as `velocity-toast`'s:
   `ToastProvider` draws the one of `useRemoval`.
-- `advanced-data-table` (Unreleased): `removal`, what `useRemoval` gives.
+- `advanced-data-table` (1.14.0): `removal`, what `useRemoval` gives.
+- `alert` (1.15.0): one drawn under a condition of the page's own unfolds as it comes, and folds as it goes, taken out by the
+  application or by its button (`useRoomMade`, `src/components/region-context.ts`): EasyUI's folded by its button alone. What
+  it is in says whether it was drawn already (`src/components/Region.tsx`): `settle-modal`, `flysheet`, `smooth-accordion`
+  hold one. `skeleton` says that it leaves: what takes its place came with the answer.
 
 ## ioiti-ui's own changes
 

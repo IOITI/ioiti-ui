@@ -11,6 +11,7 @@ import { motionEntrances } from '../lib/motion-recipes.js'
 import { FLOATING } from '../lib/recipes.js'
 import { assignRef } from '../lib/refs.js'
 import { cn } from '../lib/utils.js'
+import { Region } from './Region.js'
 
 interface TriggerProps {
   ref?: Ref<HTMLElement>
@@ -126,7 +127,7 @@ export function Popover({
                   className,
                 )}
               >
-                {typeof children === 'function' ? children(close) : children}
+                <Region>{typeof children === 'function' ? children(close) : children}</Region>
               </motion.div>
             )}
           </AnimatePresence>,

@@ -72,7 +72,6 @@
   "AIResponseToolsSummary.onToggleDetails",
   "AIResponseToolsSummary.toolCount",
   "AIResponseToolsSummary.tools",
-  "Alert",
   "Alert.dismissible",
   "Alert.tone",
   "AlertDescription",

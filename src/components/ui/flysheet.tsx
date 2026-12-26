@@ -20,6 +20,8 @@ import { cn } from "../../lib/utils.js";
 import { useMessages } from "../locale-context.js";
 // ioiti-ui: its parts (Section) are h3s, under its title.
 import { IN_A_SHEET, SectionContext } from "../section-context.js";
+// ioiti-ui: what comes in it later has room made for it (Alert).
+import { Region } from "../Region.js";
 
 /*
  * ioiti-ui: EasyUI's sheet, which this package named Flysheet until 0.31.0 (its parts are Sheet… again, the name of
@@ -684,7 +686,9 @@ export function SheetContent({
       {side === "bottom" && handle}
       <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-[inherit]">
         {/* ioiti-ui: its parts (Section) are h3s, under its title (an h2), larger than its text. */}
-        <SectionContext.Provider value={IN_A_SHEET}>{children}</SectionContext.Provider>
+        <SectionContext.Provider value={IN_A_SHEET}>
+          <Region>{children}</Region>
+        </SectionContext.Provider>
       </div>
       {side === "top" && handle}
       {resizeHandle}

@@ -15,6 +15,7 @@ import { ErrorDescriberContext, ErrorReporterContext } from './error-context.js'
 import type { ErrorDescriber, ErrorReporter } from './error-context.js'
 import { LocaleContext } from './locale-context.js'
 import type { LocaleValue, MessagesOverride } from './locale-context.js'
+import { Region } from './Region.js'
 import { createShortcutRegistry, ShortcutsContext } from './shortcuts-context.js'
 import { ThemeProvider } from './ThemeProvider.js'
 
@@ -139,7 +140,9 @@ export function IoitiProvider({
           <ShortcutsContext.Provider value={shortcuts}>
             <LocaleContext.Provider value={language}>
               <ThemeProvider storageKey={themeStorageKey}>
-                <MotionConfig reducedMotion={reducedMotion}>{children}</MotionConfig>
+                <MotionConfig reducedMotion={reducedMotion}>
+                  <Region>{children}</Region>
+                </MotionConfig>
               </ThemeProvider>
             </LocaleContext.Provider>
           </ShortcutsContext.Provider>

@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 
 import { SECTION_ICON, SECTION_SIZE } from '../lib/recipes.js'
 import { cn } from '../lib/utils.js'
+import { Region } from './Region.js'
 import { SectionContext, sizeWithin, under, useSectionPlace } from './section-context.js'
 
 /** The props of `Section`. */
@@ -66,7 +67,9 @@ export function Section({ id, title, description, icon, action, className, child
       </header>
       {children !== undefined && children !== null && (
         <div className={recipe.body}>
-          <SectionContext.Provider value={under(level, sizeWithin(size))}>{children}</SectionContext.Provider>
+          <SectionContext.Provider value={under(level, sizeWithin(size))}>
+            <Region>{children}</Region>
+          </SectionContext.Provider>
         </div>
       )}
     </section>

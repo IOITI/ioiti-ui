@@ -7,6 +7,7 @@ import type { HTMLAttributes, ReactNode, Ref, RefObject } from 'react'
 import { useForwardedRef } from '../lib/refs.js'
 import { makeRoom, standing } from '../lib/room.js'
 import type { Before } from '../lib/room.js'
+import { MAKES_ROOM, RegionContext } from './region-context.js'
 
 export interface RoomItemsProps {
   /** The element they are in. */
@@ -32,7 +33,7 @@ export class RoomItems extends Component<RoomItemsProps, object, Before | null> 
   }
 
   render() {
-    return this.props.children
+    return <RegionContext value={MAKES_ROOM}>{this.props.children}</RegionContext>
   }
 }
 

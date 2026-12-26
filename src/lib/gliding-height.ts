@@ -16,11 +16,14 @@ export interface GlidingHeightOptions {
 /** What is written in a box, however deep: an element that comes or goes, a text. */
 const WRITTEN: MutationObserverInit = { childList: true, characterData: true, subtree: true }
 
-/** Whether what is watched moves by itself: a second change in the next frame is no other change, it is a motion, which the box follows. */
-function inMotion() {
+/**
+ * Whether what is watched moves by itself: something in *held* that unfolds or glides says so (`data-gliding`), and a second
+ * change in the next frame is no other change, it is a motion. The box follows it.
+ */
+function inMotion(held: HTMLElement) {
   let frame = 0
   return {
-    on: () => frame !== 0,
+    on: () => frame !== 0 || held.querySelector(`[${GLIDING_ATTRIBUTE}]`) !== null,
     tell: () => {
       cancelAnimationFrame(frame)
       frame = requestAnimationFrame(() => {
@@ -62,7 +65,7 @@ export function useGlidingHeight(
     if (typeof ResizeObserver === 'undefined') return
     let height = sizeOf(content, 'height')
     let width: number | null = null
-    const motion = inMotion()
+    const motion = inMotion(content)
     // As the page changes, before the browser lays it out: told by its new size alone, the box would go back to the size it
     // had while the browser says sizes, which it reports as an error where the layer around it is watched too (`anchor.ts`).
     const written = new MutationObserver(() => {
@@ -102,7 +105,7 @@ export function useGlidingContents(layer: RefObject<HTMLElement | null>, on: boo
     const box = layer.current
     if (!on || !box || typeof ResizeObserver === 'undefined' || typeof MutationObserver === 'undefined') return
     let last = sizeOf(box, 'height')
-    const motion = inMotion()
+    const motion = inMotion(box)
     const change = () => {
       const from = box.hasAttribute(GLIDING_ATTRIBUTE) ? sizeOf(box, 'height') : last
       endGlide(box)

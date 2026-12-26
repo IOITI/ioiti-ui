@@ -7,11 +7,14 @@ import { cn } from "../../lib/utils.js";
 // ioiti-ui: what loads is named in the provider's language (`status`).
 import { useMessages } from "../locale-context.js";
 import { Passage } from "../Passage.js";
+import { useHoldsPlace } from "../region-context.js";
 
 export interface SkeletonProps extends React.ComponentProps<"div"> {}
 
 /** A quiet block with a slow light sweep. Size it with className. */
 export function Skeleton({ className, ...props }: SkeletonProps) {
+  // ioiti-ui: an alert that takes its place came with the answer: it is simply there (Alert).
+  useHoldsPlace();
   return (
     <div
       aria-hidden

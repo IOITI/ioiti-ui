@@ -11,6 +11,22 @@ What is not released yet is under [Unreleased]. The versions before 0.24.0 keep 
 
 ## [Unreleased]
 
+### Changed
+
+- `Alert`, `ErrorText`: drawn under a condition of the page's own (`{error && <Alert>…</Alert>}`), they unfold as they come and
+  fold as they go, the page making room; nothing to wrap. One that comes with its page, its panel or its answer is simply
+  there. A test still sees them come and go at once.
+
+### Fixed
+
+- What unfolds in a box of a height of its own (a sheet's body, a card as tall as its neighbours) no longer jumps: a field's
+  error, `Fold`, `ErrorText`.
+- `Dialog`, `Popover`: they grow evenly with what unfolds in them, without a step back at first.
+
+### Upgrading
+
+- Nothing to do.
+
 ## [1.14.0] - 2026-12-26
 
 ### Added

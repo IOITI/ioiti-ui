@@ -20,20 +20,48 @@ function frameOf(box: HTMLElement): HTMLElement | null {
   return frame
 }
 
+/** From the top of the first thing laid out in *frame* to the foot of the last one, in pixels. */
+function heldBy(frame: HTMLElement): number {
+  let [top, foot] = [Infinity, -Infinity]
+  const read = (nodes: Iterable<Node>) => {
+    for (const node of nodes) {
+      let laid: Element | Range
+      if (node instanceof Element) {
+        const { display, position } = getComputedStyle(node)
+        if (display === 'contents') read(node.childNodes)
+        if (display === 'contents' || display === 'none' || position === 'absolute' || position === 'fixed') continue
+        laid = node
+      } else {
+        laid = document.createRange()
+        laid.selectNodeContents(node)
+      }
+      const place = laid.getBoundingClientRect()
+      // Words on no line (the spaces between two blocks) are nowhere.
+      if (place.width === 0 && place.height === 0) continue
+      top = Math.min(top, place.top)
+      foot = Math.max(foot, place.bottom)
+    }
+  }
+  read(frame.childNodes)
+  return Math.max(0, foot - top)
+}
+
 /**
- * The room *box* takes in what it is in, in pixels. Read without it for a moment, out of the document rather than hidden: a
- * column spaced by its children's margins (`space-y-*`) gives the one before it a margin because it is there, seen or not.
+ * The room *box* takes in what it is in, in pixels: what the frame around it grows by, and what it holds, where the frame is
+ * as tall as its neighbours or as its screen. Read without it for a moment, out of the document rather than hidden: a column
+ * spaced by its children's margins (`space-y-*`) gives the one before it a margin because it is there, seen or not.
  */
 function roomOf(box: HTMLElement): number {
   const frame = frameOf(box)
   const parent = box.parentNode
   if (!frame || !parent) return 0
-  const withIt = sizeOf(frame, 'height')
+  const read = () => [sizeOf(frame, 'height'), heldBy(frame)]
+  const withIt = read()
   const next = box.nextSibling
   box.remove()
-  const without = sizeOf(frame, 'height')
+  const without = read()
   parent.insertBefore(box, next)
-  return Math.max(0, withIt - without) || 0
+  return Math.max(0, ...withIt.map((size, each) => size - without[each] || 0))
 }
 
 /** How *box* is drawn while it takes no room. Beside something taller, in a line of text, where motion is reduced: faded alone. */
@@ -89,13 +117,63 @@ export function unfold(box: HTMLElement, from?: Look): Unfolding | null {
   return leaving(box, way, start)
 }
 
-/** *box* folds away, then *gone* is told; `null`, and it may go at once: *gone* is left to who asked. */
-export function foldAway(box: HTMLElement, gone: () => void): Unfolding | null {
+/**
+ * *box* folds away, *from* where it was left if it was on its way, then *gone* is told; `null`, and it may go at once: *gone*
+ * is left to who asked.
+ */
+export function foldAway(box: HTMLElement, gone: () => void, from?: Look): Unfolding | null {
   if (atOnce(box)) return null
   const end = shutLook(box)
   // Held folded until it is taken out of the page.
-  const way = move(box, lookNow(box, end), end, { ...GOES, fill: 'forwards' }, gone)
+  const way = move(box, from ?? lookNow(box, end), end, { ...GOES, fill: 'forwards' }, gone)
   return leaving(box, way, end)
+}
+
+/** What is being taken out, to fold away: several may go together. */
+const taken = new WeakSet<Node>()
+
+/**
+ * *box* is being taken out of the page by what drew it, which waits for nothing: called while it still is in its place, it is
+ * put back there once it is out, unread and out of reach, and folds away. *gone* is told then; at once where nothing folds:
+ * one that stays after all (an <Activity> hides it), or whose place went with it, or what stood on its two sides.
+ */
+export function foldBehind(
+  box: HTMLElement,
+  { before, from, gone }: {
+    /** What stood right before it, noted earlier: React has taken it out by now, if it goes too. */
+    before: Node | null
+    /** How it was drawn where it was left, if it was on its way in. */
+    from?: Look
+    gone: () => void
+  },
+): void {
+  taken.add(box)
+  const parent = box.parentNode
+  const after: Node[] = []
+  for (let next = box.nextSibling; next; next = next.nextSibling) after.push(next)
+  // Once React has changed the page, before the browser draws it.
+  queueMicrotask(() => {
+    const stays = (node: Node) => node.parentNode === parent
+    const sides = [before, after.find((node) => !taken.has(node))].filter((node) => node != null)
+    taken.delete(box)
+    if (atOnce(box) || box.isConnected || !parent?.isConnected || (sides.length > 0 && !sides.some(stays))) return gone()
+    // Another of the same name may be there by now, and nothing of it is news.
+    for (const each of [box, ...box.querySelectorAll('[id], [role]')]) {
+      each.removeAttribute('id')
+      each.removeAttribute('role')
+    }
+    box.setAttribute('aria-hidden', 'true')
+    box.setAttribute('inert', '')
+    parent.insertBefore(box, after.find(stays) ?? null)
+    foldAway(
+      box,
+      () => {
+        box.remove()
+        gone()
+      },
+      from,
+    )
+  })
 }
 
 function leaving(box: HTMLElement, way: Animation, shut: Look): Unfolding {

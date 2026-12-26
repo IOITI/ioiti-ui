@@ -5,6 +5,7 @@ import type { HTMLAttributes, ReactNode, RefObject } from 'react'
 import { foldAway, unfold } from '../lib/unfold.js'
 import type { Unfolding } from '../lib/unfold.js'
 import { cn } from '../lib/utils.js'
+import { Region } from './Region.js'
 
 export interface UnfoldProps extends HTMLAttributes<HTMLElement> {
   /** The element it is, one that may stand where it does (a `span` in a paragraph). */
@@ -74,7 +75,7 @@ function Message({ as: Box = 'div', drawn, className, children, ...box }: Unfold
       aria-hidden={here ? box['aria-hidden'] : true}
       className={cn(className, 'data-gliding:overflow-hidden')}
     >
-      {children}
+      <Region>{children}</Region>
     </Box>
   )
 }

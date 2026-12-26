@@ -7,6 +7,7 @@ import { useOpenedName, usePageName, useTabTitle } from '../shell/page-trail-con
 import { FADES_IN, GLIDES, SECTION, SECTION_SIZE } from '../lib/recipes.js'
 import { useMessages } from './locale-context.js'
 import { PanelBodyContext } from './panel-body-context.js'
+import { Region } from './Region.js'
 import { SectionContext, under } from './section-context.js'
 import { Skeleton } from './ui/skeleton.js'
 
@@ -65,7 +66,7 @@ export function Panel({ id, title, description, action, bar = false, className, 
       <SectionContext.Provider value={under(title ? 2 : 1, 'part')}>
         <PanelBodyContext value={body}>
           <div ref={body} className={cn('p-5', GLIDES, density === 'compact' && 'pt-2', bodyClassName)}>
-            {children}
+            <Region>{children}</Region>
           </div>
         </PanelBodyContext>
       </SectionContext.Provider>
