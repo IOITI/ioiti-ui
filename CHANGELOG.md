@@ -77,6 +77,14 @@ What is not released yet is under [Unreleased]. The versions before 0.24.0 keep 
 - What is pressed gives and comes back in one short transition: the pages of a `DataTable`, `ShowMore`, `PromptComposer`'s
   Send, the choices of a `ComparisonTable`, the buttons of an `AIResponse`, of a `LiveLineChart` and of a `NotFoundState`
   among them, which snapped.
+- `DropdownMenu`, `ContextMenu`, `SelectMenu`, `MultiSelect` and `SplitButton`: one ground goes from row to row, under the
+  pointer or the arrows, as `Combobox`'s did, and the rows never move. Each row had its own, which faded in and out.
+- `DropdownMenu` and `ContextMenu`: the pointer gives the focus to the row it moves on, and the arrows go on from there. Two
+  rows were marked at once, the pointer's and the one in focus. A finger that scrolls gives none.
+- `SplitButton`: the pointer takes its menu to an option as it moves. An option that came under a pointer at rest, as the
+  menu opened, was taken for it.
+- The focus ring closes on what takes the focus from the keyboard, from 9 px around it to its place, 2 px, in 200 ms, in the
+  ring's colour from the start. An element that has an animation of its own keeps it, its ring there at once.
 
 ### Fixed
 
@@ -85,6 +93,10 @@ What is not released yet is under [Unreleased]. The versions before 0.24.0 keep 
 - `LineChart`, `FanChart` and `BarChart`: new data with fewer points no longer throws, under a pointer at rest on one of
   those gone.
 - `NotificationBell`: it shakes as a notice comes. It did as one was read, too.
+- `DropdownMenu`, `SelectMenu`, `MultiSelect`, `Combobox`, `SplitButton` and `SpotlightSearch`: the row the keys are on is
+  outlined where a browser forces its own colours (the contrast themes of Windows). Nothing told it from the others.
+- `DropdownMenu`: a dangerous action in focus stands on the neutral ground. On the accent's tint, its red was read under
+  4.5:1 in six looks of the dark theme.
 
 ### Upgrading
 
@@ -94,6 +106,9 @@ What is not released yet is under [Unreleased]. The versions before 0.24.0 keep 
   reader's reach. A test that finds what both hold by its words finds two; by its role, one.
 - `Tabs` with `renderContent={false}`: put what you draw under them in a `TabPanel` for it to move as the rest does.
   Nothing else to do: without it, a view changes at once, as before.
+- `DropdownMenu`: a test that moves the pointer over a row, then presses an arrow, goes on from that row.
+- An `onAnimationEnd` of the application's hears the focus ring's animation (`ioiti-settle`) end on any control in the element
+  it is on: look at the event's `target`.
 
 ## [1.10.0] - 2026-12-25
 

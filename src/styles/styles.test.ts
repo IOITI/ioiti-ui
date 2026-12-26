@@ -209,7 +209,7 @@ describe('the stylesheets, as an application builds them', () => {
     expect(added.length).toBeGreaterThan(0)
     for (const block of added) {
       expect(block, block.slice(0, 80)).toMatch(
-        /^(:root\[data-(accent|material|reduced-motion)=|:root:is\(\[data-material=|@supports not \(\(backdrop-filter|@media \(prefers-reduced-(transparency|motion)|@media \(prefers-contrast: more\)|@keyframes ioiti-|\[data-table-frame|tr:is\(\[data-arrived\]|tr\[data-arrived\]|\[data-(arrived|landed)\]:not\(tr|\[data-leaving\]|::view-transition|:root\[data-page-way\]::view-transition|:root:active-view-transition:not\(\[data-look-change\]\) \[data-opening\]|h1\[data-opening\]|:root(:not\()?\[data-look-change\]|code,\s*kbd,\s*samp,\s*pre,\s*\.font-mono|::selection|:root\[data-accent\] ::selection|:root ::-webkit-scrollbar-track|@supports \(-moz-appearance|\.np404-glass)/,
+        /^(:root\[data-(accent|material|reduced-motion)=|:root:is\(\[data-material=|@supports not \(\(backdrop-filter|@media \(prefers-reduced-(transparency|motion)|@media \(prefers-contrast: more\)|@keyframes ioiti-|\[data-table-frame|tr:is\(\[data-arrived\]|tr\[data-arrived\]|\[data-(arrived|landed)\]:not\(tr|\[data-leaving\]|::view-transition|:root\[data-page-way\]::view-transition|:root:active-view-transition:not\(\[data-look-change\]\) \[data-opening\]|h1\[data-opening\]|:root(:not\()?\[data-look-change\]|code,\s*kbd,\s*samp,\s*pre,\s*\.font-mono|::selection|:root\[data-accent\] ::selection|:root ::-webkit-scrollbar-track|:root \.focus-ring:not\(:focus-visible\) \{\s*outline-color: var\(--focus-ring\);\s*\}$|@layer components \{\s*:focus-visible:not\(\[tabindex="-1"\]\) \{\s*animation: var\(--animate-settle\);\s*\}\s*\}$|@supports \(-moz-appearance|\.np404-glass)/,
       )
     }
   })
@@ -265,6 +265,20 @@ describe('the motion, as an application builds it', () => {
     // Kept to its end, an arrival would leave each row a layer of its own, as a reveal did.
     expect(css).not.toMatch(/--animate-(arrive|beat):[^;]*\b(both|forwards|infinite)\b/)
     expect(rule(css, '.animate-beat')).toContain('animation: var(--animate-beat)')
+  })
+
+  it('closes the focus ring on what takes the focus: the design draws it, and any animation of the element\'s own wins', async () => {
+    const css = await build(['animate-reveal'])
+
+    expect(css).toContain(`--animate-settle: ioiti-settle ${length(motionTransitions.easeFast)} ${curve(motionTransitions.easeFast)};`)
+    // It comes from further away and has no end written: the ring's own place, which design.css alone gives.
+    expect(css).toMatch(/@keyframes ioiti-settle \{\s*from \{\s*outline-offset: 9px;\s*\}\s*\}/)
+    // Under every utility (an animate-* class), and under the marks above, which are in no layer.
+    const layers = topLevelBlocks(css).filter((block) => block.startsWith('@layer components'))
+    expect(layers.filter((block) => block.includes('--animate-settle'))).toHaveLength(1)
+    // Of its own colour from the start: an element that fades its colours would close a ring of its text's.
+    expect(rule(css, ':root .focus-ring:not(:focus-visible)')).toContain('outline-color: var(--focus-ring)')
+    expect(css).toMatch(/@layer theme, base, components, utilities;/)
   })
 
   it('marks what changed by itself in the accent, the ink where there is none, and fades to the ground it had', async () => {
@@ -376,11 +390,12 @@ describe('the motion, as an application builds it', () => {
     expect(css).toMatch(/:root\[data-reduced-motion="always"\] \{[^}]*--animate-pulse: none;/)
   })
 
-  it('stops a beat and lets a row only fade in where motion is reduced, whoever asks for it', async () => {
+  it('stops a beat, leaves the focus ring in its place and lets a row only fade in where motion is reduced, whoever asks for it', async () => {
     const css = await build([])
     const asked = /@media \(prefers-reduced-motion: reduce\) \{\s*:root:not\(\[data-reduced-motion="never"\]\) \{([^}]*)\}/.exec(css)?.[1] ?? ''
     for (const reduced of [asked, rule(css, ':root[data-reduced-motion="always"]')]) {
       expect(reduced).toContain('--animate-beat: none;')
+      expect(reduced).toContain('--animate-settle: none;')
       expect(reduced).toMatch(/--animate-arrive: ioiti-reveal [^;]* backwards;/)
     }
   })

@@ -25,7 +25,7 @@ import { useState } from 'react'
 import { useGalleryMotion } from '../motion-context'
 import { Demo, Rule } from '../parts'
 import WorkStateReport from '../components/states/work-state/report'
-import { ChartsScene, OpeningScene, SizesScene, StatesScene } from './LivingScenes'
+import { ChartsScene, HandScene, OpeningScene, SizesScene, StatesScene } from './LivingScenes'
 import { DoneScene, FigureScene, FreshnessScene, LandingScene, RolesScene, RowsScene } from './MotionScenes'
 
 const USES: Record<keyof typeof motionTransitions, string> = {
@@ -254,6 +254,16 @@ export function Motion() {
         className="block"
       >
         <RolesScene />
+      </Demo>
+
+      <Demo
+        id="hand"
+        title="What is under the hand"
+        description="Open a list, and go over it with the pointer or the arrows: one ground goes from row to row, and the rows never move. Press Tab: the ring closes on what takes the focus."
+        names={['DropdownMenu', 'SelectMenu', 'MultiSelect', 'Combobox', 'SplitButton', 'SpotlightSearch']}
+        className="block"
+      >
+        <HandScene />
       </Demo>
 
       <Demo

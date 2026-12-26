@@ -7,11 +7,14 @@ import {
   DescriptionList,
   Dialog,
   Disclosure,
+  DropdownMenu,
   Field,
   Input,
   KpiTile,
   LineChart,
+  MultiSelect,
   RequestStatus,
+  SelectMenu,
   Sparkline,
   StatusBadge,
   TabPanel,
@@ -209,6 +212,42 @@ export function SizesScene() {
         {lines && <DescriptionList items={LINES} />}
       </Dialog>
     </Scene>
+  )
+}
+
+const CARRIERS = [
+  { value: 'post', label: 'Post', description: 'Two days at most' },
+  { value: 'carrier', label: 'Carrier', description: 'On the day the customer chooses' },
+  { value: 'courier', label: 'Courier', description: 'Within the hour, in town' },
+  { value: 'shop', label: 'At the shop' },
+]
+
+/** What answers under the hand, in use: the ground of a list, under the pointer or the arrows, and the ring of the focus. */
+export function HandScene() {
+  const [columns, setColumns] = useState(['customer', 'total'])
+  const column = (id: string, label: string) => ({
+    type: 'checkbox' as const,
+    label,
+    checked: columns.includes(id),
+    onCheckedChange: (checked: boolean) => setColumns((now) => (checked ? [...now, id] : now.filter((each) => each !== id))),
+  })
+  return (
+    <div className="grid items-end gap-4 sm:grid-cols-[max-content_minmax(0,16rem)_minmax(0,16rem)]">
+      <DropdownMenu
+        label="Columns of the orders"
+        trigger={<Button variant="outline">Columns</Button>}
+        items={[
+          column('customer', 'Customer'),
+          column('total', 'Total'),
+          column('carrier', 'Carrier'),
+          column('paid', 'Paid on'),
+          { type: 'separator' },
+          { label: 'Hide them all', tone: 'danger', onSelect: () => setColumns([]) },
+        ]}
+      />
+      <SelectMenu label="Sent by" options={CARRIERS} defaultValue="carrier" />
+      <MultiSelect label="Also possible" options={CARRIERS} defaultValue={['post']} />
+    </div>
   )
 }
 

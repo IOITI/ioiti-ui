@@ -1023,6 +1023,10 @@ otherwise).
   (`src/components/Unfold.tsx`), where EasyUI's rose in place once the page had jumped.
 - `ai-response`, `live-line-chart`, `not-found`, and what is `PRESSABLE` in the others (1.11.0): a press eases. Their
   transitions named `transform`, where Tailwind 4 writes `scale`.
+- `combobox`, `split-button`, `spotlight-search`, `spring-select` (1.11.0): one ground goes from row to row
+  (`src/components/gliding-ground.tsx`), as `combobox` and `spotlight-search` each drew their own; those of `split-button`
+  and `spring-select` were each row's. `split-button` takes the option the pointer moves on, no longer one that comes under
+  it at rest.
 
 ## ioiti-ui's own changes
 

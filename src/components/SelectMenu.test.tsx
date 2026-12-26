@@ -146,9 +146,7 @@ describe('SelectMenu', () => {
     await user.keyboard('{End}')
     expect(activeOf(trigger)).toBe('December')
 
-    // Marked as the option under the pointer is; the option that cannot be chosen marked so.
-    expect(option('December')).toHaveClass('bg-surface-hover')
-    expect(option('January')).not.toHaveClass('bg-surface-hover')
+    // The option that cannot be chosen is marked so (the ground under the one the keys are on: gliding-ground.test.tsx).
     expect(option('February')).toHaveAttribute('aria-disabled', 'true')
     expect(trigger).toHaveFocus()
   })

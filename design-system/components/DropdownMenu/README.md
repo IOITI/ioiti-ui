@@ -14,7 +14,7 @@ The actions on a thing, behind a button (`DropdownMenu`) or at the pointer (`Con
 
 ## Accessibility
 
-Its button says it opens a menu, and whether it is open; the menu is named by its `label`. Each row is said as what it is: an item, a box ticked or not, a choice of a group (named by its label) checked or not, an item with a sub-menu; a link to the page shown is said current. A disabled row is said so, and the arrows pass it by. `ContextMenu`'s menu is the same, opened where the pointer or the focus is.
+Its button says it opens a menu, and whether it is open; the menu is named by its `label`. Each row is said as what it is: an item, a box ticked or not, a choice of a group (named by its label) checked or not, an item with a sub-menu; a link to the page shown is said current. A disabled row is said so, and the arrows pass it by. The pointer gives the focus to the row it moves on: one row is marked, and the arrows go on from it. `ContextMenu`'s menu is the same, opened where the pointer or the focus is.
 
 | Key | What it does |
 |---|---|

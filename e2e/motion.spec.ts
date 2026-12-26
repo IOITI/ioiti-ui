@@ -379,6 +379,97 @@ test.describe('what changes size', () => {
   })
 })
 
+test.describe('what is under the hand', () => {
+  /**
+   * Reads at each frame, for 600 ms, where the ground of the list that is open stands, and where its rows do, while *act*
+   * is done: its places from the top of the list, and whether a row has moved.
+   */
+  async function groundAs(page: Page, act: () => Promise<void>) {
+    const read = page.evaluate(async () => {
+      const list = [...document.querySelectorAll<HTMLElement>('[role="menu"], [role="listbox"]')].at(-1)!
+      const rows = [...list.querySelectorAll<HTMLElement>('[role="option"], [role^="menuitem"]')]
+      const at = (element: Element) => Math.round(element.getBoundingClientRect().top - list.getBoundingClientRect().top)
+      const placed = rows.map(at)
+      const grounds: number[] = []
+      let still = true
+      const until = performance.now() + 600
+      while (performance.now() < until) {
+        await new Promise(requestAnimationFrame)
+        const ground = list.querySelector('.bg-surface-hover')
+        if (ground) grounds.push(at(ground))
+        still &&= rows.every((row, index) => at(row) === placed[index])
+      }
+      return { grounds, still, placed }
+    })
+    await act()
+    return read
+  }
+
+  const open = async (page: Page) => {
+    await page.goto('foundations/motion')
+    await page.getByRole('button', { name: 'Columns' }).click()
+    const menu = page.getByRole('menu')
+    await expect(menu.getByRole('menuitemcheckbox', { name: 'Customer' })).toBeFocused()
+    // Settled where it opens.
+    await page.waitForTimeout(400)
+    return menu
+  }
+
+  test('one ground goes from row to row, under the pointer then the arrows, and no row moves', { tag: ['@smoke'] }, async ({ page }) => {
+    const menu = await open(page)
+    const pointed = await groundAs(page, () => menu.getByRole('menuitemcheckbox', { name: 'Paid on' }).hover())
+    expect(pointed.still).toBe(true)
+    expect(pointed.grounds[0]).toBe(pointed.placed[0])
+    expect(pointed.grounds.at(-1)).toBe(pointed.placed[3])
+    expect(new Set(pointed.grounds).size).toBeGreaterThan(3)
+
+    // The keys go on from the pointer's row.
+    const keyed = await groundAs(page, () => page.keyboard.press('ArrowUp'))
+    expect(keyed.grounds.at(-1)).toBe(keyed.placed[2])
+    expect(new Set(keyed.grounds).size).toBeGreaterThan(3)
+  })
+
+  /** Where the focus ring stands at each frame, for 400 ms, around what the next Tab gives the focus to. */
+  async function ringAt(page: Page) {
+    await page.locator('#hand').scrollIntoViewIfNeeded()
+    await page.getByRole('button', { name: 'Columns' }).focus()
+    const read = page.evaluate(
+      () =>
+        new Promise<string[]>((resolve) => {
+          const watch = (event: FocusEvent) => {
+            const offsets: string[] = []
+            const until = performance.now() + 400
+            const sample = () => {
+              offsets.push(getComputedStyle(event.target as Element).outlineOffset)
+              if (performance.now() < until) requestAnimationFrame(sample)
+              else resolve(offsets)
+            }
+            requestAnimationFrame(sample)
+          }
+          document.addEventListener('focusin', watch, { once: true })
+        }),
+    )
+    await page.keyboard.press('Tab')
+    return (await read).map(Number.parseFloat)
+  }
+
+  test('the ring closes on what takes the focus from the keyboard', async ({ page }) => {
+    await page.goto('foundations/motion')
+    const offsets = await ringAt(page)
+    expect(offsets[0]).toBeGreaterThan(4)
+    expect(offsets.at(-1)).toBe(2)
+  })
+
+  test('is there at once under reduced motion', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    const menu = await open(page)
+    const { grounds, placed } = await groundAs(page, () => menu.getByRole('menuitemcheckbox', { name: 'Paid on' }).hover())
+    expect(new Set(grounds)).toEqual(new Set([placed[0], placed[3]]))
+    await page.keyboard.press('Escape')
+    expect(new Set(await ringAt(page))).toEqual(new Set([2]))
+  })
+})
+
 test.describe('what changes by itself', () => {
   test('a row that comes is marked for a moment as the others glide to their place; one that leaves fades, then they close up', { tag: ['@smoke'] }, async ({ page }) => {
     await page.goto('/foundations/motion')

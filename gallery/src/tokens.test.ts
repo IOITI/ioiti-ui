@@ -19,8 +19,10 @@ import {
   inside,
   lookPairs,
   lookSelectors,
+  lookSurfaces,
   lookTokens,
   OVERLAY_GRAIN,
+  over,
   overlay,
   parseColor,
   themeTokens,
@@ -279,6 +281,28 @@ describe('every look: a theme, an accent, a material', () => {
       const tokens = lookTokens(SHEETS, look)
       const surface = floatOver(tokens, look)!
       for (const text of FLOAT_TEXTS) expect(contrast(colourOf(tokens, text)!, surface), text).toBeGreaterThanOrEqual(4.5)
+    })
+  }
+})
+
+// The row of a menu or of a list of options that the pointer or the keys are on stands on the accent's tint
+// (gliding-ground.tsx), in a layer that floats (recipes.ts, FLOATING): its words, its second line, and its words in the
+// accent's ink. A dangerous action stands on the neutral ground, where its red is held with every text (lookPairs).
+describe('the row marked in a list that floats', () => {
+  const surfaceOf: Record<Look['material'], RegExp> = { flat: /^--surface$/, glass: /^--glass-float/, sticker: /^--ink-float$/, print: /^--ink-float$/ }
+
+  for (const look of LOOKS.filter(({ accent }) => accent !== 'neutral')) {
+    it(`holds its words at 4.5:1 on the accent's tint: ${named(look)}`, () => {
+      const tokens = lookTokens(SHEETS, look)
+      const soft = colourOf(tokens, '--brand-soft')!
+      const floating = Object.entries(lookSurfaces(tokens, look)).filter(([name]) => surfaceOf[look.material].test(name))
+      expect(floating.length).toBeGreaterThan(0)
+      for (const [name, under] of floating) {
+        for (const text of ['--foreground', '--muted-foreground', '--brand-text']) {
+          const worst = Math.min(...under.map((surface) => contrast(colourOf(tokens, text)!, over(soft, surface))))
+          expect(worst, `${text} on ${name}`).toBeGreaterThanOrEqual(4.5)
+        }
+      }
     })
   }
 })

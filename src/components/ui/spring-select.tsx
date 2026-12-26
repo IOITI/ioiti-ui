@@ -21,6 +21,7 @@ import { useMessages } from '../locale-context.js';
 import { dataAttributes, type DataAttributes } from '../../lib/data-attributes.js';
 import { useForwardedRef } from '../../lib/refs.js';
 import { useFieldControl } from '../field-context.js';
+import { GlidingGround } from '../gliding-ground.js';
 import { Unfold } from '../Unfold.js';
 
 // ioiti-ui: named after its role, `SelectMenu` (EasyUI's `SpringSelect`, its former name, removed in 1.0).
@@ -189,15 +190,16 @@ export const SelectMenu: React.FC<SelectMenuProps> = ({
 
   // ioiti-ui: the option the keys are on stays in sight, the list's padding (py-1) around it: the list scrolls, never
   // the page.
+  const activeId = active >= 0 ? optionId(active) : undefined;
   useEffect(() => {
     const list = listRef.current;
-    const option = active >= 0 ? list?.children[active] : undefined;
-    if (!open || !layer.placed || !list || !(option instanceof HTMLElement)) return;
+    const option = activeId ? document.getElementById(activeId) : null;
+    if (!open || !layer.placed || !list || !option) return;
     if (option.offsetTop - 4 < list.scrollTop) list.scrollTop = Math.max(option.offsetTop - 4, 0);
     else if (option.offsetTop + option.offsetHeight + 4 > list.scrollTop + list.clientHeight) {
       list.scrollTop = option.offsetTop + option.offsetHeight + 4 - list.clientHeight;
     }
-  }, [open, active, layer.placed]);
+  }, [open, activeId, layer.placed]);
 
   // ioiti-ui: what was typed is not forgotten after the component.
   useEffect(() => {
@@ -354,7 +356,7 @@ export const SelectMenu: React.FC<SelectMenuProps> = ({
         aria-haspopup="listbox"
         aria-expanded={open}
         aria-controls={open ? listId : undefined}
-        aria-activedescendant={open && active >= 0 ? optionId(active) : undefined}
+        aria-activedescendant={open ? activeId : undefined}
         aria-label={ariaLabel}
         aria-labelledby={labelledBy}
         aria-describedby={describedBy}
@@ -432,6 +434,8 @@ export const SelectMenu: React.FC<SelectMenuProps> = ({
                   aria-label={labelledBy ? undefined : ariaLabel}
                   className="relative min-h-0 max-h-60 overflow-auto py-1"
                 >
+                  {/* ioiti-ui: one ground, which goes from option to option (each had its own). */}
+                  <GlidingGround as="li" row={() => (activeId ? document.getElementById(activeId) : null)} className="inset-x-1" />
                   {options.map((opt, idx) => {
                     const selected = opt.value === current;
                     return (
@@ -452,8 +456,7 @@ export const SelectMenu: React.FC<SelectMenuProps> = ({
                           MENU_ROW,
                           'relative mx-1 justify-between',
                           selected && 'accent:text-brand-text',
-                          opt.disabled && 'opacity-50 cursor-not-allowed',
-                          activeIndex === idx && !opt.disabled && 'bg-surface-hover accent:bg-brand-soft'
+                          opt.disabled && 'opacity-50 cursor-not-allowed'
                         )}
                       >
                         <span className="flex flex-col">

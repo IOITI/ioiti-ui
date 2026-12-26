@@ -15,6 +15,7 @@ import { CLOSE_SM, FLOATING, MENU_ROW } from '../lib/recipes.js'
 import { useForwardedRef } from '../lib/refs.js'
 import { cn } from '../lib/utils.js'
 import { useFieldControl } from './field-context.js'
+import { GlidingGround } from './gliding-ground.js'
 import { Hint } from './Hint.js'
 import { useFormat, useMessages } from './locale-context.js'
 import { Badge } from './ui/badge.js'
@@ -332,8 +333,9 @@ export function MultiSelect({
                   aria-multiselectable="true"
                   {...named}
                   aria-describedby={rows.length === 0 ? emptyId : undefined}
-                  className="text-sm"
+                  className="relative text-sm"
                 >
+                  <GlidingGround as="li" row={() => document.getElementById(`${listId}-${at}`)} className="inset-x-0" />
                   {groups.map((group) => (
                     <li key={group || '·'} role="presentation">
                       {group && <div className="px-2.5 pb-1 pt-2 text-xs font-medium text-text-secondary">{group}</div>}
@@ -355,7 +357,8 @@ export function MultiSelect({
                               onPointerMove={() => setActive(index)}
                               className={cn(
                                 MENU_ROW,
-                                index === at && 'bg-surface-hover accent:bg-brand-soft accent:text-brand-text',
+                                'relative',
+                                index === at && 'accent:text-brand-text',
                                 blocked(row) && 'cursor-not-allowed opacity-50',
                               )}
                             >

@@ -2,7 +2,7 @@
 
 import React, { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { motion, AnimatePresence, useIsPresent, useReducedMotionConfig } from 'framer-motion';
+import { motion, AnimatePresence, useIsPresent } from 'framer-motion';
 import { AlertCircle, Check, ChevronLeft, ChevronRight, History, Loader2, Search } from 'lucide-react';
 import { useControllableState } from '../../lib/controllable.js';
 // ioiti-ui: the focus kept as every layer over the page keeps it (useFocusScope): its own trap is gone.
@@ -16,6 +16,7 @@ import { cn } from '../../lib/utils.js';
 import { motionEntrances } from '../../lib/motion-recipes.js';
 import { motionTransitions } from '../../lib/motion-tokens.js';
 import { DIALOG, PRESSABLE, SCRIM } from '../../lib/recipes.js';
+import { GlidingGround } from '../gliding-ground.js';
 import { Hint } from '../Hint.js';
 import { useLinkComponent, useNavigateTo } from '../link-context.js';
 // ioiti-ui: its words in the provider's language.
@@ -314,7 +315,6 @@ function Palette({
   // ioiti-ui: its words in the provider's language, its counts too (`words` are those typed).
   const messages = useMessages().search;
   const uniqueId = useId();
-  const reduceMotion = useReducedMotionConfig();
   // ioiti-ui: leaving, it hears nothing more: Escape pressed again does not close it again.
   const present = useIsPresent();
 
@@ -419,9 +419,7 @@ function Palette({
   const listId = `${uniqueId}-list`;
   const listOpensId = `${uniqueId}-opens`;
 
-  // ioiti-ui: one highlight under the row chosen, measured (it glides there, and holds where the list scrolls), and
-  // the list's own scroll following the row the keys choose, never the page's (no scrollIntoView).
-  const [box, setBox] = useState<{ y: number; h: number } | null>(null);
+  // ioiti-ui: the list's own scroll follows the row the keys choose, never the page's (no scrollIntoView).
   const follow = useRef(true);
   const byPointer = useRef(false);
   const shownKey = useRef<string | undefined>(undefined);
@@ -435,15 +433,9 @@ function Palette({
     follow.current = false;
     byPointer.current = false;
     shownKey.current = activeRowKey;
-    if (!element || !scroller || !list) {
-      setBox((was) => (was === null ? was : null));
-      return;
-    }
-    const y = element.offsetTop;
+    if (!keyed || !element || !scroller || !list) return;
+    const top = list.offsetTop + element.offsetTop;
     const h = element.offsetHeight;
-    setBox((was) => (was && was.y === y && was.h === h ? was : { y, h }));
-    if (!keyed) return;
-    const top = list.offsetTop + y;
     if (top < scroller.scrollTop) scroller.scrollTop = Math.max(0, top - 4);
     else if (top + h > scroller.scrollTop + scroller.clientHeight) scroller.scrollTop = top + h - scroller.clientHeight + 4;
   });
@@ -867,15 +859,11 @@ function Palette({
             transition={motionTransitions.springSnappy}
             className="relative p-1.5 space-y-0.5 empty:hidden"
           >
-            {box && active && (
-              // ioiti-ui: the moving highlight, in the accent's tint where the theme has one (accent:), springSnappy as
-              // what moves within a layer (Combobox's), at once where motion is reduced (a height MotionConfig keeps).
-              <motion.div
-                aria-hidden
-                initial={false}
-                animate={{ y: box.y, height: box.h }}
-                transition={reduceMotion ? { duration: 0 } : motionTransitions.springSnappy}
-                className="pointer-events-none absolute inset-x-1.5 top-0 rounded-lg bg-surface-hover border border-border-hover accent:bg-brand-soft accent:border-brand/30"
+            {active && (
+              // ioiti-ui: the ground of the row chosen, every list's (gliding-ground.tsx), and a line around it.
+              <GlidingGround
+                row={() => document.getElementById(idFor(active.key))}
+                className="inset-x-1.5 border border-border-hover accent:border-brand/30"
               />
             )}
             {sections.map((section) => {

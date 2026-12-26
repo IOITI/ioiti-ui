@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 
@@ -34,6 +34,30 @@ describe('SplitButton', () => {
     expect(exported).toHaveBeenCalledOnce()
     await waitFor(() => expect(screen.queryByRole('menu')).not.toBeInTheDocument())
     expect(chevron).toHaveFocus()
+  })
+
+  it('is on the option the pointer moves on, not on the one that comes under a pointer at rest as it opens', async () => {
+    const user = userEvent.setup()
+    render(
+      <SplitButton
+        label="Save"
+        options={[
+          { value: 'draft', label: 'Save as draft' },
+          { value: 'template', label: 'Save as a template', disabled: true },
+          { value: 'export', label: 'Export' },
+        ]}
+      />,
+    )
+    await user.click(screen.getByRole('button', { name: 'More Save options' }))
+    const menu = await screen.findByRole('menu')
+    const option = (name: string) => screen.getByRole('menuitem', { name })
+
+    fireEvent.mouseEnter(option('Export'))
+    expect(menu).toHaveAttribute('aria-activedescendant', option('Save as draft').id)
+    fireEvent.pointerMove(option('Export'))
+    expect(menu).toHaveAttribute('aria-activedescendant', option('Export').id)
+    fireEvent.pointerMove(option('Save as a template'))
+    expect(menu).toHaveAttribute('aria-activedescendant', option('Export').id)
   })
 
   it('closes on Escape and gives the focus back to its chevron', async () => {

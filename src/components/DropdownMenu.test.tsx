@@ -87,6 +87,25 @@ describe('DropdownMenu', () => {
     await waitFor(() => expect(screen.queryByRole('menu')).not.toBeInTheDocument())
   })
 
+  it('gives the focus to the row the pointer moves on, the keys going on from it: one row is marked', async () => {
+    const user = userEvent.setup()
+    render(<Actions />)
+    await user.click(screen.getByRole('button', { name: 'Actions' }))
+    const row = (name: string | RegExp) => screen.getByRole('menuitem', { name })
+    await waitFor(() => expect(row(/^Duplicate/)).toHaveFocus())
+
+    await user.hover(row('Open the customer'))
+    expect(row('Open the customer')).toHaveFocus()
+    await user.keyboard('{ArrowDown}')
+    expect(screen.getByRole('menuitemcheckbox', { name: 'Compact rows' })).toHaveFocus()
+
+    // Nothing takes it from there: neither what cannot be chosen, nor what is between the rows, nor a finger that scrolls.
+    await user.hover(row('Archive'))
+    await user.hover(screen.getByRole('separator'))
+    fireEvent.pointerMove(row(/^Duplicate/), { pointerType: 'touch' })
+    expect(screen.getByRole('menuitemcheckbox', { name: 'Compact rows' })).toHaveFocus()
+  })
+
   it('opens a sub-menu in its place, and goes back to the row that opened it', async () => {
     const user = userEvent.setup()
     const selected = vi.fn()

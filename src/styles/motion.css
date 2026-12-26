@@ -12,6 +12,8 @@
    - animate-reveal   content arriving where a skeleton was (QueryState)
    - animate-arrive   a row coming into a live list (TableBody, DataTable, LiveList)
    - animate-beat     a ring leaving a dot, once: an answer, a value came
+   - animate-settle   the focus ring closing on what takes the focus from the
+                      keyboard (design.css draws the ring)
    - --live-mark      the colour that says "this one": the accent, the ink where
                       there is none; what is new, where a link led
    - over-page        a layer fixed over the page, kept above it while it changes
@@ -43,6 +45,7 @@
   --animate-arrive: ioiti-arrive 320ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
   /* On a ring of no opacity of its own: nothing of it is seen before, nor after, nor where motion is reduced. */
   --animate-beat: ioiti-beat 700ms cubic-bezier(0.22, 1, 0.36, 1);
+  --animate-settle: ioiti-settle 200ms cubic-bezier(0.2, 0, 0, 1);
   --live-mark: var(--brand, var(--foreground));
 
   @keyframes ioiti-reveal {
@@ -67,6 +70,12 @@
     to {
       opacity: 0;
       scale: 2.8;
+    }
+  }
+
+  @keyframes ioiti-settle {
+    from {
+      outline-offset: 9px;
     }
   }
 }
@@ -401,9 +410,29 @@ tr:is([data-arrived], [data-landed]) > :last-child::after {
 }
 
 /* -----------------------------------------------------------------------------
+   The focus ring closes on what takes the focus from the keyboard, from 9 px
+   around it to its place, 2 px (design.css draws it there): the eye finds where
+   the focus went. In the components layer, under every utility and every mark
+   above: an element that has an animation of its own keeps it, its ring there
+   at once.
+   --------------------------------------------------------------------------- */
+
+@layer components {
+  :focus-visible:not([tabindex="-1"]) {
+    animation: var(--animate-settle);
+  }
+}
+
+/* Of its own colour from the first frame: the `outline: none` of this class leaves the text's, which a
+   `transition-colors` on the same element fades from. Nothing of it is seen at rest. */
+:root .focus-ring:not(:focus-visible) {
+  outline-color: var(--focus-ring);
+}
+
+/* -----------------------------------------------------------------------------
    Motion reduced: the loops stop (their utilities read these variables,
-   animate-spin, animate-ping…), a beat too, and a page or a row arriving fades
-   in where it is.
+   animate-spin, animate-ping…), a beat too, the focus ring is in its place at
+   once, and a page or a row arriving fades in where it is.
    --------------------------------------------------------------------------- */
 
 @media (prefers-reduced-motion: reduce) {
@@ -413,6 +442,7 @@ tr:is([data-arrived], [data-landed]) > :last-child::after {
     --animate-pulse: none;
     --animate-bounce: none;
     --animate-beat: none;
+    --animate-settle: none;
     --animate-arrive: ioiti-reveal 320ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
   }
 
@@ -427,6 +457,7 @@ tr:is([data-arrived], [data-landed]) > :last-child::after {
   --animate-pulse: none;
   --animate-bounce: none;
   --animate-beat: none;
+  --animate-settle: none;
   --animate-arrive: ioiti-reveal 320ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
 

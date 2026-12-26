@@ -16,6 +16,7 @@ import { DISABLED, FLOATING, MENU_ROW } from "../../lib/recipes.js";
 import { cn } from "../../lib/utils.js";
 // ioiti-ui: its words in the provider's language (`select`).
 import { useMessages } from "../locale-context.js";
+import { GlidingGround } from "../gliding-ground.js";
 // ioiti-ui: what a Field or a FormItem around it tells it (its id, its label, what describes it, whether it is wrong),
 // its `data-*` attributes and its ref, as a native control takes them.
 import { dataAttributes, type DataAttributes } from "../../lib/data-attributes.js";
@@ -280,7 +281,6 @@ function Panel({
     const i = options.findIndex((o) => o.value === selected);
     return i >= 0 ? i : firstEnabled(options);
   });
-  const [box, setBox] = React.useState<{ y: number; h: number } | null>(null);
 
   const inputRef = React.useRef<HTMLInputElement>(null);
   const scrollRef = React.useRef<HTMLDivElement>(null);
@@ -296,15 +296,11 @@ function Panel({
     inputRef.current?.focus({ preventScroll: true });
   }, []);
 
-  // one highlight that glides to the active row (measured, so it survives scrolling)
+  // ioiti-ui: the active row stays in sight as the keys move it (its ground is every list's now: gliding-ground.tsx).
   React.useLayoutEffect(() => {
     const el = itemRefs.current[active];
     const scroller = scrollRef.current;
-    if (!el || !scroller) {
-      setBox(null);
-      return;
-    }
-    setBox({ y: el.offsetTop, h: el.offsetHeight });
+    if (!el || !scroller) return;
     if (byKeyboard.current) {
       byKeyboard.current = false;
       if (el.offsetTop < scroller.scrollTop) scroller.scrollTop = el.offsetTop - 4;
@@ -382,15 +378,7 @@ function Panel({
           aria-describedby={items.length === 0 ? emptyId : undefined}
           className={cn("relative", items.length > 0 && "p-1")}
         >
-          {box && items.length > 0 && (
-            <motion.div
-              aria-hidden
-              initial={false}
-              animate={{ y: box.y, height: box.h }}
-              transition={spring}
-              className="pointer-events-none absolute inset-x-1 top-0 rounded-lg bg-surface-hover accent:bg-brand-soft"
-            />
-          )}
+          {items.length > 0 && <GlidingGround row={() => document.getElementById(`${id}-${active}`)} className="inset-x-1" />}
 
           {items.map((o, i) => (
             <div

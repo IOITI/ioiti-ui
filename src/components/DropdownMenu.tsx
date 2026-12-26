@@ -1,6 +1,6 @@
 import { AnimatePresence, motion } from 'framer-motion'
 import { Check, ChevronLeft, ChevronRight } from 'lucide-react'
-import { cloneElement, useCallback, useEffect, useId, useRef, useState } from 'react'
+import { cloneElement, useCallback, useEffect, useId, useReducer, useRef, useState } from 'react'
 import type { KeyboardEvent, MouseEvent, PointerEvent, ReactElement, ReactNode, Ref, RefObject } from 'react'
 import { createPortal } from 'react-dom'
 
@@ -13,6 +13,7 @@ import { motionTransitions } from '../lib/motion-tokens.js'
 import { FLOATING, MENU_ROW } from '../lib/recipes.js'
 import { assignRef } from '../lib/refs.js'
 import { cn } from '../lib/utils.js'
+import { GlidingGround } from './gliding-ground.js'
 import { Kbd } from './Kbd.js'
 import { useLinkComponent } from './link-context.js'
 
@@ -92,10 +93,10 @@ export type DropdownMenuItem =
   | DropdownMenuGroup
   | DropdownMenuSubmenu
 
-// A menu's row (recipes.ts): what is under the pointer or the keyboard, the accent's tint where the look has one.
+// A menu's row (recipes.ts), over the ground of the one that has the focus (gliding-ground.tsx): its words in the accent's
+// ink where the look has one.
 const ROW =
-  `${MENU_ROW} w-full text-left ` +
-  'hover:bg-surface-hover focus:bg-surface-hover accent:focus:bg-brand-soft accent:focus:text-brand-text ' +
+  `${MENU_ROW} relative w-full text-left accent:focus:text-brand-text ` +
   'aria-disabled:cursor-not-allowed aria-disabled:opacity-50 [&_svg]:size-4 [&_svg]:shrink-0'
 
 const textOf = (item: { label?: ReactNode; textValue?: string }) =>
@@ -137,15 +138,13 @@ function MenuLayer({ id, open, onClose, items, label, triggerRef, point, side, a
   const typed = useRef({ text: '', at: 0 })
   const Link = useLinkComponent()
   const depth = panels.length
+  // A row of the panel shown that can be chosen. One of them has the focus, which the ground is under: drawn again as the
+  // focus moves, it finds it.
+  const enabledRow = `[data-menu-panel="${depth}"] [data-menu-row]:not([aria-disabled="true"])`
+  const [, focusMoved] = useReducer((moves: number) => moves + 1, 0)
 
   // The rows of the panel shown, which the keyboard moves between (not those of a panel leaving).
-  const rows = useCallback(
-    () =>
-      Array.from(
-        layerRef.current?.querySelectorAll<HTMLElement>(`[data-menu-panel="${depth}"] [data-menu-row]:not([aria-disabled="true"])`) ?? [],
-      ),
-    [depth],
-  )
+  const rows = useCallback(() => Array.from(layerRef.current?.querySelectorAll<HTMLElement>(enabledRow) ?? []), [enabledRow])
   const layer = useAnchoredLayer({
     open,
     onClose,
@@ -239,6 +238,14 @@ function MenuLayer({ id, open, onClose, items, label, triggerRef, point, side, a
     }
     event.preventDefault()
     event.stopPropagation()
+  }
+
+  // The pointer gives the focus to the row it moves on: one row is marked, and the keys go on from it. A finger gives
+  // none as it goes over them: it scrolls.
+  const onPointerMove = (event: PointerEvent<HTMLDivElement>) => {
+    if (event.pointerType === 'touch') return
+    const row = (event.target as HTMLElement).closest<HTMLElement>(enabledRow)
+    if (row && row !== document.activeElement) row.focus({ preventScroll: true })
   }
 
   const panel = panels[depth - 1]
@@ -378,6 +385,7 @@ function MenuLayer({ id, open, onClose, items, label, triggerRef, point, side, a
           tabIndex={-1}
           data-menu-row=""
           data-menu-text={textOf(item)}
+          data-tone={item.tone}
           onClick={() => !item.disabled && select(item.onSelect)}
           className={cn(ROW, item.tone === 'danger' && 'text-negative accent:focus:text-negative')}
         >
@@ -398,6 +406,8 @@ function MenuLayer({ id, open, onClose, items, label, triggerRef, point, side, a
           aria-label={label}
           tabIndex={-1}
           onKeyDown={onKeyDown}
+          onPointerMove={onPointerMove}
+          onFocus={focusMoved}
           onContextMenu={(event) => event.preventDefault()}
           style={layer.style}
           {...motionEntrances.floating(layer.side)}
@@ -411,7 +421,9 @@ function MenuLayer({ id, open, onClose, items, label, triggerRef, point, side, a
               animate={{ opacity: 1, x: 0 }}
               exit={{ opacity: 0, x: -8, transition: motionTransitions.easeExit }}
               transition={motionTransitions.springSnappy}
+              className="relative"
             >
+              <GlidingGround row={() => document.activeElement?.closest<HTMLElement>(enabledRow)} className="inset-x-0" />
               {panel && (
                 <>
                   <button

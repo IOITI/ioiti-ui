@@ -14,6 +14,7 @@ import { useAnchoredLayer } from '../../lib/anchor.js';
 import { motionEntrances } from '../../lib/motion-recipes.js';
 import { CHEVRON, FLOATING, MENU_ROW, TONE_SOLID } from '../../lib/recipes.js';
 import { cn } from '../../lib/utils.js';
+import { GlidingGround } from '../gliding-ground.js';
 import { useLinkComponent } from '../link-context.js';
 // ioiti-ui: its words in the provider's language (`field`).
 import { useMessages } from '../locale-context.js';
@@ -197,6 +198,8 @@ export function SplitButton({
   });
 
   const sizeStyles = SIZE_STYLES[size];
+  // ioiti-ui: the option the arrows or the pointer are on, by its id: the menu points to it, its ground is under it.
+  const activeId = options[activeIndex] && !options[activeIndex].disabled ? `${idPrefix}-${activeIndex}` : undefined;
 
   // ---------------------------------------------------------------------------
   // Derived state
@@ -440,7 +443,7 @@ export function SplitButton({
             style={layer.style}
             role="menu"
             aria-label={menuName}
-            aria-activedescendant={options[activeIndex] && !options[activeIndex].disabled ? `${idPrefix}-${activeIndex}` : undefined}
+            aria-activedescendant={activeId}
             tabIndex={-1}
             onKeyDown={handleMenuKeyDown}
             // ioiti-ui: arrives and leaves as everything that floats beside its trigger (motion-recipes.ts); where motion is
@@ -453,9 +456,10 @@ export function SplitButton({
               layer.side === 'top' ? 'origin-bottom-right' : 'origin-top-right',
             )}
           >
+            {/* ioiti-ui: one ground, which goes from option to option, in the accent's tint as DropdownMenu's (each had
+                its own). */}
+            <GlidingGround row={() => (activeId ? document.getElementById(activeId) : null)} className="inset-x-1" />
             {options.map((option, index) => {
-              const isActive =
-                index === activeIndex && !option.disabled;
               // ioiti-ui: an option that leads somewhere is a link; the others are buttons.
               const Item: React.ElementType = option.href && !option.disabled ? LinkComponent : 'button';
               const itemProps = option.href && !option.disabled
@@ -475,7 +479,10 @@ export function SplitButton({
                     option.disabled || undefined
                   }
                   {...itemProps}
-                  onMouseEnter={() => {
+                  data-tone={option.tone}
+                  // ioiti-ui: at a move of the pointer's own (pointermove): mouseenter fired as the menu opened under a
+                  // pointer at rest, taking the first option's place.
+                  onPointerMove={() => {
                     if (!option.disabled) {
                       setActiveIndex(index);
                     }
@@ -483,12 +490,10 @@ export function SplitButton({
                   className={cn(
                     // ioiti-ui: a menu's row (recipes.ts), as DropdownMenu's.
                     MENU_ROW,
-                    'w-full text-left',
+                    'relative w-full text-left',
                     sizeStyles.menuText,
                     'aria-disabled:cursor-not-allowed aria-disabled:opacity-50',
-                    !option.disabled && 'hover:bg-surface-hover',
                     option.tone === 'danger' && 'text-negative',
-                    isActive && 'bg-surface-hover',
                   )}
                 >
                   {option.icon && (
