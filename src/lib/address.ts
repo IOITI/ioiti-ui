@@ -4,6 +4,7 @@
 import type { DataTableState } from '../components/ui/advanced-data-table.js'
 import type { DateRange } from '../components/ui/calendar.js'
 
+import type { ChartSpan } from './chart-group.js'
 import { ALL_TIME, lastDays, rangeParams } from './dateRange.js'
 import { toIsoDay } from './format.js'
 
@@ -38,6 +39,12 @@ export interface RangeCodecOptions {
   /** Today, for the last days: the clock's by default. */
   today?: () => Date
 }
+
+const MOMENT = /^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2}(:\d{2}(\.\d{3})?)?Z)?$/
+
+/** A moment as short as it can be said, in UTC: `2026-10-03`, `2026-10-03T09:30Z`. */
+const momentText = (moment: number) => new Date(moment).toISOString().replace(/(:00)?\.000Z$/, 'Z').replace(/T00:00Z$/, '')
+const momentOf = (text: string) => (MOMENT.test(text) ? Date.parse(text) : Number.NaN)
 
 const PRESET_DAYS = [7, 30, 90] as const
 
@@ -133,6 +140,17 @@ export const param = {
         const kept = keptOf(range)
         return kept === fallbackKept ? [] : [kept]
       },
+    }
+  },
+
+  /** The stretch of time a chart shows (`2026-10-03..2026-10-05`, moments in UTC); the whole, `null`, is not written. */
+  span(): AddressCodec<ChartSpan | null> {
+    return {
+      read: (values) => {
+        const [from, to, ...more] = (values[0] ?? '').split('..').map(momentOf)
+        return more.length === 0 && from < to ? { from, to } : null
+      },
+      write: (span) => (span ? [`${momentText(span.from)}..${momentText(span.to)}`] : []),
     }
   },
 }

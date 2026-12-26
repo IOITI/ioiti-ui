@@ -22,13 +22,15 @@ export interface ChartBox {
 export interface GlidingPlot<Drawing extends PlotFrame = PlotFrame> extends ChartBox {
   /** Drawn at once, always. */
   still: boolean
+  /** A stretch of what it has is shown: cut at the edges of the plot. */
+  cut: boolean
   /** An element's attributes, as each drawing has them: `glide.ts`. */
   drawn: <Of extends Record<string, string | number | undefined>>(name: string, of: (at: Drawing) => Of) => Of & { ref: RefCallback<Element> }
   /** How wide its plot is there. */
   roomOf: (at: PlotFrame) => number
   /** Where a value is drawn. */
   y: (value: number, at?: PlotFrame) => number
-  /** Whether a mark at a place of the plot (0 to 1) is seen: on its way, not once it has left it. */
+  /** Whether a mark at a place of the plot (0 to 1) is seen: on its way, or where a stretch is shown, not once it has left it. */
   seen: (place: number, at: PlotFrame) => { visibility: 'hidden' | undefined }
 }
 
@@ -60,10 +62,11 @@ function useGlidingPlot<Drawing extends PlotFrame>(
   return {
     ...box,
     still: options.still,
+    cut: drawing.cut ?? false,
     drawn,
     roomOf: (at) => Math.max(NARROWEST, box.width - at.left - box.right),
     y: (value, at = drawing) => box.top + placeOn(at.y, value) * box.height,
-    seen: (place, at) => ({ visibility: at.gliding && (place < -0.01 || place > 1.01) ? 'hidden' : undefined }),
+    seen: (place, at) => ({ visibility: (at.gliding || at.cut) && (place < -0.01 || place > 1.01) ? 'hidden' : undefined }),
   }
 }
 

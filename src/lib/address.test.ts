@@ -7,6 +7,17 @@ const TODAY = new Date(2026, 10, 30)
 const today = () => TODAY
 
 describe('a value kept in the address', () => {
+  it('holds the stretch a chart shows, its moments in UTC and as short as they can be', () => {
+    const span = param.span()
+    const days = { from: Date.UTC(2026, 9, 3), to: Date.UTC(2026, 9, 5) }
+    const hours = { from: Date.UTC(2026, 9, 3, 9, 30), to: Date.UTC(2026, 9, 3, 11, 0, 15, 250) }
+    expect(span.write(days)).toEqual(['2026-10-03..2026-10-05'])
+    expect(span.write(hours)).toEqual(['2026-10-03T09:30Z..2026-10-03T11:00:15.250Z'])
+    expect(span.write(null)).toEqual([])
+    for (const each of [days, hours]) expect(span.read(span.write(each))).toEqual(each)
+    for (const wrong of [[], [''], ['2026-10-05..2026-10-03'], ['..2026-10-03'], ['a..b'], ['2026-10-03']]) expect(span.read(wrong)).toBeNull()
+  })
+
   it('is read as it was written, and its default not written at all', () => {
     const status = param.oneOf(['open', 'closed', 'all'], 'open')
     expect(status.read(['closed'])).toBe('closed')

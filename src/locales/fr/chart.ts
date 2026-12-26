@@ -15,6 +15,9 @@ export const chart: Messages['chart'] = {
   lineChartName: (series, { list }) => `Graphique en courbes : ${list(series)}`,
   stackedChartName: (series, { list }) => `Graphique en aires empilées : ${list(series)}`,
   timeColumn: 'Date',
+  wholePeriod: 'Toute la période',
+  spanShown: ({ from, to }) => `Du ${from} au ${to}`,
+  wholeShown: 'Toute la période est affichée',
 
   fanChartName: (lines, { list }) => `Graphique en éventail : ${list(lines)}`,
   placeColumn: 'Position',

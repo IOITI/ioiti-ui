@@ -35,6 +35,12 @@ export const chart = {
   stackedChartName: (series: readonly string[], _kit: MessageKit) => `Stacked area chart of ${series.join(', ')}`,
   /** "Time": the head of the column of a line chart's moments. */
   timeColumn: 'Time',
+  /** "Whole period": the button that shows all a line chart has again, once a stretch of it was chosen. */
+  wholePeriod: 'Whole period',
+  /** "From 3 Oct 2026 to 5 Oct 2026": the stretch of time a line chart shows. */
+  spanShown: ({ from, to }: { from: string; to: string }) => `From ${from} to ${to}`,
+  /** "The whole period is shown": what a screen reader is told as it is. */
+  wholeShown: 'The whole period is shown',
 
   /** "Fan chart of Expected, Actual": a fan chart's name, where the application gives none. */
   fanChartName: (lines: readonly string[], _kit: MessageKit) => `Fan chart of ${lines.join(', ')}`,

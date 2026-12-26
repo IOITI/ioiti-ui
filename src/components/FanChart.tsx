@@ -1,5 +1,5 @@
 import { motion, useReducedMotionConfig } from 'framer-motion'
-import { useCallback, useRef, useState } from 'react'
+import { useCallback, useContext, useRef, useState } from 'react'
 import type { KeyboardEvent, PointerEvent } from 'react'
 
 import { MUTED_COLOUR, seriesColours } from '../lib/chart-colours.js'
@@ -8,7 +8,8 @@ import type { ChartDetail } from '../lib/chart-details.js'
 import { curveOf, lineOf, pointsOf, scaleOver, tenths } from '../lib/chart-frame.js'
 import type { ChartFrame, Plot, Stroke } from '../lib/chart-frame.js'
 import { useChartGlide } from '../lib/chart-glide.js'
-import { Tooltip, useActivePlace, useChartFormat, useDismissOutside, useElementWidth } from '../lib/chart-primitives.js'
+import { ChartGroupContext, nearestOf, useReadPlace } from '../lib/chart-group.js'
+import { Tooltip, useChartFormat, useDismissOutside, useElementWidth } from '../lib/chart-primitives.js'
 import { niceDomain, niceStep } from '../lib/chart-scale.js'
 import { motionTransitions } from '../lib/motion-tokens.js'
 import { cn } from '../lib/utils.js'
@@ -138,18 +139,6 @@ function xTicks(min: number, max: number, count: number): number[] {
   return ticks
 }
 
-/** The index of the point nearest a place, in data sorted by x. */
-function nearest(places: number[], at: number): number {
-  let low = 0
-  let high = places.length - 1
-  while (low < high) {
-    const middle = (low + high) >> 1
-    if (places[middle] < at) low = middle + 1
-    else high = middle
-  }
-  return low > 0 && at - places[low - 1] < places[low] - at ? low - 1 : low
-}
-
 /**
  * What was expected as ranges that widen, and what happened over them: the bands of a forecast or of a
  * simulation (where 90 % and 50 % of its paths went), its median dashed, the actual line drawn as far as it
@@ -187,9 +176,11 @@ export function FanChart({
   const wrapRef = useRef<HTMLDivElement>(null)
   const [hidden, setHidden] = useState<string[]>([])
   const n = data.length
-  const [active, setActive] = useActivePlace(n)
+  const places = data.map((point) => point.x)
+  const [active, setActive] = useReadPlace(places)
+  const group = useContext(ChartGroupContext)
   useDismissOutside(
-    wrapRef,
+    group?.box ?? wrapRef,
     active !== null,
     useCallback(() => setActive(null), [setActive]),
   )
@@ -197,7 +188,6 @@ export function FanChart({
   const lineColours = seriesColours(lines.map((line) => line.color))
   const shownLines = lines.map((line, index) => ({ ...line, color: lineColours[index] })).filter((line) => !hidden.includes(line.key))
   const shownBands = bands.map((band) => ({ ...band, color: band.color ?? MUTED_COLOUR })).filter((band) => !hidden.includes(band.label))
-  const places = data.map((point) => point.x)
 
   const keys = [...shownLines.map((line) => line.key), ...shownBands.flatMap((band) => [band.lower, band.upper])]
   const values = keys.flatMap((key) => data.map((point) => valueOf(point, key))).filter((value): value is number => value !== null)
@@ -254,7 +244,7 @@ export function FanChart({
   const pick = (event: PointerEvent<SVGRectElement>) => {
     const box = event.currentTarget.getBoundingClientRect()
     const at = xMin + ((event.clientX - box.left) / Math.max(1, box.width)) * (xMax - xMin)
-    setActive(nearest(places, at))
+    setActive(nearestOf(places, at))
   }
   const onKeyDown = (event: KeyboardEvent<SVGSVGElement>) => {
     const page = Math.max(1, Math.round(n / 10))

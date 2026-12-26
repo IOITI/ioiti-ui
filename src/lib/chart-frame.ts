@@ -54,6 +54,8 @@ export interface PlotFrame {
   y: Scale
   /** On its way to new data: what it draws is cut at the edges of the plot. */
   gliding?: boolean
+  /** It shows a stretch of what it has: cut at the edges of the plot at rest too. */
+  cut?: boolean
 }
 
 export interface ChartFrame extends PlotFrame {

@@ -137,12 +137,12 @@ export function InPlot({ chart, children }: { chart: GlidingPlot; children: Reac
   const clip = useId()
   return (
     <>
-      {!chart.still && (
+      {(!chart.still || chart.cut) && (
         <clipPath id={clip}>
           <rect {...chart.drawn(`clip:${clip}`, (at) => ({ x: at.left - 1, width: chart.roomOf(at) + 2 }))} y={0} height={chart.top + chart.height + 2} />
         </clipPath>
       )}
-      <g {...chart.drawn(`plot:${clip}`, (at) => ({ clipPath: at.gliding ? `url(#${clip})` : undefined }))}>{children}</g>
+      <g {...chart.drawn(`plot:${clip}`, (at) => ({ clipPath: at.gliding || at.cut ? `url(#${clip})` : undefined }))}>{children}</g>
     </>
   )
 }

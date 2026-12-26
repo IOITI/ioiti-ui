@@ -1,7 +1,8 @@
 import { AnimatePresence, motion, useReducedMotionConfig } from 'framer-motion'
-import { useCallback, useId, useRef, useState } from 'react'
+import { useCallback, useContext, useId, useRef, useState } from 'react'
 import type { KeyboardEvent, PointerEvent, ReactNode } from 'react'
 
+import { announce } from '../lib/announce.js'
 import { useChanged } from '../lib/changed.js'
 import { seriesColours } from '../lib/chart-colours.js'
 import { detailsText } from '../lib/chart-details.js'
@@ -9,16 +10,20 @@ import type { ChartDetail } from '../lib/chart-details.js'
 import { areaOf, curveOf, lineOf, placeOn, pointsOf, scaleOver, strokeBack, strokePath } from '../lib/chart-frame.js'
 import type { ChartFrame, Plot, Stroke } from '../lib/chart-frame.js'
 import { useChartGlide } from '../lib/chart-glide.js'
-import { Tooltip, useActivePlace, useChartFormat, useDismissOutside, useElementWidth } from '../lib/chart-primitives.js'
+import { ChartGroupContext, nearestOf, useReadPlace } from '../lib/chart-group.js'
+import type { ChartSpan } from '../lib/chart-group.js'
+import { Tooltip, useChartFormat, useDismissOutside, useElementWidth } from '../lib/chart-primitives.js'
 import { formatTimeTick, niceDomain, timeTicks } from '../lib/chart-scale.js'
 import { monotonePath } from '../lib/dashboard-chart-utils.js'
 import { motionTransitions } from '../lib/motion-tokens.js'
 import { devWarn } from '../lib/dev.js'
 import { cn } from '../lib/utils.js'
 import { InPlot, Limits, Markers, PlaceAxis, ReadMoment, ValueAxis } from './chart-parts.js'
+import { useChartSpan, useSpanBand, useSpanDrag } from './chart-span.js'
 import { ChartLegend } from './ChartLegend.js'
 import { useLocale, useMessages } from './locale-context.js'
 import type { MeterTone } from './meter-tones.js'
+import { Button } from './ui/button.js'
 
 type Moment = number | string | Date
 
@@ -82,6 +87,16 @@ export interface LineChartProps {
    * compared over the days of each). A gap in the line otherwise.
    */
   connectGaps?: boolean
+  /**
+   * The stretch of time shown, `null` for the whole. With it, `defaultSpan` or `onSpanChange`, the reader chooses one: by
+   * dragging across the chart, or with Shift and the arrows, then Enter; a double click, or a button, gives the whole
+   * back. The value axis fits what is shown. In a `ChartGroup` that has one, the group's.
+   */
+  span?: ChartSpan | null
+  /** The stretch shown first, left to the chart: `null` for the whole, and one can be chosen. */
+  defaultSpan?: ChartSpan | null
+  /** Told of the stretch chosen, `null` once the whole is back. */
+  onSpanChange?: (span: ChartSpan | null) => void
   showLegend?: boolean
   /**
    * Lines drawn in when they first show, then gliding to new data, their axes with them (not where motion is reduced).
@@ -149,17 +164,15 @@ function bandOf(upper: Stroke[], under: Stroke[] | undefined, drawing: ChartFram
     .join('')
 }
 
-/** The index of the point nearest a moment, in data sorted by time. */
-function nearest(times: number[], t: number): number {
-  let low = 0
-  let high = times.length - 1
-  while (low < high) {
-    const middle = (low + high) >> 1
-    if (times[middle] < t) low = middle + 1
-    else high = middle
-  }
-  return low > 0 && t - times[low - 1] < times[low] - t ? low - 1 : low
-}
+const DAY = 86_400_000
+const HOUR = 3_600_000
+
+/** Whether moments are whole days apart, a day of a change of clock an hour longer or shorter. */
+const dayApart = (times: readonly number[]) =>
+  times.every((t) => {
+    const over = (t - times[0]) % DAY
+    return over <= HOUR || over >= DAY - HOUR
+  })
 
 /** The lines of a chart: one that is hidden fades as the others move, unless the chart is still. */
 function Lines({ still, children }: { still: boolean; children: ReactNode }) {
@@ -186,6 +199,9 @@ export function LineChart({
   formatTime,
   details,
   connectGaps = false,
+  span: givenSpan,
+  defaultSpan,
+  onSpanChange,
   showLegend = true,
   animated = true,
   'aria-label': name,
@@ -204,10 +220,13 @@ export function LineChart({
   const wrapRef = useRef<HTMLDivElement>(null)
   const [hidden, setHidden] = useState<string[]>([])
   const n = data.length
-  const [active, setActive] = useActivePlace(n)
+  const times = data.map((point) => toTime(point.t))
+  const [read, setActive] = useReadPlace(times)
+  const group = useContext(ChartGroupContext)
   useDismissOutside(
-    wrapRef,
-    active !== null,
+    // Charts read together are let go of together: a press on another of them reads it.
+    group?.box ?? wrapRef,
+    read !== null,
     useCallback(() => setActive(null), [setActive]),
   )
 
@@ -217,7 +236,18 @@ export function LineChart({
   // Once a series is hidden or shown, a line that comes fades in where it is, rather than being drawn from its start.
   const chosen = useChanged(hidden.join('\n'))
   const arrived = chosen || !draw
-  const times = data.map((point) => toTime(point.t))
+
+  // The stretch shown, from its first moment to its last: one that holds fewer than two is the whole.
+  const [chosenSpan, setSpan] = useChartSpan({ span: givenSpan, defaultSpan, onSpanChange })
+  const within = chosenSpan ? times.flatMap((t, index) => (t >= chosenSpan.from && t <= chosenSpan.to ? [index] : [])) : []
+  const span = chosenSpan && within.length > 1 ? chosenSpan : null
+  const [first, last] = span ? [within[0], within[within.length - 1]] : [0, n - 1]
+  const inSight = (index: number) => index >= first && index <= last
+  // Another moment read elsewhere may be out of it.
+  const active = read !== null && inSight(read) ? read : null
+  const band = useSpanBand()
+  /** Where the keys began to extend a stretch from. */
+  const anchor = useRef<number | null>(null)
 
   // In a stack, each series' upper edge at each moment, the sums of it and of those under it; none where a value is
   // missing, since the total is not known there.
@@ -234,8 +264,8 @@ export function LineChart({
     return edges
   })
   const values = stacked
-    ? sums.flatMap((edges) => edges ?? [])
-    : visible.flatMap((each) => data.map((point) => valueOf(point, each.key))).filter((value): value is number => value !== null)
+    ? sums.filter((_, index) => inSight(index)).flatMap((edges) => edges ?? [])
+    : visible.flatMap((each) => data.slice(first, last + 1).map((point) => valueOf(point, each.key))).filter((value): value is number => value !== null)
   const limits = references.map((reference) => reference.value)
   // A stack stands on zero.
   const domain = niceDomain(Math.min(...values, ...limits), Math.max(...values, ...limits), 4, zero || stacked)
@@ -244,7 +274,7 @@ export function LineChart({
   const M = { top: 14, right: 12, bottom: 24, left: Math.ceil(Math.max(...tickText.map((text) => text.length)) * 6.4) + 12 }
   const iw = Math.max(10, width - M.left - M.right)
   const ih = height - M.top - M.bottom
-  const [tMin, tMax] = n === 0 ? [0, 0] : [times[0], times[n - 1]]
+  const [tMin, tMax] = n === 0 ? [0, 0] : span ? [Math.max(span.from, times[0]), Math.min(span.to, times[n - 1])] : [times[0], times[n - 1]]
 
   // What is drawn: its window, its scale and its lines, a part for each piece its gaps leave (in a stack, the upper edges
   // of the bands, whose parts are split at the same moments).
@@ -261,6 +291,7 @@ export function LineChart({
   const drawing: ChartFrame = {
     moments: times,
     left: M.left,
+    cut: span !== null,
     x: scaleX,
     y: scaleY,
     base: placeOn(scaleY, domain.min <= 0 && domain.max >= 0 ? 0 : domain.min),
@@ -269,12 +300,37 @@ export function LineChart({
   // New data glides in: everything drawn below stands where *at*, the drawing on its way, has it.
   const chart = useChartGlide(drawing, { width, height: ih, top: M.top, right: M.right }, { empty: n === 0, still: !draw })
 
+  /** The moment in sight nearest *t*, by its index. */
+  const nearestShown = (t: number) => Math.min(last, Math.max(first, nearestOf(times, t)))
+  // The stretch between two places of the chart, or two moments, its ends on moments it has; the whole again.
+  const choose = (one: number, other: number) => {
+    const [from, to] = [Math.min(one, other), Math.max(one, other)].map((index) => times[index])
+    if (from === to) return
+    setSpan?.({ from, to })
+    setActive(null)
+    announce(words.spanShown({ from: timeText(from), to: timeText(to) }))
+  }
+  const showWhole = () => {
+    if (!span) return
+    setSpan?.(null)
+    setActive(null)
+    announce(words.wholeShown)
+  }
+  const drag = useSpanDrag({
+    band,
+    plot: [M.left, M.left + iw],
+    choose: setSpan ? (from, to) => choose(...([from, to].map((x) => nearestShown(tMin + ((x - M.left) / iw) * (tMax - tMin))) as [number, number])) : null,
+  })
+
   if (n === 0) return <p className="py-10 text-center text-sm text-muted-foreground">{words.noData}</p>
   // Said once, in development only: a band has no dashes.
   if (stacked && series.some((each) => each.dashed)) devWarn('line-chart-stacked-dashed')
 
-  const axis = timeTicks(tMin, tMax, Math.max(2, Math.floor(iw / 90)), timeZone)
-  const daily = axis.unit === 'day' || axis.unit === 'month'
+  // A point a day has no hours to say, however few of its days are shown: not on the axis, nor beside a day.
+  const aDayEach = span !== null && dayApart(times)
+  const ticks = Math.max(2, Math.floor(iw / 90))
+  const axis = timeTicks(tMin, tMax, aDayEach ? Math.max(1, Math.min(ticks, Math.floor((tMax - tMin) / DAY))) : ticks, timeZone)
+  const daily = aDayEach || axis.unit === 'day' || axis.unit === 'month'
   // A moment as the design writes it elsewhere (formatDay, formatDateTime), in the locale and on its clock: "07 Oct
   // 2026, 09:30".
   const timeText =
@@ -296,23 +352,45 @@ export function LineChart({
   const pick = (event: PointerEvent<SVGRectElement>) => {
     const box = event.currentTarget.getBoundingClientRect()
     const t = tMin + ((event.clientX - box.left) / Math.max(1, box.width)) * (tMax - tMin)
-    setActive(nearest(times, t))
+    setActive(nearestShown(t))
+  }
+  const letGo = () => {
+    anchor.current = null
+    band.show(null)
   }
   const onKeyDown = (event: KeyboardEvent<SVGSVGElement>) => {
-    const page = Math.max(1, Math.round(n / 10))
-    const move: Record<string, (at: number | null) => number | null> = {
-      ArrowRight: (at) => Math.min(n - 1, (at ?? -1) + 1),
-      ArrowLeft: (at) => Math.max(0, (at ?? n) - 1),
-      PageUp: (at) => Math.min(n - 1, (at ?? -1) + page),
-      PageDown: (at) => Math.max(0, (at ?? n) - page),
-      Home: () => 0,
-      End: () => n - 1,
-      Escape: () => null,
+    const page = Math.max(1, Math.round((last - first + 1) / 10))
+    const move: Record<string, (at: number | null) => number> = {
+      ArrowRight: (at) => Math.min(last, (at ?? first - 1) + 1),
+      ArrowLeft: (at) => Math.max(first, (at ?? last + 1) - 1),
+      PageUp: (at) => Math.min(last, (at ?? first - 1) + page),
+      PageDown: (at) => Math.max(first, (at ?? last + 1) - page),
+      Home: () => first,
+      End: () => last,
+    }
+    if (event.key === 'Escape') {
+      event.preventDefault()
+      // A step at a time: the stretch being extended, the moment read, the stretch shown.
+      if (anchor.current !== null) letGo()
+      else if (active !== null) setActive(null)
+      else showWhole()
+      return
+    }
+    if (event.key === 'Enter' && anchor.current !== null && active !== null) {
+      event.preventDefault()
+      const from = anchor.current
+      letGo()
+      choose(from, active)
+      return
     }
     const go = move[event.key]
     if (!go) return
     event.preventDefault()
-    setActive(go)
+    const to = go(active)
+    setActive(to)
+    if (!event.shiftKey || !setSpan) return letGo()
+    anchor.current ??= active ?? to
+    band.show([chart.x(times[anchor.current]), chart.x(times[to])])
   }
   const toggle = (index: number) => {
     const key = series[index].key
@@ -354,8 +432,11 @@ export function LineChart({
           aria-label={name ?? (stacked ? words.stackedChartName : words.lineChartName)(series.map((each) => each.label))}
           tabIndex={0}
           onKeyDown={onKeyDown}
-          onBlur={() => setActive(null)}
-          className="block touch-pan-y overflow-visible rounded-lg"
+          onBlur={() => {
+            letGo()
+            setActive(null)
+          }}
+          className={cn('block touch-pan-y overflow-visible rounded-lg', setSpan && 'select-none')}
         >
           {area && lines.length === 1 && (
             <defs>
@@ -444,14 +525,27 @@ export function LineChart({
           <Limits chart={chart} limits={references} />
           <ReadMoment chart={chart} moment={active === null ? null : times[active]} points={activeValues} />
 
+          {setSpan && <rect ref={band.ref} visibility="hidden" y={M.top} height={ih} fill="var(--chart-series)" fillOpacity={0.14} />}
+
           <rect
             x={M.left}
             y={M.top}
             width={iw}
             height={ih}
             fill="transparent"
-            onPointerMove={pick}
-            onPointerDown={pick}
+            className={cn(setSpan && 'cursor-crosshair')}
+            onPointerMove={(event) => {
+              pick(event)
+              drag.move(event)
+            }}
+            onPointerDown={(event) => {
+              letGo()
+              pick(event)
+              drag.down(event)
+            }}
+            onPointerUp={drag.up}
+            onPointerCancel={drag.cancel}
+            onDoubleClick={showWhole}
             onPointerLeave={(event) => event.pointerType === 'mouse' && setActive(null)}
           />
         </svg>
@@ -493,6 +587,31 @@ export function LineChart({
             </>
           )}
         </Tooltip>
+
+        <AnimatePresence>
+          {span && setSpan && (
+            <motion.div
+              className="absolute right-3 top-0"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0, transition: motionTransitions.easeExit }}
+              transition={motionTransitions.easeSoft}
+            >
+              <Button
+                size="xs"
+                variant="outline"
+                className="bg-surface"
+                onClick={(event) => {
+                  // It goes as it is pressed: the keys go on from the chart.
+                  if (document.activeElement === event.currentTarget) wrapRef.current?.querySelector('svg')?.focus()
+                  showWhole()
+                }}
+              >
+                {words.wholePeriod}
+              </Button>
+            </motion.div>
+          )}
+        </AnimatePresence>
       </div>
 
       {showLegend && series.length > 1 && (
@@ -513,7 +632,10 @@ export function LineChart({
           (sr-only) stood as wide as its text, beyond the page, which then scrolled sideways onto nothing. */}
       <div className="sr-only">
         <table>
-          <caption>{name ?? words.tableCaption}</caption>
+          <caption>
+            {name ?? words.tableCaption}
+            {span && `. ${words.spanShown({ from: timeText(tMin), to: timeText(tMax) })}`}
+          </caption>
           <thead>
             <tr>
               <th scope="col">{words.timeColumn}</th>

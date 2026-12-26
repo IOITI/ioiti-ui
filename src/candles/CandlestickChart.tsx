@@ -18,7 +18,7 @@ import type {
   TickMarkType,
   UTCTimestamp,
 } from 'lightweight-charts'
-import { memo, useCallback, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from 'react'
+import { memo, useCallback, useContext, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import type { KeyboardEvent, RefObject } from 'react'
 
 import { useFormat, useLocale, useMessages } from '../components/locale-context.js'
@@ -31,6 +31,7 @@ import type { ChartColours } from '../lib/chart-canvas.js'
 import { COMPARE_COLOURS, MUTED_COLOUR, SERIES_COLOUR } from '../lib/chart-colours.js'
 import { detailsText } from '../lib/chart-details.js'
 import type { ChartDetail } from '../lib/chart-details.js'
+import { ChartGroupContext, placeFor } from '../lib/chart-group.js'
 import { useChartFormat } from '../lib/chart-primitives.js'
 import { useControllableState } from '../lib/controllable.js'
 import { devWarn } from '../lib/dev.js'
@@ -348,7 +349,11 @@ export function CandlestickChart<B extends Candle = Candle>({
   const [hovered, setHovered] = useState<number | null>(null)
   const [reached, setReached] = useState<number | null>(null)
   const reachedRef = useRef<number | null>(null)
-  const readTime = hovered ?? (reached !== null && drawn.at(reached) ? reached : null)
+  const ownTime = hovered ?? (reached !== null && drawn.at(reached) ? reached : null)
+  // Or the one of the moment read in a chart beside it (ChartGroup), while nothing is read here.
+  const [led, setLed] = useState<number | null>(null)
+  const ledRef = useRef<number | null>(null)
+  const readTime = ownTime ?? (led !== null && drawn.at(led) ? led : null)
 
   const letGo = useCallback(() => {
     reachedRef.current = null
@@ -405,10 +410,11 @@ export function CandlestickChart<B extends Candle = Candle>({
     let marking = false
     const onCrosshairMove = (event: MouseEventParams<Time>) => {
       // Moved with no event of the pointer's, it is the library's doing: it keeps the crosshair on a pixel while the view
-      // slides or zooms, or the prices take another scale, and another bar comes under it. The keys' crosshair goes back on
-      // the bar they reached; a pointer's reads the bar now under it.
+      // slides or zooms, or the prices take another scale, and another bar comes under it. The keys' crosshair, or a
+      // group's, goes back on the bar it was on; a pointer's reads the bar now under it.
       const ofItself = !event.sourceEvent && event.point !== undefined
-      const bar = ofItself && reachedRef.current !== null ? current.current.drawn.at(reachedRef.current) : undefined
+      const held = reachedRef.current ?? ledRef.current
+      const bar = ofItself && held !== null ? current.current.drawn.at(held) : undefined
       if (!bar) {
         hover.current(typeof event.time === 'number' && event.point ? event.time : null)
         return
@@ -679,6 +685,42 @@ export function CandlestickChart<B extends Candle = Candle>({
     told.current = t
     onReadRef.current?.(t)
   }, [readTime, moments, drawn])
+
+  // Read together with the charts beside it: the bar read here is told to them, and theirs is shown here, where it is in view.
+  const group = useContext(ChartGroupContext)
+  const store = group?.store
+  const ownRef = useRef<number | null>(null)
+  useEffect(() => {
+    const before = ownRef.current
+    ownRef.current = ownTime
+    if (!store || before === ownTime) return
+    if (ownTime !== null) {
+      ledRef.current = null
+      setLed(null)
+    }
+    store.set(ownTime === null ? null : (moments.get(ownTime) ?? drawn.at(ownTime)?.t ?? null))
+  }, [store, ownTime, moments, drawn])
+  useEffect(() => {
+    if (!store) return
+    const follow = () => {
+      if (ownRef.current !== null) return
+      const shown = drawn.all()
+      const at = placeFor(
+        shown.map((bar) => bar.t),
+        store.read(),
+      )
+      const visible = chart.current?.timeScale().getVisibleRange()
+      const near = at === null ? undefined : shown[at]
+      const bar = near && (!visible || (near.time >= (visible.from as number) && near.time <= (visible.to as number))) ? near : undefined
+      if ((bar?.time ?? null) === ledRef.current) return
+      ledRef.current = bar?.time ?? null
+      setLed(ledRef.current)
+      if (bar && candleSeries.current) chart.current?.setCrosshairPosition(bar.close, bar.time as Time, candleSeries.current)
+      else chart.current?.clearCrosshairPosition()
+    }
+    follow()
+    return store.subscribe(follow)
+  }, [store, drawn])
 
   /** The first and the last of the bars in view (by their index); all of them while the chart says nothing of it. */
   const inViewOf = (shown: readonly Bar[]): [number, number] => {

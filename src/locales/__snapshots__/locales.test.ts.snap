@@ -123,6 +123,7 @@ exports[`the English catalogue > has the keys it had: a word added or taken away
     "seriesLegend",
     "shareColumn",
     "shareOfFirstStage",
+    "spanShown",
     "sparklineSummary",
     "stackedChartName",
     "stageColumn",
@@ -134,6 +135,8 @@ exports[`the English catalogue > has the keys it had: a word added or taken away
     "trendPoint",
     "valueColumn",
     "waiting",
+    "wholePeriod",
+    "wholeShown",
   ],
   "clock": [
     "cities",
