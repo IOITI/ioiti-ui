@@ -29,13 +29,13 @@ import { ChartsScene, HandScene, LooksScene, OpeningScene, SizesScene, StatesSce
 import { DoneScene, FigureScene, FreshnessScene, LandingScene, RolesScene, RowsScene } from './MotionScenes'
 
 const USES: Record<keyof typeof motionTransitions, string> = {
-  springGentle: 'Tabs, an accordion, a dialog growing in: about 400 ms, no overshoot.',
-  springSmooth: 'Cards: the slightest organic settle.',
-  springSnappy: 'A button pressed, a hover indicator, whatever floats arriving (a popover, a tooltip, a toast): about 200 ms.',
-  springMorph: 'A shared layout (layoutId): an island growing from its pill.',
+  springGentle: 'A dialog growing in, the arcs and the steps of a chart to their new size: about 400 ms, no overshoot.',
+  springSmooth: 'For a card of your own: the slightest organic settle.',
+  springSnappy: 'A button pressed, the ground of the row under the hand, what floats arriving where the look is flat: about 200 ms.',
+  springMorph: 'A shared layout (layoutId): the ground of the tab, or of the choice, that is chosen.',
   springResponsive: 'A pull returning, at the end of a gesture: the one tiny overshoot.',
-  springSoft: 'A value following another (useSpring).',
-  easeSoft: 'Colour and opacity: 320 ms, Apple\'s emphasised curve.',
+  springSoft: 'For a value of your own that follows another (useSpring).',
+  easeSoft: 'What stays and goes to its new place, what unfolds, what fades in: 320 ms, Apple\'s emphasised curve.',
   easeFast: 'Quick property changes: 200 ms. Every CSS transition takes its curve, at 150 ms.',
   springSheet: 'A sheet or the drawer sliding in and out, the sidebar folding: about 270 ms, no overshoot.',
   easeExit: 'Whatever leaves: 150 ms, quicker than it came, accelerating away.',
@@ -166,6 +166,27 @@ export function Motion() {
         <ChartsScene />
       </Demo>
 
+      <Columns>
+        <Demo
+          id="state"
+          title="A state that changes"
+          description="It becomes the next one in its place: its width, its ground and its words together. Ended well, a check is drawn where its dot was. A state that comes into the top bar unfolds there."
+          names={['Badge', 'StatusBadge', 'RequestStatus', 'StateChip']}
+          className="block"
+        >
+          <StatesScene />
+        </Demo>
+        <Demo
+          id="figure"
+          title="A figure that changes"
+          description="The digits that changed move alone, one step: up for a rise, down for a fall. A digit more opens its place. The tiles of a QueryState that polls do so by themselves."
+          names={['AnimatedNumber', 'SignedValue']}
+          className="block"
+        >
+          <FigureScene />
+        </Demo>
+      </Columns>
+
       <Demo
         id="work"
         title="Finished work opens its report"
@@ -175,6 +196,45 @@ export function Motion() {
       >
         <WorkStateReport />
       </Demo>
+
+      <Demo
+        id="row"
+        title="A row opens its page"
+        description="Press an order: its name goes to the title of its page and grows into it, where both say the same words. It stands there while the order is asked for. Then come Back: this page is where you left it, the row marked, its link in focus."
+        names={['TextLink', 'PageHeader', 'AppShell']}
+        className="block"
+      >
+        <OpeningScene />
+      </Demo>
+
+      <Panel
+        id="page"
+        className="scroll-mt-14"
+        title="Changing page"
+        description="The page left fades out in 150 ms as the new one comes from where it stands beside it, its blocks one after the other; the sidebar and the top bar stay as they are, and in use."
+      >
+        <div className="space-y-4 text-sm">
+          <p className="text-muted-foreground">
+            From below or from above, as in the menu; from the right for a page under the one left, or the next one; from
+            the left on the way back up, or for the one before. Any other rises 6 px. A change of the query alone, a page's
+            own updates, Back and Forward, and a browser without view transitions change the page at once. What is fixed
+            over the page stays above it while it changes: a dialog, a sheet, the drawer, the toasts. Where motion is
+            reduced, the new page fades in without moving.
+          </p>
+          <p className="flex flex-wrap gap-x-4 gap-y-2">
+            <span className="text-muted-foreground">Try it:</span>
+            <TextLink href="/foundations/type">Type, above this page</TextLink>
+            <TextLink href="/foundations/conventions">Conventions, below it</TextLink>
+            <TextLink href="/patterns/list/2026-0160">An order, whose neighbours come from their sides</TextLink>
+            <TextLink href="?query=another">This page, another query (nothing moves)</TextLink>
+          </p>
+          <CodeBlock language="tsx" code={`// React Router: nothing to do, its changes of page are React transitions.
+<RouterAppShell menu={MENU} />
+
+// Another router: give AppShell the new address in a transition.
+startTransition(() => setPathname(next))`} />
+        </div>
+      </Panel>
 
       <Demo
         id="size"
@@ -188,14 +248,40 @@ export function Motion() {
 
       <Columns>
         <Demo
-          id="state"
-          title="A state that changes"
-          description="It becomes the next one in its place: its width, its ground and its words together. Ended well, a check is drawn where its dot was. A state that comes into the top bar unfolds there."
-          names={['Badge', 'StatusBadge', 'RequestStatus', 'StateChip']}
+          id="hand"
+          title="What is under the hand"
+          description="Open a list, and go over it with the pointer or the arrows: one ground goes from row to row, and the rows never move. Press Tab: the ring closes on what takes the focus."
+          names={['DropdownMenu', 'SelectMenu', 'MultiSelect', 'Combobox', 'SplitButton', 'SpotlightSearch']}
           className="block"
         >
-          <StatesScene />
+          <HandScene />
         </Demo>
+        <Panel title="Within a page" description="A value slides to its place, a toast leaves before the next one comes, a control gives when pressed.">
+          <Moments />
+        </Panel>
+      </Columns>
+
+      <Demo
+        id="look"
+        title="Each look moves its own way"
+        description="What opens over the page moves as what it is made of. Choose a material, then open each: the whole gallery takes it, and keeps it."
+        names={['motionEntrances', 'LookPicker']}
+        className="block"
+      >
+        <LooksScene />
+      </Demo>
+
+      <Demo
+        id="layers"
+        title="What opens over the page"
+        description="One entrance for each role, the same in every component, in the look shown. Press one: it comes, stays a moment, and leaves quicker than it came."
+        names={['motionEntrances']}
+        className="block"
+      >
+        <RolesScene />
+      </Demo>
+
+      <Columns>
         <Demo
           id="rows"
           title="What comes by itself"
@@ -224,15 +310,6 @@ export function Motion() {
           <FreshnessScene />
         </Demo>
         <Demo
-          id="figure"
-          title="A figure that changes"
-          description="The digits that changed move alone, one step: up for a rise, down for a fall. A digit more opens its place."
-          names={['AnimatedNumber', 'SignedValue']}
-          className="block"
-        >
-          <FigureScene />
-        </Demo>
-        <Demo
           id="done"
           title="An action that is done"
           description="Its check is drawn beside “Saved” for a moment, then the button is itself again, its width the same throughout. The bar of unsaved changes says as much before it leaves."
@@ -241,77 +318,7 @@ export function Motion() {
         >
           <DoneScene />
         </Demo>
-        <Panel title="Within a page" description="A value slides to its place, a toast leaves before the next one comes, a control gives when pressed.">
-          <Moments />
-        </Panel>
       </Columns>
-
-      <Demo
-        id="layers"
-        title="What opens over the page"
-        description="One entrance for each role, the same in every component, in the look shown. Press one: it comes, stays a moment, and leaves quicker than it came."
-        names={['motionEntrances']}
-        className="block"
-      >
-        <RolesScene />
-      </Demo>
-
-      <Demo
-        id="look"
-        title="Each look moves its own way"
-        description="What opens over the page moves as what it is made of. Choose a material, then open each: the whole gallery takes it, and keeps it."
-        names={['motionEntrances', 'LookPicker']}
-        className="block"
-      >
-        <LooksScene />
-      </Demo>
-
-      <Demo
-        id="hand"
-        title="What is under the hand"
-        description="Open a list, and go over it with the pointer or the arrows: one ground goes from row to row, and the rows never move. Press Tab: the ring closes on what takes the focus."
-        names={['DropdownMenu', 'SelectMenu', 'MultiSelect', 'Combobox', 'SplitButton', 'SpotlightSearch']}
-        className="block"
-      >
-        <HandScene />
-      </Demo>
-
-      <Demo
-        id="row"
-        title="A row opens its page"
-        description="Press an order: its name goes to the title of its page and grows into it, where both say the same words. It stands there while the order is asked for. Then come Back: this page is where you left it, the row marked, its link in focus."
-        names={['TextLink', 'PageHeader', 'AppShell']}
-        className="block"
-      >
-        <OpeningScene />
-      </Demo>
-
-      <Panel
-        title="Changing page"
-        description="The page left fades out in 150 ms as the new one comes from where it stands beside it, its blocks one after the other; the sidebar and the top bar stay as they are, and in use."
-      >
-        <div className="space-y-4 text-sm">
-          <p className="text-muted-foreground">
-            From below or from above, as in the menu; from the right for a page under the one left, or the next one; from
-            the left on the way back up, or for the one before. Any other rises 6 px. A change of the query alone, a page's
-            own updates, Back and Forward, and a browser without view transitions change the page at once. What is fixed
-            over the page stays above it while it changes: a dialog, a sheet, the drawer, the toasts. Where motion is
-            reduced, the new page fades in without moving.
-          </p>
-          <p className="flex flex-wrap gap-x-4 gap-y-2">
-            <span className="text-muted-foreground">Try it:</span>
-            <TextLink href="/foundations/type">Type, above this page</TextLink>
-            <TextLink href="/foundations/conventions">Conventions, below it</TextLink>
-            <TextLink href="/patterns/list/2026-0160">An order, whose neighbours come from their sides</TextLink>
-            <TextLink href="?query=another">This page, another query (nothing moves)</TextLink>
-          </p>
-          <CodeBlock language="tsx" code={`// React Router: nothing to do, its changes of page are React transitions.
-<RouterAppShell menu={MENU} />
-
-// Another router: give AppShell the new address in a transition.
-startTransition(() => setPathname(next))`} />
-        </div>
-      </Panel>
 
       <Panel title="Changing look" description="A theme, an accent or a material chosen changes the whole page in one cross-fade, the components' own transitions held still meanwhile.">
         <LookTrial />
@@ -320,7 +327,7 @@ startTransition(() => setPathname(next))`} />
       <Demo
         id="transitions"
         title="The transitions"
-        description="Press one: the square moves with it. Everything that floats, slides or fades in front of the page uses these; what a component does of its own (a box drawing its mark) may keep its own."
+        description="Press one: the dot moves with it. Everything that moves in the package takes one of these; what a component does of its own (a box drawing its mark) may keep its own."
         names={['motionTransitions']}
         className="flex flex-col items-stretch gap-3"
       >
@@ -351,8 +358,9 @@ startTransition(() => setPathname(next))`} />
             another. What says what happened stays: the mark of a row, an outline, a word.
           </Rule>
           <Rule title="Motion says what changed">
-            A tab's background slides to the tab chosen, a dialog grows from what opened it, a toast comes from where
-            it will leave. Nothing moves for decoration.
+            What stays goes to its new place: a chart's points, a tab's ground, a row's name into its page's title. What
+            opens comes from where it is: a dialog from its button, a toast from its edge, a page from its place in the
+            menu. Nothing moves for decoration.
           </Rule>
           <Rule title="Once, never for ever">
             What changes by itself says so once, then is still: a row's mark fades, a dot beats at an answer. What
@@ -364,11 +372,12 @@ startTransition(() => setPathname(next))`} />
           </Rule>
           <Rule title="Pressed, it gives a little">
             A button or an icon button shrinks to 97 % while pressed, where motion is allowed; a row, an option or a tab
-            lights up and never moves. Everything that acts shows the pointer. No spring, curve or bounce written by
-            hand: the tokens, and nothing that overshoots.
+            lights up, one ground going from row to row, and never moves. Everything that acts shows the pointer. No
+            spring, curve or bounce written by hand: the tokens, and nothing that overshoots.
           </Rule>
           <Rule title="Quicker to leave">
-            What leaves takes 150 ms, what arrives up to about 300: the eye is on what comes, not on what goes.
+            What leaves takes 150 ms (a sticker peeled off, 200), what arrives up to about 300: the eye is on what comes,
+            not on what goes.
           </Rule>
           <Rule title="The look changes as one">
             A theme, an accent or a material is one cross-fade of the whole page, never colours arriving one after the

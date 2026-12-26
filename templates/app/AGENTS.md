@@ -51,6 +51,7 @@ have been written before the component was, and is no model to copy.
   `Button pending={…} done={…}`.
 - **Data that polls**: rows `live` (`TableBody`, `DataTable`, `LiveList`), keyed by id; `every` on its `QueryState`; a
   `Freshness`, never a pulsing dot.
+- **A row that opens its page**: `TextLink variant="hover"`, in the words of the page's title.
 - **Controls above what they govern**: `FilterBar`; parts side by side: `Columns`. The page is a column already.
 - **What the reader chose** (a tab, a range, a table's search and page): in the address, `useAddressParam`,
   `useAddressRange`, `useAddressTable` (`ioiti-ui/react-router`).
@@ -69,6 +70,7 @@ have been written before the component was, and is no model to copy.
   frame `inked:` ones; a card drawn by hand takes `glass-card`, as a `Panel` does.
 - **One dialog at a time.** What opens beside its trigger is the package's (`Popover`, `DropdownMenu`), never placed
   by hand.
+- **Motion is the package's**: a layer of your own takes `motionEntrances`; nothing loops.
 - **A test finds a component as a person does**, by its role and its name, never by its markup or its classes.
 
 ### Where to read more

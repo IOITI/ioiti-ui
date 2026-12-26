@@ -12,9 +12,9 @@ interface, as a package any application can install. React 19, Tailwind CSS 4, f
   or violet, indigo, blue; or a grainy gradient: bloom, lagoon, aurora, dusk, golden hour) and a material (flat, or glass). The page
   follows the system until a theme is chosen, shows the application's accent and material until a person
   picks others, and is painted in its look from the first frame.
-- **Motion**: calm and the same everywhere, framer-motion's springs and the stylesheets' curves alike. A page
-  changes in one cross-fade, the shell still; a look in one cross-fade of the whole page; what floats arrives and
-  leaves the same way. Reduced where the system asks.
+- **Motion**: calm and the same everywhere, framer-motion's springs and the stylesheets' curves alike. What stays
+  goes to its new place, what opens comes from where it is, what the hand does is answered under it, and each look
+  moves as what it is made of. Reduced where the system asks.
 - **201 components** (counting their parts): 49 of EasyUI's, reworked for the keyboard, screen readers,
   phones and a light theme; the blocks pages are made of (panels, tiles, tables, fields, charts, menus, inputs,
   a range of time, a tour); and the shell (sidebar, top bar, the trail of where a page is, keyboard shortcuts).
@@ -309,16 +309,25 @@ An application's own classes follow them the way the components do: `accent:` an
 
 On by default, and reduced where the system asks: movement goes, fades stay, the loops of spinners stop.
 
-- **A change of page** (`AppShell`) fades the page left out as the new one fades in and rises 6 px, the sidebar and
-  the top bar staying as they are, and in use: React 19.3's `ViewTransition`, which React Router's changes of page
-  start (with another router, give `AppShell` the new `pathname` in a React transition). A change of the query
-  alone, Back and Forward, and a browser without view transitions change the page at once.
+- **A change of page** (`AppShell`) brings the new page from where it stands beside the one left: from below or above, as
+  in the menu; from the right for a page under it, or for a neighbour its link names (`rel="next"`, `rel="prev"`: from
+  the left). The sidebar and the top bar stay as they are, and in use. It is React 19.3's `ViewTransition`, which React
+  Router's changes of page start (with another router, give `AppShell` the new `pathname` in a React transition). A
+  change of the query alone, Back and Forward, and a browser without view transitions change the page at once.
+- **A row opens its page**: the name pressed grows into the title of its page, where both say the same words, and stands
+  there while the record loads (a `PageHeader` without its `title`). Name the link as its page is named, with
+  `TextLink variant="hover"`. Back gives the page back where it was left, the row marked and its link in focus.
 - **A change of look** (a theme, an accent, a material) is one cross-fade of the whole page.
-- **What floats** (dialogs, sheets, popovers, tooltips, toasts) arrives with `springSnappy` and leaves quicker with
-  `easeExit`; a dialog grows from what opened it.
+- **What opens** (dialogs, popovers, menus, toasts) moves as its look is made: flat, it grows from what opened it; glass
+  comes forward, a light going once along its edge; a sticker is put down, turning, and peeled off; print is stamped.
+  It leaves quicker than it came.
+- **What stays goes to its new place**: a chart whose data moves on, a `Badge` whose state changes (`done` draws its
+  check), the box of a `Tabs`, a `TabPanel` or a `Dialog` whose content is taller. A message, a row opened, a part folded
+  make room as they unfold.
+- **Work that ends in front of the reader** (`WorkState`) fills its bar, draws its check and opens to what it leaves.
 - **What changes by itself** says so once. Given `live`, a `TableBody` or a `DataTable` marks the row that comes for a
-  moment as the others glide to their place, and a `LiveList` does the same for a list. `AnimatedNumber` and
-  `SignedValue animate` move the digits that changed alone.
+  moment as the others glide to their place, and a `LiveList` does the same for a list. The tiles of a `QueryState` that
+  polls (`every`), `AnimatedNumber` and `SignedValue animate` move the digits that changed alone.
 - **Whether it is live**: a `Freshness` beats once for each answer of the server; `QueryState every={5_000}` mutes the
   figures it holds once the answers stop.
 - **The part of a page a link leads to** (`#part`) is outlined for a moment by `AppShell`; `landOn(element)` does the
@@ -327,8 +336,9 @@ On by default, and reduced where the system asks: movement goes, fades stay, the
 
 An application's own motion takes the same: `motionTransitions` for framer-motion, `motionEntrances` for a layer of its
 own (`<motion.div {...motionEntrances.floating('bottom')}>`), `ease-soft`, `ease-fast` and `ease-exit` for its classes,
-`motion-safe:` for what moves. `IoitiProvider`'s `reducedMotion` reduces it
-everywhere (`always`) or nowhere (`never`). A layer an application fixes over its pages takes `over-page` on
+`motion-safe:` for what moves. An entrance is the look's shown as it is called: call it where the layer is drawn, and
+give the layer `glass-float glass-opens` for what its look draws as it comes. `IoitiProvider`'s `reducedMotion` reduces
+it everywhere (`always`) or nowhere (`never`). A layer an application fixes over its pages takes `over-page` on
 its container: a change of page would cover it otherwise while it plays. It names the layer only then, as a
 view-transition name at rest would take the blur of its glass away.
 

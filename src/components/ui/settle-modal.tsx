@@ -66,8 +66,8 @@ const sizeMap: Record<NonNullable<DialogProps['size']>, string> = {
  *
  * ioiti-ui: EasyUI's SettleModal, named after its role.
  *
- * ioiti-ui: one calm entrance, the design's: the panel grows from what opened
- * it (0.96 to 1, 6 px of travel, springGentle), without EasyUI's overshoot
+ * ioiti-ui: one calm entrance, a dialog's in the look shown (motion-recipes.ts):
+ * flat, the panel grows from what opened it. Without EasyUI's overshoot
  * (0.94 -> 1.02 -> 1), and its content with it rather than a layer after it.
  * It leaves quicker than it came (easeExit).
  *

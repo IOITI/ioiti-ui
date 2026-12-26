@@ -99,7 +99,9 @@ E2E_SOURCE=1 E2E_PORT=4181 npm run e2e -- a11y.spec   # on the source (vite's de
   stylesheets the same curves (`ease-soft`, `ease-fast`, `ease-exit`: `motion.css`, a test holding them equal):
   no spring or curve written by hand in ioiti-ui's own code. An entrance settles in about 300 ms without
   overshoot (a gesture's return excepted), an exit is quicker (`easeExit`), a distance a few pixels; a layer takes its
-  role's (`motionEntrances`, `src/lib/motion-recipes.ts`), never a scale or a distance of its own (`check-source`). Reduced
+  role's (`motionEntrances`, `src/lib/motion-recipes.ts`), never a scale or a distance of its own (`check-source`): one
+  entrance for each role and each look, which it reads on `<html>` as it is called (in the render, never once in a
+  constant), what a stylesheet draws meanwhile hanging on `glass-opens`. Reduced
   (the system, or IoitiProvider's `reducedMotion`, `data-reduced-motion` on `<html>`), movement goes and fades
   stay: framer's by MotionConfig, the stylesheets' by `motion-safe:` and `motion-reduce:` (written again to
   follow both) and the loops' `--animate-*`. A layer fixed over the page (a dialog, a sheet, the drawer, the
@@ -107,6 +109,19 @@ E2E_SOURCE=1 E2E_PORT=4181 npm run e2e -- a11y.spec   # on the source (vite's de
   document, would cover it. It names the layer while a view transition plays only, never at rest, which would
   take the blur of its glass away. `motion.css` only
   adds, as the accents and glass.
+- **What stays goes to its new place, what opens comes from where it is, what the hand does is answered under it.** One
+  piece for each, never written by hand again: what is drawn, `useGlide` (`src/lib/glide.ts`: a point told by its moment, a
+  bar by its label, never by its place; another chart's data, more than 1,500 points or 300 bars at once); a box whose
+  content changes size, `useGlidingSize` or `useGlidingHeight` (`src/lib/gliding-size.ts`, `gliding-height.ts`); what
+  unfolds, `motionEntrances.fold` or `Unfold` (its padding inside what folds, or it stays that high at 0); a view in place
+  of another, `Passage` (`src/components/Passage.tsx`: the new one in use at once, the old one `inert` beside it for 150
+  ms); blocks one after the other, `comeInTurn` (`src/lib/in-turn.ts`). What is new is in the page, in its table and its
+  tooltip from the first moment: only its drawing takes time, and it goes on from where it is when interrupted. A page
+  comes from its side (`src/shell/page-way.ts`: the menu's order, a page under another, `rel`), its picture only fading as
+  its blocks move (`data-page-way`); a name travels only where the link and the title say the same words
+  (`data-opening`); Back and Forward are at once (React draws them in one go), the page given back as it was left
+  (`src/shell/page-return.ts`). The ground under the pointer or the keys is one, going from row to row
+  (`src/components/gliding-ground.tsx`), and no row moves nor has its own.
 - **What changes by itself says so once, then is still.** A row that comes into a `live` list (`src/components/live-rows.tsx`,
   the one place where rows glide) and a part one is led to (`landOn`, `src/lib/land.ts`; AppShell's `#part`) are marked for
   2.4 s by an attribute, `data-arrived` or `data-landed` (`src/lib/mark.ts`), drawn by `motion.css` on the ground of a
@@ -133,12 +148,15 @@ E2E_SOURCE=1 E2E_PORT=4181 npm run e2e -- a11y.spec   # on the source (vite's de
   custom property, is given the same as values (`src/lib/chart-canvas.ts`: `useChartColours`, heard on `<html>` itself
   and not from the theme's provider, whose class a child's effect would read before it is written); the values it
   gives where no stylesheet is read are the design's own, which `gallery/src/tokens.test.ts` holds to the stylesheets.
-- **What MotionConfig does not reduce** (a value animated by hand: `pathLength`, `d`, a size, `useSpring`) is
+- **What MotionConfig does not reduce** (it holds still a transform, a width, a height, a `top` or a `left`; not
+  `pathLength`, `d`, a margin, nor a value animated by hand, `useSpring`) is
   reduced through `useReducedMotionConfig()`, which follows IoitiProvider as well as the system; framer's
   `useReducedMotion` follows the system only.
-- **One focus ring**, the global rule of `design.css`; no component draws its own. A field that takes text has
-  none, a browser marking it at a click too: its caret and its own border show its focus, as the form's `Input`
-  (`fieldBorder()` in `src/lib/field-border.ts`: `focus:border-muted-foreground accent:focus:border-brand`), or its frame's.
+- **One focus ring**, the global rule of `design.css`; no component draws its own. It closes on its place in `motion.css`
+  (`animate-settle`, in the `components` layer: an element with an animation of its own keeps it, its ring there at
+  once). A field that takes text has none, a browser marking it at a click too: its caret and its own border show its
+  focus, as the form's `Input` (`fieldBorder()` in `src/lib/field-border.ts`: `focus:border-muted-foreground
+  accent:focus:border-brand`), or its frame's.
 - **A query or a mutation is read by its shape**: `QueryState` takes TanStack Query's result as it is (`QueryLike`),
   `ErrorText` and `ConfirmAction` an action's error as it is, said through IoitiProvider's `describeError`
   (`useDescribeError`), never by a message written at each page. Only `src/react-query/` imports TanStack Query

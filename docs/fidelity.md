@@ -94,8 +94,10 @@ ioiti-ui's own too, and on by default (`src/styles/motion.css`, `src/lib/motion.
 taken again, as it holds nothing of it. Its curves are Tailwind's theme layer (`--ease-soft`, `--ease-fast`,
 `--ease-exit`, and `ease-fast`'s curve for every `transition-*` class, their 150 ms kept), which the reference
 leaves out; its rules are blocks of their own after the glass's (`::view-transition-…`,
-`:root[data-reduced-motion=…]`, `:root[data-look-change] …`, and since 1.10.0 what is marked for a moment:
-`[data-arrived]`, `[data-landed]`, `[data-leaving]`), nothing in a layer. `src/styles/styles.test.ts`
+`:root[data-reduced-motion=…]`, `:root[data-look-change] …`; since 1.10.0 what is marked for a moment:
+`[data-arrived]`, `[data-landed]`, `[data-leaving]`; since 1.11.0 a page's side and the name that travels to its title:
+`:root[data-page-way]…`, `[data-opening]`), nothing in the base layer. One rule is in the `components` layer: the focus
+ring closing on its place, where `design.css` draws it. `src/styles/styles.test.ts`
 holds that it only adds, as the accents and the glass do. Compare styles at rest: a change of page or of look
 is a picture over the page while it plays, and a change of look holds the components' own transitions still. A
 row's mark takes no colour of its own: the ground of a hovered row, and the accent, or ink.

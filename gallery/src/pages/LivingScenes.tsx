@@ -238,7 +238,7 @@ export function HandScene() {
     onCheckedChange: (checked: boolean) => setColumns((now) => (checked ? [...now, id] : now.filter((each) => each !== id))),
   })
   return (
-    <div className="grid items-end gap-4 sm:grid-cols-[max-content_minmax(0,16rem)_minmax(0,16rem)]">
+    <div className="flex flex-wrap items-end gap-4">
       <DropdownMenu
         label="Columns of the orders"
         trigger={<Button variant="outline">Columns</Button>}
@@ -251,8 +251,8 @@ export function HandScene() {
           { label: 'Hide them all', tone: 'danger', onSelect: () => setColumns([]) },
         ]}
       />
-      <SelectMenu label="Sent by" options={CARRIERS} defaultValue="carrier" />
-      <MultiSelect label="Also possible" options={CARRIERS} defaultValue={['post']} />
+      <SelectMenu label="Sent by" options={CARRIERS} defaultValue="carrier" className="w-64 max-w-full" />
+      <MultiSelect label="Also possible" options={CARRIERS} defaultValue={['post']} className="w-64 max-w-full" />
     </div>
   )
 }
