@@ -123,7 +123,7 @@ Each is imported from `ioiti-ui` unless its line says otherwise.
 - `LookPicker`: The accent and the material, each person's own.
 - `StateChip`: A state the user must not miss, in the top bar of every page while it applies.
 - `StateSummary`: The states the user must not miss, in one control of the top bar.
-- `NotificationBell`: What happened while the page was open, newest first, each leading to where it is dealt with; only what is urgent beats, once.
+- `NotificationBell`: What happened while the page was open, newest first, each leading to where it is dealt with; what is urgent beats once.
 - `SpotlightSearch`: A palette that goes somewhere.
 - `ShortcutsDialog`: The list of the application's keyboard shortcuts, by group, on `?`.
 
