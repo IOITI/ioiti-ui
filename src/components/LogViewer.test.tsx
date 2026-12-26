@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
@@ -99,7 +99,8 @@ describe('LogViewer', () => {
     log.scrollTop = 100
     fireEvent.scroll(log)
     await user.click(screen.getByRole('button', { name: 'Jump to the end' }))
-    expect(log.scrollTop).toBe(2000)
+    // It glides there.
+    await waitFor(() => expect(log.scrollTop).toBe(2000))
     expect(screen.queryByRole('button', { name: 'Jump to the end' })).not.toBeInTheDocument()
   })
 

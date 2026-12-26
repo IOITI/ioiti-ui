@@ -3,6 +3,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import type { CSSProperties, ReactNode } from 'react'
 
 import { keysInWords } from '../lib/keys.js'
+import { glideToFoot } from '../lib/follow-end.js'
 import { blocksInSight, findInLog, LOG_BLOCK, logLevel, matchParts, splitLog } from '../lib/log.js'
 import type { LogLevel } from '../lib/log.js'
 import { DISABLED, PRESSABLE } from '../lib/recipes.js'
@@ -153,13 +154,31 @@ export function LogViewer({
     if (!element) return
     readSight()
     const atEnd = element.scrollTop + element.clientHeight >= element.scrollHeight - LINE / 2
-    if (atEnd !== following) setFollowing(atEnd)
+    if (!glide.current && atEnd !== following) setFollowing(atEnd)
   }
+  const jumpToEnd = () => {
+    const element = scroller.current
+    setTarget(null)
+    setFollowing(true)
+    if (!element) return
+    let over = false
+    const stop = glideToFoot(element, (there) => {
+      over = true
+      glide.current = null
+      setFollowing(there)
+      readSight()
+    })
+    if (!over) glide.current = stop
+  }
+
+  // On its way back to the end, asked for: what follows leaves it to it, and so does what is read of the scroll.
+  const glide = useRef<(() => void) | null>(null)
+  useEffect(() => () => glide.current?.(), [])
 
   // Following: the newest line in sight after each change.
   useLayoutEffect(() => {
     const element = scroller.current
-    if (!following || !element) return
+    if (!following || !element || glide.current) return
     element.scrollTop = element.scrollHeight
     readSight()
   })
@@ -317,10 +336,7 @@ export function LogViewer({
       {!following && shown.length > 0 && (
         <button
           type="button"
-          onClick={() => {
-            setTarget(null)
-            setFollowing(true)
-          }}
+          onClick={jumpToEnd}
           className={cn('absolute bottom-3 right-4 flex items-center gap-1.5 rounded-full border border-border bg-surface-raised px-3 py-1.5 text-sm font-medium text-foreground shadow-subtle transition hover:bg-surface-hover focus-ring', PRESSABLE)}
         >
           <ArrowDownToLine className="size-3.5" aria-hidden />

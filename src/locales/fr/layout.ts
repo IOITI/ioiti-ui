@@ -41,4 +41,5 @@ export const layout: Messages['layout'] = {
   people: 'Personnes',
   peopleList: (names, { list }) => list(names),
   morePeople: (names, { list, plural }) => `${plural(names.length, { one: '# autre', other: '# autres' })} : ${list(names)}`,
+  latest: 'Aller à la fin',
 }

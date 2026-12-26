@@ -73,4 +73,6 @@ export const layout = {
   peopleList: (names: readonly string[], _kit: MessageKit) => names.join(', '),
   /** "2 more: Ana Ortiz, Bo Chen": what "+2" is called. */
   morePeople: (names: readonly string[], { number }: MessageKit) => `${number(names.length)} more: ${names.join(', ')}`,
+  /** "Latest": the button that leads back to the end of what is being written (FollowEnd). */
+  latest: 'Latest',
 }
