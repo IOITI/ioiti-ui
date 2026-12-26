@@ -18,6 +18,7 @@ import { CLOSE_SM, PRESSABLE, TOAST, TONE_TEXT } from '../../lib/recipes.js';
 import { devWarn } from '../../lib/dev.js';
 import { CrossFade } from '../CrossFade.js';
 import { DrawnCheck } from '../DrawnCheck.js';
+import { Swept } from '../Swept.js';
 import { useMessages } from '../locale-context.js';
 // ioiti-ui: its tone, the package's word for a status (StatusTone, docs/conventions.md), as Toast's, where EasyUI's
 // took a `variant`.
@@ -69,6 +70,10 @@ export interface UndoToastProps {
   className?: string;
   /** ioiti-ui: classes for the positioned wrapper, e.g. to clear a bar fixed at the bottom (as Toast's). */
   wrapperClassName?: string;
+  /** ioiti-ui: the positioned wrapper's style: lifted above a bar at the bottom of the page (ToastProvider). */
+  wrapperStyle?: React.CSSProperties;
+  /** ioiti-ui: once it has left, its exit played (as Toast's). */
+  onExitComplete?: () => void;
 }
 
 // ioiti-ui: the action beside a toast's words, the same as Toast's: a small button raised on the toast.
@@ -91,6 +96,8 @@ export const UndoToast: React.FC<UndoToastProps> = ({
   icon,
   className,
   wrapperClassName,
+  wrapperStyle,
+  onExitComplete,
 }) => {
   // ioiti-ui: its words in the provider's language, the ones given over them. A title the application gives: "Done"
   // names nothing that was done (EasyUI's "Project archived" was one application's word).
@@ -106,7 +113,10 @@ export const UndoToast: React.FC<UndoToastProps> = ({
   // ioiti-ui: shown a render after its frame, the live region its words are said in (below).
   const [isVisible, setIsVisible] = useState(false);
   const [isRestored, setIsRestored] = useState(false);
-  const [isPaused, setIsPaused] = useState(false);
+  const [isFocused, setIsFocused] = useState(false);
+  // ioiti-ui: its time stops while it is held, to be swept away or let go of.
+  const [isHeld, setIsHeld] = useState(false);
+  const isPaused = isFocused || isHeld;
   const [progress, setProgress] = useState(100);
 
   const remainingTimeRef = useRef<number>(duration);
@@ -122,7 +132,7 @@ export const UndoToast: React.FC<UndoToastProps> = ({
       // ioiti-ui: nothing stops it as it opens. A pause from its last time outlived it (its Close or Undo pressed with
       // the mouse took the focus, and was gone with the toast before the focus could leave it): its bar stood still,
       // and it stayed open.
-      setIsPaused(false);
+      setIsFocused(false);
       setProgress(100);
       remainingTimeRef.current = duration;
     }
@@ -206,13 +216,16 @@ export const UndoToast: React.FC<UndoToastProps> = ({
         positionClasses[position],
         wrapperClassName
       )}
+      style={wrapperStyle}
       // ioiti-ui: its frame is the live region, there before its words: they are put in it a render after it, and are
       // said then (a region drawn with its words, as the toast was, is missed by some screen readers). Politely, or at
       // once for what went wrong (alert).
       role={tone === 'danger' ? 'alert' : 'status'}
     >
-      <AnimatePresence>
+      <AnimatePresence onExitComplete={onExitComplete}>
         {isVisible && (
+          // ioiti-ui: pushed sideways or to its edge, it is closed, as by its button.
+          <Swept key="toast" edge={position.startsWith('top') ? 'top' : 'bottom'} onSwept={handleDismiss} onHeld={setIsHeld}>
           <motion.div
             layout
             // ioiti-ui: from the edge it leaves by, as every toast and bar (motion-recipes.ts).
@@ -220,9 +233,9 @@ export const UndoToast: React.FC<UndoToastProps> = ({
             // ioiti-ui: the time runs on under the pointer (EasyUI's stopped there); it stops only while the keyboard
             // is in it, the time to reach Undo for who cannot see the bar or point at it. A pointer moves the focus in
             // only by pressing Undo or Close, which end it.
-            onFocus={() => setIsPaused(true)}
+            onFocus={() => setIsFocused(true)}
             onBlur={(event) => {
-              if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setIsPaused(false);
+              if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setIsFocused(false);
             }}
             // ioiti-ui: a toast's surface (recipes.ts), as Toast's; glass under the glass material (glass-float).
             className={cn(
@@ -244,7 +257,7 @@ export const UndoToast: React.FC<UndoToastProps> = ({
 
               {/* Text copy */}
               {/* ioiti-ui: what is restored said in the place of what was done, the two crossing. */}
-              <div className="relative flex-1 min-w-0 pr-1">
+              <div data-words className="relative flex-1 min-w-0 pr-1 select-text">
                 <CrossFade of={isRestored ? 'restored' : 'done'}>
                   <p className="text-sm font-medium text-foreground line-clamp-2 break-words text-balance">
                     {isRestored ? restoredMessage : title}
@@ -294,6 +307,7 @@ export const UndoToast: React.FC<UndoToastProps> = ({
               </div>
             )}
           </motion.div>
+          </Swept>
         )}
       </AnimatePresence>
     </div>

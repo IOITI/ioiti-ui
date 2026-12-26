@@ -3,9 +3,13 @@ import type { ComponentProps } from 'react'
 import { useForwardedRef } from '../lib/refs.js'
 import { cn } from '../lib/utils.js'
 import { LiveRow, LiveRows } from './live-rows.js'
+import type { RemovalState } from './useRemoval.js'
 
-/** The props of `LiveList`: a `<ul>`'s. */
-export type LiveListProps = ComponentProps<'ul'>
+/** The props of `LiveList`: a `<ul>`'s, and the reader's own removals. */
+export interface LiveListProps extends ComponentProps<'ul'> {
+  /** What `useRemoval` gives: an item that Undo brings back is marked in its place. An item's `key` is its own. */
+  removal?: RemovalState
+}
 
 /**
  * A list whose items come and go by themselves, as a page polls its server or hears its events: one that comes is
@@ -14,11 +18,11 @@ export type LiveListProps = ComponentProps<'ul'>
  * nor is another list in its place: the answer to another question (other days), known by the `QueryState` around it, a
  * `key` of its own for each list the page makes itself (a filter), or fewer than half of its items there before.
  */
-export function LiveList({ ref, className, children, ...props }: LiveListProps) {
+export function LiveList({ removal, ref, className, children, ...props }: LiveListProps) {
   const [list, setList] = useForwardedRef(ref)
   return (
     <ul ref={setList} className={cn('divide-y divide-border/40 text-sm', className)} {...props}>
-      <LiveRows live list={list}>
+      <LiveRows live list={list} removal={removal}>
         {children}
       </LiveRows>
     </ul>

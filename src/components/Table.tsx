@@ -7,6 +7,7 @@ import { useScrollRegion } from '../lib/scroll-region.js'
 import { cn } from '../lib/utils.js'
 import { LiveRow, LiveRows } from './live-rows.js'
 import { useMessages } from './locale-context.js'
+import type { RemovalState } from './useRemoval.js'
 
 /**
  * How tight a table is. `regular`: body-size text under a small head, rows apart by a line, for lists of
@@ -88,15 +89,20 @@ export interface TableBodyProps extends ComponentProps<'tbody'> {
    * body takes a `key` for each list the page makes itself (a filter of its rows).
    */
   live?: boolean
+  /**
+   * What `useRemoval` gives: a row removed fades and the others close up, one that Undo brings back is marked in its place.
+   * Any other change of the rows is made at once, unless they are `live`. A row's `key` is its item's.
+   */
+  removal?: RemovalState
 }
 
-export function TableBody({ live = false, ref, className, children, ...props }: TableBodyProps) {
+export function TableBody({ live = false, removal, ref, className, children, ...props }: TableBodyProps) {
   const density = useContext(DensityContext)
   const [body, setBody] = useForwardedRef(ref)
   return (
-    <tbody ref={setBody} data-live={live ? '' : undefined} className={cn(TABLE_DENSITY[density].body, className)} {...props}>
+    <tbody ref={setBody} data-live={live || removal ? '' : undefined} className={cn(TABLE_DENSITY[density].body, className)} {...props}>
       <PartContext.Provider value="body">
-        <LiveRows list={body} live={live}>
+        <LiveRows list={body} live={live} removal={removal}>
           {children}
         </LiveRows>
       </PartContext.Provider>

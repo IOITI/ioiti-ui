@@ -42,4 +42,9 @@ export const layout: Messages['layout'] = {
   peopleList: (names, { list }) => list(names),
   morePeople: (names, { list, plural }) => `${plural(names.length, { one: '# autre', other: '# autres' })} : ${list(names)}`,
   latest: 'Aller à la fin',
+
+  // Entre guillemets : un nom peut commencer par une voyelle.
+  moveItem: (name) => `Déplacer « ${name} »`,
+  moveItemHow: 'Les flèches le déplacent, Début et Fin l’emmènent aux extrémités',
+  itemMoved: ({ name, place, count }, { number }) => `${name}, ${number(place)} sur ${number(count)}`,
 }

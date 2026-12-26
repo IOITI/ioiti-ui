@@ -4,10 +4,11 @@ import type { ReactNode } from 'react'
 import { prepareLiveRegions } from '../lib/announce.js'
 import type { StatusTone } from '../lib/tones.js'
 import { cn } from '../lib/utils.js'
+import { UndoToast } from './ui/undo-toast.js'
 import { Toast } from './ui/velocity-toast.js'
 
-import { ToastBehindContext, ToastContext, ToastInsetContext, ToastRegionContext } from './toast-context.js'
-import type { ShowToast, ToastMessage } from './toast-context.js'
+import { ToastBehindContext, ToastContext, ToastInsetContext, ToastRegionContext, UndoContext } from './toast-context.js'
+import type { ShowToast, ToastMessage, UndoOffer } from './toast-context.js'
 
 /** Beyond this, the oldest waiting toasts are dropped: a burst must not take minutes to read out. */
 const MAX_WAITING = 6
@@ -18,6 +19,15 @@ interface QueuedToast extends Omit<ToastMessage, 'tone'> {
   id: number
   tone: StatusTone
 }
+
+/** A removal offered to be undone: on the page, or leaving it. */
+interface Offered extends UndoOffer {
+  id: number
+  open: boolean
+}
+
+/** Between the toast that undoes and the one above it, in pixels. */
+const APART = 12
 
 function displayTime(toast: QueuedToast, waiting: number): number {
   // What went wrong: the time to read it, and to act on it.
@@ -46,6 +56,8 @@ export interface ToastProviderProps {
  * Bottom centre: where pages put no control. Bottom right is where the buttons
  * that save and the paging of tables are; top right, the date ranges and the
  * exports.
+ *
+ * What offers to undo a removal (`useRemoval`) is shown at once, its time running; the toasts stand above it.
  */
 export function ToastProvider({ wrapperClassName, children }: ToastProviderProps) {
   const [queue, setQueue] = useState<QueuedToast[]>([])
@@ -83,6 +95,37 @@ export function ToastProvider({ wrapperClassName, children }: ToastProviderProps
     setInsets((now) => (now[key] === inset ? now : { ...now, [key]: inset }))
   }, [])
   const lift = Math.max(0, ...Object.values(insets))
+
+  // One removal at a time can be undone: another takes its place, and the one before is done.
+  const [offers, setOffers] = useState<Offered[]>([])
+  const latest = useRef<{ id: number; end: () => void } | null>(null)
+  const offer = useCallback((given: UndoOffer) => {
+    latest.current?.end()
+    nextId.current += 1
+    const id = nextId.current
+    let ended = false
+    const once = (then: () => void) => () => {
+      if (ended) return
+      ended = true
+      if (latest.current?.id === id) latest.current = null
+      then()
+    }
+    const end = once(given.onEnd)
+    latest.current = { id, end }
+    setOffers((now) => [...now.map((each) => ({ ...each, open: false })), { ...given, onUndo: once(given.onUndo), onEnd: end, id, open: true }])
+  }, [])
+  const undoing = useRef<HTMLDivElement>(null)
+  const offered = offers.some((each) => each.open)
+  const [undoHeight, setUndoHeight] = useState(0)
+  useEffect(() => {
+    if (!offered) return setUndoHeight(0)
+    const measure = () => setUndoHeight((undoing.current?.lastElementChild as HTMLElement | null)?.offsetHeight ?? 0)
+    // Its words are put in its frame a render after it.
+    const frame = requestAnimationFrame(measure)
+    return () => cancelAnimationFrame(frame)
+  }, [offered, offers.length])
+  const clear = lift + (offered && undoHeight ? undoHeight + APART : 0)
+  const frameClasses = cn('over-page motion-safe:transition-[margin-bottom] motion-safe:duration-300 motion-safe:ease-soft', wrapperClassName)
   const urgent = current?.tone === 'danger'
   const toast = current && (
     <Toast
@@ -99,15 +142,17 @@ export function ToastProvider({ wrapperClassName, children }: ToastProviderProps
       tone={current.tone}
       position="bottom-center"
       // The frame stays above the page while a page changes, as every layer over it (over-page, motion.css).
-      wrapperClassName={cn('over-page motion-safe:transition-[margin-bottom] motion-safe:duration-300 motion-safe:ease-soft', wrapperClassName)}
-      wrapperStyle={lift ? { marginBottom: lift } : undefined}
+      wrapperClassName={frameClasses}
+      wrapperStyle={clear ? { marginBottom: clear } : undefined}
       duration={displayTime(current, queue.length - 1)}
     />
   )
 
   return (
     <ToastContext.Provider value={show}>
-      <ToastInsetContext.Provider value={setInset}>{children}</ToastInsetContext.Provider>
+      <UndoContext.Provider value={offer}>
+        <ToastInsetContext.Provider value={setInset}>{children}</ToastInsetContext.Provider>
+      </UndoContext.Provider>
       {/* The live regions the toasts are said in, there from the start: a toast put in a region made with it is missed
           by some screen readers. Politely, or at once for what went wrong. */}
       <ToastRegionContext.Provider value={true}>
@@ -116,6 +161,25 @@ export function ToastProvider({ wrapperClassName, children }: ToastProviderProps
           <div role="alert">{current && urgent && toast}</div>
         </ToastBehindContext.Provider>
       </ToastRegionContext.Provider>
+      <div ref={undoing}>
+        {offers.map(({ id, open, title, description, duration, onUndo, onEnd }) => (
+          <UndoToast
+            key={id}
+            open={open}
+            title={title}
+            description={description}
+            duration={duration}
+            onUndo={onUndo}
+            onDismiss={() => {
+              onEnd()
+              setOffers((now) => now.map((each) => (each.id === id ? { ...each, open: false } : each)))
+            }}
+            onExitComplete={() => setOffers((now) => now.filter((each) => each.id !== id))}
+            wrapperClassName={frameClasses}
+            wrapperStyle={lift ? { marginBottom: lift } : undefined}
+          />
+        ))}
+      </div>
     </ToastContext.Provider>
   )
 }

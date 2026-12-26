@@ -11,10 +11,13 @@ import { motionTransitions } from './motion-tokens.js'
 export interface LivePlace {
   news: boolean
   leaving: boolean
+  /** Brought back by Undo: marked as a part one is led to. */
+  back?: boolean
 }
 
 const HERE: LivePlace = { news: false, leaving: false }
 const NEWS: LivePlace = { news: true, leaving: false }
+const BACK: LivePlace = { news: false, leaving: false, back: true }
 const LEAVING: LivePlace = { news: false, leaving: true }
 
 /** What a live list is made from. */
@@ -34,6 +37,10 @@ export interface LiveGiven {
   earlier?: boolean
   /** When the answer they are of came, where it is known: an older one is another question's, kept from before. */
   at?: number | null
+  /** The reader's own removals (`useRemoval`): the keys left out, and the one Undo brought back. */
+  removal?: { hidden: ReadonlySet<string>; back: string | null }
+  /** Its rows do not come and go by themselves: a removal and its undoing alone are seen to. */
+  quiet?: boolean
 }
 
 /** A row drawn: one of the list's, or one that has left it and fades where it was. */
@@ -101,6 +108,24 @@ export function answersAnother(given: Pick<LiveGiven, 'earlier' | 'at'>, before:
   return given.at != null && before.at != null && given.at < before.at
 }
 
+/** Its key as the application gave it, whatever list beside others it is in. */
+const ownKey = (row: DrawnRow) => String(row.child.key)
+
+/**
+ * Whether a change of a list is a removal or its undoing, and nothing else: what went was left out, or gave its room on the
+ * page to the one that came back; what came did, or fills the room left.
+ */
+function byHand(came: DrawnRow[], went: DrawnRow[], given: LiveGiven, before: LiveState): boolean {
+  const { removal } = given
+  if (!removal || came.length + went.length === 0) return false
+  const theirs = went.some((row) => removal.hidden.has(ownKey(row))) || came.some((row) => ownKey(row) === removal.back)
+  return (
+    theirs &&
+    went.every((row) => removal.hidden.has(ownKey(row)) || given.among?.has(row.key)) &&
+    came.every((row) => ownKey(row) === removal.back || before.among?.has(row.key))
+  )
+}
+
 /** The list once it is given again. */
 export function nextRows(given: LiveGiven, before: LiveState): LiveState {
   const now = rowsOf(given.children)
@@ -127,8 +152,16 @@ export function nextRows(given: LiveGiven, before: LiveState): LiveState {
   // what comes to a list of one: the latest signal of the only market followed.
   const others = came.length * 2 > now.length && !(there.length === 1 && now.length === 1)
   // What the reader asked for, or another list.
-  if (chosen || another || before.awaited || others) return { ...given, rows: now, moved: false, awaited }
+  const hand = byHand(came, there.filter((row) => !stay.has(row.key)), given, before)
+  if (chosen || (given.quiet ? !hand : !hand && (another || before.awaited || others))) return { ...given, rows: now, moved: false, awaited }
 
+  const back = given.removal?.back
+  const returned = came.find((row) => back != null && ownKey(row) === back)
+  if (returned) {
+    // Undone: back in its place at once, the others making it room.
+    const rows = now.map((row) => (row === returned ? { ...row, place: BACK } : row))
+    return { ...given, rows, moved: true, awaited }
+  }
   const seen = outOfSight(came, now, there, before)
   if (came.length > seen.size) {
     // One that comes takes the room of one that goes, at once: a list that shows the latest ten would be eleven rows long

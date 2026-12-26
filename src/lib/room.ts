@@ -44,7 +44,7 @@ function spotsIn(list: HTMLElement): Map<HTMLElement, Spot> {
 }
 
 /** The item of *list* that has the focus, and which of its controls does, counted from its end. */
-function focusIn(list: HTMLElement): Before['focus'] {
+export function focusIn(list: HTMLElement): Before['focus'] {
   const active = document.activeElement
   if (!(active instanceof HTMLElement) || active === list || !list.contains(active)) return null
   const items = [...list.children] as HTMLElement[]
@@ -58,10 +58,12 @@ function focusIn(list: HTMLElement): Before['focus'] {
 export const standing = (list: HTMLElement): Before => ({ spots: spotsIn(list), height: sizeOf(list, 'height'), focus: focusIn(list) })
 
 /** The item that had the focus gone, gives it to the same control of the item now in its place, or of the last one. */
-function keepFocus(focus: Before['focus']): void {
-  if (!focus || focus.item.isConnected || (document.activeElement && document.activeElement !== document.body)) return
+export function keepFocus(focus: Before['focus']): void {
+  if (!focus || (focus.item.isConnected && !focus.item.hasAttribute('inert'))) return
+  const active = document.activeElement
+  if (active && active !== document.body && !focus.item.contains(active)) return
   const at = focus.items.indexOf(focus.item)
-  const next = [...focus.items.slice(at + 1), ...focus.items.slice(0, at).reverse()].find((item) => item.isConnected && !item.inert && focusables(item).length > 0)
+  const next = [...focus.items.slice(at + 1), ...focus.items.slice(0, at).reverse()].find((item) => item.isConnected && !item.hasAttribute('inert') && focusables(item).length > 0)
   if (!next) return
   const controls = focusables(next)
   controls[Math.max(0, controls.length - focus.control)].focus()

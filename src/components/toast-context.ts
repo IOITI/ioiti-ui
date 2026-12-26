@@ -51,3 +51,16 @@ export const ToastRegionContext = createContext(false)
 
 /** How many toasts wait behind the one shown: drawn as edges behind it, two at most. */
 export const ToastBehindContext = createContext(0)
+
+/** A removal that can still be undone, as `useRemoval` offers it. */
+export interface UndoOffer {
+  title: string
+  description?: string
+  duration: number
+  onUndo: () => void
+  /** Its time is up, its toast is closed, or another one took its place: it is done. */
+  onEnd: () => void
+}
+
+/** Shows what offers to undo a removal: ToastProvider's, one at a time. */
+export const UndoContext = createContext<((offer: UndoOffer) => void) | null>(null)

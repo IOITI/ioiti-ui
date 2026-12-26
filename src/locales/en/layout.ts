@@ -75,4 +75,13 @@ export const layout = {
   morePeople: (names: readonly string[], { number }: MessageKit) => `${number(names.length)} more: ${names.join(', ')}`,
   /** "Latest": the button that leads back to the end of what is being written (FollowEnd). */
   latest: 'Latest',
+
+  // SortableList.
+  /** "Move Orders": the grip of an item, by its name. */
+  moveItem: (name: string) => `Move ${name}`,
+  /** "Arrows move it, Home and End take it to the ends": how, for a screen reader, after the grip's name. */
+  moveItemHow: 'Arrows move it, Home and End take it to the ends',
+  /** "Orders, 2 of 4": said once an item was moved. */
+  itemMoved: ({ name, place, count }: { name: string; place: number; count: number }, { number }: MessageKit) =>
+    `${name}, ${number(place)} of ${number(count)}`,
 }

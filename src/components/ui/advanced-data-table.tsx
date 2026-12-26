@@ -36,6 +36,7 @@ import { Skeleton } from './skeleton.js';
 import { Hint } from '../Hint.js';
 import type { LiveGiven } from '../../lib/live-rows.js';
 import { LiveRow, LiveRows } from '../live-rows.js';
+import type { RemovalState } from '../useRemoval.js';
 import { Glides } from '../Glides.js';
 // ioiti-ui: its words in the provider's language (`table`), its counts in its locale.
 import { useFormat, useMessages } from '../locale-context.js';
@@ -152,6 +153,7 @@ const DataTableContext = createContext<DataTableContextValue | null>(null);
 // comes with a choice, or answers it, is made at once; every row its pages are made of, so that one that comes from the
 // next page is no news.
 const LiveTableContext = createContext<Omit<LiveGiven, 'children'> | undefined>(undefined);
+
 
 export function useDataTable<T = any>() {
   const ctx = useContext(DataTableContext);
@@ -1371,6 +1373,11 @@ export interface DataTableProps<T = any> {
    * `QueryState` around it. Its rows need an id of their own: theirs, or `getRowId`'s.
    */
   live?: boolean;
+  /**
+   * ioiti-ui: what `useRemoval` gives: a row removed fades and the others close up, one that Undo brings back is marked in
+   * its place. Any other change of the rows is made at once, unless they are `live`.
+   */
+  removal?: RemovalState;
   error?: string | null;
   /**
    * ioiti-ui: who pages, sorts and filters. `client`, the default: the table, over `data`. `server`: `data` is one page
@@ -1423,6 +1430,7 @@ export function DataTable<T = any>({
   loading,
   refreshing,
   live = false,
+  removal,
   error,
   paging = 'client',
   total,
@@ -1714,8 +1722,10 @@ export function DataTable<T = any>({
     error,
     accentColor,
   };
-  const liveRows = live
+  const liveRows = live || removal
     ? {
+        quiet: !live,
+        removal,
         view: JSON.stringify([searchTerm, activeFilters, tableState.sort, currentPage, pageSize]),
         server,
         asking: loadingMore,

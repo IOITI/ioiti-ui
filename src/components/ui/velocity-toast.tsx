@@ -12,6 +12,7 @@ import type { StatusTone } from '../../lib/tones.js';
 import { useLinkComponent } from '../link-context.js';
 // ioiti-ui: its close button named in the provider's language.
 import { useMessages } from '../locale-context.js';
+import { Swept } from '../Swept.js';
 import { ToastBehindContext, ToastRegionContext } from '../toast-context.js';
 // ioiti-ui: its action, what useToast() is given (ToastAction, the same shape).
 import type { ToastAction } from '../toast-context.js';
@@ -130,7 +131,9 @@ export const Toast: React.FC<ToastProps> = ({
   // its action or Close for who cannot point at it.
   const [isHovered, setIsHovered] = useState(false);
   const [isFocused, setIsFocused] = useState(false);
-  const isPaused = isHovered || isFocused;
+  // ioiti-ui: and while it is held, to be swept away or let go of.
+  const [isHeld, setIsHeld] = useState(false);
+  const isPaused = isHovered || isFocused || isHeld;
 
   // Progress driven by a framer-motion motion value so we can drive it from
   // a single tween that is responsive to hover (paused) and dismissal.
@@ -230,6 +233,8 @@ export const Toast: React.FC<ToastProps> = ({
         ))}
       <AnimatePresence onExitComplete={onExitComplete}>
         {isVisible && (
+          // ioiti-ui: pushed sideways or to its edge, it is closed, as by its button.
+          <Swept key="toast" edge={isTop ? 'top' : 'bottom'} onSwept={handleDismiss} onHeld={setIsHeld}>
           <motion.div
             // ioiti-ui: from the edge it leaves by, as every toast and bar (motion-recipes.ts); EasyUI's came from further out.
             {...motionEntrances.bar(isTop ? 'top' : 'bottom')}
@@ -251,7 +256,8 @@ export const Toast: React.FC<ToastProps> = ({
                 {toneIcon(tone, icon)}
               </div>
 
-              <div className="flex-1 min-w-0 pr-1">
+              {/* ioiti-ui: its words can be selected with a mouse: an error is copied. */}
+              <div data-words className="flex-1 min-w-0 pr-1 select-text">
                 <p className="text-sm font-medium text-foreground line-clamp-2 break-words text-balance">{title}</p>
                 {description && (
                   <p className="text-xs text-muted-foreground line-clamp-2 break-words mt-0.5 text-pretty">{description}</p>
@@ -304,6 +310,7 @@ export const Toast: React.FC<ToastProps> = ({
               </div>
             )}
           </motion.div>
+          </Swept>
         )}
       </AnimatePresence>
     </div>

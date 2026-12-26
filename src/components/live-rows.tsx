@@ -9,7 +9,10 @@ import { devWarn } from '../lib/dev.js'
 import { closedUp, firstRows, glideFrom, LEAVING_MS, nextRows, placesIn } from '../lib/live-rows.js'
 import type { LiveGiven, LivePlace, LiveState } from '../lib/live-rows.js'
 import { markOnceSeen } from '../lib/mark.js'
+import { markLanded } from '../lib/land.js'
 import { useForwardedRef } from '../lib/refs.js'
+import { focusIn, keepFocus } from '../lib/room.js'
+import type { Before } from '../lib/room.js'
 import { EarlierContext, FreshnessContext } from './freshness-context.js'
 import { LiveRowContext } from './live-context.js'
 
@@ -20,7 +23,7 @@ interface RowsProps extends LiveGiven {
 }
 
 /** What a list is made from, of what it is given. */
-const givenOf = ({ children, view, server, asking, busy, among, earlier, at }: LiveGiven): LiveGiven => ({
+const givenOf = ({ children, view, server, asking, busy, among, earlier, at, removal, quiet }: LiveGiven): LiveGiven => ({
   children,
   view,
   server,
@@ -29,6 +32,8 @@ const givenOf = ({ children, view, server, asking, busy, among, earlier, at }: L
   among,
   earlier,
   at,
+  removal,
+  quiet,
 })
 
 /** What it is given again for: the others say something of these alone. */
@@ -36,7 +41,12 @@ const CHANGES = ['children', 'view', 'asking', 'busy', 'earlier', 'at'] as const
 
 // A class for getSnapshotBeforeUpdate alone: where the rows stand is read as the change is written, the last moment
 // they are where they were. A hook reads the page after, or as it renders, which may be long before.
-class Rows extends Component<RowsProps, LiveState, Map<Element, number> | null> {
+interface Stood {
+  places: Map<Element, number> | null
+  focus: Before['focus']
+}
+
+class Rows extends Component<RowsProps, LiveState, Stood | null> {
   state = firstRows(givenOf(this.props))
   /** The rows that fade, by their key, each with what takes it away. */
   private readonly fading = new Map<string, ReturnType<typeof setTimeout>>()
@@ -48,12 +58,15 @@ class Rows extends Component<RowsProps, LiveState, Map<Element, number> | null> 
   }
 
   getSnapshotBeforeUpdate(_: RowsProps, before: LiveState) {
-    const { list, still } = this.props
-    return list.current && !still && this.state.moved && this.state.rows !== before.rows ? placesIn(list.current) : null
+    const { list, still, removal } = this.props
+    if (!list.current || this.state.rows === before.rows) return null
+    // A row the reader removes by its own button gives the focus to the next one's.
+    return { places: !still && this.state.moved ? placesIn(list.current) : null, focus: removal ? focusIn(list.current) : null }
   }
 
-  componentDidUpdate(_: RowsProps, before: LiveState, places: Map<Element, number> | null) {
-    if (places && this.props.list.current) glideFrom(this.props.list.current, places)
+  componentDidUpdate(_: RowsProps, before: LiveState, stood: Stood | null) {
+    if (stood?.places && this.props.list.current) glideFrom(this.props.list.current, stood.places)
+    if (stood?.focus) keepFocus(stood.focus)
     if (this.state.rows === before.rows) return
     this.takeAway()
     if (this.state.rows.some((row) => row.place.news && row.child.key === null)) devWarn('live-rows-ids')
@@ -102,14 +115,16 @@ interface LiveRowsProps {
   list: RefObject<HTMLElement | null>
   /** Whether they come and go by themselves, with what the reader chose of them where the list knows it; as any rows without. */
   live: boolean | Omit<LiveGiven, 'children' | 'earlier' | 'at'> | undefined
+  /** The reader's own removals (`useRemoval`), in a list live or not. */
+  removal?: LiveGiven['removal']
   children: ReactNode
 }
 
 /** The rows of a list, in the element that holds them. Where motion is reduced, none glides: the fades stay. */
-export function LiveRows({ list, live, children }: LiveRowsProps) {
-  if (!live) return children
+export function LiveRows({ list, live, removal, children }: LiveRowsProps) {
+  if (!live && !removal) return children
   return (
-    <MovingRows {...(live === true ? {} : live)} list={list}>
+    <MovingRows {...(live ? (live === true ? {} : live) : { quiet: true })} {...(removal ? { removal } : {})} list={list}>
       {children}
     </MovingRows>
   )
@@ -186,6 +201,11 @@ function PlacedRow({ place, marks, children }: LiveRowProps & { place: LivePlace
   useLayoutEffect(() => {
     if (news && element.current) return markOnceSeen(element.current, 'arrived')
   }, [news, element])
+  // Undone before it had faded, it is the same row still.
+  const back = place.back && marks
+  useLayoutEffect(() => {
+    if (back && element.current) return markLanded(element.current)
+  }, [back, element])
   // A ref callback, which React calls once the row is drawn, not while it draws it.
   // oxlint-disable-next-line react/refs
   return cloneElement(children, {
