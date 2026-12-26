@@ -429,6 +429,14 @@ const en: {
     healthUnknown: string
     healthDisabled: string
     stale: string
+    movedSince: ({…}: {
+      difference: string
+      time: string
+    }) => string
+    inPoints: ({…}: {
+      figure: string
+      count: number
+    }, {…}: MessageKit) => string
     live: string
     cutOff: string
     cutOffSaid: ({…}: {

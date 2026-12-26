@@ -7,6 +7,8 @@ import { MovesContext, StaleContext, useMoves, useStale } from './freshness-cont
 import { KpiChange } from './KpiChange.js'
 import { useMessages } from './locale-context.js'
 import { MovingFigure } from './MovingFigure.js'
+import { DrawnFigureContext, useSinceSeen } from './since-seen.js'
+import { UnderFigure } from './UnderFigure.js'
 import { SECTION } from '../lib/recipes.js'
 
 /** One figure of a strip: what KpiTile takes. */
@@ -30,7 +32,8 @@ export interface KpiStripProps {
   columns?: 2 | 3 | 4 | 5 | 6
   /**
    * The digits that changed move, up as a figure rises and down as it falls, as KpiTile's. By itself in a `QueryState` that
-   * says how often it asks (`every`), `false` for figures drawn at once there too.
+   * says how often it asks (`every`), `false` for figures drawn at once there too. Once the tab is come back to, a figure with
+   * a line under it (its change, its hint) says there by how much it changed meanwhile, as KpiTile's.
    */
   animate?: boolean
   /**
@@ -57,7 +60,6 @@ const COLUMNS = {
  */
 export function KpiStrip({ items, title, period, columns, animate, stale: givenStale, className }: KpiStripProps) {
   const periodId = useId()
-  const words = useMessages().status
   const { stale, says } = useStale(givenStale)
   const moves = useMoves(animate)
   const shown = columns ?? (Math.min(Math.max(items.length, 2), 6) as 2 | 3 | 4 | 5 | 6)
@@ -77,32 +79,43 @@ export function KpiStrip({ items, title, period, columns, animate, stale: givenS
         <MovesContext value={moves}>
           <dl aria-describedby={period ? periodId : undefined} className={cn('-mt-px -ml-px grid', COLUMNS[shown])}>
             {items.map((item) => (
-              <div key={item.label} className="min-w-0 border-t border-l border-border/70 px-5 py-4">
-                <dt className="truncate text-xs text-muted-foreground">{item.label}</dt>
-                <dd className={cn('mt-1.5 text-lg font-semibold tracking-tight', stale && 'text-muted-foreground')}>
-                  <StaleContext value={stale && 'said'}>
-                    <MovingFigure>{item.value}</MovingFigure>
-                  </StaleContext>
-                  {says && <span className="sr-only"> ({words.stale})</span>}
-                </dd>
-                {(item.change !== undefined || item.hint) && (
-                  <dd className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-muted-foreground">
-                    {item.change !== undefined && (
-                      <KpiChange
-                        change={item.change}
-                        goodWhen={item.goodWhen}
-                        format={item.changeFormat}
-                        className={cn(stale && 'text-muted-foreground')}
-                      />
-                    )}
-                    {item.hint && <span>{item.hint}</span>}
-                  </dd>
-                )}
-              </div>
+              <Figure key={item.label} {...item} stale={stale} staleSaid={says} />
             ))}
           </dl>
         </MovesContext>
       </div>
     </section>
+  )
+}
+
+interface FigureProps extends KpiStripItem {
+  stale: boolean
+  /** Whether a screen reader hears that it is. */
+  staleSaid: boolean
+}
+
+function Figure({ label, value, hint, change, goodWhen, changeFormat, stale, staleSaid }: FigureProps) {
+  const words = useMessages().status
+  const { moved, drawn, point } = useSinceSeen()
+  return (
+    <div className="min-w-0 border-t border-l border-border/70 px-5 py-4" onPointerEnter={() => point(true)} onPointerLeave={() => point(false)}>
+      <dt className="truncate text-xs text-muted-foreground">{label}</dt>
+      <dd className={cn('mt-1.5 text-lg font-semibold tracking-tight', stale && 'text-muted-foreground')}>
+        <StaleContext value={stale && 'said'}>
+          <DrawnFigureContext value={drawn}>
+            <MovingFigure>{value}</MovingFigure>
+          </DrawnFigureContext>
+        </StaleContext>
+        {staleSaid && <span className="sr-only"> ({words.stale})</span>}
+      </dd>
+      {(change !== undefined || hint) && (
+        <dd className="relative mt-1 text-xs text-muted-foreground">
+          <UnderFigure moved={moved} goodWhen={change !== undefined && (goodWhen ?? 'up')} className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+            {change !== undefined && <KpiChange change={change} goodWhen={goodWhen} format={changeFormat} className={cn(stale && 'text-muted-foreground')} />}
+            {hint && <span>{hint}</span>}
+          </UnderFigure>
+        </dd>
+      )}
+    </div>
   )
 }

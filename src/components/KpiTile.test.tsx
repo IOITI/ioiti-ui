@@ -37,7 +37,7 @@ describe('a tile with its change', () => {
 
   it('has no change where none is given, its hint as before', () => {
     render(<KpiTile label="Open positions" value="3" hint="of 5 allowed" />)
-    expect(screen.getByText('of 5 allowed')).toHaveClass('mt-1', 'text-xs', 'text-muted-foreground')
+    expect(screen.getByText('of 5 allowed').parentElement).toHaveClass('mt-1', 'text-xs', 'text-muted-foreground')
     expect(screen.queryByText(/^(up|down|unchanged)/)).toBeNull()
   })
 })

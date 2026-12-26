@@ -111,3 +111,44 @@ test.describe('candles sent to a moment', () => {
     expect(await pictures(page, 'candles', 'The halt')).toBeLessThan(4)
   })
 })
+
+test.describe('a tab come back to', () => {
+  const back = async (page: Page) => {
+    await open(page)
+    const line = page.locator('#back .glass-tile').first().locator('p').last()
+    await expect(line).toHaveText('+6.5%up 6.5%on yesterday')
+    const height = () => page.locator('#back').evaluate((scene) => scene.getBoundingClientRect().height)
+    const before = await height()
+    await page.locator('#back').getByRole('button', { name: 'Come back an hour later' }).click()
+    await expect(page.locator('#back')).toContainText(/\+€310\.20 since \d\d:\d\d/)
+    await expect(page.locator('#back')).toContainText(/\+9 since \d\d:\d\d/)
+    await expect(page.locator('#back')).toContainText(/\u22120\.3 pts since \d\d:\d\d/)
+    // In place of the line under it: no tile grows.
+    expect(await height()).toBe(before)
+  }
+
+  test('says by how much its figures changed, in place of the line under them', { tag: ['@smoke'] }, async ({ page }) => {
+    await back(page)
+  })
+
+  test('says it where motion is reduced too', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await back(page)
+  })
+
+  test('leaves a line that holds a control where it is', async ({ page }) => {
+    await open(page)
+    const line = page.locator('#back .glass-tile').first().locator('p').last()
+    await line.locator('span').last().evaluate((hint) => {
+      const link = document.createElement('a')
+      link.href = '#back'
+      link.textContent = 'why'
+      hint.append(link)
+    })
+    await page.locator('#back').getByRole('button', { name: 'Come back an hour later' }).click()
+    await expect(page.locator('#back')).toContainText('+9 since')
+    await expect(line.getByRole('link', { name: 'why' })).toBeVisible()
+    expect(await line.locator('> span').first().evaluate((usual) => getComputedStyle(usual).opacity)).toBe('1')
+    await expect(line.locator('> span').last()).toBeHidden()
+  })
+})

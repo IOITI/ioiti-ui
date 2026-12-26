@@ -20,6 +20,9 @@ What is not released yet is under [Unreleased]. The versions before 0.24.0 keep 
 - `CandlestickChart`: it glides where it is sent (a `focus`, a period, a key), the scale of its prices with it, stepping back
   first when that is far away. A bar that comes pushes the others along. The reader's hand stops it; another `view` is there
   at once.
+- `KpiTile`, `KpiStrip`: once a tab hidden for a minute or more is come back to, each figure asked again and again says at the
+  first answer by how much it changed meanwhile ("+€310.20 since 14:02"), in place of the line under it, for eight seconds,
+  longer while pointed at. Nothing at an ordinary refresh, nor where the two figures cannot be compared for sure.
 - `Alert`, `ErrorText`: drawn under a condition of the page's own (`{error && <Alert>…</Alert>}`), they unfold as they come and
   fold as they go, the page making room; nothing to wrap. One that comes with its page, its panel or its answer is simply
   there. A test still sees them come and go at once.

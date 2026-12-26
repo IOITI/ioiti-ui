@@ -48,6 +48,7 @@ import {
   WorkScene,
 } from './TogetherScenes'
 import { DoneScene, FigureScene, FreshnessScene, LandingScene, RolesScene, RowsScene } from './MotionScenes'
+import { OnceBackScene } from './TimeScenes'
 
 const USES: Record<keyof typeof motionTransitions, string> = {
   springGentle: 'A dialog growing in, the arcs and the steps of a chart to their new size: about 400 ms, no overshoot.',
@@ -526,6 +527,16 @@ startTransition(() => setPathname(next))`} />
         className="block"
       >
         <SentToAMoment />
+      </Demo>
+
+      <Demo
+        id="back"
+        title="By how much, once back"
+        description="Its tab hidden for a minute or more, a page has moved without you. At the first answer, each figure says by how much, in place of the line under it: for eight seconds, longer while you point at it. Never at an ordinary refresh."
+        names={['KpiTile', 'KpiStrip']}
+        className="block"
+      >
+        <OnceBackScene />
       </Demo>
 
       <Columns>

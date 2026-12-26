@@ -12,6 +12,8 @@ import type { MeterPart } from './meter-parts.js'
 import { METER_FILL, METER_TRACK } from './meter-tones.js'
 import type { MeterTone } from './meter-tones.js'
 import { MovingFigure } from './MovingFigure.js'
+import { DrawnFigureContext, useSinceSeen } from './since-seen.js'
+import { UnderFigure } from './UnderFigure.js'
 import { FADES_IN, KPI_GRID, KPI_GRID_COLUMNS, SECTION_FRAME } from '../lib/recipes.js'
 import { useChanged } from '../lib/changed.js'
 
@@ -36,7 +38,8 @@ interface KpiTileBaseProps {
   /**
    * The digits that changed move, up as the figure rises and down as it falls, its change's with them: where `value` is a
    * text or a number, or a `SignedValue`. By itself in a `QueryState` that says how often it asks (`every`), `false` for a
-   * figure drawn at once there too.
+   * figure drawn at once there too. Once a tab hidden for a minute or more is come back to, the figure says by how much it
+   * changed meanwhile, for a few seconds, in place of the line under it.
    */
   animate?: boolean
   /**
@@ -91,8 +94,12 @@ export function KpiTile({
   const { stale, says } = useStale(givenStale)
   const moves = useMoves(animate)
   const toned = useChanged(tone)
+  const { moved, drawn, point } = useSinceSeen()
+  const lined = change !== undefined || Boolean(hint)
   const tile = (
     <div
+      onPointerEnter={() => point(true)}
+      onPointerLeave={() => point(false)}
       className={cn(
         SECTION_FRAME, 'transition-[border-color] duration-300 ease-soft relative isolate flex min-h-[7.5rem] min-w-0 flex-col p-4 sm:p-5 glass-tile glass-edge',
         lead && 'col-span-2 sm:flex-row sm:items-end sm:gap-6',
@@ -115,16 +122,30 @@ export function KpiTile({
           )}
         </div>
         <p className={cn('mt-2 text-xl font-semibold tracking-tight transition-colors duration-300 sm:text-2xl', lead && 'sm:text-3xl', stale && 'text-muted-foreground')}>
-          <MovingFigure>{value}</MovingFigure>
+          <DrawnFigureContext value={drawn}>
+            <MovingFigure>{value}</MovingFigure>
+          </DrawnFigureContext>
           {says && <span className="sr-only"> ({words.stale})</span>}
         </p>
-        {change === undefined ? (
-          hint && <p className="mt-1 text-xs text-muted-foreground">{hint}</p>
-        ) : (
-          <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-muted-foreground">
-            <KpiChange change={change} goodWhen={goodWhen} format={changeFormat} className={cn(stale && 'text-muted-foreground')} />
-            {hint && <span>{hint}</span>}
+        {lined && (
+          <p className="relative mt-1 text-xs text-muted-foreground">
+            <UnderFigure moved={moved} goodWhen={change !== undefined && (goodWhen ?? 'up')} className={change === undefined ? 'block' : 'flex flex-wrap items-center gap-x-2 gap-y-0.5'}>
+              {change === undefined ? (
+                hint
+              ) : (
+                <>
+                  <KpiChange change={change} goodWhen={goodWhen} format={changeFormat} className={cn(stale && 'text-muted-foreground')} />
+                  {hint && <span>{hint}</span>}
+                </>
+              )}
+            </UnderFigure>
           </p>
+        )}
+        {/* Without a line, there is room for one, but over what the tile holds. */}
+        {!lined && !children && (
+          <div className="relative">
+            <UnderFigure moved={moved} />
+          </div>
         )}
       </div>
       {children && <div className={cn('mt-auto pt-3', lead && 'sm:mt-0 sm:min-w-0 sm:flex-1 sm:pt-0')}>{children}</div>}

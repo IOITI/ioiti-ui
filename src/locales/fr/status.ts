@@ -23,6 +23,9 @@ export const status: Messages['status'] = {
   // The same for a figure of either gender.
   stale: 'obsolète',
 
+  movedSince: ({ difference, time }) => `${difference} depuis ${time}`,
+  inPoints: ({ figure, count }, { plural }) => `${figure} ${plural(count, { one: 'pt', other: 'pts' })}`,
+
   // The link with the server, whatever is followed: « Positions : liaison coupée ».
   live: 'En direct',
   cutOff: 'Liaison coupée',

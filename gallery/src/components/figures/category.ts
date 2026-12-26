@@ -33,6 +33,7 @@ const figures: CategoryInfo = {
         { id: 'attention', title: 'A tile that needs attention', description: 'Faintly tinted in its tone, warning or danger, and saying why in a word or two (toneLabel): never the colour alone.' },
         { id: 'limits', title: 'Against a limit', description: 'No change to show: what the figure is out of, or since when, in its hint; a Meter for a ratio against a limit.' },
         { id: 'columns', title: 'Three across', description: 'columns: the tiles side by side on a wide screen (2 to 6), two on a phone whatever is asked.' },
+        { id: 'once-back', title: 'Once back', description: 'Asked again every five seconds (QueryState’s every), the digits that changed move. Leave this tab for a minute or more, then come back: each figure says for a moment by how much it changed since you left, in place of the line under it.' },
       ],
     },
     {

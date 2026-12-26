@@ -27,6 +27,12 @@ export const status = {
   /** "stale": said to a screen reader after a figure whose source stopped (SignedValue, LiveValue: `staleLabel`). */
   stale: 'stale',
 
+  // KpiTile, KpiStrip, once the tab is come back to.
+  /** "+€310.20 since 14:02": by how much a figure changed while the tab was hidden, and when it was left (`time`). */
+  movedSince: ({ difference, time }: { difference: string; time: string }) => `${difference} since ${time}`,
+  /** "+2.1 pts": by how much a percentage changed (`figure`, signed; `count`, without its sign). */
+  inPoints: ({ figure, count }: { figure: string; count: number }, { plural }: MessageKit) => `${figure} ${plural(count, { one: 'pt', other: 'pts' })}`,
+
   // Freshness.
   /** "Live": beside its dot, while the answers come. */
   live: 'Live',

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { partsOf, wayBetween } from './figure.js'
+import { differenceBetween, partsOf, wayBetween } from './figure.js'
 
 describe('a figure in its parts', () => {
   it('keeps what stands around its digits apart, whatever stands between them', () => {
@@ -46,5 +46,52 @@ describe('the way a figure goes', () => {
     // English in a French page: the comma is read as what begins the decimals.
     expect(wayBetween('1,234.50', '1,235.50', ',')).toBe(1)
     expect(wayBetween('999.50', '1,000.50', ',')).toBe(0)
+  })
+})
+
+describe('by how much a figure went', () => {
+  /** Written as *locale* writes it. */
+  const between = (from: string, to: string, locale = 'en-GB') => {
+    const decimal = new Intl.NumberFormat(locale).formatToParts(1.5).find((part) => part.type === 'decimal')!.value
+    return differenceBetween(from, to, decimal, (value, decimals, useGrouping) =>
+      new Intl.NumberFormat(locale, { minimumFractionDigits: decimals, maximumFractionDigits: decimals, useGrouping }).format(value),
+    )
+  }
+  const written = (from: string, to: string, locale?: string) => {
+    const found = between(from, to, locale)
+    return found && `${found.way > 0 ? '+' : '\u2212'}${found.written}${found.points ? ' points' : ''}`
+  }
+
+  it('is written as the figure is: its unit, its decimals, its thousands', () => {
+    expect(written('€4,524.00', '€4,834.20')).toBe('+€310.20')
+    expect(written('1,284', '1,279')).toBe('\u22125')
+    expect(written('+€12.40', '\u2212€3.10')).toBe('\u2212€15.50')
+    expect(written('190 ms', '1,204 ms')).toBe('+1,014 ms')
+    expect(written('CHF 12.00', 'CHF 1,512.00')).toBe('+CHF 1,500.00')
+    expect(written('12.0k', '13.4k')).toBe('+1.4k')
+    expect(written('12 trades', '15 trades')).toBe('+3 trades')
+    // As the figure, thousands not grouped.
+    expect(written('1204.50 kg', '3404.50 kg')).toBe('+2200.00 kg')
+    expect(written('1\u202f234,50\u00a0€', '1\u202f544,70\u00a0€', 'fr-FR')).toBe('+310,20\u00a0€')
+  })
+
+  it('is in points for a percentage', () => {
+    expect(written('71.7%', '73.8%')).toBe('+2.1 points')
+    expect(written('71,70\u00a0%', '71,20\u00a0%', 'fr-FR')).toBe('\u22120,50 points')
+    expect(between('%71', '%72', 'en-GB')).toMatchObject({ points: true, by: 1 })
+  })
+
+  it('is not told where it could be false: another unit, a name, a place in an order, another language', () => {
+    expect(written('999 ms', '1.2 s')).toBeNull()
+    expect(written('€12.00', '$13.00')).toBeNull()
+    expect(written('Day 12', 'Day 14')).toBeNull()
+    expect(written('#5', '#3')).toBeNull()
+    expect(written('4th', '6th')).toBeNull()
+    expect(written('1 trade', '2 trades')).toBeNull()
+    expect(written('3/5', '4/5')).toBeNull()
+    expect(written('12', '12')).toBeNull()
+    // English in a French page: its comma begins no decimals.
+    expect(written('1,234.50', '1,235.50', 'fr-FR')).toBeNull()
+    expect(written('999.50', '998.50', 'fr-FR')).toBeNull()
   })
 })

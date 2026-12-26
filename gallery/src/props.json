@@ -5019,7 +5019,7 @@
    {
     "name": "animate",
     "type": "boolean",
-    "description": "The digits that changed move, up as a figure rises and down as it falls, as KpiTile's. By itself in a `QueryState` that says how often it asks (`every`), `false` for figures drawn at once there too."
+    "description": "The digits that changed move, up as a figure rises and down as it falls, as KpiTile's. By itself in a `QueryState` that says how often it asks (`every`), `false` for figures drawn at once there too. Once the tab is come back to, a figure with a line under it (its change, its hint) says there by how much it changed meanwhile, as KpiTile's."
    },
    {
     "name": "stale",
@@ -5080,7 +5080,7 @@
    {
     "name": "animate",
     "type": "boolean",
-    "description": "The digits that changed move, up as the figure rises and down as it falls, its change's with them: where `value` is a text or a number, or a `SignedValue`. By itself in a `QueryState` that says how often it asks (`every`), `false` for a figure drawn at once there too."
+    "description": "The digits that changed move, up as the figure rises and down as it falls, its change's with them: where `value` is a text or a number, or a `SignedValue`. By itself in a `QueryState` that says how often it asks (`every`), `false` for a figure drawn at once there too. Once a tab hidden for a minute or more is come back to, the figure says by how much it changed meanwhile, for a few seconds, in place of the line under it."
    },
    {
     "name": "stale",
