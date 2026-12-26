@@ -231,7 +231,8 @@ test.describe('a state that changes', () => {
   test('glides to its next one, its width and its ground, and a chip unfolds in the top bar', { tag: ['@smoke'] }, async ({ page }) => {
     await page.goto('/foundations/motion')
     await arrived(page)
-    expect((await widths(page)).length).toBeGreaterThan(3)
+    // What jumps has two widths: one between them is a glide, however few frames a slow machine draws.
+    expect((await widths(page)).length).toBeGreaterThan(2)
     const bar = page.getByRole('banner')
     await page.getByRole('button', { name: 'Payments go down' }).click()
     const chip = bar.getByRole('link', { name: 'Payments down' })
@@ -328,6 +329,34 @@ test.describe('what changes size', () => {
       },
       [press, box, part] as const,
     )
+  /**
+   * The same of a glide taken as it starts and read at set times, not at the frames a browser draws: a dialog over its scrim
+   * has few of them on a slow machine. None where the box jumped.
+   */
+  const stepped = (page: Page, press: string, box: string, part: string) =>
+    page.evaluate(
+      ([press, box, part]) =>
+        new Promise<{ heights: number[]; feet: number[] }>((resolve) => {
+          const frame = document.querySelector<HTMLElement>(box)!
+          const [heights, feet]: number[][] = [[], []]
+          const watcher = new MutationObserver(() => {
+            if (!frame.hasAttribute('data-gliding')) return
+            watcher.disconnect()
+            const glide = frame.getAnimations({ subtree: true })
+            for (const time of [0, 40, 80, 120, 200, 300]) {
+              for (const each of glide) each.currentTime = time
+              const edge = frame.getBoundingClientRect()
+              heights.push(edge.height)
+              feet.push(edge.bottom - frame.querySelector(part)!.getBoundingClientRect().bottom)
+            }
+            resolve({ heights, feet })
+          })
+          watcher.observe(frame, { attributes: true, attributeFilter: ['data-gliding'] })
+          document.querySelector<HTMLElement>(press)!.click()
+          setTimeout(() => resolve({ heights, feet }), 3000)
+        }),
+      [press, box, part] as const,
+    )
   const LINES = '#size [role="tab"]:nth-of-type(2)'
   const PANEL = '#size [role="tabpanel"]'
   const VIEW = 'div:not([inert]) > div > dl'
@@ -362,8 +391,9 @@ test.describe('what changes size', () => {
     const dialog = page.getByRole('dialog', { name: 'Order 2026-0164' })
     await expect(dialog).toBeVisible()
     await arrived(page)
-    const opened = await sizes(page, '[role="dialog"] button:not([aria-label])', DIALOG, 'button:not([aria-label])')
-    expect(opened.heights.length).toBeGreaterThan(4)
+    const opened = await stepped(page, '[role="dialog"] button:not([aria-label])', DIALOG, 'button:not([aria-label])')
+    expect(new Set(opened.heights.map((height) => height.toFixed(1))).size).toBeGreaterThan(4)
+    expect(opened.heights).toEqual(opened.heights.toSorted((one, other) => one - other))
     // Its button stays where it is from the edge: a pixel of rounding, no more.
     expect(Math.max(...opened.feet) - Math.min(...opened.feet)).toBeLessThanOrEqual(1)
   })
@@ -528,7 +558,8 @@ test.describe('each look', () => {
     const sticker = await opens(page, 'sticker')
     expect(sticker.lights.size).toBe(0)
     expect(turned(sticker.held)).toBeGreaterThan(0.2)
-    expect(turned(sticker.held)).toBeLessThanOrEqual(3)
+    // Read back from a matrix: 3° to a thousandth.
+    expect(turned(sticker.held)).toBeLessThanOrEqual(3.001)
     expect(sticker.shadows.size).toBeGreaterThan(3)
     expect(sticker.held.at(-1)).toEqual({ turn: 0, size: 1 })
 
