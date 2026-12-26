@@ -402,7 +402,7 @@
  {
   "name": "ShowMore",
   "group": "Data display",
-  "height": 200
+  "height": 204
  },
  {
   "name": "Matrix",

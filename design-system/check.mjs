@@ -1,5 +1,6 @@
 // Renders each card of design-system/out as the artifact's page does (tokens.css from tokens.json, the fonts,
-// bundle.css, React, the bundle, data-theme on <html>), in both themes, and reports errors and empty cards.
+// bundle.css, React, the bundle, data-theme on <html>), in both themes, and reports errors, empty cards and those higher
+// than their frame, 0.8 s after they load: one that changes by itself later (WorkState's) is to be looked at.
 // Screenshots go to design-system/out/check/. Takes the Playwright of the package's own tests (e2e/), and its Chromium
 // (npx playwright install chromium).
 //
@@ -71,7 +72,7 @@ for (const card of cards) {
       return { nodes: root?.querySelectorAll('*').length ?? 0, height: Math.round(root?.getBoundingClientRect().height ?? 0) }
     })
     await page.screenshot({ path: join(H, `${card.name}.${theme}.png`), fullPage: true })
-    const state = errors.length ? 'ERR' : !card.static && nodes < 3 ? 'EMPTY' : 'ok'
+    const state = errors.length ? 'ERR' : !card.static && nodes < 3 ? 'EMPTY' : !card.static && height > card.height ? 'TALL' : 'ok'
     if (state !== 'ok') failed++
     console.log(`${state.padEnd(5)} ${card.name.padEnd(20)} ${theme.padEnd(5)} ${card.static ? '' : `height ${height} (card ${card.height})`} ${errors.slice(0, 2).join(' | ').slice(0, 240)}`)
     await page.close()
