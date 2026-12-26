@@ -116,6 +116,9 @@ export function timeTicks(from: number, to: number, count: number, timeZone = 'U
   return { ticks, unit: chosen.unit }
 }
 
+/** The formats already made: a chart writes its axis at each moment read, and making one costs far more than using it. */
+const tickFormats = new Map<string, Intl.DateTimeFormat>()
+
 /**
  * A time of the axis, as its unit reads it in a locale, on its clock: "09:30", "07 Oct" (a day as `formatDay` writes
  * it), "Oct 2026". British English on 24 hours by default, as the axis always read.
@@ -135,5 +138,8 @@ export function formatTimeTick(
         : unit === 'day'
           ? { day: '2-digit', month: 'short' }
           : { month: 'short', year: 'numeric' }
-  return new Intl.DateTimeFormat(locale, { timeZone, ...options }).format(new Date(at))
+  const key = `${unit}|${timeZone}|${locale}|${hourCycle}`
+  let format = tickFormats.get(key)
+  if (!format) tickFormats.set(key, (format = new Intl.DateTimeFormat(locale, { timeZone, ...options })))
+  return format.format(new Date(at))
 }

@@ -1,5 +1,5 @@
 import { AnimatePresence, motion, useReducedMotionConfig } from 'framer-motion'
-import { useCallback, useContext, useId, useRef, useState } from 'react'
+import { memo, useCallback, useContext, useId, useRef, useState } from 'react'
 import type { KeyboardEvent, PointerEvent, ReactNode } from 'react'
 
 import { announce } from '../lib/announce.js'
@@ -179,6 +179,57 @@ function Lines({ still, children }: { still: boolean; children: ReactNode }) {
   return still ? children : <AnimatePresence initial={false} presenceAffectsLayout={false}>{children}</AnimatePresence>
 }
 
+/** A moment as the design writes it elsewhere (formatDay, formatDateTime), in the locale and on its clock: "07 Oct 2026, 09:30". */
+function momentText(locale: string, timeZone: string, daily: boolean, hourCycle: Intl.DateTimeFormatOptions['hourCycle']): (t: number) => string {
+  const format = new Intl.DateTimeFormat(locale, {
+    timeZone,
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+    ...(daily ? {} : { hour: '2-digit', minute: '2-digit', hourCycle }),
+  })
+  return (t) => format.format(new Date(t))
+}
+
+/** The total of a moment, written; a dash where a value is missing. */
+function totalText(point: LinePoint, of: LineSeries[], formatValue: (value: number) => string): string {
+  let sum = 0
+  for (const each of of) {
+    const value = valueOf(point, each.key)
+    if (value === null) return '—'
+    sum += value
+  }
+  return formatValue(sum)
+}
+
+interface RowsProps extends Pick<LineChartProps, 'data' | 'series' | 'details' | 'formatTime'> {
+  stacked: boolean
+  formatValue: (value: number) => string
+  locale: string
+  timeZone: string
+  daily: boolean
+  hourCycle: Intl.DateTimeFormatOptions['hourCycle']
+}
+
+/** The rows a screen reader reads, written when what they say changes, never at each moment read: they may be thousands. */
+const Rows = memo(function Rows({ data, series, stacked, details, formatValue, formatTime, locale, timeZone, daily, hourCycle }: RowsProps) {
+  const timeText = formatTime ?? momentText(locale, timeZone, daily, hourCycle)
+  return data.map((point, index) => {
+    const time = toTime(point.t)
+    return (
+      <tr key={time}>
+        <th scope="row">{timeText(time)}</th>
+        {series.map((each) => {
+          const value = valueOf(point, each.key)
+          return <td key={each.key}>{value === null ? '—' : formatValue(value)}</td>
+        })}
+        {stacked && <td>{totalText(point, series, formatValue)}</td>}
+        {details && <td>{detailsText(details(point, index) ?? [])}</td>}
+      </tr>
+    )
+  })
+})
+
 /**
  * Values over time, up to four series compared, in the design's colours: a balance, runs side by side, a
  * delay against its limit; or stacked, the parts of a total. Its points are read by pointer or keyboard, and given
@@ -331,18 +382,7 @@ export function LineChart({
   const ticks = Math.max(2, Math.floor(iw / 90))
   const axis = timeTicks(tMin, tMax, aDayEach ? Math.max(1, Math.min(ticks, Math.floor((tMax - tMin) / DAY))) : ticks, timeZone)
   const daily = aDayEach || axis.unit === 'day' || axis.unit === 'month'
-  // A moment as the design writes it elsewhere (formatDay, formatDateTime), in the locale and on its clock: "07 Oct
-  // 2026, 09:30".
-  const timeText =
-    formatTime ??
-    ((t: number) =>
-      new Intl.DateTimeFormat(locale, {
-        timeZone,
-        day: '2-digit',
-        month: 'short',
-        year: 'numeric',
-        ...(daily ? {} : { hour: '2-digit', minute: '2-digit', hourCycle }),
-      }).format(new Date(t)))
+  const timeText = formatTime ?? momentText(locale, timeZone, daily, hourCycle)
 
   const lines = every.map((each, place) => ({ ...each, parts: parts[place], under: every[place - 1]?.key })).filter((each) => each.shown)
   /** A part of a line in a drawing, which has it no more once its series is gone; nothing is then written of it. */
@@ -408,16 +448,6 @@ export function LineChart({
             return value === null ? [] : [{ key: each.key, color: each.color, value }]
           })
   const activeTop = Math.min(...activeValues.map((each) => chart.y(each.value)), chart.plotOf(drawing).y(drawing.base))
-  // The total of a moment, written; a dash where a value is missing.
-  const totalText = (point: LinePoint, of: LineSeries[]) => {
-    let sum = 0
-    for (const each of of) {
-      const value = valueOf(point, each.key)
-      if (value === null) return '—'
-      sum += value
-    }
-    return formatValue(sum)
-  }
   // In a stack, the tooltip lists the series as they are drawn, the top one first.
   const listed = stacked ? [...visible].reverse() : visible
 
@@ -570,7 +600,7 @@ export function LineChart({
                 {stacked && (
                   <li className="flex items-center justify-between gap-4 border-t border-border pt-1">
                     <span className="text-muted-foreground">{words.total}</span>
-                    <span className="font-medium tabular-nums text-foreground">{totalText(data[active], visible)}</span>
+                    <span className="font-medium tabular-nums text-foreground">{totalText(data[active], visible, formatValue)}</span>
                   </li>
                 )}
               </ul>
@@ -649,17 +679,18 @@ export function LineChart({
             </tr>
           </thead>
           <tbody>
-            {data.map((point, index) => (
-              <tr key={times[index]}>
-                <th scope="row">{timeText(times[index])}</th>
-                {series.map((each) => {
-                  const value = valueOf(point, each.key)
-                  return <td key={each.key}>{value === null ? '—' : formatValue(value)}</td>
-                })}
-                {stacked && <td>{totalText(point, series)}</td>}
-                {details && <td>{detailsText(detailsOf(index))}</td>}
-              </tr>
-            ))}
+            <Rows
+              data={data}
+              series={series}
+              stacked={stacked}
+              details={details}
+              formatValue={formatValue}
+              formatTime={formatTime}
+              locale={locale}
+              timeZone={timeZone}
+              daily={daily}
+              hourCycle={hourCycle}
+            />
           </tbody>
         </table>
       </div>

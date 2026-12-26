@@ -1,5 +1,5 @@
 import { motion, useReducedMotionConfig } from 'framer-motion'
-import { useCallback, useContext, useRef, useState } from 'react'
+import { memo, useCallback, useContext, useRef, useState } from 'react'
 import type { KeyboardEvent, PointerEvent } from 'react'
 
 import { MUTED_COLOUR, seriesColours } from '../lib/chart-colours.js'
@@ -139,6 +139,36 @@ function xTicks(min: number, max: number, count: number): number[] {
   return ticks
 }
 
+/** A band's two edges at a place, written; a dash where one is missing. */
+function bandText(point: FanPoint, band: FanBand, formatValue: (value: number) => string, range: (of: { low: string; high: string }) => string): string {
+  const low = valueOf(point, band.lower)
+  const high = valueOf(point, band.upper)
+  return low === null || high === null ? '—' : range({ low: formatValue(low), high: formatValue(high) })
+}
+
+interface RowsProps extends Pick<FanChartProps, 'data' | 'lines' | 'bands' | 'details'> {
+  formatX: (x: number) => string
+  formatValue: (value: number) => string
+}
+
+/** The rows a screen reader reads, written when what they say changes, never at each place read (see LineChart). */
+const Rows = memo(function Rows({ data, lines, bands, details, formatX, formatValue }: RowsProps) {
+  const words = useMessages().chart
+  return data.map((point, index) => (
+    <tr key={point.x}>
+      <th scope="row">{formatX(point.x)}</th>
+      {lines.map((line) => {
+        const value = valueOf(point, line.key)
+        return <td key={line.key}>{value === null ? '—' : formatValue(value)}</td>
+      })}
+      {bands.map((band) => (
+        <td key={band.label}>{bandText(point, band, formatValue, words.bandRange)}</td>
+      ))}
+      {details && <td>{detailsText(details(point, index) ?? [])}</td>}
+    </tr>
+  ))
+})
+
 /**
  * What was expected as ranges that widen, and what happened over them: the bands of a forecast or of a
  * simulation (where 90 % and 50 % of its paths went), its median dashed, the actual line drawn as far as it
@@ -276,11 +306,6 @@ export function FanChart({
       ? []
       : keys.map((key) => valueOf(data[active], key)).filter((value): value is number => value !== null)
   const activeTop = activeValues.length ? Math.min(...activeValues.map((value) => chart.y(value))) : M.top
-  const bandText = (point: FanPoint, band: FanBand) => {
-    const low = valueOf(point, band.lower)
-    const high = valueOf(point, band.upper)
-    return low === null || high === null ? '—' : words.bandRange({ low: formatValue(low), high: formatValue(high) })
-  }
 
   return (
     // As wide as its container, never as what it drew (contain-inline-size, see useElementWidth).
@@ -397,7 +422,7 @@ export function FanChart({
                       <span aria-hidden className="inline-block size-2 rounded-[3px] opacity-60" style={{ background: band.color }} />
                       {band.label}
                     </span>
-                    <span className="tabular-nums text-foreground">{bandText(data[active], band)}</span>
+                    <span className="tabular-nums text-foreground">{bandText(data[active], band, formatValue, words.bandRange)}</span>
                   </li>
                 ))}
               </ul>
@@ -446,19 +471,7 @@ export function FanChart({
             </tr>
           </thead>
           <tbody>
-            {data.map((point, index) => (
-              <tr key={point.x}>
-                <th scope="row">{formatX(point.x)}</th>
-                {lines.map((line) => {
-                  const value = valueOf(point, line.key)
-                  return <td key={line.key}>{value === null ? '—' : formatValue(value)}</td>
-                })}
-                {bands.map((band) => (
-                  <td key={band.label}>{bandText(point, band)}</td>
-                ))}
-                {details && <td>{detailsText(detailsOf(index))}</td>}
-              </tr>
-            ))}
+            <Rows data={data} lines={lines} bands={bands} details={details} formatX={formatX} formatValue={formatValue} />
           </tbody>
         </table>
       </div>

@@ -34,6 +34,11 @@ What is not released yet is under [Unreleased]. The versions before 0.24.0 keep 
   held, and their words can be selected with a mouse.
 - `LogViewer`: "Jump to the end" glides there.
 
+### Fixed
+
+- `LineChart`, `FanChart`: the table they give screen readers was written again at each moment read, a date format made for
+  each of its rows; it is written once for its data. Reading a chart of 500 points no longer drops frames.
+
 ### Upgrading
 
 - A test that reads where a `LogViewer` is scrolled right after "Jump to the end" waits for it (`waitFor`).
