@@ -6,6 +6,7 @@ import { motionTransitions } from "../../lib/motion-tokens.js";
 import { cn } from "../../lib/utils.js";
 import { useWay } from "../../lib/way.js";
 // ioiti-ui: its words in the provider's language (`status`).
+import { CrossFade } from "../CrossFade.js";
 import { useMessages } from "../locale-context.js";
 import { Passage } from "../Passage.js";
 
@@ -66,6 +67,8 @@ export function Stepper({ steps, current, onStepChange, orientation = "horizonta
                 className="absolute -inset-[5px] rounded-full border border-border-hover accent:border-brand/40"
               />
             )}
+            {/* ioiti-ui: the number fades as its check is drawn. */}
+            <CrossFade of={state === "complete" ? "check" : "number"}>
             {state === "complete" ? (
               <svg
                 viewBox="0 0 24 24"
@@ -87,6 +90,7 @@ export function Stepper({ steps, current, onStepChange, orientation = "horizonta
             ) : (
               i + 1
             )}
+            </CrossFade>
           </span>
         );
 

@@ -1,7 +1,8 @@
 import { AnimatePresence, motion, useReducedMotionConfig } from 'framer-motion'
-import { useCallback, useEffect, useId, useRef, useState } from 'react'
+import { useCallback, useId, useRef, useState } from 'react'
 import type { KeyboardEvent, PointerEvent, ReactNode } from 'react'
 
+import { useChanged } from '../lib/changed.js'
 import { seriesColours } from '../lib/chart-colours.js'
 import { detailsText } from '../lib/chart-details.js'
 import type { ChartDetail } from '../lib/chart-details.js'
@@ -213,11 +214,9 @@ export function LineChart({
   const colours = seriesColours(series.map((each) => each.color))
   const every = series.map((each, index) => ({ ...each, color: colours[index], shown: !hidden.includes(each.key) }))
   const visible = every.filter((each) => each.shown)
-  // Whether it has been drawn: a line shown again then fades in where it is, rather than being drawn from its start.
-  const [arrived, setArrived] = useState(!draw)
-  useEffect(() => {
-    if (n > 0) setArrived(true)
-  }, [n])
+  // Once a series is hidden or shown, a line that comes fades in where it is, rather than being drawn from its start.
+  const chosen = useChanged(hidden.join('\n'))
+  const arrived = chosen || !draw
   const times = data.map((point) => toTime(point.t))
 
   // In a stack, each series' upper edge at each moment, the sums of it and of those under it; none where a value is

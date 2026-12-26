@@ -1,8 +1,11 @@
 import { Lock } from 'lucide-react'
 import type { ReactNode } from 'react'
 
+import { Passage } from '../components/Passage.js'
 import { ThemeToggle } from '../components/ThemeToggle.js'
+import { Unfold } from '../components/Unfold.js'
 import { cn } from '../lib/utils.js'
+import { useWay } from '../lib/way.js'
 import { useTabTitle } from './page-trail-context.js'
 import { SECTION } from '../lib/recipes.js'
 
@@ -32,15 +35,24 @@ export interface AuthLayoutProps {
   tabTitle?: string
   /** Classes of the page, which fills the window (`min-h-dvh`); drawn in a box of a page (a demo): `min-h-full`. */
   className?: string
+  /**
+   * Which of its steps the form is, where signing in takes several (a password, then a code): the first is 0. Another one
+   * comes from its side as the one before it goes, and the card glides to its height.
+   */
+  step?: number
   /** The form. */
   children: ReactNode
 }
+
+/** The steps a sign-in may have, in their order. */
+const STEPS = Array.from({ length: 10 }, (_, index) => index as number | undefined)
 
 /**
  * The page of a sign-in, outside the shell: one card in the middle of the screen. The application's mark (or a
  * lock) above its name, a notice above the form, help at the card's foot.
  */
-export function AuthLayout({ title, description, logo, icon, notice, footer, themeToggle = true, tabTitle, className, children }: AuthLayoutProps) {
+export function AuthLayout({ title, description, logo, icon, notice, footer, themeToggle = true, tabTitle, className, step, children }: AuthLayoutProps) {
+  const way = useWay(step, STEPS)
   useTabTitle(tabTitle ?? title)
   return (
     <main className={cn('relative grid min-h-dvh place-items-center p-6', className)}>
@@ -58,8 +70,14 @@ export function AuthLayout({ title, description, logo, icon, notice, footer, the
           {description && <p className="text-pretty text-sm text-muted-foreground">{description}</p>}
         </div>
         {/* Gone with its notice: an Alert dismissed leaves no room above the form. */}
-        {notice && <div className="mb-5 empty:hidden">{notice}</div>}
-        {children}
+        <Unfold className="mb-5 empty:hidden">{notice}</Unfold>
+        {step === undefined ? (
+          children
+        ) : (
+          <Passage of={step} way={way}>
+            {children}
+          </Passage>
+        )}
         {footer && <div className="mt-6 border-t border-border/70 pt-5 text-sm text-muted-foreground">{footer}</div>}
       </div>
     </main>

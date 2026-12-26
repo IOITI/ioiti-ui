@@ -23,10 +23,12 @@ describe('the sidebar\'s entries', () => {
     // Said apart from the name, for a screen reader.
     expect(screen.getByRole('link', { name: 'Orders, 38' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'API, Degraded' })).toBeInTheDocument()
-    expect(screen.getByText('38')).toHaveClass('rounded-md', 'tabular-nums')
-    expect(screen.getByText('Degraded')).toHaveClass('text-warning')
-    expect(screen.getByText('2 open')).toHaveClass('text-negative')
-    expect(screen.getByText('2 open').querySelector('[aria-hidden]')).toHaveClass('rounded-full', 'bg-current')
+    // The box of a count, around its figure, whose digits roll.
+    const box = (words: string) => screen.getByText(words).closest('.tabular-nums, .font-medium')
+    expect(box('38')).toHaveClass('rounded-md', 'tabular-nums')
+    expect(box('Degraded')).toHaveClass('text-warning')
+    expect(box('2 open')).toHaveClass('text-negative')
+    expect(box('2 open')!.querySelector('[aria-hidden]')).toHaveClass('rounded-full', 'bg-current')
   })
 
   it('name themselves in a tip outside the sidebar when it is folded: a blur or a filter on it would hold and cut the tip', () => {
@@ -132,7 +134,7 @@ describe('an entry with entries under it', () => {
     // Open, its pages say their own.
     fireEvent.click(screen.getByRole('button', { name: 'The pages under Orders' }))
     expect(screen.getByRole('link', { name: 'Orders' })).toBeInTheDocument()
-    expect(screen.getByText('2 late')).toHaveClass('text-warning')
+    expect(screen.getByText('2 late').closest('.tabular-nums')).toHaveClass('text-warning')
   })
 })
 

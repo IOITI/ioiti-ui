@@ -2,9 +2,10 @@
 
 import * as React from "react";
 import { createPortal } from "react-dom";
-import { AnimatePresence, motion, type PanInfo } from "framer-motion";
+import { AnimatePresence, motion, type PanInfo, useIsPresent } from "framer-motion";
 import { ChevronRight, PanelLeft, X } from "lucide-react";
 // ioiti-ui: held by its caller or by itself, as every control (useControllableState): its own copy is gone.
+import { useChanged } from "../../lib/changed.js";
 import { useControllableState } from "../../lib/controllable.js";
 import { ariaKeyShortcuts, keysText } from "../../lib/keys.js";
 import { isPlainClick } from "../../lib/links.js";
@@ -14,11 +15,13 @@ import { motionTransitions } from "../../lib/motion-tokens.js";
 import { useFocusScope } from "../../lib/focus-scope.js";
 import { CHEVRON, CLOSE_MD, PRESSABLE, SCRIM, TOOLTIP } from "../../lib/recipes.js";
 import { cn } from "../../lib/utils.js";
+import { Count } from "../Count.js";
 import { DropdownMenu, type DropdownMenuItem } from "../DropdownMenu.js";
 import { Kbd } from "../Kbd.js";
 import { LinkContext, useLinkComponent } from "../link-context.js";
 // ioiti-ui: its words in the provider's language (the catalogue's `shell`, its shortcut's `shortcuts`, its keys' `keys`).
 import { useMessages } from "../locale-context.js";
+import { Shifts } from "../Shifts.js";
 import { useShortcut } from "../shortcuts-context.js";
 
 // ioiti-ui: the sheets' and the drawer's motion, the design's own (EasyUI's was 420/36/0.8): its width,
@@ -367,6 +370,27 @@ export function SidebarTrigger({ className, ...props }: SidebarTriggerProps) {
 /** ioiti-ui: what a rail's tip says after an entry's name: its badge, in its tone. */
 type TipNote = { text: string; tone: SidebarBadgeTone };
 
+// ioiti-ui: how its words come and go as it folds: together, in the time its entries' own take.
+const WORDS = {
+  initial: { opacity: 0 },
+  animate: { opacity: 1 },
+  exit: { opacity: 0, transition: motionTransitions.easeExit },
+  transition: motionTransitions.easeFast,
+};
+
+/**
+ * ioiti-ui: the head of a section, its title or the line of the rail: leaving, it is out of what is laid out, where it
+ * was (`absolute`, with no place given), rather than measured for it (popLayout, a style sheet for each).
+ */
+function Head({ as: Box, className, ...rest }: { as: React.ElementType; className: string; children?: React.ReactNode } & React.ComponentProps<"button">) {
+  const here = useIsPresent();
+  return <Box {...WORDS} {...rest} inert={!here} className={cn(className, !here && "absolute")} />;
+}
+
+/** ioiti-ui: the brand's words, which the rail hides (display: none), as they are shown again. */
+const BRAND_COMES =
+  "[&>*:not(:first-child)]:transition-opacity [&>*:not(:first-child)]:starting:opacity-0 [&>div>*:not(:first-child)]:transition-opacity [&>div>*:not(:first-child)]:starting:opacity-0";
+
 type PanelProps = Pick<SidebarProps, "sections" | "activeId" | "onActiveChange" | "header" | "footer" | "linkComponent"> & {
   collapsed: boolean;
   onToggle?: () => void;
@@ -389,6 +413,12 @@ function Panel({
   const { shell: words, keys: keyWords } = useMessages();
   const unseenWords = useUnseenWords();
   const uid = React.useId();
+  // ioiti-ui: its words come and go together as its width glides, and its entries go to their new places.
+  const navRef = React.useRef<HTMLElement>(null);
+  const folds = useChanged(collapsed);
+  // ioiti-ui: the page shown before this one, for the mark to go from an entry to a page under it.
+  const [visit, setVisit] = React.useState<{ id: string; before?: string }>({ id: activeId });
+  if (visit.id !== activeId) setVisit({ id: activeId, before: visit.id });
   const [hoverBox, setHoverBox] = React.useState<{ y: number; h: number } | null>(null);
   const [hovering, setHovering] = React.useState(false);
   const [tip, setTip] = React.useState<{ label: string; keys?: string; note?: TipNote; x: number; y: number } | null>(null);
@@ -556,6 +586,8 @@ function Panel({
             {pilled && (
               <motion.span
                 layoutId={`${uid}-active`}
+                initial={item.children?.some((c) => c.id === visit.before) ? { opacity: 0 } : false}
+                animate={{ opacity: 1 }}
                 transition={spring}
                 // ioiti-ui: outlined on its relief under an ink material (ink.css).
                 className="absolute inset-0 rounded-lg bg-surface-hover accent:bg-brand-soft inked:border inked:border-(color:--ink-line) inked:shadow-(--ink-control-shadow)"
@@ -574,20 +606,22 @@ function Panel({
               {item.label}
             </motion.span>
             {!collapsed && item.badge !== undefined && <BadgeSeparator />}
+            <AnimatePresence initial={false}>
             {!collapsed && item.badge !== undefined && (
               <motion.span
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
+                key="badge"
+                {...WORDS}
                 className={
                   item.badgeTone && item.badgeTone !== "neutral"
-                    ? cn("relative inline-flex items-center gap-1 text-[11px] font-medium", BADGE_TONE[item.badgeTone])
-                    : "relative rounded-md bg-muted px-1.5 text-[11px] tabular-nums text-text-secondary"
+                    ? cn("data-gliding:overflow-hidden relative inline-flex items-center gap-1 text-[11px] font-medium", BADGE_TONE[item.badgeTone])
+                    : "data-gliding:overflow-hidden relative rounded-md bg-muted px-1.5 text-[11px] tabular-nums text-text-secondary"
                 }
               >
                 {item.badgeTone && item.badgeTone !== "neutral" && <span aria-hidden className="size-1.5 rounded-full bg-current" />}
-                {item.badge}
+                <Count>{item.badge}</Count>
               </motion.span>
             )}
+            </AnimatePresence>
             {unseen && (
               <>
                 <UnseenDot tone={unseen} className="relative" />
@@ -596,21 +630,19 @@ function Panel({
                 <span className="sr-only">{unseenWords[unseen]}</span>
               </>
             )}
-            {!collapsed && hasChildren && !linked && (
-              <ChevronRight
-                className={cn(
-                  "relative size-3.5 shrink-0 text-muted-foreground",
-                  CHEVRON,
-                  isOpen && "rotate-90"
-                )}
-              />
-            )}
+            <AnimatePresence initial={false}>
+              {!collapsed && hasChildren && !linked && (
+                <motion.span key="chevron" {...WORDS} className="relative shrink-0">
+                  <ChevronRight className={cn("size-3.5 text-muted-foreground", CHEVRON, isOpen && "rotate-90")} />
+                </motion.span>
+              )}
+            </AnimatePresence>
           </Entry>
     );
 
     return (
       <div key={item.id}>
-        <div className="flex items-center">
+        <div data-entry="" className="flex items-center">
           {flies ? (
             <LinkContext.Provider value={flyoutLinks}>
               <DropdownMenu
@@ -639,7 +671,10 @@ function Panel({
               aria-label={words.pagesUnder(item.label)}
               aria-expanded={isOpen}
               aria-controls={isOpen ? childrenId : undefined}
-              className="relative -ml-8 grid h-9 w-8 shrink-0 cursor-pointer place-items-center rounded-lg text-muted-foreground outline-none transition-colors hover:text-foreground"
+              className={cn(
+                "relative -ml-8 grid h-9 w-8 shrink-0 cursor-pointer place-items-center rounded-lg text-muted-foreground outline-none transition-[color,opacity] hover:text-foreground",
+                folds && "starting:opacity-0"
+              )}
             >
               <ChevronRight aria-hidden className={cn("size-3.5", CHEVRON, isOpen && "rotate-90")} />
             </button>
@@ -684,6 +719,9 @@ function Panel({
                       {active && (
                         <motion.span
                           layoutId={`${uid}-dot`}
+                          // ioiti-ui: from the entry it is under, where that one was the page shown.
+                          initial={visit.before === item.id ? { opacity: 0, y: -16 } : false}
+                          animate={{ opacity: 1, y: 0 }}
                           transition={spring}
                           className="absolute -left-[15.5px] top-[13px] size-1.5 rounded-full bg-foreground accent:bg-brand"
                         />
@@ -693,11 +731,11 @@ function Panel({
                       {c.badge !== undefined && (
                         <span
                           className={cn(
-                            "text-[11px] tabular-nums",
+                            "data-gliding:overflow-hidden text-[11px] tabular-nums",
                             c.badgeTone && c.badgeTone !== "neutral" ? cn("font-medium", BADGE_TONE[c.badgeTone]) : "text-muted-foreground"
                           )}
                         >
-                          {c.badge}
+                          <Count>{c.badge}</Count>
                         </span>
                       )}
                     </Child>
@@ -718,6 +756,8 @@ function Panel({
           <div
             className={cn(
               "flex h-14 shrink-0 items-center overflow-hidden px-4 transition-[padding,width]",
+              // ioiti-ui: the brand's words come back as the entries' do.
+              folds && !collapsed && BRAND_COMES,
               collapsed && "w-14 justify-center px-0 [&>div>*:not(:first-child)]:hidden [&>div]:gap-0 [&>*:not(:first-child)]:hidden"
             )}
           >
@@ -726,6 +766,7 @@ function Panel({
         )}
 
         <nav
+          ref={navRef}
           // ioiti-ui: named in the provider's language.
           aria-label={words.mainNavigation}
           onMouseLeave={() => {
@@ -734,6 +775,7 @@ function Panel({
           }}
           className="relative flex-1 space-y-1 overflow-y-auto overflow-x-hidden p-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
         >
+          <Shifts box={navRef} blocks="[data-part]" rows="[data-entry]" of={String(collapsed)} />
           {hoverBox && (
             <motion.span
               aria-hidden
@@ -755,12 +797,15 @@ function Panel({
             const counted = gravestBadge(section.items.flatMap((item) => [item, ...(item.children ?? [])]));
             const listId = `${uid}-section-${i}`;
             return (
-              <div key={key} className="space-y-0.5">
-                {section.title &&
-                  (collapsed ? (
-                    <div className="mx-2.5 my-2 h-px bg-border" />
+              <div key={key} data-part="" className="space-y-0.5">
+                {section.title && (
+                  <AnimatePresence initial={false}>
+                  {collapsed ? (
+                    <Head key="line" as={motion.div} className="mx-2.5 my-2 h-px bg-border" />
                   ) : foldable ? (
-                    <button
+                    <Head
+                      key="title"
+                      as={motion.button}
                       type="button"
                       onClick={() => toggleSection(key)}
                       aria-expanded={!folded}
@@ -781,12 +826,14 @@ function Panel({
                           <span className="sr-only">{unseenWords[counted]}</span>
                         </>
                       )}
-                    </button>
+                    </Head>
                   ) : (
-                    <p className="truncate px-2.5 pb-1 pt-4 text-xs text-muted-foreground">
+                    <Head key="title" as={motion.p} className="truncate px-2.5 pb-1 pt-4 text-xs text-muted-foreground">
                       {section.title}
-                    </p>
-                  ))}
+                    </Head>
+                  )}
+                  </AnimatePresence>
+                )}
                 {foldable ? (
                   <AnimatePresence initial={false}>
                     {!folded && (
@@ -848,11 +895,13 @@ function Panel({
                 </motion.span>
                 {/* ioiti-ui: the keys as this computer writes them (⌘B, Ctrl B), drawn for the eye: a screen reader hears
                     them as its shortcut (aria-keyshortcuts), not in its name. */}
-                {!collapsed && (
-                  <span aria-hidden className="shrink-0">
-                    <Kbd keys={TOGGLE_KEYS} />
-                  </span>
-                )}
+                <AnimatePresence initial={false}>
+                  {!collapsed && (
+                    <motion.span key="keys" aria-hidden {...WORDS} className="shrink-0">
+                      <Kbd keys={TOGGLE_KEYS} />
+                    </motion.span>
+                  )}
+                </AnimatePresence>
               </button>
             )}
           </div>

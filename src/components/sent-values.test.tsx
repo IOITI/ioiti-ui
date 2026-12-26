@@ -70,9 +70,9 @@ describe('panels resized', () => {
   it('go to the size a key sends them to, and follow a drag at once', () => {
     render(
       <ResizablePanels>
-        <ResizablePanel label="List">One</ResizablePanel>
+        <ResizablePanel defaultSize={50} label="List">One</ResizablePanel>
         <ResizableHandle />
-        <ResizablePanel label="Detail">Two</ResizablePanel>
+        <ResizablePanel defaultSize={50} label="Detail">Two</ResizablePanel>
       </ResizablePanels>,
     )
     const pane = () => screen.getByText('One')

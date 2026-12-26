@@ -6,6 +6,7 @@ import { createPortal } from 'react-dom'
 
 import { useAnchoredLayer } from '../lib/anchor.js'
 import { motionEntrances } from '../lib/motion-recipes.js'
+import { motionTransitions } from '../lib/motion-tokens.js'
 import { FLOATING, PRESSABLE } from '../lib/recipes.js'
 import { accentName, ACCENTS, lookLabel, materialName, MATERIALS } from '../lib/theme.js'
 import { cn } from '../lib/utils.js'
@@ -123,7 +124,16 @@ function Choices({ legend, children }: { legend: string; children: ReactNode }) 
 /** A radio button the size of its label: the global focus ring goes round the whole choice. */
 function Choice({ name, checked, onSelect, children }: { name: string; checked: boolean; onSelect: () => void; children: ReactNode }) {
   return (
-    <label className="relative flex h-8 cursor-pointer items-center gap-2 rounded-lg border border-border px-2.5 text-sm text-text-secondary transition-colors hover:bg-surface-hover hover:text-foreground has-checked:border-border-hover has-checked:bg-surface-raised has-checked:font-medium has-checked:text-foreground accent:has-checked:border-brand">
+    <label className="relative isolate flex h-8 cursor-pointer items-center gap-2 rounded-lg border border-border px-2.5 text-sm text-text-secondary transition-colors hover:bg-surface-hover hover:text-foreground has-checked:font-medium has-checked:text-foreground">
+      {/* One mark, which goes to the look chosen. */}
+      {checked && (
+        <motion.span
+          aria-hidden
+          layoutId={`${name}-mark`}
+          transition={motionTransitions.easeSoft}
+          className="absolute -inset-px -z-10 rounded-lg border border-border-hover bg-surface-raised accent:border-brand"
+        />
+      )}
       <input type="radio" name={name} checked={checked} onChange={onSelect} className="absolute inset-0 size-full cursor-pointer appearance-none rounded-lg" />
       {children}
     </label>

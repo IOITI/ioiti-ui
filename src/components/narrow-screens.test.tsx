@@ -115,7 +115,7 @@ describe('on a narrow screen, no part is wider than its place', () => {
     expect(controls).not.toHaveClass('shrink-0')
     // The part beside the send button takes what is left of the row, and wraps what does not fit in it.
     expect(controls.parentElement).toHaveClass('flex-1', 'flex-wrap', 'min-w-0')
-    expect(screen.getByRole('button', { name: 'Send' }).parentElement).toBe(controls.parentElement!.parentElement)
+    expect(screen.getByRole('button', { name: 'Send' }).parentElement!.parentElement).toBe(controls.parentElement!.parentElement)
     expect(screen.getByText(/this month/).closest('.truncate')).toHaveClass('max-w-full')
   })
 

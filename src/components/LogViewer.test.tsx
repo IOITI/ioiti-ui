@@ -208,9 +208,10 @@ describe('LogViewer in a language', () => {
 
     await user.type(screen.getByRole('textbox', { name: 'Rechercher dans Journal' }), 'long')
     await user.hover(screen.getByRole('button', { name: 'Résultat précédent' }))
-    expect(await screen.findByText('Résultat précédent (Maj+Entrée)')).toBeInTheDocument()
+    // Its description, and the hint, there at once after the one before it.
+    expect(await screen.findAllByText('Résultat précédent (Maj+Entrée)')).not.toHaveLength(0)
     await user.hover(screen.getByRole('button', { name: 'Résultat suivant' }))
-    expect(await screen.findByText('Résultat suivant (Entrée)')).toBeInTheDocument()
+    expect(await screen.findAllByText('Résultat suivant (Entrée)')).not.toHaveLength(0)
   })
 
   it('takes an application\'s own words over English\'s, the others English still', async () => {

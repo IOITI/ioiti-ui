@@ -8,7 +8,7 @@ import { AIAgentActivity } from './ui/ai-agent-activity.js'
 import type { AgentActivityItemData } from './ui/ai-agent-activity.js'
 import { AIResponse } from './ui/ai-response.js'
 
-const step = (id: string, status: AgentActivityItemData['status']): AgentActivityItemData => ({ id, type: 'tool', title: `Step ${id}`, status })
+const step = (id: string, status: AgentActivityItemData['status']): AgentActivityItemData => ({ id, type: 'thinking', title: `Step ${id}`, status })
 
 describe('a step of an agent', () => {
   it('ends in a drawn check, its line growing to the next', () => {

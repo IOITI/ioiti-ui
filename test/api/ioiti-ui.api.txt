@@ -371,6 +371,7 @@ interface AuthLayoutProps {
   icon?: ReactNode
   logo?: ReactNode
   notice?: ReactNode
+  step?: number
   tabTitle?: string
   themeToggle?: boolean
   title: string

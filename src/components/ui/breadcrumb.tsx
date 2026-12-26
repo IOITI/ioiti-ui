@@ -3,8 +3,10 @@
 import * as React from "react";
 import { motion } from "framer-motion";
 import { ChevronRight, Ellipsis } from "lucide-react";
+import { useChanged } from "../../lib/changed.js";
 import { motionTransitions } from "../../lib/motion-tokens.js";
 import { PRESSABLE } from "../../lib/recipes.js";
+import { keysOf } from "../../lib/room.js";
 import { cn } from "../../lib/utils.js";
 import { useLinkComponent } from "../link-context.js";
 // ioiti-ui: its words in the provider's language (the catalogue's `shell`).
@@ -61,6 +63,9 @@ export function Breadcrumb({
   React.useEffect(() => {
     if (expanded) listRef.current?.querySelector<HTMLElement>("[data-revealed]")?.focus();
   }, [expanded]);
+
+  const keys = keysOf(items.map((item) => item.label));
+  const moved = useChanged(keys.join("\n"));
 
   const entries: (number | "more")[] = [];
   items.forEach((_, i) => {
@@ -124,9 +129,10 @@ export function Breadcrumb({
 
           return (
             <motion.li
-              key={entry}
+              // ioiti-ui: told by its name: those that stay are still, the new one comes from its side.
+              key={keys[entry]}
               layout="position"
-              initial={revealed ? { opacity: 0, x: -6 } : false}
+              initial={revealed ? { opacity: 0, x: -6 } : moved ? { opacity: 0, x: 8 } : false}
               animate={{ opacity: 1, x: 0 }}
               transition={spring}
               className={cn(

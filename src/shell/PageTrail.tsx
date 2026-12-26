@@ -6,6 +6,8 @@ import { useLinkComponent } from '../components/link-context.js'
 import { useMessages } from '../components/locale-context.js'
 import { Breadcrumb } from '../components/ui/breadcrumb.js'
 import type { BreadcrumbItem } from '../components/ui/breadcrumb.js'
+import { useChanged } from '../lib/changed.js'
+import { keysOf } from '../lib/room.js'
 import { cn } from '../lib/utils.js'
 import type { Menu } from './navigation.js'
 import { NamedContext, PublisherContext, TabTitleContext, TrailContext, usePageTrail } from './page-trail-context.js'
@@ -112,6 +114,8 @@ export function TopBarTrail({ home: givenHome }: TopBarTrailProps) {
   const home = givenHome ?? { label: words.home, href: '/' }
   const items: BreadcrumbItem[] = [{ label: home.label, href: home.href, icon: <House aria-hidden /> }, ...usePageTrail()]
   const tail = items.slice(-2)
+  const keys = keysOf(tail.map((item) => item.label))
+  const moved = useChanged(keys.join('\n'))
   const room = useRef<HTMLDivElement>(null)
   const whole = useRef<HTMLDivElement>(null)
   const fits = useWholeTrailFits(room, whole, JSON.stringify(items.map((item) => item.label)))
@@ -132,8 +136,10 @@ export function TopBarTrail({ home: givenHome }: TopBarTrailProps) {
             const last = index === tail.length - 1
             return (
               <li
-                key={`${index}-${item.label}`}
+                // By its name: a step that stays is still, the new one comes from its side.
+                key={keys[index]}
                 className={cn(
+                  moved && 'transition-[opacity,translate] duration-300 ease-soft starting:opacity-0 motion-safe:starting:translate-x-2',
                   'flex min-w-0 items-center gap-1',
                   !last && 'md:max-w-[45%] md:shrink-0',
                   last && tail.length > 1 && 'hidden md:flex',

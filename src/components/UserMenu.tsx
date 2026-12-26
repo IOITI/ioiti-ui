@@ -1,7 +1,7 @@
 import { ChevronDown, LogOut } from 'lucide-react'
 import type { ReactNode } from 'react'
 
-import { PRESSABLE } from '../lib/recipes.js'
+import { CHEVRON, PRESSABLE } from '../lib/recipes.js'
 import { cn } from '../lib/utils.js'
 import { useAppearanceItems } from './appearance.js'
 import { Avatar } from './Avatar.js'
@@ -87,7 +87,7 @@ export function UserMenu({
           className={cn(
             // The top bar's buttons' hover and press (IconButton's), held as pressed while its menu is open.
             PRESSABLE,
-            'relative flex h-9 shrink-0 items-center gap-2 rounded-lg p-0.5 text-left transition-[background-color,scale] hover:bg-surface-hover focus-ring aria-expanded:bg-surface-hover sm:pr-2',
+            'group/user relative flex h-9 shrink-0 items-center gap-2 rounded-lg p-0.5 text-left transition-[background-color,scale] hover:bg-surface-hover focus-ring aria-expanded:bg-surface-hover sm:pr-2',
             className,
           )}
         >
@@ -105,7 +105,7 @@ export function UserMenu({
               </>
             )}
           </span>
-          <ChevronDown aria-hidden className="hidden size-3.5 shrink-0 text-muted-foreground sm:block" />
+          <ChevronDown aria-hidden className={cn('hidden size-3.5 shrink-0 text-muted-foreground group-aria-expanded/user:rotate-180 sm:block', CHEVRON)} />
         </button>
       }
     />

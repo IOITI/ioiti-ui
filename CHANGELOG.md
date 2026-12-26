@@ -11,6 +11,11 @@ What is not released yet is under [Unreleased]. The versions before 0.24.0 keep 
 
 ## [Unreleased]
 
+### Added
+
+- `AuthLayout` takes `step`: which of its steps the form of a sign-in is (a password, then a code). Another one comes from its side
+  as the one before it goes.
+
 ### Changed
 
 - `SkeletonReveal`: its content is there at once and fades in as the skeleton fades, the box gliding to its height. It
@@ -51,6 +56,10 @@ What is not released yet is under [Unreleased]. The versions before 0.24.0 keep 
 - `Popover`: it glides to the height of what it now holds.
 - `ToastProvider`: those that wait show as edges behind the one read, two at most; they are still read out one at a time.
   `UndoToast`, `StatusIsland`: their words change in place. `ScrollProgressNav`: its menu on a phone opens as what floats.
+- `Sidebar`: folding, its words fade together as the width glides, and its entries go to their places in the rail; the mark
+  of the page shown goes from an entry to a page under it.
+- `TopBarTrail`, `Breadcrumb`: the steps that stay are still, the new one comes from its side. `Stepper`: the number gives way to its
+  check. `LookPicker`: one mark, which goes to the look chosen. `UserMenu`: its chevron turns. `AuthLayout`: its notice unfolds.
 
 ### Fixed
 
@@ -63,6 +72,17 @@ What is not released yet is under [Unreleased]. The versions before 0.24.0 keep 
 - `RecoveryLedger`: a long one is there within half a second. Its fortieth entry waited two.
 - `DataTable`: its rows come back from being dimmed in the fade they went in.
 - `SkeletonReveal`: no filter is left on its content, which kept the glass in it from what is behind.
+
+### Upgrading
+
+- Nothing to do in an application: it all comes with the version. What follows is for its tests.
+- What leaves is in the page a moment longer, out of a screen reader's reach where something takes its place (a chip taken
+  away, the words of a `Sidebar` that folds, a `QueryState`'s skeleton, a series hidden). A test that expects it gone waits for
+  it (`waitFor`), as for everything that leaves.
+- A count (a `Sidebar`'s badge, the bell's, `SelectionBasket`'s, `ProgressBar`'s) found by its words is an element inside its box.
+- `Tooltip`, `Hint`, `PeekLink`: a test that goes from one to another finds the next open at once, without its delay.
+- `Slider`, `RangeSlider`: the thumb seen is drawn; the native input is above it, unseen, with its value, its keys and its
+  name as before. An application that styled `::-webkit-slider-thumb` by hand styles nothing any more.
 
 ## [1.11.0] - 2026-12-26
 

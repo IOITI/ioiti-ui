@@ -7,10 +7,9 @@ import type { HTMLAttributes, ReactNode, Ref, RefObject } from 'react'
 import { useForwardedRef } from '../lib/refs.js'
 import { makeRoom, standing } from '../lib/room.js'
 import type { Before } from '../lib/room.js'
-import { cn } from '../lib/utils.js'
 
 export interface RoomItemsProps {
-  /** The element they are in, a positioned one (`relative`), cut at its edge as it glides (`data-gliding:overflow-y-clip`). */
+  /** The element they are in. */
   list: RefObject<HTMLElement | null>
   /** The items, one element each, told by their key: never by their place. */
   children: ReactNode
@@ -50,7 +49,7 @@ export interface RoomProps extends HTMLAttributes<HTMLElement> {
 export function Room({ as: List = 'div', className, ref, children, ...rest }: RoomProps) {
   const [list, setList] = useForwardedRef<HTMLElement>(ref)
   return (
-    <List {...rest} ref={setList as Ref<never>} className={cn('relative data-gliding:overflow-y-clip', className)}>
+    <List {...rest} ref={setList as Ref<never>} className={className}>
       <RoomItems list={list}>{children}</RoomItems>
     </List>
   )

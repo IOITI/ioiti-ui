@@ -26,6 +26,18 @@ import { useGalleryMotion } from '../motion-context'
 import { Demo, Rule } from '../parts'
 import WorkStateReport from '../components/states/work-state/report'
 import { ChartsScene, HandScene, LooksScene, OpeningScene, SizesScene, StatesScene } from './LivingScenes'
+import {
+  ButtonsScene,
+  CountsScene,
+  LayersScene,
+  LegendScene,
+  LoadingScene,
+  RoomScene,
+  SearchScene,
+  ShellScene,
+  ValuesScene,
+  WorkScene,
+} from './TogetherScenes'
 import { DoneScene, FigureScene, FreshnessScene, LandingScene, RolesScene, RowsScene } from './MotionScenes'
 
 const USES: Record<keyof typeof motionTransitions, string> = {
@@ -259,6 +271,104 @@ startTransition(() => setPathname(next))`} />
         <Panel title="Within a page" description="A value slides to its place, a toast leaves before the next one comes, a control gives when pressed.">
           <Moments />
         </Panel>
+      </Columns>
+
+      <Columns>
+        <Demo
+          id="room"
+          title="A list makes room"
+          description="What joins fades in as the others give it its place; what leaves fades where it was as they close up. The list is as it is now from the first moment."
+          names={['MultiSelect', 'ChangeList', 'CheckList', 'FileUpload', 'FilterBar', 'AvatarGroup']}
+          className="block"
+        >
+          <RoomScene />
+        </Demo>
+        <Demo
+          id="buttons"
+          title="A button keeps its shape"
+          description="Its words give way to the next ones in its place, and its edge glides to them. Drag the thumb to its end: the check is drawn there."
+          names={['Button', 'CopyButton', 'InlineEdit', 'DragToConfirm']}
+          className="block"
+        >
+          <ButtonsScene />
+        </Demo>
+        <Demo
+          id="values"
+          title="A value goes where it is sent"
+          description="Press on the track, or use the arrows: the thumb goes there. Drag it, and it is under the hand."
+          names={['Slider', 'RangeSlider', 'Calendar', 'ResizablePanels']}
+          className="block"
+        >
+          <ValuesScene />
+        </Demo>
+        <Demo
+          id="search"
+          title="A search narrows in place"
+          description="The rows are there at each letter, and never move under the keys. Only the edge of the list glides to them."
+          names={['Combobox', 'SpotlightSearch', 'MultiSelect']}
+          className="block"
+        >
+          <SearchScene />
+        </Demo>
+        <Demo
+          id="loading"
+          title="Loading becomes the content"
+          description="What comes where a skeleton was comes one block after the other, and the panel glides to its height."
+          names={['QueryState', 'DataTable', 'PageHeader', 'Avatar']}
+          className="block"
+        >
+          <LoadingScene />
+        </Demo>
+        <Demo
+          id="counts"
+          title="Counts and tones follow"
+          description="The digits of a count roll, a tone fades to the next, and a check that passes in front of you is drawn. Never in the cells of a table."
+          names={['KpiTile', 'CheckList', 'ProgressBar', 'SelectionBasket']}
+          className="block"
+        >
+          <CountsScene />
+        </Demo>
+      </Columns>
+
+      <Demo
+        id="legend"
+        title="A chart answers as one"
+        description="A series left out fades as the others take its room, and comes back where it is. The line of the moment read goes with its tooltip."
+        names={['LineChart', 'ChartLegend', 'DonutChart', 'ActivityHeatmap']}
+        className="block"
+      >
+        <LegendScene />
+      </Demo>
+
+      <Demo
+        id="agent"
+        title="Work is written as it comes"
+        description="A step comes under the one before it, the line grows to it, and its spinner ends in a check. What the agent was doing gives way to its first words."
+        names={['AIAgentActivity', 'AIResponse', 'PromptComposer']}
+        className="block"
+      >
+        <WorkScene />
+      </Demo>
+
+      <Columns>
+        <Demo
+          id="pass"
+          title="Layers pass along"
+          description="Go over the icons: after the first hint, the next ones are there at once, from where the last one was. The popover glides to what it holds, and the toasts that wait show behind the first."
+          names={['Hint', 'Tooltip', 'PeekLink', 'Popover', 'ToastProvider']}
+          className="block"
+        >
+          <LayersScene />
+        </Demo>
+        <Demo
+          id="shell"
+          title="The shell moves as one"
+          description="Fold the sidebar: its words go together as it narrows. A step further, and only what is new in the trail comes."
+          names={['Sidebar', 'Breadcrumb', 'Stepper']}
+          className="block"
+        >
+          <ShellScene />
+        </Demo>
       </Columns>
 
       <Demo

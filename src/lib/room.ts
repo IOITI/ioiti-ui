@@ -34,11 +34,13 @@ export interface Before {
   height: number
 }
 
-/** Where each item of *list*, a positioned element, stands; how it is drawn meanwhile, on a glide, is not counted. */
+/** Where each item of *list* stands in it; how it is drawn meanwhile, on a glide, is not counted. */
 function spotsIn(list: HTMLElement): Map<HTMLElement, Spot> {
   const items = [...list.children].filter((item): item is HTMLElement => item instanceof HTMLElement && !item.hasAttribute(GONE))
   if (items.length > ROOM_FOR) return new Map()
-  return new Map(items.map((item) => [item, { x: item.offsetLeft, y: item.offsetTop, width: item.offsetWidth, height: item.offsetHeight }]))
+  // One that is not positioned gives its items' places in what it is in.
+  const [left, top] = getComputedStyle(list).position === 'static' ? [list.offsetLeft + list.clientLeft, list.offsetTop + list.clientTop] : [0, 0]
+  return new Map(items.map((item) => [item, { x: item.offsetLeft - left, y: item.offsetTop - top, width: item.offsetWidth, height: item.offsetHeight }]))
 }
 
 /** The item of *list* that has the focus, and which of its controls does, counted from its end. */
@@ -77,7 +79,12 @@ function fadeAway(list: HTMLElement, item: HTMLElement, { x, y, width, height }:
   Object.assign(item.style, { position: 'absolute', left: `${x}px`, top: `${y}px`, width: `${width}px`, height: `${height}px`, margin: '0', pointerEvents: 'none' })
   // Before the others, under them: after them, a list spaced or ruled by its last item would take it for that one.
   list.prepend(item)
-  item.animate([{ opacity: getComputedStyle(item).opacity }, { opacity: 0 }], { ...GOES, fill: 'forwards' }).onfinish = () => item.remove()
+  // It stands in the list, which is positioned for as long: a list has no class of its own for it.
+  if (getComputedStyle(list).position === 'static') list.style.position = 'relative'
+  item.animate([{ opacity: getComputedStyle(item).opacity }, { opacity: 0 }], { ...GOES, fill: 'forwards' }).onfinish = () => {
+    item.remove()
+    if (!list.querySelector(`:scope > [${GONE}]`)) list.style.removeProperty('position')
+  }
 }
 
 /** Moves the items of *list*, just changed, from where they stood *before* (`standing`), and the list to its new height. */
@@ -92,6 +99,8 @@ export function makeRoom(list: HTMLElement, { spots: before, height, focus }: Be
   for (const item of came) item.animate([{ opacity: 0 }, { opacity: getComputedStyle(item).opacity }], GLIDES)
   // Where motion is reduced, what stays is in its new place at once: what is gone would be drawn under it.
   if (isMotionReduced()) return
+  // Cut at its edge as it glides, by an animation too.
+  list.animate([{ overflowY: 'clip' }, { overflowY: 'clip' }], GLIDES)
   for (const [item, { x, y }] of now) {
     const was = before.get(item)
     if (!was || Math.abs(was.x - x) + Math.abs(was.y - y) < 1) continue

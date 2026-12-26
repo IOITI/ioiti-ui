@@ -1148,6 +1148,11 @@
     "description": "Classes of the page, which fills the window (`min-h-dvh`); drawn in a box of a page (a demo): `min-h-full`."
    },
    {
+    "name": "step",
+    "type": "number",
+    "description": "Which of its steps the form is, where signing in takes several (a password, then a code): the first is 0. Another one comes from its side as the one before it goes, and the card glides to its height."
+   },
+   {
     "name": "children",
     "type": "ReactNode",
     "required": true,
