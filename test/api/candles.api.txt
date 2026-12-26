@@ -62,6 +62,7 @@ interface CandleRange {
 component CandlestickChart<B extends Candle = Candle>(props: CandlestickChartProps<B>): JSX.Element
 
 interface CandlestickChartProps<B extends Candle = Candle> {
+  animated?: boolean
   "aria-label"?: string
   className?: string
   data: (B | CandleGap)[]

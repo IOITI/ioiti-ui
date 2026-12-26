@@ -1849,6 +1849,12 @@
     "description": "The bars are on their way: a skeleton of candles in their place."
    },
    {
+    "name": "animated",
+    "type": "boolean",
+    "default": "true",
+    "description": "It glides where it is sent (`focus`, a period, a key), its prices' scale with it, and a bar that comes pushes the others along (not where motion is reduced). Other bars are drawn at once."
+   },
+   {
     "name": "aria-label",
     "type": "string",
     "description": "Its name for a screen reader, and its table's caption: \"Candlestick chart\" in the interface's language by default."

@@ -2,6 +2,7 @@
 // are then put back where they were, and moved from there until they stand where React left them. So nothing is rendered
 // at each frame (a chart, and the table a screen reader reads beside it), and a drawing at rest is React's alone.
 import { cancelFrame, cubicBezier, frame } from 'framer-motion'
+import type { Transition } from 'framer-motion'
 import { useEffect, useLayoutEffect, useState } from 'react'
 import type { RefCallback } from 'react'
 
@@ -19,11 +20,10 @@ export interface GlideOptions<Drawing> {
   still?: boolean
 }
 
-const { duration, ease } = motionTransitions.easeSoft as { duration: number; ease: [number, number, number, number] }
-const eased = cubicBezier(...ease)
-
 /** Plays the steps of a glide on the page's frames, its first at the first of them, however late that one is. */
-function play(step: (progress: number) => void, end: () => void): () => void {
+export function play(step: (progress: number) => void, end: () => void, transition: Transition = motionTransitions.easeSoft): () => void {
+  const { duration, ease } = transition as { duration: number; ease: [number, number, number, number] }
+  const eased = cubicBezier(...ease)
   let start: number | null = null
   const next = ({ timestamp }: { timestamp: number }) => {
     start ??= timestamp

@@ -2,7 +2,7 @@
 
 Prices over time, a candle a bar: its open, its high, its low and its close, what traded under it, trades marked, lines over it and a line under it, the last bars as they move. An entry of its own, `ioiti-ui/candles`, drawn by Lightweight Charts, an optional peer the application installs (`npm install lightweight-charts`).
 
-**You provide** `aria-label`, `data` (`[{ t, open, high, low, close, volume?, period? }]`, a moment with no bar `{ t }`), `timeZone` (the market's); `decimals` or `formatPrice`, `showVolume`, `volumeLabel`; `markers` (`[{ t, label, position, shape, tone, price? }]`), `lines` (`[{ key, label, points, kind }]`), `pane` (`{ label, points, markers?, decimals? }`); `live` (`{ current(), subscribe(draw) }`); `ranges` (`[{ value, label, span? }]`) with `range`, `defaultRange`, `onRangeChange`; `view`, `focus`, `pictureRef`, `onRead`, `details(bar)`, `height`, `loading`.
+**You provide** `aria-label`, `data` (`[{ t, open, high, low, close, volume?, period? }]`, a moment with no bar `{ t }`), `timeZone` (the market's); `decimals` or `formatPrice`, `showVolume`, `volumeLabel`; `markers` (`[{ t, label, position, shape, tone, price? }]`), `lines` (`[{ key, label, points, kind }]`), `pane` (`{ label, points, markers?, decimals? }`); `live` (`{ current(), subscribe(draw) }`); `ranges` (`[{ value, label, span? }]`) with `range`, `defaultRange`, `onRangeChange`; `view`, `focus`, `pictureRef`, `onRead`, `details(bar)`, `height`, `loading`, `animated`.
 
 ```tsx
 import { CandlestickChart } from 'ioiti-ui/candles'
@@ -22,6 +22,7 @@ import { CandlestickChart } from 'ioiti-ui/candles'
 - `live` draws the last bars as they move, a quote at a time, without the page being drawn again, and they are read as the others are, at what they are worth now. It says the bars moving now, the last of `data` and any opened after it: one that closed stays as it was last drawn until the page gives `data` again, with that bar in it, at each close or every few minutes. A bar before the last one drawn is left for the next `data`.
 - A channel goes on from the `data` given with it. When the page shows something else (another length of bar, another market), give its data with a channel made for it: the last of the bars before would be drawn among the new ones.
 - `view` is a key of what is shown: when it changes, the whole period (or the range chosen) comes into view; a refresh of the same view keeps the reader's zoom. `focus` brings two moments into view in its place: one trade of a day.
+- Sent to a `focus`, a period or by a key, it glides there, the scale of its prices with it, and a bar that comes pushes the others along; the reader's hand stops it. Other bars (another `view`) are drawn at once, as everything is with `animated={false}`.
 - `details(bar)` says more of a bar, in the readout and the table: it is given the bar as the page gave it, what else it carries included.
 - The wheel scrolls the page: ⌘ or Ctrl with it, or a pinch, zooms; a drag scrolls the bars.
 - The library's licence asks for its notice and a link to TradingView on the page that shows it: the chart carries both, the notice under its plot, the link as the logo on it. Neither is an option, and the page has nothing to add.

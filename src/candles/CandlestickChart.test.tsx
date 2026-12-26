@@ -7,6 +7,7 @@ import { expectAccessible } from '../../test/a11y.js'
 import { allSeriesOf, resetCharts, seriesOf, theChart } from '../../test/fake-charts.js'
 import { IoitiProvider } from '../components/IoitiProvider.js'
 import { fr } from '../locales/fr.js'
+import { fakeAnimations } from '../test/animations.js'
 import { CandlestickChart } from './CandlestickChart.js'
 import type { Candle, CandleGap, CandleLive, CandlePicture } from './types.js'
 
@@ -639,5 +640,154 @@ describe('CandlestickChart', () => {
     await user.tab()
     await user.keyboard('{ArrowLeft}')
     await expectAccessible(container)
+  })
+})
+
+describe('sent elsewhere, where it can be drawn on its way', () => {
+  // What tells a browser from a test: the chart itself is moved by the page's frames.
+  fakeAnimations()
+  const bars = minutes(200)
+  const moment = (index: number) => bars[index].t
+  const steps = () => theChart().calls.filter((call) => call === 'logical range').length
+  /** At rest: what is asked of the chart changes no more. */
+  const rest = async () => {
+    let calls = -1
+    await waitFor(
+      () => {
+        const now = theChart().calls.length
+        const same = now === calls
+        calls = now
+        expect(same).toBe(true)
+      },
+      { interval: 80, timeout: 2000 },
+    )
+  }
+
+  it('glides to the moments asked for, then to the whole, each ended by the library’s own call', async () => {
+    const { rerender } = render(<CandlestickChart data={bars} />)
+    // As it first shows, at once.
+    expect(theChart().fits).toBe(1)
+    expect(steps()).toBe(0)
+    rerender(<CandlestickChart data={bars} focus={{ from: moment(20), to: moment(40) }} />)
+    expect(theChart().range).toBeNull()
+    await waitFor(() => expect(theChart().range).toEqual({ from: wall('2026-12-21T14:50:00'), to: wall('2026-12-21T15:10:00') }))
+    expect(steps()).toBeGreaterThan(5)
+    rerender(<CandlestickChart data={bars} />)
+    expect(theChart().fits).toBe(1)
+    await waitFor(() => expect(theChart().fits).toBe(2))
+  })
+
+  it('is there at once for other bars, or where nothing is to move', async () => {
+    const focus = { from: moment(20), to: moment(40) }
+    const { rerender } = render(<CandlestickChart data={bars} view="AAA" />)
+    rerender(<CandlestickChart data={minutes(120)} view="BBB" />)
+    expect(theChart().fits).toBe(2)
+    rerender(<CandlestickChart data={bars} view="AAA" animated={false} focus={focus} />)
+    expect(theChart().range).not.toBeNull()
+    rerender(
+      <IoitiProvider reducedMotion="always">
+        <CandlestickChart data={bars} view="AAA" />
+      </IoitiProvider>,
+    )
+    expect(steps()).toBe(0)
+  })
+
+  it('is there at once for bars that hold none of those before, with no view told', async () => {
+    const other = minutes(100).map((bar) => ({ ...bar, t: (bar.t as number) + 86_400_000 }))
+    const { rerender } = render(<CandlestickChart data={bars} />)
+    rerender(<CandlestickChart data={other} focus={{ from: other[10].t, to: other[30].t }} />)
+    expect(theChart().range).not.toBeNull()
+    expect(steps()).toBe(0)
+  })
+
+  it('goes nowhere once its bars are gone', async () => {
+    const { rerender } = render(<CandlestickChart data={bars} />)
+    rerender(<CandlestickChart data={bars} focus={{ from: moment(20), to: moment(40) }} />)
+    await waitFor(() => expect(steps()).toBeGreaterThan(2))
+    rerender(<CandlestickChart data={[]} focus={{ from: moment(20), to: moment(40) }} />)
+    const calls = steps()
+    await rest()
+    expect(steps()).toBe(calls)
+    expect(theChart().range).toBeNull()
+  })
+
+  it('goes to a bar just out of view at once, and to one far out of it by a glide, a key held at once', async () => {
+    render(<CandlestickChart data={bars} />)
+    theChart().logical = { from: 50, to: 150 }
+    act(() => plot().focus())
+    fireEvent.keyDown(plot(), { key: 'End' })
+    const before = steps()
+    const at = theChart().logical!
+    fireEvent.keyDown(plot(), { key: 'ArrowRight' })
+    expect(steps()).toBe(before + 1)
+    expect(theChart().logical!.to - at.to).toBeCloseTo(1, 6)
+    fireEvent.keyDown(plot(), { key: 'PageUp' })
+    // Its first step, where it was: the rest on the page's frames.
+    expect(theChart().logical!.to - at.to).toBeCloseTo(1, 6)
+    await rest()
+    expect(theChart().logical!.to - at.to).toBeCloseTo(11, 6)
+    fireEvent.keyDown(plot(), { key: 'PageUp', repeat: true })
+    expect(theChart().logical!.to - at.to).toBeGreaterThan(20)
+  })
+
+  it('counts a key pressed on its way from where it is going', async () => {
+    render(<CandlestickChart data={bars} />)
+    const whole = theChart().logical!
+    const user = userEvent.setup()
+    act(() => plot().focus())
+    await user.keyboard('++')
+    await rest()
+    const now = theChart().logical!
+    expect(now.to - now.from).toBeCloseTo((whole.to - whole.from) * 0.64, 6)
+  })
+
+  it('stays where it is under the hand', async () => {
+    const { rerender } = render(<CandlestickChart data={bars} />)
+    rerender(<CandlestickChart data={bars} focus={{ from: moment(20), to: moment(40) }} />)
+    await waitFor(() => expect(steps()).toBeGreaterThan(3))
+    fireEvent.pointerDown(plot())
+    const held = theChart().logical
+    await rest()
+    expect(theChart().logical).toEqual(held)
+    expect(theChart().range).toBeNull()
+    fireEvent.pointerUp(window)
+    rerender(<CandlestickChart data={bars} />)
+    await waitFor(() => expect(theChart().fits).toBe(2))
+  })
+
+  it('draws a bar that opens where the others were, then slides them, and a second one on the way', async () => {
+    let tell: Parameters<CandleLive['subscribe']>[0] = () => {}
+    const live: CandleLive = {
+      current: () => null,
+      subscribe: (listener) => {
+        tell = listener
+        return () => {}
+      },
+    }
+    render(<CandlestickChart data={bars.slice(0, 100)} live={live} />)
+    const before = theChart().logical!
+    act(() => tell([bars[100]]))
+    // Where they were, at first.
+    expect(theChart().logical).toEqual(before)
+    await waitFor(() => expect(theChart().logical!.from).toBeGreaterThan(before.from + 0.2))
+    act(() => tell([bars[101]]))
+    await rest()
+    expect(theChart().logical!.from).toBeCloseTo(before.from + 2, 6)
+    expect(theChart().logical!.to).toBeCloseTo(before.to + 2, 6)
+    // The last one moves: nothing slides.
+    const calls = steps()
+    act(() => tell([{ ...bars[101], close: 200 }]))
+    expect(steps()).toBe(calls)
+  })
+
+  it('goes on to a trade as a bar comes', async () => {
+    const focus = { from: moment(20), to: moment(40) }
+    const { rerender } = render(<CandlestickChart data={bars.slice(0, 100)} />)
+    rerender(<CandlestickChart data={bars.slice(0, 100)} focus={focus} />)
+    await waitFor(() => expect(steps()).toBeGreaterThan(2))
+    rerender(<CandlestickChart data={bars.slice(0, 101)} focus={focus} />)
+    await waitFor(() => expect(theChart().range).not.toBeNull())
+    await rest()
+    expect(theChart().logical).toEqual({ from: 20, to: 40 })
   })
 })

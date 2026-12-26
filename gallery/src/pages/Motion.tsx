@@ -27,6 +27,7 @@ import { Demo, Rule } from '../parts'
 import AnAnswer from '../components/ai/follow-end/an-answer'
 import UnderACondition from '../components/feedback/alert/under-a-condition'
 import ReadTogether from '../components/charts/chart-group/read-together'
+import SentToAMoment from '../components/charts/candlestick-chart/sent-to-a-moment'
 import AStretch from '../components/charts/line-chart/a-stretch'
 import AChange from '../components/charts/topology-map/a-change'
 import InATable from '../components/feedback/undo-toast/in-a-table'
@@ -515,6 +516,17 @@ startTransition(() => setPathname(next))`} />
           <PiecesScene />
         </Demo>
       </Columns>
+
+      <Demo
+        id="candles"
+        title="Candles sent to a moment"
+        description="Choose a moment of the week: the chart glides there, its prices' scale with it, stepping back first when it is far, so that one sees where one goes. Take it in hand, and it stops."
+        names={['CandlestickChart']}
+        from="ioiti-ui/candles"
+        className="block"
+      >
+        <SentToAMoment />
+      </Demo>
 
       <Columns>
         <Demo

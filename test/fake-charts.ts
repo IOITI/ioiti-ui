@@ -167,9 +167,9 @@ function createChart(container: HTMLElement, options: Record<string, any>) {
           if (last && last.time === point.time) series.data = [...series.data.slice(0, -1), point]
           else series.data = [...series.data, point]
           chart.calls.push(`${type} update`)
-          // As the library: the view slides with a point added past the last, while that one was in view.
+          // As the library: the view slides with a point added past the last, while that one was in view, if only a part of it.
           const added = times().length - before
-          if (added > 0 && chart.logical && chart.logical.to >= before - 1) moved({ from: chart.logical.from + added, to: chart.logical.to + added })
+          if (added > 0 && chart.logical && Math.ceil(chart.logical.to) >= before - 1) moved({ from: chart.logical.from + added, to: chart.logical.to + added })
         },
         priceScale() {
           return {

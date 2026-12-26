@@ -11,8 +11,15 @@ What is not released yet is under [Unreleased]. The versions before 0.24.0 keep 
 
 ## [Unreleased]
 
+### Added
+
+- `CandlestickChart`: `animated`, `false` for one that is drawn at once wherever it is sent.
+
 ### Changed
 
+- `CandlestickChart`: it glides where it is sent (a `focus`, a period, a key), the scale of its prices with it, stepping back
+  first when that is far away. A bar that comes pushes the others along. The reader's hand stops it; another `view` is there
+  at once.
 - `Alert`, `ErrorText`: drawn under a condition of the page's own (`{error && <Alert>…</Alert>}`), they unfold as they come and
   fold as they go, the page making room; nothing to wrap. One that comes with its page, its panel or its answer is simply
   there. A test still sees them come and go at once.

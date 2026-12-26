@@ -31,6 +31,36 @@ const filmed = (page: Page, press: string, of: string, measure: 'top' | 'height'
     [press, of, measure, ms] as const,
   )
 
+/**
+ * Clicks *press* in the scene *id*, then counts the pictures drawn by its chart, a canvas, at each frame for *ms*: one, it
+ * was not drawn again; two or three, at once (a library may draw its last frame twice); more, on its way.
+ */
+const pictures = (page: Page, id: string, press: string, ms = 600) =>
+  page.evaluate(
+    async ([id, press, ms]) => {
+      const scene = document.getElementById(id)!
+      const button = [...scene.querySelectorAll<HTMLElement>('button, [role="radio"]')].find((each) => each.textContent?.trim() === press)
+      if (!button) throw new Error(`no button "${press}"`)
+      scene.scrollIntoView({ block: 'center', behavior: 'instant' })
+      const canvas = [...scene.querySelectorAll('canvas')].sort((a, b) => b.width * b.height - a.width * a.height)[0]
+      const small = new OffscreenCanvas(96, 48).getContext('2d', { willReadFrequently: true })!
+      const read = () => {
+        small.clearRect(0, 0, 96, 48)
+        small.drawImage(canvas, 0, 0, 96, 48)
+        return small.getImageData(0, 0, 96, 48).data.join()
+      }
+      const seen = new Set([read()])
+      button.click()
+      const until = performance.now() + ms
+      while (performance.now() < until) {
+        await new Promise(requestAnimationFrame)
+        seen.add(read())
+      }
+      return seen.size
+    },
+    [id, press, ms] as const,
+  )
+
 /** Seen between where it was and where it is, and never beyond, in steps of which none is most of the way. */
 function expectGlide(values: number[]) {
   const [first, last] = [values[0], values.at(-1)!]
@@ -60,5 +90,24 @@ test.describe('a message under a condition of the page', () => {
     await open(page)
     const tops = await filmed(page, 'Close the shop', '#says button', 'top')
     expect(new Set(tops.map(Math.round)).size).toBe(2)
+  })
+})
+
+test.describe('candles sent to a moment', () => {
+  test('are drawn on their way there', { tag: ['@smoke'] }, async ({ page }) => {
+    await open(page)
+    expect(await pictures(page, 'candles', 'The halt')).toBeGreaterThan(6)
+    // Far away: back, then in again.
+    expect(await pictures(page, 'candles', 'Friday’s close')).toBeGreaterThan(6)
+    // The bars in view, as the table says them once there: Friday's, and no other day's.
+    const rows = page.locator('#candles tbody tr')
+    await expect(rows.first()).toContainText('18 Dec')
+    await expect(rows).toHaveCount(10)
+  })
+
+  test('are there at once where motion is reduced', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await open(page)
+    expect(await pictures(page, 'candles', 'The halt')).toBeLessThan(4)
   })
 })

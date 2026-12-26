@@ -9,6 +9,7 @@ import {
   LineStyle,
 } from 'lightweight-charts'
 import type {
+  AutoscaleInfo,
   IChartApi,
   ISeriesApi,
   ISeriesMarkersPluginApi,
@@ -18,6 +19,8 @@ import type {
   TickMarkType,
   UTCTimestamp,
 } from 'lightweight-charts'
+import { useReducedMotionConfig } from 'framer-motion'
+import type { Transition } from 'framer-motion'
 import { memo, useCallback, useContext, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import type { KeyboardEvent, RefObject } from 'react'
 
@@ -36,11 +39,14 @@ import { useChartFormat } from '../lib/chart-primitives.js'
 import { useControllableState } from '../lib/controllable.js'
 import { devWarn } from '../lib/dev.js'
 import { toneOf } from '../lib/format.js'
+import { motionTransitions } from '../lib/motion-tokens.js'
 import { TONE_TEXT } from '../lib/recipes.js'
 import type { StatusTone } from '../lib/tones.js'
 import { cn } from '../lib/utils.js'
 import { chartTime, decimalsOf, drawnBars, extremesOf, lineOf, msOf, placeAmong, placeMarkers, placeOnBars, prepare, sampleOf, stepOf, trendOf } from './bars.js'
 import type { Bar, DrawnBars, DrawnCandle, DrawnValue, PlacedMarker } from './bars.js'
+import { glidingView, spanIn, timesOf } from './glide-view.js'
+import type { ScaleName, View } from './glide-view.js'
 import { groundOf, onGround } from './picture.js'
 import type { Candle, CandleGap, CandleLine, CandleLive, CandleMarker, CandlePane, CandlePicture, CandleRange } from './types.js'
 
@@ -93,6 +99,11 @@ export interface CandlestickChartProps<B extends Candle = Candle> {
   height?: number
   /** The bars are on their way: a skeleton of candles in their place. */
   loading?: boolean
+  /**
+   * It glides where it is sent (`focus`, a period, a key), its prices' scale with it, and a bar that comes pushes the others
+   * along (not where motion is reduced). Other bars are drawn at once.
+   */
+  animated?: boolean
   /** Its name for a screen reader, and its table's caption: "Candlestick chart" in the interface's language by default. */
   'aria-label'?: string
   /** The classes of its outermost element. */
@@ -197,6 +208,10 @@ const TABLE_ROWS = 100
 const ZOOM_IN = 0.8
 const ZOOM_OUT = 1.25
 const FEWEST_BARS = 5
+// The bars left free after the last one.
+const AFTER_LAST = 2
+// Bars that come together push the others along; more of them are another stretch of time, drawn at once.
+const MOST_PUSHED = 10
 // The table follows what is in view once a move of it has settled.
 const SETTLE_MS = 200
 // The library's notice (its NOTICE file): its licence asks for it on the page that shows the chart, with a link to
@@ -234,6 +249,7 @@ export function CandlestickChart<B extends Candle = Candle>({
   details,
   height = 320,
   loading = false,
+  animated = true,
   'aria-label': ariaLabel,
   className,
 }: CandlestickChartProps<B>) {
@@ -243,6 +259,7 @@ export function CandlestickChart<B extends Candle = Candle>({
   const { tick } = useChartFormat()
   const name = ariaLabel ?? words.chartName
   const hintId = useId()
+  const reduce = useReducedMotionConfig()
 
   // The design's colours as the page has them, given again when its look changes: applied where the chart stands.
   const colours = useChartColours()
@@ -336,10 +353,13 @@ export function CandlestickChart<B extends Candle = Candle>({
   // the chart again.
   // The label at the foot of the crosshair says when the bar began, its place on the axis aside.
   const placeText = (time: number) => timeText(drawn.at(time)?.period?.from ?? time)
-  const current = useRef({ drawn, placeText, formatPrice, tick, formatNumber, paneDecimals, locale, hourCycle })
+  const now = { drawn, points, drawnLines, volumePoints, drawnPane, placeText, formatPrice, tick, formatNumber, paneDecimals, locale, hourCycle, glides: animated && !reduce }
+  const current = useRef(now)
   useEffect(() => {
-    current.current = { drawn, placeText, formatPrice, tick, formatNumber, paneDecimals, locale, hourCycle }
+    current.current = now
   })
+  // What is in view, sent elsewhere: by the glides of the chart there is.
+  const views = useRef<ReturnType<typeof viewsOf> | null>(null)
 
   // The bars in view, for the table: once a move of the view settled.
   const [inView, setInView] = useState<{ from: number; to: number } | null>(null)
@@ -396,7 +416,7 @@ export function CandlestickChart<B extends Candle = Candle>({
       timeScale: {
         borderColor: made.axis,
         timeVisible: true,
-        rightOffset: 2,
+        rightOffset: AFTER_LAST,
         // A day of ten-second bars is thousands of them: they all fit the width.
         minBarSpacing: 0.02,
         tickMarkFormatter: (time: Time, type: TickMarkType) => tickText(time, type, current.current),
@@ -406,7 +426,9 @@ export function CandlestickChart<B extends Candle = Candle>({
       handleScroll: { mouseWheel: false, pressedMouseMove: true, horzTouchDrag: true, vertTouchDrag: false },
       handleScale: { mouseWheel: false, pinch: true, axisPressedMouseMove: true, axisDoubleClickReset: true },
     })
-    const series = created.addSeries(CandlestickSeries, { ...candleColours(made), borderVisible: true })
+    const glides = viewsOf(created, element, () => current.current)
+    views.current = glides
+    const series = created.addSeries(CandlestickSeries, { ...candleColours(made), borderVisible: true, autoscaleInfoProvider: glides.scaled('prices') })
     let marking = false
     const onCrosshairMove = (event: MouseEventParams<Time>) => {
       // Moved with no event of the pointer's, it is the library's doing: it keeps the crosshair on a pixel while the view
@@ -432,9 +454,11 @@ export function CandlestickChart<B extends Candle = Candle>({
       const scale = created.timeScale()
       const range = scale.getVisibleLogicalRange()
       if (!range) return
+      glides.stop()
       const box = element.getBoundingClientRect()
       const about = scale.coordinateToLogical(event.clientX - box.left) ?? (range.from + range.to) / 2
-      zoomAbout(created, Math.exp(event.deltaY * 0.002), about)
+      const next = zoomed(range, Math.exp(event.deltaY * 0.002), about)
+      if (next) scale.setVisibleLogicalRange(next)
     }
     element.addEventListener('wheel', onWheel, { passive: false })
     let settling: ReturnType<typeof setTimeout> | undefined
@@ -454,6 +478,9 @@ export function CandlestickChart<B extends Candle = Candle>({
 
     return () => {
       clearTimeout(settling)
+      glides.end()
+      views.current = null
+      framed.current = null
       element.removeEventListener('wheel', onWheel)
       created.timeScale().unsubscribeVisibleTimeRangeChange(onViewMove)
       created.unsubscribeCrosshairMove(onCrosshairMove)
@@ -494,12 +521,21 @@ export function CandlestickChart<B extends Candle = Candle>({
       if (volume !== null) updated(volumeSeries.current, { time, value: volume })
     }
   }, [])
+  // Its last bar, as it was drawn: one after it pushes the others along.
+  const lastTime = useRef<number | null>(null)
+  const push = useCallback((change: () => void) => {
+    const write = views.current?.pushedFrom(lastTime.current)
+    change()
+    lastTime.current = current.current.drawn.all().at(-1)?.time ?? null
+    write?.()
+  }, [])
 
   // The data of every series goes in here, in one place and in this order.
-  useEffect(() => {
+  const give = useCallback(() => {
     const created = chart.current
     const prices = candleSeries.current
-    if (!created || !prices) return
+    const scaled = views.current?.scaled
+    if (!created || !prices || !scaled) return
     const overlays = lineSeries.current
     // Emptied before a second series joins the prices. Lightweight Charts 5.2.1, given the same times again while it
     // holds a single series, rebuilds one of its two indexes of the time points and keeps the other as it was
@@ -518,7 +554,11 @@ export function CandlestickChart<B extends Candle = Candle>({
     }
     if (drawnPane && !paneSeries.current) {
       joining()
-      const series = created.addSeries(LineSeries, { color: palette.series, lineWidth: 2, priceLineVisible: false, crosshairMarkerRadius: 3 }, PANE)
+      const series = created.addSeries(
+        LineSeries,
+        { color: palette.series, lineWidth: 2, priceLineVisible: false, crosshairMarkerRadius: 3, autoscaleInfoProvider: scaled('pane') },
+        PANE,
+      )
       paneSeries.current = series
       paneMarkers.current = createSeriesMarkers(series, [])
       const [main, under] = created.panes()
@@ -542,7 +582,7 @@ export function CandlestickChart<B extends Candle = Candle>({
         continue
       }
       joining()
-      overlays.set(key, created.addSeries(LineSeries, options))
+      overlays.set(key, created.addSeries(LineSeries, { ...options, autoscaleInfoProvider: scaled('prices') }))
     }
 
     // The volume, along the bottom of the prices, on a scale of its own.
@@ -558,6 +598,7 @@ export function CandlestickChart<B extends Candle = Candle>({
         color: withAlpha(palette.series, 0.35),
         priceLineVisible: false,
         lastValueVisible: false,
+        autoscaleInfoProvider: scaled('volume'),
       })
       series.priceScale().applyOptions({ scaleMargins: { top: VOLUME_TOP_MARGIN, bottom: 0 } })
       volumeSeries.current = series
@@ -576,14 +617,15 @@ export function CandlestickChart<B extends Candle = Candle>({
     // The bars given are older than what moved since: put back on them.
     draw(drawn.moved())
   }, [points, drawn, drawnLines, drawnPane, volumePoints, palette, decimals, draw])
+  useEffect(() => push(give), [give, push])
 
   // What moves, drawn as it comes: no render of the page for a quote.
   useEffect(() => {
     if (!live) return
-    const move = (moving: readonly Candle[]) => draw(drawn.move(moving))
+    const move = (moving: readonly Candle[]) => push(() => draw(drawn.move(moving)))
     move(live.current() ?? [])
     return live.subscribe(move)
-  }, [live, drawn, draw])
+  }, [live, drawn, draw, push])
 
   // A change of format lays the whole chart out again: only when it does change.
   useEffect(() => {
@@ -618,28 +660,43 @@ export function CandlestickChart<B extends Candle = Candle>({
   const hasBars = bars.length > 0
   const firstTime = bars[0]?.time
   const last = bars[bars.length - 1]
+  // What was framed last, and the bars drawn before these: the same view sent elsewhere glides there, another one is there.
+  const framed = useRef<{ view: string | undefined; timeZone: string } | null>(null)
+  const barsBefore = useRef(bars)
   useEffect(() => {
+    const before = framed.current
+    framed.current = hasBars ? { view, timeZone } : null
     const scale = chart.current?.timeScale()
+    // With no bars left, there is nowhere to go on to.
+    if (!hasBars) views.current?.stop()
     if (!scale || !hasBars) return
+    // The bars of before, or those with more after them.
+    const lastBefore = barsBefore.current.at(-1)?.time
+    const same = barsBefore.current === bars || (before?.view === view && bars.some((bar) => bar.time === lastBefore))
+    const glides = before !== null && before.timeZone === timeZone && same
+    const send = (from: number, to: number) => views.current?.toTimes(from, to, glides)
     try {
       if (focusFrom !== undefined && focusTo !== undefined && Number.isFinite(focusFrom) && Number.isFinite(focusTo)) {
-        scale.setVisibleRange({ from: chartTime(focusFrom, timeZone) as Time, to: chartTime(focusTo, timeZone) as Time })
+        send(chartTime(focusFrom, timeZone), chartTime(focusTo, timeZone))
         return
       }
       if (span !== undefined && last && firstTime !== undefined) {
         const from = chartTime(last.t - span, timeZone)
         if (from > firstTime) {
-          scale.setVisibleRange({ from: from as Time, to: last.time as Time })
+          send(from, last.time)
           return
         }
       }
     } catch {
       // Times the chart holds no bar for: the whole period then.
     }
-    scale.fitContent()
+    views.current?.toWhole(glides)
     // Not again for each new bar of the same view: the zoom is the reader's.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [view, focusFrom, focusTo, span, range, hasBars, timeZone])
+  useEffect(() => {
+    barsBefore.current = bars
+  }, [bars])
 
   // The link the library's licence asks for (its logo) named in the interface's language, wherever the library puts it
   // (under its last panel); its English title, a tooltip of its own, taken off.
@@ -750,7 +807,7 @@ export function CandlestickChart<B extends Candle = Candle>({
     })
   }
 
-  const reach = (bar: Bar, before: Bar | undefined) => {
+  const reach = (bar: Bar, before: Bar | undefined, held: boolean) => {
     const created = chart.current
     const prices = candleSeries.current
     reachedRef.current = bar.time
@@ -758,13 +815,12 @@ export function CandlestickChart<B extends Candle = Candle>({
     setHovered(null)
     if (created && prices) {
       // Kept in view: the view slides as little as it must, its zoom kept.
-      const scale = created.timeScale()
-      const range = scale.getVisibleLogicalRange()
-      const at = scale.timeToIndex(bar.time as Time, true)
+      const range = views.current?.goal()
+      const at = created.timeScale().timeToIndex(bar.time as Time, true)
       if (range && at !== null) {
-        const width = range.to - range.from
-        if (at < range.from + 0.5) scale.setVisibleLogicalRange({ from: at - 0.5, to: at - 0.5 + width })
-        else if (at > range.to - 0.5) scale.setVisibleLogicalRange({ from: at + 0.5 - width, to: at + 0.5 })
+        const by = at < range.from + 0.5 ? at - 0.5 - range.from : at > range.to - 0.5 ? at + 0.5 - range.to : 0
+        // At once where it is a bar or two, or a key held: the bar read would be ahead of the view.
+        if (by !== 0) views.current?.toView({ from: range.from + by, to: range.to + by }, !held && Math.abs(by) > 2)
       }
       created.setCrosshairPosition(bar.close, bar.time as Time, prices)
     }
@@ -786,10 +842,11 @@ export function CandlestickChart<B extends Candle = Candle>({
     if (key === '+' || key === '=' || key === '-' || key === '_') {
       event.preventDefault()
       const created = chart.current
-      const range = created?.timeScale().getVisibleLogicalRange()
+      const range = views.current?.goal()
       if (!created || !range) return
       const about = reachedRef.current !== null ? created.timeScale().timeToIndex(reachedRef.current as Time, true) : null
-      zoomAbout(created, key === '+' || key === '=' ? ZOOM_IN : ZOOM_OUT, about ?? (range.from + range.to) / 2)
+      const next = zoomed(range, key === '+' || key === '=' ? ZOOM_IN : ZOOM_OUT, about ?? (range.from + range.to) / 2)
+      if (next) views.current?.toView(next)
       return
     }
     const shown = drawn.all()
@@ -813,7 +870,7 @@ export function CandlestickChart<B extends Candle = Candle>({
       return
     }
     const to = move()
-    reach(shown[to], shown[to - 1])
+    reach(shown[to], shown[to - 1], event.repeat)
   }
 
   // The table: the bars in view, the last of them where they are too many.
@@ -906,15 +963,124 @@ function changeOf(bar: Bar, before: Bar): { difference: number; percent: number 
   return { difference, percent: before.close === 0 ? 0 : (difference / before.close) * 100 }
 }
 
-/** Zoomed about a place of the time scale (a logical index): fewer bars in view, or more; never fewer than five. */
-function zoomAbout(created: IChartApi, factor: number, about: number) {
+/** A view zoomed about a place of the time scale (a logical index): fewer bars in it, or more; never fewer than five (`null`). */
+function zoomed(view: View, factor: number, about: number): View | null {
+  const from = about - (about - view.from) * factor
+  const to = about + (view.to - about) * factor
+  return to - from < FEWEST_BARS ? null : { from, to }
+}
+
+/** What the glides of a chart's view read of it, as it is now. */
+interface InChart {
+  drawn: DrawnBars
+  points: readonly DrawnCandle[]
+  drawnLines: readonly { drawn: readonly DrawnValue[] }[]
+  volumePoints: readonly DrawnValue[] | null
+  drawnPane: { drawn: readonly DrawnValue[] } | null
+  glides: boolean
+}
+
+/** The view of a chart sent elsewhere: by the library's own calls, glided to where it can be seen going (glide-view.ts). */
+function viewsOf(created: IChartApi, element: HTMLElement, now: () => InChart) {
   const scale = created.timeScale()
-  const range = scale.getVisibleLogicalRange()
-  if (!range) return
-  const from = about - (about - range.from) * factor
-  const to = about + (range.to - about) * factor
-  if (to - from < FEWEST_BARS) return
-  scale.setVisibleLogicalRange({ from, to })
+  const look = (): View | null => scale.getVisibleLogicalRange()
+  const times = () => {
+    const { points, drawn, drawnLines, drawnPane } = now()
+    return timesOf([points, drawn.moved(), ...drawnLines.map((line) => line.drawn), drawnPane?.drawn ?? []])
+  }
+  const way = glidingView({
+    look,
+    show: (view) => scale.setVisibleLogicalRange(view),
+    measure: () => {
+      const { drawn, drawnLines, volumePoints, drawnPane } = now()
+      const all = times()
+      const prices = [drawn.all(), ...drawnLines.map((line) => line.drawn)]
+      return (view) => {
+        const volume = volumePoints && spanIn([volumePoints], all, view)
+        return {
+          prices: spanIn(prices, all, view),
+          volume: volume && { min: Math.min(0, volume.min), max: Math.max(0, volume.max) },
+          pane: drawnPane && spanIn([drawnPane.drawn], all, view),
+        }
+      }
+    },
+  })
+  // Taken in hand, it stays where it is, and nothing moves it until it is let go of.
+  let held = false
+  const take = () => {
+    held = true
+    way.stop()
+  }
+  const letGo = () => {
+    held = false
+  }
+  element.addEventListener('pointerdown', take, { capture: true })
+  window.addEventListener('pointerup', letGo)
+  window.addEventListener('pointercancel', letGo)
+  // Nothing is animated in a test, nor seen in a tab that is hidden.
+  const still = () => !now().glides || held || document.hidden || typeof element.animate !== 'function'
+  /** On its way because bars came, not because it was sent. */
+  let pushed = false
+  const send = (to: View, arrive: () => void, glides: boolean, transition?: Transition) => {
+    pushed = false
+    if (!glides || still() || !(to.to >= to.from)) {
+      way.stop()
+      return arrive()
+    }
+    // The library shows two bars at least.
+    way.send({ to: { from: Math.min(to.from, to.to - 1), to: to.to }, arrive, transition })
+  }
+  return {
+    goal: way.goal,
+    stop: way.stop,
+    /** The scale *name* of a series: what the glide says of it on its way, the library's own at rest. */
+    scaled: (name: ScaleName) => (own: () => AutoscaleInfo | null) => {
+      const span = way.span(name)
+      return span ? { ...own(), priceRange: { minValue: span.min, maxValue: span.max } } : own()
+    },
+    /** Asked for by the page: two moments, or all of it. */
+    toTimes: (from: number, to: number, glides: boolean) => {
+      const at = (time: number) => scale.timeToIndex(time as Time, true) ?? Number.NaN
+      send({ from: at(from), to: at(to) }, () => scale.setVisibleRange({ from: from as Time, to: to as Time }), glides)
+    },
+    toWhole: (glides: boolean) => {
+      const count = glides ? times().length : 0
+      send({ from: 0, to: count - 1 + AFTER_LAST }, () => scale.fitContent(), glides && count > 0)
+    },
+    /** Asked for by a key. */
+    toView: (view: View, glides = true) => send(view, () => scale.setVisibleLogicalRange(view), glides, motionTransitions.easeFast),
+    /**
+     * Read before the bars change, *last* being the last of them: gives what to do after. Bars added while that one was in
+     * view, the library moves the others at once to make room: they are put back where they were, and glide. Sent somewhere
+     * meanwhile, the view goes on.
+     */
+    pushedFrom: (last: number | null) => {
+      const before = look()
+      const aim = way.goal()
+      const place = last === null ? null : scale.timeToIndex(last as Time, false)
+      if (still() || (way.going() && !pushed) || !before || !aim || place === null) return undefined
+      // In view as the library has it: a part of it is enough.
+      if (place < Math.floor(before.from) || place > Math.ceil(before.to)) return undefined
+      return () => {
+        const after = look()
+        const now = scale.timeToIndex(last as Time, false)
+        if (!after || now === null) return
+        // Counted anew: bars may have left at the other end.
+        const anew = now - place
+        const by = after.from - before.from - anew
+        if (by < 0.5 || by > MOST_PUSHED || Math.abs(after.to - after.from - (before.to - before.from)) > 0.01) return
+        const to = { from: aim.from + anew + by, to: aim.to + anew + by }
+        way.send({ from: { from: before.from + anew, to: before.to + anew }, to, arrive: () => scale.setVisibleLogicalRange(to) })
+        pushed = true
+      }
+    },
+    end: () => {
+      way.stop()
+      element.removeEventListener('pointerdown', take, { capture: true })
+      window.removeEventListener('pointerup', letGo)
+      window.removeEventListener('pointercancel', letGo)
+    },
+  }
 }
 
 // What a tick of the time axis shows, by its kind (the library's TickMarkType: a year, a month, a day, a time, a time to
