@@ -1,0 +1,88 @@
+"use client";
+import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
+import * as React from "react";
+import { AnimatePresence, motion } from "framer-motion";
+import { X } from "lucide-react";
+import { cn } from "../../lib/utils.js";
+// ioiti-ui: its width, gliding to its new word's.
+import { glideSize, sizeOf } from "../../lib/gliding-size.js";
+import { motionTransitions } from "../../lib/motion-tokens.js";
+import { TONE_LINE, TONE_MARK, TONE_SOFT, TONE_SOLID, TONE_TEXT } from "../../lib/recipes.js";
+// ioiti-ui: its × button's name in the provider's language (`status`).
+import { useMessages } from "../locale-context.js";
+import { DrawnCheck } from "../DrawnCheck.js";
+// ioiti-ui: what floats in takes the design's spring (EasyUI's was 520/36/0.6).
+const spring = motionTransitions.springSnappy;
+// ioiti-ui: the design's tones (recipes.ts), the same as every other component's: danger is the negative red, not a
+// palette's step, and each word keeps 4.5:1 on every surface. Info in its own, as Alert draws it.
+const TONE = { neutral: "neutral", info: "info", success: "positive", warning: "warning", danger: "negative" };
+const styles = {
+    soft: {
+        neutral: TONE_SOFT.neutral,
+        info: TONE_SOFT.info,
+        success: TONE_SOFT.positive,
+        warning: TONE_SOFT.warning,
+        danger: TONE_SOFT.negative,
+    },
+    solid: {
+        // ioiti-ui: the emphasis, in the accent where the theme has one (accent:); the tones keep their colours.
+        neutral: `${TONE_SOLID.neutral} accent:bg-brand accent:text-brand-foreground`,
+        info: TONE_SOLID.info,
+        success: TONE_SOLID.positive,
+        warning: TONE_SOLID.warning,
+        danger: TONE_SOLID.negative,
+    },
+    outline: {
+        neutral: `${TONE_LINE.neutral} text-text-secondary`,
+        info: `${TONE_LINE.info} ${TONE_TEXT.info}`,
+        success: `${TONE_LINE.positive} ${TONE_TEXT.positive}`,
+        warning: `${TONE_LINE.warning} ${TONE_TEXT.warning}`,
+        danger: `${TONE_LINE.negative} ${TONE_TEXT.negative}`,
+    },
+};
+const dots = {
+    neutral: TONE_MARK[TONE.neutral],
+    info: TONE_MARK[TONE.info],
+    success: TONE_MARK[TONE.success],
+    warning: TONE_MARK[TONE.warning],
+    danger: TONE_MARK[TONE.danger],
+};
+// ioiti-ui: a colour that changes, its ground's, its ink's, its dot's, fades in the time its width takes (motion.css).
+const FADES = "transition-[color,background-color,border-color] duration-300 ease-soft";
+/**
+ * ioiti-ui: the word of a badge, which rolls as it changes. How wide the badge is, is read just before React changes it, as
+ * no hook can: it then glides to its new word's width, the word cut at its edge meanwhile. Not in a table, which the browser
+ * lays out whole at each step: 200 rows of it lost a frame in four.
+ */
+class RollingWord extends React.Component {
+    box = React.createRef();
+    getSnapshotBeforeUpdate(before) {
+        const badge = this.box.current?.parentElement;
+        if (!badge || (before.word === this.props.word && before.marked === this.props.marked) || badge.closest("table"))
+            return null;
+        return sizeOf(badge, "width");
+    }
+    componentDidUpdate(_before, _state, width) {
+        const badge = this.box.current?.parentElement;
+        if (badge && width !== null)
+            glideSize(badge, "width", width);
+    }
+    render() {
+        const { word } = this.props;
+        return (_jsx("span", { ref: this.box, className: "relative inline-flex overflow-hidden py-px [[data-gliding]>&]:grow", children: _jsx(AnimatePresence, { mode: "popLayout", initial: false, children: _jsx(motion.span, { initial: { y: "70%", opacity: 0 }, animate: { y: 0, opacity: 1 }, exit: { y: "-70%", opacity: 0 }, transition: spring, className: "inline-block tabular-nums", children: word }, String(word)) }) }));
+    }
+}
+export function Badge({ variant = "soft", tone = "neutral", dot, pulse, done = false, onRemove, removeLabel: givenRemoveLabel, removeFocusable = true, className, children, ...props }) {
+    // ioiti-ui: the provider's word unless one is given.
+    const words = useMessages().status;
+    const removeLabel = givenRemoveLabel ?? words.remove;
+    // ioiti-ui: whether it came true, or was so when the badge was first drawn: its check is drawn, or there.
+    const [end, setEnd] = React.useState({ done, seen: false });
+    if (end.done !== done)
+        setEnd({ done, seen: true });
+    return (_jsxs(motion.span, { style: props.style, className: cn("font-sans relative inline-flex h-6 items-center gap-1.5 whitespace-nowrap rounded-full border border-transparent px-2.5 text-xs font-medium", FADES, styles[variant][tone], 
+        // ioiti-ui: outlined under an ink material (ink.css), its tone kept inside.
+        "inked:border-(color:--ink-line)", onRemove && "pr-1.5", className), ...props, children: [(dot || done) && (_jsxs("span", { className: "relative flex size-1.5 shrink-0", children: [pulse && !done && (_jsx("span", { className: cn("absolute inset-0 animate-ping rounded-full opacity-60 motion-reduce:animate-none", variant === "solid" ? "bg-current" : dots[tone]) })), dot && (_jsx("span", { className: cn("relative size-1.5 rounded-full transition-[background-color,opacity] duration-300 ease-soft", variant === "solid" ? "bg-current" : dots[tone], done && "opacity-0") })), done && _jsx(DrawnCheck, { still: !end.seen, className: "absolute -inset-0.75 size-3 stroke-3" })] })), typeof children === "string" || typeof children === "number" ? (_jsx(RollingWord, { word: children, marked: Boolean(dot || done) })) : (children), onRemove && (_jsx("button", { type: "button", "aria-label": removeLabel, tabIndex: removeFocusable ? undefined : -1, onClick: onRemove, 
+                // ioiti-ui: no ring of its own (the global one), and a target of 24 px around its 16.
+                className: "relative grid size-4 cursor-pointer place-items-center rounded-full opacity-60 transition after:absolute after:-inset-1 after:content-[''] hover:bg-current/10 hover:opacity-100", children: _jsx(X, { className: "size-3" }) }))] }));
+}

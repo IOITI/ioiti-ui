@@ -1,0 +1,50 @@
+# FollowEnd
+
+What is being written, kept in sight to its end: a conversation, an answer as it comes, the lines of a job.
+
+**You provide** what is written as `children`; `of` (what it is the end of: the id of the last question, a job's), `live` (while more may come); `endLabel` for its button. In a drawing of your own, `useFollowEnd({ of, live })` gives `ref`, `away` and `toEnd`.
+
+```tsx
+<div className="h-96 overflow-y-auto">
+  <FollowEnd of={lastQuestion.id} live={answering}>{messages}</FollowEnd>
+</div>
+```
+
+- It finds what scrolls around it: the shell's page, a sheet's body, or the nearest frame. As the text grows, the view keeps to its foot, at once: a glide would lag behind the words.
+- Scrolling up lets go, and nothing pulls the reader back. "Latest" then shows at the foot, and glides there; coming back to the foot by hand takes it up again.
+- Another `of` starts anew at the foot: a question just asked is seen, wherever one was reading.
+- The lines of a log with their levels and a search are a `LogViewer`, which follows its own.
+
+## Accessibility
+
+It says nothing: what is written would be read without end. Say that an answer has come in a word of your own. "Latest" is a button, there only while the end is out of sight.
+
+| Key | What it does |
+|---|---|
+| Enter, Space | On Latest: goes to the end, and follows it again |
+
+## Import
+
+```tsx
+import { FollowEnd } from 'ioiti-ui'
+```
+
+## Props
+
+### FollowEnd
+
+| Prop | Type | Default | What it does |
+|---|---|---|---|
+| `children` | `ReactNode` | required | What is written: a conversation, the steps of a job. It scrolls in the page, or in the frame around it. |
+| `endLabel` | `ReactNode` |  | The way back's words: "Latest" in the provider's language by default. |
+| `of` | `string \| number` |  | What is written, by a name of its own (a conversation's id, its latest request's): another one is followed from its foot. |
+| `live` | `boolean` | `true` | It is being written: what grows is followed. Once it is not, the view stays where it is. |
+
+And what a `<div>` takes.
+
+## Examples
+
+Each is a file, written as an application would write it.
+
+- **An answer as it comes** (`../examples/ai/follow-end/an-answer.tsx`): The view keeps to the foot as the words come. Scroll up and it lets go; Latest leads back. Another question starts at the foot.
+- **A drawing of your own** (`../examples/ai/follow-end/your-own-button.tsx`): useFollowEnd alone: its ref on what grows, away while the end is out of sight, toEnd to go back there.
