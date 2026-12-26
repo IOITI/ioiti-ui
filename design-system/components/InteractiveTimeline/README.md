@@ -14,3 +14,4 @@ What happened to something, step by step, with its moments and figures: an order
 - A step opens on its description, figures and author; one with only a title and a time has nothing to open. A badge shows only with `statusLabel`.
 - What is done and under way is blue, the accent's `brand` where one is chosen; a failed step red, a warning amber; the line fills down to the step under way.
 - For a version history to restore from, use `RecoveryLedger`; for an assistant's steps, `AIAgentActivity`.
+- A step that ends in front of the reader draws its check, and its colour fades to the next.

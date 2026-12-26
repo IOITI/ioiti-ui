@@ -19,6 +19,7 @@ A palette that goes somewhere: every word typed must be in an entry, whatever it
 - Found as it is typed: `onQueryChange` asks your server. Set `loading` in it, at once, before the request waits: the palette says it is searching in place of the list, never "No results" before it knows, and keeps the entries shown until new ones come. Drop the answer to an older query yourself (it may come last). `error` says the search failed, in place of the list or above the last entries found, with a Try again for `onRetry`. The entry chosen stays chosen as the entries change.
 - An entry's `shortcut` is keys (`'g o'`, `mod`), drawn by `Kbd` as this computer writes them; the palette does not listen for them. A screen reader hears its headings as groups, and how many entries are found once typing pauses.
 - The palette is `surface-raised` with `border`, `shadow-elevated` and `radius-2xl`; the entry chosen is `surface-hover` (the accent's soft `brand` under an accent). Under glass it is `glass-float` over `glass-scrim`.
+- At each letter the entries are there at once and stay still under the keys: only the palette's edge glides to their height.
 
 ## Accessibility
 

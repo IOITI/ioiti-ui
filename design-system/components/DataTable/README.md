@@ -23,6 +23,7 @@ Records to search, sort, filter and open, a page at a time: whole as `AdvancedDa
 - A page that polls its server makes the table `live`, its rows known by `getRowId`: one the server brings is marked for a moment, the others glide, one that is gone fades first. What the reader does (a search, a filter, a sort, another page, more of the rows) is made at once, unmarked, and so is a row that comes from the next page to fill the end of this one. So are the rows of another question the page asks (other days, another account): the `QueryState` around the table knows them from news.
 - Below 640px its rows become cards. A selection shows the basket of what can be done with it, under the table.
 - Drawn as a panel: `surface` at half its strength, `border` at 70%, `radius-2xl`; `glass-card` under glass. A short list with no search or pages is a plain `Table`.
+- Its skeleton, its rows, the words for none and for a failure stand in one frame, which glides from the height of one to the next.
 
 ## Accessibility
 

@@ -33,6 +33,7 @@ What was expected as ranges that widen, and what happened over them: a simulatio
 - A line stops where its values stop (`null`): the actual line ends at the last place known.
 - The pointer or the arrow keys read a place, each line's value and each band's range there; a table gives screen readers every place. Its legend shows and hides a line or a band, one kept shown.
 - A chart drawn on a canvas by another library (candles, a zoom) takes the same colours as values: `useChartColours()` gives them again when the theme, the accent or the material changes, and the chart applies them where it stands.
+- A series hidden by the legend fades as the others take its room and the scale moves, and comes back where it is; the line of the moment read goes from one to the next with its tooltip.
 
 ## Accessibility
 

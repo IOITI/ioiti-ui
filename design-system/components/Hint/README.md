@@ -12,6 +12,7 @@ What a control means, or why it is disabled: shown on hover, on keyboard focus a
 
 - Never a `title` attribute: it shows on no phone, no keyboard and no disabled control.
 - One short sentence; what the control does is its own label, the hint says what more there is to know.
+- From one control to the next, it opens at once, from where the one before it was; the first alone waits.
 
 ## Accessibility
 

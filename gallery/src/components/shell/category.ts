@@ -105,6 +105,7 @@ const shell: CategoryInfo = {
       examples: [
         { id: 'sign-in', title: 'A sign-in page', description: 'Outside the shell: one card in the middle, the application’s mark above its name, the form, help at its foot, the theme button in the corner. Drawn here in a box; an application gives it the whole screen.' },
         { id: 'notice', title: 'What the last attempt came to', description: 'A notice above the form (an Alert): a session that ended, an account not linked. Without a logo, a tile with an icon (a lock by default); without the theme button, themeToggle={false}. The sign-in page of this gallery shows the others.' },
+        { id: 'steps', title: 'A password, then a code', description: 'Its step says which form it holds: the next one comes from its side as the one before goes, and back the other way.' },
       ],
     },
     {

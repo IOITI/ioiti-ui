@@ -9,3 +9,4 @@ A person, as their picture or their initials, named for a screen reader; `Avatar
 ```
 
 - Initials sit on a quiet fill; their colour never codes anything.
+- Its picture fades in over the initials once it is loaded.

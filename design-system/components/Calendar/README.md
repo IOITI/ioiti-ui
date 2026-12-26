@@ -10,6 +10,7 @@ A month of days to choose a day or a range from, always open: in a panel or besi
 
 - In `range`, a first press sets the start and a second the end, the days between filled as the pointer moves.
 - The day chosen is filled with `primary` (the accent's `brand` with one); today is marked, not filled. The months past `minDate` and `maxDate` cannot be reached.
+- A range is a band a week, which grows to the day chosen; under the pointer it follows at once.
 
 ## Accessibility
 

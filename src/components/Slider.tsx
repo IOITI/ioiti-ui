@@ -86,7 +86,7 @@ const THUMB =
 const DRAWN_THUMB =
   'pointer-events-none absolute top-1/2 size-4 -translate-y-1/2 rounded-full border-2 border-foreground bg-background shadow-subtle accent:border-brand forced-colors:hidden'
 /** Sent elsewhere, by a press on the track or a key, the thumb and the fill go there; held, they are under the finger at once. */
-const GOES = 'motion-safe:transition-[left,width] duration-200 ease-soft'
+const GOES = 'motion-safe:transition-[left,width] motion-safe:duration-200 ease-soft'
 const RANGE = cn(
   'absolute inset-x-0 top-1/2 h-5 w-full -translate-y-1/2 cursor-pointer appearance-none bg-transparent disabled:cursor-not-allowed',
   '[&::-webkit-slider-runnable-track]:bg-transparent [&::-moz-range-track]:bg-transparent',

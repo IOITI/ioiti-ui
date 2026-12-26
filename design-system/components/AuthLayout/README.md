@@ -22,3 +22,4 @@ A sign-in page, outside the shell: one card in the middle of the screen, the app
 - The card is `surface` at 50% (25% on dark), `border` at 70%, `radius-2xl`, `shadow-elevated`; `glass-card` under glass. A notice gone takes no room.
 - The theme can be chosen before signing in: this page is the first one seen. It sits inside `IoitiProvider` (the theme's provider), outside `AppShell`.
 - Single sign-on goes in `SignInProviders` around the form; the submit is a full-width primary `Button`.
+- A sign-in in steps (a password, then a code) gives `step`, which one it is: the next form comes from its side as the one before goes, and the focus is yours to give to its first field. A notice unfolds over the form.

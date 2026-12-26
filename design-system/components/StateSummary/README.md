@@ -21,3 +21,4 @@ The states the user must not miss, in one control of the top bar: the gravest on
   watch)", or the one state's words): a screen reader hears them, a person speaking to the computer says them.
 - Opened (a `Popover`, in `document.body`), the states that stand out come first, the gravest first, then the quiet ones in grey; a state followed closes it, one opened in another tab leaves it open; Escape gives the focus back.
 - `gravestTone(items)` says the gravest tone of a list, `ok` for none.
+- The digits of a count that changes roll, and its chip glides to its width.

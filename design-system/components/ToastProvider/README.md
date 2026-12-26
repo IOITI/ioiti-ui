@@ -13,3 +13,4 @@ toast({ title: 'Settings saved', tone: 'success' })
 - What went wrong (`danger`) stays 8s, a toast with an action 6s, its time stopping under the pointer. When others wait, the one shown moves along faster.
 - Under glass a toast is `glass-float`.
 - A screen reader says each toast as it comes, in two live regions the provider holds from the start: politely, a `danger` at once (`role="alert"`). A test finds a toast in them: `within(screen.getByRole('status'))`.
+- Those that wait show as edges behind the one read, two at most: one is shown, and read out, at a time.

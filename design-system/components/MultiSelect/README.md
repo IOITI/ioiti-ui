@@ -12,6 +12,7 @@ Several values from a list, each a chip in the field: typing filters the list; o
 
 - A `Field`'s label, around it or beside it (`htmlFor`), names the field typed into, and a click on the label leads there, never to a chip. One value from a list is a `Select` or a `Combobox`.
 - The field has the look of the form's `Input`, its border the accent's `brand` in focus; the list floats in the document's body, `surface` ground, `border`, `radius-xl`, `glass-float` under glass.
+- A value chosen fades in and one removed fades out, the others giving it its place or closing up, and the field glides to its lines. The list is there at once at each letter; only its edge glides.
 
 ## Accessibility
 

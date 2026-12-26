@@ -16,3 +16,4 @@ What a table's selection can do: the count, select all, clear, and the actions, 
 - An action that leads to another page has `href`: it is a link, the application's (`LinkProvider`) or `linkComponent`. A disabled action's `title` says why in a tooltip, on hover, focus or tap.
 - The count and a `primary` action are ink (the accent's `brand` with one), `danger` is red; the bar floats, `glass-float` under glass. Too wide, it scrolls sideways inside itself.
 - `DataTable` shows one under itself (its `selectionBasket`); use this one alone for a list of your own.
+- The digits of its count roll as things are chosen; its bar stays where it is.

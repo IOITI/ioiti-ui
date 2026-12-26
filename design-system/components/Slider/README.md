@@ -11,6 +11,7 @@ A value along a scale (`Slider`), or a range between two (`RangeSlider`), its va
 ```
 
 - A precise value is typed: give it `showInput`, or use a `NumberInput`.
+- Dragged, the thumb is under the finger; a press on the track or a key sends it there in 200 ms. The value is the new one from the first moment.
 
 ## Accessibility
 

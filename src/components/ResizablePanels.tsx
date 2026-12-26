@@ -182,7 +182,7 @@ export function ResizablePanels({ direction = 'horizontal', onSizesChange, stack
               id={`${id}-${index}`}
               label={panel.label}
               // Sent to a size, by a key or a double click, it goes there, seen until it is folded; dragged, it is under the hand.
-              className={cn(!dragged && 'motion-safe:transition-[flex-grow,visibility] duration-200 ease-soft', folded[index] !== undefined && 'invisible', panel.className)}
+              className={cn(!dragged && 'motion-safe:transition-[flex-grow,visibility] motion-safe:duration-200 ease-soft', folded[index] !== undefined && 'invisible', panel.className)}
               style={stacked ? undefined : { flex: `${sizes[index]} 1 0px` }}
             >
               {panel.children}

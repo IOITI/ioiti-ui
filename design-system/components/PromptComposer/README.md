@@ -13,6 +13,7 @@ A request to an assistant: a field that grows with its text, sent with Enter, st
 - On a touch screen Enter breaks a line and the button sends. A suggestion fills the field, to be read before it is sent.
 - The frame is `surface` with a `border` (`border-hover` with the focus), `radius-2xl`; the send button `primary`, the accent's fill where one is chosen.
 - `floating` lifts it with `shadow-elevated` over what scrolls under it, with no band behind it; `glass-float` under glass.
+- Its field glides as lines are added, and back once it is sent; an attachment makes room as it comes, and Send and Stop take each other's place.
 
 ## Accessibility
 

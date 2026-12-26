@@ -14,6 +14,7 @@ The accent and the material, each person's own: a button beside the theme's that
 - The choices are a layer in `document.body`, under the button; a click elsewhere closes them.
 - The panel floats: `surface`, `border`, `radius-xl`, `shadow-elevated`; `glass-float` under glass and the ink materials. A chosen option is `surface-raised`, its edge `brand` under an accent.
 - In the menu of the account instead: `UserMenu`'s `appearance`.
+- One mark in each group, which goes to the choice made.
 
 ## Accessibility
 

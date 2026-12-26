@@ -122,13 +122,22 @@ E2E_SOURCE=1 E2E_PORT=4181 npm run e2e -- a11y.spec   # on the source (vite's de
   (`data-opening`); Back and Forward are at once (React draws them in one go), the page given back as it was left
   (`src/shell/page-return.ts`). The ground under the pointer or the keys is one, going from row to row
   (`src/components/gliding-ground.tsx`), and no row moves nor has its own.
+- **What joins or leaves makes room, and the parts of one thing change together.** A list that gains or loses items is a
+  `Room` (`src/components/Room.tsx`, `src/lib/room.ts`: its items told by their key, what goes drawn for a while longer out
+  of reach, its focus given on, more than 40 items at once), never framer's `layout` of its own; it adds no class. A label
+  that changes its words is a `Reshape` (at once in a table), icons that take each other's place a `CrossFade`, a count's
+  digits `Count` (never in a table's cells), a box that glides where its content does `Glides`, blocks of rows moved by what
+  is above them `Shifts` (a block each, never a row each: many motions are restyled at each frame). One hint or card after
+  another is told by `src/lib/passing.ts`; what is drawn only once it changed in front of the reader, `useChanged`. A thumb
+  is drawn over the browser's own input, which keeps the keys, the form and the name.
 - **What changes by itself says so once, then is still.** A row that comes into a `live` list (`src/components/live-rows.tsx`,
   the one place where rows glide) and a part one is led to (`landOn`, `src/lib/land.ts`; AppShell's `#part`) are marked for
   2.4 s by an attribute, `data-arrived` or `data-landed` (`src/lib/mark.ts`), drawn by `motion.css` on the ground of a
   hovered row, where text holds 4.5:1 in every look (not on the accent's tint, where it does not). A dot beats once for
   each answer (`animate-beat`), never for ever; whether an answer is fresh is one rule (`src/lib/freshness.ts`), which
   `QueryState every` says to the figures it holds. An action that is done draws `DrawnCheck`. What the reader did is no
-  news: it is made at once. No row is read out: a list that polls would talk all day.
+  news: it is never marked, and is made at once in the page, though its drawing may take time, but a table's sort, search and
+  pages, drawn at once. No row is read out: a list that polls would talk all day.
 - **A layer placed beside its trigger** (a popover, a menu, a list) is placed by `src/lib/anchor.ts`
   (`useAnchoredLayer`): in `document.body`, following its trigger, its Escape and Tab its own inside a dialog.
   No new placement written by hand.

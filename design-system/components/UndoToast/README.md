@@ -14,3 +14,4 @@ A removal offered with an Undo instead of a question: the toast counts down, and
 - For what cannot be taken back, ask first with `ConfirmAction`. For a plain result, a toast from `useToast()`.
 - Its countdown bar is the text's colour, the accent's `brand` under an accent; under glass it is `glass-float`.
 - A screen reader says it as it comes, Undo with it: its frame is a live region there before its words (`status`, `alert` for a `danger`, said at once).
+- Undone, its words give way to what was done, in its place.

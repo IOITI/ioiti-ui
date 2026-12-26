@@ -15,3 +15,4 @@ The controls that govern what is under them, in one row that wraps: the tabs, th
 - Under the `PageHeader`, above what it governs; in a `Panel`, above its content. A page's own actions (create, export everything) stay in the header's `actions`.
 - Its controls wrap at a gap of 12px, centred; with `align="end"`, their bottoms in a line, as fields with their label above them stand. The `end` goes under on a phone, at the start of its line.
 - Named by `label`, it is a group a screen reader announces ("Narrow the list, group"). It is not a toolbar: Tab goes through its controls one by one, as anywhere.
+- A filter that comes or goes makes room: the others glide to their places, on one line or several.

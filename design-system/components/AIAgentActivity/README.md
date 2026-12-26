@@ -14,3 +14,4 @@ What an assistant did, step by step: each step's state in words beside its time,
 - Always give `statusLabel` ("Done", "Running"): a state is said in words, never by the icon's colour alone (green done, red failed).
 - The parts: `AgentActivityHeader` (with "Expand all" and "Collapse all" unless `showControls={false}`), `AgentActivityTimeline`, `AgentActivityItem` for one step alone, `AgentActivityNotes`.
 - Drawn as a panel: `surface`, `border` at 70%, `radius-2xl`; `glass-card` under glass.
+- A new step comes under the one before it: the others make room, the line grows to it, and its spinner ends in a drawn check. Know each by its `id`.

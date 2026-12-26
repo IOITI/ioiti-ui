@@ -20,3 +20,4 @@ The figures a page is about, in a `KpiGrid` (four across from 1280px, or the `co
 - A tone is a 5% tint of its colour (`warning`; `negative` for `danger`) and its word with a dot: never the colour alone.
 - A ratio against a limit (a disk, a quota) is a `Meter` in the tile.
 - Under glass a tile is `glass-tile` with a lit edge: frosted, blurred 24px; in light, lit from above with a glow of the accent from a corner that changes from tile to tile.
+- A tone that changes fades to the next, the tile's ground and edge with it.

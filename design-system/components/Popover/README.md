@@ -12,6 +12,7 @@ A panel beside a button for filters or a few settings: the focus goes into it, a
 
 - It is placed in the document's body, beside its trigger where the window has room. The page stays in use behind it.
 - It floats: `popover` ground, `shadow-elevated`, `radius-xl`; `glass-float` under glass. A list of actions is a `DropdownMenu`, not a popover.
+- It glides to the height of what it now holds, staying beside its trigger.
 
 ## Accessibility
 

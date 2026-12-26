@@ -13,8 +13,8 @@ interface, as a package any application can install. React 19, Tailwind CSS 4, f
   follows the system until a theme is chosen, shows the application's accent and material until a person
   picks others, and is painted in its look from the first frame.
 - **Motion**: calm and the same everywhere, framer-motion's springs and the stylesheets' curves alike. What stays
-  goes to its new place, what opens comes from where it is, what the hand does is answered under it, and each look
-  moves as what it is made of. Reduced where the system asks.
+  goes to its new place, what opens comes from where it is, what the hand does is answered under it, what joins
+  or leaves makes room, and each look moves as what it is made of. Reduced where the system asks.
 - **201 components** (counting their parts): 49 of EasyUI's, reworked for the keyboard, screen readers,
   phones and a light theme; the blocks pages are made of (panels, tiles, tables, fields, charts, menus, inputs,
   a range of time, a tour); and the shell (sidebar, top bar, the trail of where a page is, keyboard shortcuts).
@@ -324,6 +324,11 @@ On by default, and reduced where the system asks: movement goes, fades stay, the
 - **What stays goes to its new place**: a chart whose data moves on, a `Badge` whose state changes (`done` draws its
   check), the box of a `Tabs`, a `TabPanel` or a `Dialog` whose content is taller. A message, a row opened, a part folded
   make room as they unfold.
+- **What joins or leaves makes room**: a value of a `MultiSelect`, a file, a filter, a notification, an agent's step. The
+  page has the list as it is now from the first moment; only its drawing takes time.
+- **The parts of one thing change together**: a button's words and its width, a slider sent elsewhere, a palette's edge at
+  each letter, a skeleton and what comes in its place, a chart that loses a series, a count's digits, one hint after
+  another, the sidebar as it folds, the steps of a sign-in (`AuthLayout step`).
 - **Work that ends in front of the reader** (`WorkState`) fills its bar, draws its check and opens to what it leaves.
 - **What changes by itself** says so once. Given `live`, a `TableBody` or a `DataTable` marks the row that comes for a
   moment as the others glide to their place, and a `LiveList` does the same for a list. The tiles of a `QueryState` that

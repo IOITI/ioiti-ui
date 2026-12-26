@@ -196,7 +196,7 @@ export const GLIDES = 'data-gliding:overflow-y-clip'
  * The arrow that turns as what it opens opens (a row, a section, a list), with `rotate-90` or `rotate-180` once open: one
  * timing everywhere, at once where motion is reduced.
  */
-export const CHEVRON = 'motion-safe:transition-transform duration-200 ease-fast'
+export const CHEVRON = 'motion-safe:transition-transform motion-safe:duration-200 ease-fast'
 
 /** The × of a toast, a chip, a popover's header. */
 export const CLOSE_SM =

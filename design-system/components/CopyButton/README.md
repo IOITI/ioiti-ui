@@ -9,3 +9,4 @@ Copies a value and says it did: a check, drawn, for two seconds, its hint saying
 ```
 
 - Put it right after what it copies. For a value that is itself the button, use `CopyChip`.
+- Its width glides to the words that say it is copied, and its icon comes back in a fade.

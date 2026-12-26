@@ -10,6 +10,7 @@ A figure and its line over time, in a `StatGrid`: the line can be scrubbed with 
 ```
 
 - Its line glides on, and its latest point beats once, as another value comes. Stale, its figure and its change are muted, and its name says so.
+- It is there in 320 ms, once; a change of tone fades to the next.
 
 ## Accessibility
 

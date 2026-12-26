@@ -10,3 +10,4 @@ How far a piece of work has come, in words beside the bar and for a screen reade
 
 - Work that leaves something once it is over (a run and its report) is held by a `WorkState`: the bar then fills to its end, a check drawn in place of its figure, before the result opens.
 - The fill is `primary` (the accent's `brand` with one). A ratio against a limit, not a piece of work, is a `Meter` in a `KpiTile`.
+- The digits of its percentage roll as it moves on.

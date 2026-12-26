@@ -13,6 +13,7 @@ A value edited where it is shown, a name or a title: it reads as text, a click o
 - A save that takes its time shows a spinner; one refused shows why under the field, in `negative`, and keeps the field.
 - `title` is `text-lg` semibold (an `h2` unless `as` says otherwise), `text` is `text-sm`. A pencil shows under the pointer and with the focus.
 - For a form of several fields saved together, use fields and a `SaveBar`, not a row of inline edits.
+- Reading and editing glide from one height to the other, an error unfolds under the field, and a check is drawn in the pencil's place once saved.
 
 ## Accessibility
 

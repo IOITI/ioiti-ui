@@ -72,7 +72,13 @@ const later = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve,
 /** Buttons that work, then say that it is done; a name edited in its place. */
 export function ButtonsScene() {
   const [state, setState] = useState<'rest' | 'pending' | 'done'>('rest')
+  const [printing, setPrinting] = useState(false)
   const [name, setName] = useState('Spring order')
+  const print = async () => {
+    setPrinting(true)
+    await later(1400)
+    setPrinting(false)
+  }
   const send = async () => {
     setState('pending')
     await later(1200)
@@ -86,6 +92,9 @@ export function ButtonsScene() {
         <>
           <Button size="sm" pending={state === 'pending'} done={state === 'done'} loadingText="Sending the order" doneText="Sent" onClick={() => void send()}>
             Send
+          </Button>
+          <Button size="sm" variant="outline" pending={printing} loadingText="Printing twelve labels" onClick={() => void print()}>
+            Print
           </Button>
           <CopyButton value="2026-0042" label="Copy the number" showLabel />
         </>

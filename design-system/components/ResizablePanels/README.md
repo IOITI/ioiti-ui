@@ -17,6 +17,7 @@ Panels side by side or one over the other, each sized by the handle between them
 - A double click on a handle puts the first sizes back.
 - The handle is a 1px line in `border`, `border-hover` under the pointer, `brand` while dragged under an accent. A panel's content scrolls inside it.
 - Under `stackBelow` the handles go and the panels stack, each at its own height.
+- Dragged, a panel is under the hand; a key or a double click sends it to its size.
 
 ## Accessibility
 

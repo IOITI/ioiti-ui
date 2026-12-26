@@ -60,6 +60,8 @@ What is not released yet is under [Unreleased]. The versions before 0.24.0 keep 
   of the page shown goes from an entry to a page under it.
 - `TopBarTrail`, `Breadcrumb`: the steps that stay are still, the new one comes from its side. `Stepper`: the number gives way to its
   check. `LookPicker`: one mark, which goes to the look chosen. `UserMenu`: its chevron turns. `AuthLayout`: its notice unfolds.
+- What an application bundles, gzipped: `Button` alone 15.6 kB (14.6 in the budget before), for the glide of its width, which most
+  components share; `ioiti-ui/react-router` 64.9 kB (61.0). The template's JavaScript is 237.8 kB (234.0).
 
 ### Fixed
 
@@ -72,6 +74,8 @@ What is not released yet is under [Unreleased]. The versions before 0.24.0 keep 
 - `RecoveryLedger`: a long one is there within half a second. Its fortieth entry waited two.
 - `DataTable`: its rows come back from being dimmed in the fade they went in.
 - `SkeletonReveal`: no filter is left on its content, which kept the glass in it from what is behind.
+- `Select`, `Combobox`, `SplitButton`, `Accordion`, `Disclosure` and every other chevron: it turns at once where motion is reduced. It
+  turned in 200 ms there too.
 
 ### Upgrading
 

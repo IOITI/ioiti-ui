@@ -1,6 +1,6 @@
 # NotificationBell
 
-What happened while the page was open, newest first, each leading to where it is dealt with; only what is urgent pulses.
+What happened while the page was open, newest first, each leading to where it is dealt with; only what is urgent beats, once.
 
 **You provide** `notifications` (`[{ id, message, detail?, timestamp, read, href?, tone?, action? }]`, `tone` being `neutral` · `info` · `success` · `warning` · `danger`, `timestamp` a `Date` said from now or words), `onMarkAsRead`; `onMarkAllAsRead`; `footer`; `loading` while they are read; `error` (`true` or your words) with `onRetry`; `showCount`; `open` / `defaultOpen` with `onOpenChange`; `triggerClassName`.
 
@@ -11,8 +11,9 @@ What happened while the page was open, newest first, each leading to where it is
 
 - Never "No notifications" before it knows: `loading` shows rows to come, `error` says they could not be read, with a Try again.
 - An entry with an `href` is a link (the application's); followed, it is marked read and the list closes. Its list is a layer of the page, placed under the bell; a press elsewhere closes it.
-- Give each entry a `tone`: an unread one without it is drawn as `danger`, which pulses. An error is `negative`.
+- Give each entry a `tone`: an unread one without it is drawn as `danger`, whose dot beats once as it is shown. An error is `negative`.
 - It sits at the end of the top bar, drawn as an `IconButton`. Under glass its list is `glass-float`.
+- An entry that comes makes room in the list, one that goes closes it up, and the digits of the count roll.
 
 ## Accessibility
 

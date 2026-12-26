@@ -9,6 +9,7 @@ Where a page is, from Home; too many steps fold into "…". The top bar draws on
 ```
 
 - In the shell the trail is built from the menu and `PageHeader`'s `parents`: do not add a second breadcrumb to a page.
+- A step is known by its address: those that stay are still, the new one comes from its side.
 
 ## Accessibility
 

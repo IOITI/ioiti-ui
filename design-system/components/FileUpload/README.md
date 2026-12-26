@@ -12,6 +12,7 @@ A drop zone for files, each listed with its progress and answered, once done, wi
 - A done file's link is drawn by the application's link (`LinkProvider`), or by `linkComponent`.
 - The full-size zone by default; `density="compact"` the inline one, for a form's column.
 - Formerly `AnimatedFileUpload`, removed in 1.0: `npx ioiti-ui-codemod` rewrites it.
+- A file that joins or leaves the list makes room or closes up; the focus of one removed goes to the one in its place.
 
 ## Accessibility
 

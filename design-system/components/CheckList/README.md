@@ -12,3 +12,4 @@ Checks and what each found: passed, failed and open told apart by an icon (`Chec
 
 - Passed is `positive`, failed `negative`, open `muted-foreground`; each detail is one sentence in `muted-foreground`.
 - A check that is still running is `open` until it has an outcome. The state of a service is a `StatusBadge`.
+- A check that passes in front of the reader is drawn; one that had passed already is simply there.

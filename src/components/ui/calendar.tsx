@@ -188,7 +188,7 @@ export function Calendar(props: CalendarProps) {
         data-band=""
         className={cn(
           "absolute inset-y-0 w-(--band) rounded-lg bg-surface-hover accent:bg-brand-soft",
-          !(hover && from && !to) && "motion-safe:transition-[left,width] duration-200 ease-soft",
+          !(hover && from && !to) && "motion-safe:transition-[left,width] motion-safe:duration-200 ease-soft",
           chosenIn === y * 12 + m && !hover && "motion-safe:starting:w-0"
         )}
         style={{ left: `${first * 2.25}rem`, "--band": `${days * 2.25}rem` } as React.CSSProperties}

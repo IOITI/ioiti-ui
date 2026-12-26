@@ -11,6 +11,7 @@ The slide on its own: an action confirmed by dragging the thumb to the end of it
 - In a dialog, use `ConfirmAction`, which puts it under what will happen. A plain, quick action is a `Button`.
 - Let go before the end (85% of the track), the thumb goes back.
 - Its tones are the design's (the recipes' `negative` for danger, `warning`, `info`, `positive` for success) over a neutral track; neutral is grey on its way, `positive` once confirmed. It is at most `max-w-sm` wide.
+- Let go near its end, the thumb and its fill go on to it together and the check is drawn there; let go before, they come back.
 
 ## Accessibility
 

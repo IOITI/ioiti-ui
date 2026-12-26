@@ -19,6 +19,7 @@ The application's menu, beside the page from 768px up and a drawer below: its se
 - Folded to the rail, an entry with children shows its pages in a menu beside it (its own page first, unless a child is at its address), the page shown marked; it keeps the pill while it holds the page shown.
 - A section placed at the foot (`place: 'footer'`) is drawn above Collapse, without a heading: a page the reader goes to now and then, the documentation.
 - Beside the page it is `glass-bar` under glass; the drawer is `glass-float`, closed by a choice, Escape, its close button, its scrim or a swipe.
+- Folded, its words fade together as its width glides, and its entries go to their places in the rail; the mark of the page shown goes from an entry to a page under it.
 
 ## Accessibility
 

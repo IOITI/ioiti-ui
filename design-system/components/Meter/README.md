@@ -16,3 +16,4 @@ One ratio against a limit, as a bar: a disk filled, a quota used, an error budge
 - With `parts`, the fill is shared between them in proportion to their ratios (scaled into `ratio` where they sum to more), a hair apart: the first four in the compare colours (`chart-compare-1…4`) in their order, those after them one segment in the grey (`chart-muted`). The tone then tints the track alone, and the page says it in words. A screen reader hears each part with its share ("75%: Photos 28%, Apps 19%…"); the legend is the page's (`ChartLegend`).
 - A model's context window, its parts read one by one, is a `ContextMeter`.
 - A piece of work under way is a `ProgressBar`; things ranked by a figure, a `BarList`.
+- A tone that changes with the ratio fades to the next.

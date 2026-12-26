@@ -127,6 +127,7 @@ const RECIPE_RULES = [
   [/(?<![\w-])shadow-(?:xs|sm|md|lg|xl|2xl)(?![\w-])|(?<!(?:accent|glass|inked):(?:hover:|active:)?)shadow-[[(](?!inset)/, 'a shadow of its own: shadow-elevated (it floats) or shadow-subtle; a look adds its glow (accent:, glass:) or its relief (inked:)'],
   [/(?<![\w-])rounded(?=[\s"'`])|rounded(?:-[a-z]{1,2})?-\[(?!(?:[0-4](?:\.\d+)?px|inherit|calc\(var\(--radius)[^\]]*\])/, 'a radius off the scale: rounded-sm/md/lg/xl/2xl/full by size'],
   [/(?<![\w-])transition-all(?![\w-])/, 'transition-all: the properties that change'],
+  [/(?<![\w:-])motion-safe:transition-\S+ duration-\d/, 'a duration outside motion-safe: alone, it makes everything glide where motion is reduced: motion-safe:duration-200'],
   [/(?<![\w-])ease-(?:in|out|in-out)(?![\w-])|ease:\s*['"](?:easeIn|easeOut|easeInOut)['"]/, 'a curve of its own: ease-soft / ease-fast / ease-exit, or motionTransitions'],
   [/bg-surface\/50.*dark:bg-surface\/25|rounded-2xl.*border-border\/70|border-border\/70.*rounded-2xl/, "a section's frame written by hand: SECTION or SECTION_FRAME (recipes.ts)"],
   [/backdrop-blur|backdrop-filter|backdropFilter/, 'a blur of its own: the design blurs glass-tile and glass-float (and the scrim, SCRIM)'],

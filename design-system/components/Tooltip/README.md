@@ -14,6 +14,7 @@ The tooltip under `Hint`: it comes from the side asked, or the other one when th
 - It shows on hover, on keyboard focus and on a tap; Escape, a tap elsewhere or a scroll hides it. The pointer can go onto it: it waits 120 ms once the pointer has left its trigger, and stays while the pointer is over it.
 - It floats in the document's body, kept on the screen: `surface`, `border`, `text-primary`, `shadow-elevated`, `radius-md`; `glass-float` under glass.
 - Formerly `DirectionalTooltip`, removed in 1.0: `npx ioiti-ui-codemod` rewrites it.
+- From one to the next, the hint is there at once, from where the one before it was; the first alone waits.
 
 ## Accessibility
 
