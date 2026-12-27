@@ -7,6 +7,7 @@ import { X } from 'lucide-react';
 import { cn } from '../../lib/utils.js';
 import { motionEntrances } from '../../lib/motion-recipes.js';
 import { CLOSE_MD, DIALOG, SCRIM } from '../../lib/recipes.js';
+import { RoomContext } from '../../lib/room-to-spare.js';
 // ioiti-ui: held by its caller or by itself, as every layer (useControllableState).
 import { useControllableState } from '../../lib/controllable.js';
 // ioiti-ui: the focus kept as every layer over the page keeps it; a dialog without a name said to its developer.
@@ -224,7 +225,10 @@ export const Dialog: React.FC<DialogProps> = ({
               {children && (
                 <div className="mt-5">
                   <SectionContext.Provider value={IN_A_DIALOG}>
-                    <Region>{children}</Region>
+                    {/* ioiti-ui: opened from a panel made large, its charts keep their own heights. */}
+                    <RoomContext value={null}>
+                      <Region>{children}</Region>
+                    </RoomContext>
                   </SectionContext.Provider>
                 </div>
               )}

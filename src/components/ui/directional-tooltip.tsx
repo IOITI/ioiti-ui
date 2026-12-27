@@ -147,8 +147,9 @@ export const Tooltip: React.FC<TooltipProps> = ({
   };
   const handleOpen = () => {
     clearTimers();
-    if (hints.warm()) show();
-    else timeoutRef.current = window.setTimeout(show, delayDuration);
+    if (hints.warm()) return show();
+    hints.awaited(self.current!);
+    timeoutRef.current = window.setTimeout(show, delayDuration);
   };
   const handleClose = () => {
     clearTimers();

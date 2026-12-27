@@ -22,6 +22,7 @@ import {
 import { AXIS_COLOUR, GRID_COLOUR } from "../../lib/chart-colours.js";
 import { PRESSABLE } from "../../lib/recipes.js";
 import { useBeat } from "../../lib/beat.js";
+import { useRoomyHeight } from "../../lib/room-to-spare.js";
 import { MovesContext, useMoves, useStale } from "../freshness-context.js";
 import { LiveDot } from "../LiveDot.js";
 // ioiti-ui: the words in the interface's language, and its formats.
@@ -114,7 +115,8 @@ export function LiveLineChart({
   initial,
   intervalMs = 1000,
   windowSeconds = 60,
-  height = 220,
+  // ioiti-ui: taller in a panel made large (useRoomyHeight).
+  height: ownHeight = 220,
   // ioiti-ui: the design's series colour, which the pages always gave it (EasyUI's was an indigo).
   color = "var(--chart-series)",
   unit = "",
@@ -131,6 +133,7 @@ export function LiveLineChart({
   className = "",
 }: LiveLineChartProps) {
   const reduce = useReducedMotionConfig();
+  const height = useRoomyHeight(ownHeight);
   // ioiti-ui: the numbers, percentages, units and words in the interface's locale and language, where the application
   // gives none of its own.
   const chartFormat = useChartFormat();

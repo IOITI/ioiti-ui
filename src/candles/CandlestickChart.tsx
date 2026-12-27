@@ -46,6 +46,7 @@ import { play } from '../lib/glide.js'
 import { motionTransitions } from '../lib/motion-tokens.js'
 import { usePlayedMoment } from '../lib/played.js'
 import { TONE_TEXT } from '../lib/recipes.js'
+import { useRoomyHeight } from '../lib/room-to-spare.js'
 import type { StatusTone } from '../lib/tones.js'
 import { cn } from '../lib/utils.js'
 import { atOrBefore, chartTime, decimalsOf, drawnBars, extremesOf, heldBy, lineOf, msOf, placeAmong, placeMarkers, placeOnBars, prepare, sampleOf, stepOf, trendOf } from './bars.js'
@@ -252,7 +253,7 @@ export function CandlestickChart<B extends Candle = Candle>({
   pictureRef,
   onRead,
   details,
-  height = 320,
+  height: ownHeight = 320,
   loading = false,
   animated = true,
   'aria-label': ariaLabel,
@@ -265,6 +266,7 @@ export function CandlestickChart<B extends Candle = Candle>({
   const name = ariaLabel ?? words.chartName
   const hintId = useId()
   const reduce = useReducedMotionConfig()
+  const height = useRoomyHeight(ownHeight)
 
   // The design's colours as the page has them, given again when its look changes: applied where the chart stands.
   const colours = useChartColours()

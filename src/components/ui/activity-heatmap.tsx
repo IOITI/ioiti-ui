@@ -347,9 +347,11 @@ export function ActivityHeatmap({
   const onKey = (e: ReactKeyboardEvent) => {
     const dc = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
     const dr = e.key === "ArrowDown" ? 1 : e.key === "ArrowUp" ? -1 : 0;
-    if (e.key === "Escape") return setActive(null);
-    if (!dc && !dr) return;
+    // ioiti-ui: the cell read is given up first; with none, Escape is left to what is around it (a dialog, a panel made large).
+    const givesUp = e.key === "Escape" && active !== null;
+    if (!dc && !dr && !givesUp) return;
     e.preventDefault();
+    if (givesUp) return setActive(null);
     setActive((a) => {
       const from = a ?? start;
       const next = { c: clamp(from.c + dc, 0, cols - 1), r: clamp(from.r + dr, 0, rows - 1) };

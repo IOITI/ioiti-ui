@@ -19,6 +19,7 @@ import { momentsShown } from '../lib/chart-window.js'
 import { devWarn } from '../lib/dev.js'
 import { useHeldChart, useHeldTo } from '../lib/held-span.js'
 import { motionTransitions } from '../lib/motion-tokens.js'
+import { useRoomyHeight } from '../lib/room-to-spare.js'
 import { cn } from '../lib/utils.js'
 import { ChartOverview } from './chart-overview.js'
 import { InPlot, Limits, Markers, PlaceAxis, PlayedMoment, PlayedPlot, ReadMoment, ValueAxis } from './chart-parts.js'
@@ -230,7 +231,7 @@ export function LineChart({
   references = [],
   markers = [],
   zero = false,
-  height = 240,
+  height: ownHeight = 240,
   timeZone = 'UTC',
   formatValue: givenFormatValue,
   formatTick: givenFormatTick,
@@ -248,6 +249,7 @@ export function LineChart({
 }: LineChartProps) {
   const reduce = useReducedMotionConfig()
   const draw = animated && !reduce
+  const height = useRoomyHeight(ownHeight)
   const gradient = useId()
   // Its numbers, moments and words in the interface's locale and language, where the application gives none of its own.
   const chartFormat = useChartFormat()
@@ -424,6 +426,8 @@ export function LineChart({
       End: () => last,
     }
     if (event.key === 'Escape') {
+      // Nothing to give up: it is left to what is around the chart (a dialog, a panel made large).
+      if (anchor.current === null && active === null && !(span && setSpan)) return
       event.preventDefault()
       // A step at a time: the stretch being extended, the moment read, the stretch shown.
       if (anchor.current !== null) letGo()

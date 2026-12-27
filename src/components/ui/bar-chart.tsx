@@ -37,6 +37,7 @@ import type { Bar, BarsFrame } from "../../lib/bars-frame.js";
 import { scaleOver } from "../../lib/chart-frame.js";
 import { useBarsGlide } from "../../lib/chart-glide.js";
 import { motionTransitions } from "../../lib/motion-tokens.js";
+import { useRoomyHeight } from "../../lib/room-to-spare.js";
 import { InPlot, Marks, ValueAxis } from "../chart-parts.js";
 import { ChartLegend } from "../ChartLegend.js";
 // ioiti-ui: the words in the interface's language.
@@ -124,7 +125,8 @@ export function BarChart({
   series,
   variant = "grouped",
   colorBy = "series",
-  height = 260,
+  // ioiti-ui: taller in a panel made large (useRoomyHeight).
+  height: ownHeight = 260,
   formatValue: givenFormatValue,
   formatTick: givenFormatTick,
   formatTitle,
@@ -141,6 +143,7 @@ export function BarChart({
   // ioiti-ui: reduced as the system asks or IoitiProvider's reducedMotion says.
   const reduce = useReducedMotionConfig();
   const anim = animated && !reduce;
+  const height = useRoomyHeight(ownHeight);
   // ioiti-ui: the numbers and words in the interface's locale and language, where the application gives none.
   const chartFormat = useChartFormat();
   const formatValue = givenFormatValue ?? chartFormat.format;
@@ -296,7 +299,8 @@ export function BarChart({
     else if (e.key === "ArrowLeft") setActive((a) => clamp((a ?? n) - 1, 0, n - 1));
     else if (e.key === "Home") setActive(0);
     else if (e.key === "End") setActive(n - 1);
-    else if (e.key === "Escape") setActive(null);
+    // ioiti-ui: nothing read, it is left to what is around the chart (a dialog, a panel made large).
+    else if (e.key === "Escape" && active !== null) setActive(null);
     else return;
     e.preventDefault();
   };

@@ -47,4 +47,10 @@ export const layout: Messages['layout'] = {
   moveItem: (name) => `Déplacer « ${name} »`,
   moveItemHow: 'Les flèches le déplacent, Début et Fin l’emmènent aux extrémités',
   itemMoved: ({ name, place, count }, { number }) => `${name}, ${number(place)} sur ${number(count)}`,
+
+  enlarge: 'Agrandir',
+  reduce: 'Réduire',
+  reduceHint: (key) => `Réduire (${key})`,
+  enlarged: (key) => `Agrandi. ${key} le remet à sa place`,
+  reduced: 'Remis à sa place',
 }

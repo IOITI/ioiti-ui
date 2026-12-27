@@ -249,7 +249,7 @@ Each is imported from `ioiti-ui` unless its line says otherwise.
 **Charts**
 
 - `LineChart`, `FanChart`: Values over time, up to four series; ranges that widen as they go, a `FanChart`.
-- `ChartGroup`: Several measures over the same time, read at the same moment.
+- `ChartGroup`, `Playback`: Several measures over the same time, read at the same moment.
 - `CandlestickChart` (from `ioiti-ui/candles`): Prices over time, a candle a bar: what traded, trades marked, the last bars as they move.
 - `LiveLineChart`: A value as it arrives, over the last minutes.
 - `BarChart`: Values by category, side by side or stacked.

@@ -49,7 +49,7 @@ import {
   WorkScene,
 } from './TogetherScenes'
 import { DoneScene, FigureScene, FreshnessScene, LandingScene, RolesScene, RowsScene } from './MotionScenes'
-import { AlongScene, DayScene, OnceBackScene, SentMarksScene } from './TimeScenes'
+import { AlongScene, DayScene, LargeScene, OnceBackScene, SentMarksScene } from './TimeScenes'
 
 const USES: Record<keyof typeof motionTransitions, string> = {
   springGentle: 'A dialog growing in, the arcs and the steps of a chart to their new size: about 400 ms, no overshoot.',
@@ -589,6 +589,16 @@ startTransition(() => setPathname(next))`} />
         className="block"
       >
         <AlongScene />
+      </Demo>
+
+      <Demo
+        id="large"
+        title="A panel opened large"
+        description="Move the window of the strip, then press the button in the corner of its panel. It grows from its place, the same panel: the stretch is still chosen, and its charts take the height there is. Escape, or a press beside it, puts it back."
+        names={['Panel']}
+        className="block"
+      >
+        <LargeScene />
       </Demo>
 
       <Panel title="Changing look" description="A theme, an accent or a material chosen changes the whole page in one cross-fade, the components' own transitions held still meanwhile.">

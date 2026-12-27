@@ -3,6 +3,7 @@
 // (a form's column, a row of buttons, a sentence), so the room it takes is measured: its height, and the gap or the margin
 // that came with it. By an animation of the browser's: there is none in a test, where it is simply there, then gone.
 import { GLIDING_ATTRIBUTE, sizeOf } from './gliding-size.js'
+import { heldBy } from './held-by.js'
 import { isMotionReduced } from './motion.js'
 import { timing } from './motion-timing.js'
 import { motionTransitions } from './motion-tokens.js'
@@ -18,32 +19,6 @@ function frameOf(box: HTMLElement): HTMLElement | null {
   let frame = box.parentElement
   while (frame && ['contents', 'inline'].includes(getComputedStyle(frame).display)) frame = frame.parentElement
   return frame
-}
-
-/** From the top of the first thing laid out in *frame* to the foot of the last one, in pixels. */
-function heldBy(frame: HTMLElement): number {
-  let [top, foot] = [Infinity, -Infinity]
-  const read = (nodes: Iterable<Node>) => {
-    for (const node of nodes) {
-      let laid: Element | Range
-      if (node instanceof Element) {
-        const { display, position } = getComputedStyle(node)
-        if (display === 'contents') read(node.childNodes)
-        if (display === 'contents' || display === 'none' || position === 'absolute' || position === 'fixed') continue
-        laid = node
-      } else {
-        laid = document.createRange()
-        laid.selectNodeContents(node)
-      }
-      const place = laid.getBoundingClientRect()
-      // Words on no line (the spaces between two blocks) are nowhere.
-      if (place.width === 0 && place.height === 0) continue
-      top = Math.min(top, place.top)
-      foot = Math.max(foot, place.bottom)
-    }
-  }
-  read(frame.childNodes)
-  return Math.max(0, foot - top)
 }
 
 /**

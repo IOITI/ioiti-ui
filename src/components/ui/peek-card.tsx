@@ -112,8 +112,9 @@ export const PeekCard: React.FC<PeekCardProps> = ({
     if (closeTimer.current) window.clearTimeout(closeTimer.current);
     closeTimer.current = null;
     if (isOpen || openTimer.current) return;
-    if (previews.warm()) open();
-    else openTimer.current = window.setTimeout(open, delay);
+    if (previews.warm()) return open();
+    previews.awaited(self.current!);
+    openTimer.current = window.setTimeout(open, delay);
   };
 
   useEffect(() => clearTimers, []);

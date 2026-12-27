@@ -4,6 +4,7 @@ import type { CSSProperties, ReactNode } from 'react'
 import { highlightCode, splitLines } from '../lib/highlight.js'
 import type { CodeLanguage, CodeToken, CodeTokenKind } from '../lib/highlight.js'
 import { useFadingEdges } from '../lib/fading-edges.js'
+import { useRoomyHeight } from '../lib/room-to-spare.js'
 import { useScrollRegion } from '../lib/scroll-region.js'
 import { cn } from '../lib/utils.js'
 import { CopyButton } from './CopyButton.js'
@@ -66,7 +67,7 @@ export function CodeBlock({
   label,
   lineNumbers = false,
   highlightLines = [],
-  maxHeight,
+  maxHeight: ownMaxHeight,
   wrap = false,
   copyable = true,
   className,
@@ -75,6 +76,7 @@ export function CodeBlock({
   const first = typeof lineNumbers === 'number' ? lineNumbers : 1
   const numbered = lineNumbers !== false
   const marked = new Set(highlightLines)
+  const maxHeight = useRoomyHeight(ownMaxHeight)
   const scroll: CSSProperties | undefined = maxHeight === undefined ? undefined : { maxHeight }
   // Code that overflows is a region the keyboard can scroll, named by its label; code that fits is no stop for it. Its
   // words are the provider's language's.

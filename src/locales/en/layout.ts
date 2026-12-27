@@ -84,4 +84,16 @@ export const layout = {
   /** "Orders, 2 of 4": said once an item was moved. */
   itemMoved: ({ name, place, count }: { name: string; place: number; count: number }, { number }: MessageKit) =>
     `${name}, ${number(place)} of ${number(count)}`,
+
+  // Panel.
+  /** "Enlarge": the button that opens a panel large, over the page. */
+  enlarge: 'Enlarge',
+  /** "Reduce": the same, once it is. */
+  reduce: 'Reduce',
+  /** "Reduce (Esc)": its hint then, with the key that does as much. */
+  reduceHint: (key: string) => `Reduce (${key})`,
+  /** "Enlarged. Escape puts it back in its place": said once it is, the key as it is said. */
+  enlarged: (key: string) => `Enlarged. ${key} puts it back in its place`,
+  /** "Back in its place": said once it is put back. */
+  reduced: 'Back in its place',
 }

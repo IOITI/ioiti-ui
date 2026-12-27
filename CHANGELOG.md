@@ -24,6 +24,9 @@ What is not released yet is under [Unreleased]. The versions before 0.24.0 keep 
 - `LineChart`: `overview`, all of it in a strip under the axis, the stretch shown a window on it, held by its middle, by an
   edge or by the keys. The chart follows the hand, and those of its `ChartGroup` too where the group has a stretch;
   `onSpanChange` is told once, as it is let go of.
+- `Panel`: `expandable`, a button in its header that opens it large, over the page. The same panel, what is in it as it was,
+  its charts, its logs and its capped tables as tall as the window lets them be; Escape puts it back. `expanded`,
+  `defaultExpanded`, `onExpandedChange`.
 
 ### Changed
 
@@ -49,6 +52,10 @@ What is not released yet is under [Unreleased]. The versions before 0.24.0 keep 
 - What unfolds in a box of a height of its own (a sheet's body, a card as tall as its neighbours) no longer jumps: a field's
   error, `Fold`, `ErrorText`.
 - `Dialog`, `Popover`: they grow evenly with what unfolds in them, without a step back at first.
+- A hint, a menu, a toast or a dialog that opens or closes no longer has the browser restyle the whole page: under 1 ms
+  where a page of 10,000 elements took 30. A class of `AgentActivity`, in every application's stylesheet, did it.
+- `LineChart`, `FanChart`, `BarChart`, `FunnelChart`, `StatCard`: with nothing read in them, Escape closes the dialog around
+  them; it was lost. `ActivityHeatmap`: it gives up the cell read first.
 - `CodeBlock`: the focus ring of code that scrolls is whole; its block cut it on three sides, or all four.
 - The corner between two scrollbars is clear: it was white in dark.
 - `ChartGroup`: its candles read the bar that holds the moment, not the one that begins the nearest to it: the afternoon was

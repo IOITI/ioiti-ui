@@ -527,6 +527,11 @@ const en: {
       place: number
       count: number
     }, {…}: MessageKit) => string
+    enlarge: string
+    reduce: string
+    reduceHint: (key: string) => string
+    enlarged: (key: string) => string
+    reduced: string
   }
   shell: {
     skipToPage: string

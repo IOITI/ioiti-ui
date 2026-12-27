@@ -7,6 +7,7 @@ import { glideToFoot } from '../lib/follow-end.js'
 import { blocksInSight, findInLog, LOG_BLOCK, logLevel, matchParts, splitLog } from '../lib/log.js'
 import type { LogLevel } from '../lib/log.js'
 import { DISABLED, PRESSABLE } from '../lib/recipes.js'
+import { useRoomyHeight } from '../lib/room-to-spare.js'
 import { useScrollRegion } from '../lib/scroll-region.js'
 import { cn } from '../lib/utils.js'
 import { CopyButton } from './CopyButton.js'
@@ -72,12 +73,13 @@ export function LogViewer({
   maxLines = 50_000,
   droppedLines = 0,
   defaultWrap = false,
-  height = 384,
+  height: ownHeight = 384,
   downloadName = 'log.txt',
   emptyText,
   className,
 }: LogViewerProps) {
   const { log: words, keys } = useMessages()
+  const height = useRoomyHeight(ownHeight)
   const all = useMemo(() => lines ?? splitLog(text ?? ''), [lines, text])
   const cut = Math.max(0, all.length - Math.max(1, maxLines))
   const shown = useMemo(() => (cut ? all.slice(cut) : all), [all, cut])

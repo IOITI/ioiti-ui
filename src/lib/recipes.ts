@@ -8,6 +8,10 @@ export const SECTION_FRAME = 'rounded-2xl border border-border/70 bg-surface/50 
 /** A section of a page, and every card that stands as one: a Panel, a data table's frame, a timeline, a ledger. */
 export const SECTION = `${SECTION_FRAME} glass-card`
 
+/** A section laid over the page (`data-over`, src/lib/laid-over.ts): as a dialog, nothing under it showing through. */
+export const SECTION_OVER =
+  'data-over:border-border data-over:bg-surface dark:data-over:bg-surface data-over:shadow-elevated data-over:glass-float'
+
 /** Where a Section stands, which its size follows: a part is never larger than what holds it. */
 export type SectionSize = 'sheet' | 'dialog' | 'part' | 'deep'
 

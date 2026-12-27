@@ -2309,9 +2309,13 @@ interface PanelProps {
   bodyClassName?: string
   children: ReactNode
   className?: string
+  defaultExpanded?: boolean
   density?: "regular" | "compact"
   description?: ReactNode
+  expandable?: boolean
+  expanded?: boolean
   id?: string
+  onExpandedChange?: (expanded: boolean) => void
   title?: ReactNode
 }
 

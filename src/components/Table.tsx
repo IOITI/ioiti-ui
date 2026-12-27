@@ -4,6 +4,7 @@ import type { ComponentProps, ReactNode } from 'react'
 import { useFadingEdges } from '../lib/fading-edges.js'
 import { TABLE_DENSITY, TABLE_FRAME, TABLE_HEAD_STAYS } from '../lib/recipes.js'
 import { useForwardedRef } from '../lib/refs.js'
+import { useRoomyHeight } from '../lib/room-to-spare.js'
 import { momentText } from '../lib/row-moment.js'
 import type { RowMoment } from '../lib/row-moment.js'
 import { useScrollRegion } from '../lib/scroll-region.js'
@@ -45,8 +46,9 @@ export interface TableProps extends ComponentProps<'table'> {
  * While it scrolls and its cells hold no control, the frame is a stop of the keyboard, a region named
  * as the table is ("Table" in the provider's language, where it has no name).
  */
-export function Table({ density = 'regular', wrapperClassName, maxHeight, className, children, ...props }: TableProps) {
+export function Table({ density = 'regular', wrapperClassName, maxHeight: ownMaxHeight, className, children, ...props }: TableProps) {
   const frame = useRef<HTMLDivElement>(null)
+  const maxHeight = useRoomyHeight(ownMaxHeight)
   const unnamed = useMessages().table.region
   const region = useScrollRegion(frame, { label: props['aria-label'] ?? unnamed, labelledBy: props['aria-labelledby'] })
   useFadingEdges(frame)

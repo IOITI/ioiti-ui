@@ -940,3 +940,43 @@ test.describe('what scrolls in a frame of its own', () => {
     expect(phone.fields.width).toBe(phone.shop.width)
   })
 })
+
+test.describe('what opens large', () => {
+  test('Panel: Enter on its button, Tab round in it; Escape gives up what its chart reads and shows, then puts it back, the focus on its button', async ({ page }) => {
+    await visit(page, '/components/layout/panel')
+    const button = example(page, 'expandable').getByRole('button', { name: 'Enlarge Orders a day' })
+    await button.focus()
+    await page.keyboard.press('Enter')
+
+    const panel = page.getByRole('dialog', { name: 'Orders a day' })
+    const reduce = panel.getByRole('button', { name: 'Reduce Orders a day' })
+    await expect(reduce).toBeFocused()
+    await page.keyboard.press('Tab')
+    await expect(panel.getByRole('img', { name: 'Orders a day' })).toBeFocused()
+    await page.keyboard.press('Tab')
+    await expect(panel.getByRole('button', { name: 'Whole period' })).toBeFocused()
+    await page.keyboard.press('Tab')
+    await expect(panel.getByRole('slider', { name: 'Stretch shown, from' })).toBeFocused()
+    await page.keyboard.press('Tab')
+    await page.keyboard.press('Tab')
+    await expect(reduce).toBeFocused()
+
+    await page.keyboard.press('Tab')
+    await page.keyboard.press('ArrowRight')
+    // The day read, then the stretch chosen, then the panel.
+    await page.keyboard.press('Escape')
+    await expect(panel).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(panel).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(panel).toBeHidden()
+
+    // From its button, at once.
+    await button.focus()
+    await page.keyboard.press('Enter')
+    await expect(panel).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(panel).toBeHidden()
+    await expect(button).toBeFocused()
+  })
+})

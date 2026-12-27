@@ -5,6 +5,8 @@ export const DEV_MESSAGES = {
     'a dialog has neither a title nor an aria-label or aria-labelledby: a screen reader says "dialog" and nothing else. Give it a title, or name it.',
   'chart-series-beyond-four':
     'more series on one chart than the four the design compares: the fifth and those after it are grey unless given a colour.',
+  'panel-held-in':
+    'a Panel made large does not reach the edges of the window: something around it holds it in (a transform, a filter, a contain, or a dialog it is drawn in). Take that off, or leave expandable out.',
   'candlestick-dropped-bars':
     'a CandlestickChart was given bars it cannot draw (a moment that is none, a price that is no number, a high under a low): they are left out.',
   'line-chart-stacked-dashed':

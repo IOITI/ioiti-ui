@@ -1,15 +1,18 @@
 // What the Motion page plays of the things that take time: the figures of a tab come back to, a mark sent to what is chosen,
-// an hour that passes, a day read in its chart and in its rows, or played again, two weeks moved along.
+// an hour that passes, a day read in its chart and in its rows, or played again, two weeks moved along, a panel opened large.
 import {
   ALL_TIME,
   Button,
   ChartGroup,
+  Columns,
   DateRangeFilter,
   ExportButton,
   KpiGrid,
   KpiTile,
   LineChart,
+  LogViewer,
   Matrix,
+  Panel,
   Playback,
   QueryState,
   StatusHistory,
@@ -222,5 +225,27 @@ export function AlongScene() {
       <LineChart aria-label="Visits" height={150} data={QUARTERS} series={[{ key: 'visits', label: 'Visits' }]} area zero />
       <LineChart aria-label="Delay of an answer" height={130} data={QUARTERS} series={[{ key: 'delay', label: 'Delay' }]} formatValue={(value) => `${Math.round(value)} ms`} overview />
     </ChartGroup>
+  )
+}
+
+/** What a server said of a day, made up: 600 lines, one a minute. */
+const SAID = Array.from({ length: 600 }, (_, index) => {
+  const time = `${String(9 + Math.floor(index / 60)).padStart(2, '0')}:${String(index % 60).padStart(2, '0')}`
+  if (index % 97 === 60) return `${time} WARN  the stock was slow to answer: ${900 + (index % 7) * 130} ms`
+  if (index % 211 === 180) return `${time} ERROR a payment was refused: the card has expired`
+  return `${time} INFO  ${12 + ((index * 7) % 23)} orders taken in ${40 + ((index * 13) % 37)} ms`
+})
+
+/** Two panels to look into: the charts with their stretch, a log. */
+export function LargeScene() {
+  return (
+    <Columns>
+      <Panel title="Two weeks of a shop" expandable>
+        <AlongScene />
+      </Panel>
+      <Panel title="What its server said" expandable>
+        <LogViewer label="Server" lines={SAID} height={286} downloadName="server.log" />
+      </Panel>
+    </Columns>
   )
 }

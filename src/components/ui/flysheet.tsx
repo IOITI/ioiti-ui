@@ -14,6 +14,7 @@ import { isMotionReduced } from "../../lib/motion.js";
 import { timing } from "../../lib/motion-timing.js";
 import { motionTransitions } from "../../lib/motion-tokens.js";
 import { CLOSE_MD, SCRIM } from "../../lib/recipes.js";
+import { RoomContext } from "../../lib/room-to-spare.js";
 import { useScrollRegion } from "../../lib/scroll-region.js";
 import { cn } from "../../lib/utils.js";
 // ioiti-ui: its controls named in the provider's language, its width written in its locale.
@@ -687,7 +688,10 @@ export function SheetContent({
       <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-[inherit]">
         {/* ioiti-ui: its parts (Section) are h3s, under its title (an h2), larger than its text. */}
         <SectionContext.Provider value={IN_A_SHEET}>
-          <Region>{children}</Region>
+          {/* ioiti-ui: opened from a panel made large, its charts keep their own heights. */}
+          <RoomContext value={null}>
+            <Region>{children}</Region>
+          </RoomContext>
         </SectionContext.Provider>
       </div>
       {side === "top" && handle}

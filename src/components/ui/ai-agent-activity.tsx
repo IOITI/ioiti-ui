@@ -255,12 +255,15 @@ export const AgentActivityItem: React.FC<AgentActivityItemProps> = ({
   const Header = hasDetails ? 'button' : 'div';
 
   return (
-    <div className={cn('relative flex items-start gap-3 sm:gap-4 group', className)}>
+    // ioiti-ui: no line under the last one, said by the item: by the line (`group-last:`), each layer put in the page had
+    // the browser restyle all of it (scripts/check-source.mjs).
+    <div className={cn('relative flex items-start gap-3 sm:gap-4 group last:[&>[data-connector]]:hidden', className)}>
       {/* Subtle timeline connector line */}
       {!isLast && (
         <div
+          data-connector=""
           className={cn(
-            'absolute left-[9px] sm:left-[11px] top-6 bottom-[-20px] w-px bg-border/60 group-last:hidden',
+            'absolute left-[9px] sm:left-[11px] top-6 bottom-[-20px] w-px bg-border/60',
             followed && 'origin-top motion-safe:transition-[scale] motion-safe:duration-300 motion-safe:ease-soft motion-safe:starting:scale-y-0'
           )}
         />

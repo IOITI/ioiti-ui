@@ -34,6 +34,7 @@ export const KEYBOARD_FAMILIES = [
   'Tabs',
   'AppShell',
   'Sidebar',
+  'Panel',
   'ResizablePanels',
   'UserMenu',
   'LookPicker',

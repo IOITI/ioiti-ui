@@ -407,3 +407,102 @@ test.describe('all of a chart, under the stretch it shows', () => {
     expect((await shown(page)).captions).toEqual(before.captions)
   })
 })
+
+test.describe('a panel opened large', () => {
+  /** The first panel of the scene, its button in sight. */
+  const panel = async (page: Page) => {
+    await open(page)
+    const button = page.locator('#large').getByRole('button', { name: 'Enlarge Two weeks of a shop' })
+    await button.scrollIntoViewIfNeeded()
+    return { button, place: await button.locator('xpath=ancestor::section[1]').elementHandle() }
+  }
+  /** Presses *press* in the panel, and gives its width at each frame until it stands still. */
+  const widths = (page: Page, press: string) =>
+    page.evaluate(async (press) => {
+      const button = [...document.querySelectorAll<HTMLElement>('#large button')].find((each) => each.getAttribute('aria-label') === press)!
+      const part = button.closest('section')!
+      const seen = [part.getBoundingClientRect().width]
+      button.click()
+      const until = performance.now() + 700
+      while (performance.now() < until) {
+        await new Promise(requestAnimationFrame)
+        seen.push(part.getBoundingClientRect().width)
+      }
+      return seen.map(Math.round)
+    }, press)
+
+  test('grows from its place over the whole page, its charts taking the height there is', { tag: ['@smoke'] }, async ({ page }) => {
+    const { button, place } = await panel(page)
+    const before = (await place!.boundingBox())!
+    const held = () =>
+      page.evaluate(() => {
+        const scene = document.getElementById('large')!
+        return {
+          window: scene.querySelector<HTMLElement>('[style*="--shown-from"]')!.style.getPropertyValue('--shown-from'),
+          charts: [...scene.querySelectorAll('svg[role="img"]')].slice(0, 2).map((chart) => chart.getBoundingClientRect().height),
+        }
+      })
+    const small = await held()
+
+    await button.click()
+    const dialog = page.getByRole('dialog', { name: 'Two weeks of a shop' })
+    const view = page.viewportSize()!
+    await expect.poll(async () => (await dialog.boundingBox())!.width).toBeGreaterThan(view.width - 60)
+    await expect.poll(async () => (await dialog.boundingBox())!.height).toBeGreaterThan(view.height - 60)
+    // Over the shell: what is drawn at its corners is the panel's.
+    expect(await dialog.evaluate((part) => {
+      const { left, top, right } = part.getBoundingClientRect()
+      return [[left + 30, top + 30], [right - 40, top + 30]].every(([x, y]) => part.contains(document.elementFromPoint(x, y)))
+    })).toBe(true)
+    const large = await held()
+    // The same panel: its stretch is still chosen. Both charts as many times taller, and nothing left to scroll to.
+    expect(large.window).toBe(small.window)
+    const [first, second] = large.charts.map((height, index) => height / small.charts[index])
+    expect(first).toBeGreaterThan(1.2)
+    expect(second).toBeCloseTo(first, 1)
+    expect(await dialog.evaluate((part) => {
+      const body = part.querySelector('header')!.nextElementSibling!
+      return body.scrollHeight - body.clientHeight
+    })).toBeLessThanOrEqual(1)
+
+    await page.keyboard.press('Escape')
+    await expect.poll(async () => (await place!.boundingBox())!).toEqual(before)
+    expect(await held()).toEqual(small)
+    await expect(button).toBeFocused()
+  })
+
+  test('is seen on its way, there and back; at once where motion is reduced', async ({ page }) => {
+    await panel(page)
+    expect(new Set(await widths(page, 'Enlarge')).size).toBeGreaterThan(5)
+    expect(new Set(await widths(page, 'Reduce')).size).toBeGreaterThan(4)
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await panel(page)
+    expect(new Set(await widths(page, 'Enlarge')).size).toBe(2)
+    expect(new Set(await widths(page, 'Reduce')).size).toBe(2)
+  })
+
+  test('leaves no hint behind, where its button was', async ({ page }) => {
+    const { button } = await panel(page)
+    await button.hover()
+    await expect(page.getByRole('tooltip', { includeHidden: true })).toHaveText('Enlarge')
+    await button.click()
+    await page.waitForTimeout(500)
+    await expect(page.getByRole('tooltip', { includeHidden: true })).toHaveCount(0)
+  })
+})
+
+test('a layer that opens leaves the rest of the page as it is styled', async ({ page, browserName, browser }) => {
+  test.skip(browserName !== 'chromium', 'only Chromium says what it restyles')
+  await open(page)
+  await browser.startTracing(page, { categories: ['devtools.timeline'] })
+  await page.evaluate(async () => {
+    const layer = document.body.appendChild(document.createElement('div'))
+    await new Promise((done) => setTimeout(done, 100))
+    layer.remove()
+    await new Promise((done) => setTimeout(done, 100))
+  })
+  const { traceEvents } = JSON.parse((await browser.stopTracing()).toString()) as { traceEvents: { name: string; args: { elementCount?: number } }[] }
+  const restyled = traceEvents.filter((event) => event.name === 'UpdateLayoutTree').map((event) => event.args.elementCount ?? 0)
+  // A selector that ends in `*` after a place among siblings (`group-last:`) made it every element there is, twice.
+  expect(Math.max(...restyled)).toBeLessThan(await page.evaluate(() => document.querySelectorAll('*').length / 4))
+})

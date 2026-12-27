@@ -6404,6 +6404,28 @@
     "description": "`compact`: its body starts close under the header, for a list or a table whose first row is the content."
    },
    {
+    "name": "expandable",
+    "type": "boolean",
+    "default": "false",
+    "description": "A button at the end of its header opens it large, over the page: the same panel, what is in it as it was (a chart's zoom, how far a list is scrolled), its charts, its logs and its capped tables as tall as the window lets them be. The button, Escape or a press beside it puts it back. For a panel of a page, with a `title` to be named by."
+   },
+   {
+    "name": "expanded",
+    "type": "boolean",
+    "description": "Whether it is large, held by the page."
+   },
+   {
+    "name": "defaultExpanded",
+    "type": "boolean",
+    "default": "false",
+    "description": "Whether it is large at first, the panel holding it then."
+   },
+   {
+    "name": "onExpandedChange",
+    "type": "(expanded: boolean) => void",
+    "description": "Told as it is made large, and as it is put back."
+   },
+   {
     "name": "children",
     "type": "ReactNode",
     "required": true

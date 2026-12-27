@@ -108,6 +108,19 @@ for (const file of [...filesUnder('src'), ...filesUnder(join('gallery', 'src')),
     })
 }
 
+// A class that follows the place of what is around it among its siblings (`group-last:`) is a selector ending in `*`: for
+// it, the browser restyles every element of the page each time a child of <body> comes or goes (a hint, a menu, a toast),
+// 30 ms for 10,000 elements. What is around it says it of what it holds: `last:[&>[data-connector]]:hidden`.
+const PLACE_AROUND = /(?<![\w-])(?:group|peer|in)-(?:first|last|only|odd|even|empty|nth)(?![\w])/
+for (const file of [...filesUnder('src'), ...filesUnder(join('gallery', 'src')), ...filesUnder('templates')]) {
+  if (!/\.(ts|tsx|css)$/.test(file) || /\.test\.(ts|tsx)$/.test(file)) continue
+  readFileSync(join(root, file), 'utf8')
+    .split('\n')
+    .forEach((line, index) => {
+      if (PLACE_AROUND.test(line) && !/^\s*(?:\/\/|\*)/.test(line)) problems.push(`${file}:${index + 1}: a class by the place of what is around it, for which every layer that opens restyles the whole page: last:[&>…]: on what is around it`)
+    })
+}
+
 // One recipe per role (src/lib/recipes.ts, design-system/guide/README.md): a component names the design's tokens and
 // recipes, never a colour, a shadow, a curve or a radius of its own. Each rule names what it refuses and what to write.
 // The colours a class may not name by itself are the doctor's too, which reads an application's classes for them

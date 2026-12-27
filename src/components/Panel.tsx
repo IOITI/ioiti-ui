@@ -1,10 +1,20 @@
-import { useRef, useState } from 'react'
-import type { ReactNode } from 'react'
+import { Maximize2, Minimize2 } from 'lucide-react'
+import { useEffect, useId, useRef, useState } from 'react'
+import type { ReactNode, RefObject } from 'react'
 
+import { announce } from '../lib/announce.js'
+import { useControllableState } from '../lib/controllable.js'
+import { devWarn } from '../lib/dev.js'
+import { useFocusScope } from '../lib/focus-scope.js'
+import { describeKeys, keysInWords } from '../lib/keys.js'
+import { useLaidOver } from '../lib/laid-over.js'
+import { FADES_IN, GLIDES, SECTION, SECTION_OVER, SECTION_SIZE } from '../lib/recipes.js'
+import { RoomContext, useRoom } from '../lib/room-to-spare.js'
+import { useScrollRegion } from '../lib/scroll-region.js'
 import { cn } from '../lib/utils.js'
 import type { Crumb } from '../shell/navigation.js'
 import { useOpenedName, usePageName, useTabTitle } from '../shell/page-trail-context.js'
-import { FADES_IN, GLIDES, SECTION, SECTION_SIZE } from '../lib/recipes.js'
+import { IconButton } from './IconButton.js'
 import { useMessages } from './locale-context.js'
 import { PanelBodyContext } from './panel-body-context.js'
 import { Region } from './Region.js'
@@ -31,8 +41,24 @@ export interface PanelProps {
    * @default 'regular'
    */
   density?: 'regular' | 'compact'
+  /**
+   * A button at the end of its header opens it large, over the page: the same panel, what is in it as it was (a chart's zoom,
+   * how far a list is scrolled), its charts, its logs and its capped tables as tall as the window lets them be. The button,
+   * Escape or a press beside it puts it back. For a panel of a page, with a `title` to be named by.
+   * @default false
+   */
+  expandable?: boolean
+  /** Whether it is large, held by the page. */
+  expanded?: boolean
+  /** Whether it is large at first, the panel holding it then. */
+  defaultExpanded?: boolean
+  /** Told as it is made large, and as it is put back. */
+  onExpandedChange?: (expanded: boolean) => void
   children: ReactNode
 }
+
+/** What watches a panel's body, where it is in its place: nothing. */
+const NOWHERE: RefObject<HTMLElement | null> = { current: null }
 
 /** A panel stands on the page as a Section does in a sheet: the same title, description and action. */
 const HEADER = SECTION_SIZE.sheet
@@ -43,30 +69,88 @@ const HEADER = SECTION_SIZE.sheet
  * place it is given: in a grid's column or a row, what it holds (a line that does not wrap, a wide table)
  * is laid out in its width, cut short or scrolled in its own frame, rather than widening the column.
  */
-export function Panel({ id, title, description, action, bar = false, className, bodyClassName, density = 'regular', children }: PanelProps) {
+export function Panel({
+  id,
+  title,
+  description,
+  action,
+  bar = false,
+  className,
+  bodyClassName,
+  density = 'regular',
+  expandable = false,
+  expanded,
+  defaultExpanded = false,
+  onExpandedChange,
+  children,
+}: PanelProps) {
   const body = useRef<HTMLDivElement>(null)
+  const frame = useRef<HTMLElement>(null)
+  const titleId = useId()
+  const { layout: words, keys } = useMessages()
+  const [asked, setExpanded] = useControllableState(expanded, defaultExpanded, onExpandedChange)
+  const large = expandable && asked
+  const putBack = () => setExpanded(false)
+
+  useLaidOver(frame, body, { on: large, className, press: putBack })
+  const room = useRoom(body, large)
+  // Large, it is a dialog: it keeps the focus, which stays on its own button where that opened it.
+  useFocusScope(frame, { active: large, initialFocus: () => frame.current, onEscape: putBack })
+  const stop = useScrollRegion(large ? body : NOWHERE, title ? { labelledBy: titleId } : { label: words.panel })
+  const was = useRef(large)
+  useEffect(() => {
+    if (was.current !== large) announce(large ? words.enlarged(describeKeys('escape', undefined, keys)) : words.reduced)
+    was.current = large
+  }, [large, words, keys])
+  useEffect(() => {
+    if (large && !title) devWarn('dialog-unnamed')
+  }, [large, title])
+
   return (
     <section
+      ref={frame}
       id={id}
+      {...(large && { role: 'dialog', 'aria-modal': true, 'aria-labelledby': title ? titleId : undefined, tabIndex: -1 })}
       className={cn(
         SECTION, 'min-w-0 text-foreground glass-edge',
+        expandable && SECTION_OVER,
+        large && 'flex flex-col focus:outline-none',
         className,
       )}
     >
-      {(title || action) && (
+      {(title || action || expandable) && (
         <header className="flex flex-wrap items-start justify-between gap-3 px-5 pt-5">
           <div className={cn('min-w-0', bar && title && HEADER.head)}>
-            {title && <h2 className={cn('text-balance break-words font-semibold', HEADER.title)}>{title}</h2>}
+            {title && <h2 id={expandable ? titleId : undefined} className={cn('text-balance break-words font-semibold', HEADER.title)}>{title}</h2>}
             {description && <p className={cn('text-pretty text-muted-foreground', HEADER.description)}>{description}</p>}
           </div>
-          {action && <div className={cn('flex shrink-0 items-center gap-2', HEADER.action)}>{action}</div>}
+          {(action || expandable) && (
+            <div className={cn('flex shrink-0 items-center gap-2', HEADER.action)}>
+              {action}
+              {expandable && (
+                <IconButton
+                  id={`${titleId}-button`}
+                  label={large ? words.reduce : words.enlarge}
+                  aria-labelledby={title ? `${titleId}-button ${titleId}` : undefined}
+                  hint={large ? words.reduceHint(keysInWords('escape', undefined, keys)) : words.enlarge}
+                  icon={large ? <Minimize2 /> : <Maximize2 />}
+                  onClick={() => setExpanded(!large)}
+                  className="-mr-1 size-7 [&>svg]:size-4"
+                />
+              )}
+            </div>
+          )}
         </header>
       )}
       {/* Its parts (Sections) under its title, a step smaller: never larger than what holds them. */}
       <SectionContext.Provider value={under(title ? 2 : 1, 'part')}>
         <PanelBodyContext value={body}>
-          <div ref={body} className={cn('p-5', GLIDES, density === 'compact' && 'pt-2', bodyClassName)}>
-            <Region>{children}</Region>
+          <div
+            ref={body}
+            {...(large && stop)}
+            className={cn('p-5', GLIDES, density === 'compact' && 'pt-2', large && 'min-h-0 flex-1 overflow-y-auto', bodyClassName)}
+          >
+            <Region>{expandable ? <RoomContext value={room}>{children}</RoomContext> : children}</Region>
           </div>
         </PanelBodyContext>
       </SectionContext.Provider>

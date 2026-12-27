@@ -195,7 +195,8 @@ export function StatCard({
   const onKey = (e: React.KeyboardEvent) => {
     if (e.key === "ArrowRight") setActive((a) => clamp((a ?? n - 2) + 1, 0, n - 1));
     else if (e.key === "ArrowLeft") setActive((a) => clamp((a ?? n) - 1, 0, n - 1));
-    else if (e.key === "Escape") setActive(null);
+    // ioiti-ui: nothing read, it is left to what is around the chart (a dialog, a panel made large).
+    else if (e.key === "Escape" && active !== null) setActive(null);
     else return;
     e.preventDefault();
   };

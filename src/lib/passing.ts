@@ -25,21 +25,30 @@ const NEIGHBOUR = 320
 export interface Passing {
   /** Whether one is open, or was a moment ago: the next one opens without its delay. */
   warm: () => boolean
+  /** *layer* waits for its delay, to open. */
+  awaited: (layer: Passed) => void
   /** *layer* opens beside *trigger*: the one open goes at once, and where it was is given, for *layer* to come from there. */
   open: (layer: Passed, trigger: DOMRect | undefined) => DOMRect | null
   /** *layer* has closed. */
   closed: (layer: Passed) => void
   /** *layer* is no more: it leaves nothing to go on from. */
   forget: (layer: Passed) => void
+  /** What they stand beside goes elsewhere by itself (a panel made large): the one open closes, the one awaited too. */
+  leave: () => void
 }
 
 export function passing(): Passing {
   let last: { layer: Passed; at: number | null } | null = null
+  let next: Passed | null = null
   return {
     warm: () => last !== null && (last.at === null || performance.now() - last.at < WARM),
+    awaited(layer) {
+      next = layer
+    },
     open(layer, trigger) {
       const before = last
       last = { layer, at: null }
+      next = null
       if (!before || before.layer === layer) return null
       const box = before.layer.box()
       const from = box?.isConnected ? box.getBoundingClientRect() : null
@@ -57,6 +66,13 @@ export function passing(): Passing {
     },
     forget(layer) {
       if (last?.layer === layer) last = null
+      if (next === layer) next = null
+    },
+    leave() {
+      const [open, coming] = [last, next]
+      last = next = null
+      if (open?.at === null) open.layer.close()
+      coming?.close()
     },
   }
 }

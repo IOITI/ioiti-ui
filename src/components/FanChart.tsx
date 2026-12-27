@@ -13,6 +13,7 @@ import { usePlayed } from '../lib/chart-played.js'
 import { Tooltip, useChartFormat, useDismissOutside, useElementWidth } from '../lib/chart-primitives.js'
 import { niceDomain, niceStep } from '../lib/chart-scale.js'
 import { motionTransitions } from '../lib/motion-tokens.js'
+import { useRoomyHeight } from '../lib/room-to-spare.js'
 import { cn } from '../lib/utils.js'
 import { InPlot, Limits, Markers, PlaceAxis, PlayedMoment, PlayedPlot, ReadMoment, ValueAxis } from './chart-parts.js'
 import { ChartLegend } from './ChartLegend.js'
@@ -183,7 +184,7 @@ export function FanChart({
   references = [],
   markers = [],
   zero = false,
-  height = 260,
+  height: ownHeight = 260,
   formatValue: givenFormatValue,
   formatTick: givenFormatTick,
   formatX: givenFormatX,
@@ -197,6 +198,7 @@ export function FanChart({
 }: FanChartProps) {
   const reduce = useReducedMotionConfig()
   const draw = animated && !reduce
+  const height = useRoomyHeight(ownHeight)
   // Its numbers and words in the interface's locale and language, where the application gives none of its own.
   const chartFormat = useChartFormat()
   const formatValue = givenFormatValue ?? chartFormat.format
@@ -294,7 +296,8 @@ export function FanChart({
       Escape: () => null,
     }
     const go = move[event.key]
-    if (!go) return
+    // Nothing read: Escape is left to what is around the chart (a dialog, a panel made large).
+    if (!go || (event.key === 'Escape' && active === null)) return
     event.preventDefault()
     setActive(go)
   }
