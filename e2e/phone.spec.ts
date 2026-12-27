@@ -87,6 +87,20 @@ test.describe('the bar of a phone', () => {
     await expect.poll(async () => (await barTop(page)) - (await bottom(toast))).toBeGreaterThan(8)
   })
 
+  test('a message has the width of the window for its words, none of them cut', { tag: ['@smoke'] }, async ({ page }) => {
+    await visit(page, '/components/feedback/undo-toast')
+    await page.getByRole('button', { name: 'Remove two files' }).click()
+    const message = page.getByRole('status').locator('.shadow-elevated')
+    const words = message.getByText('Removed for good in a few seconds')
+    await expect(words).toBeVisible()
+    await settled(page)
+    expect(await words.evaluate((element) => element.scrollHeight - element.clientHeight)).toBeLessThan(2)
+    // As far from one side as from the other.
+    const { x, width } = await boxOf(message)
+    expect(x).toBeGreaterThan(8)
+    expect(Math.abs(PHONE.width - x - width - x)).toBeLessThan(2)
+  })
+
   test('a page read down gets its room back: the bar closes around its name, whole again a little way up', { tag: ['@smoke'] }, async ({ page }) => {
     await visit(page, '/components')
     const width = async () => Math.round((await boxOf(surface(page))).width)

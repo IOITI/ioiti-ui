@@ -38,6 +38,8 @@ What is not released yet is under [Unreleased]. The versions before 0.24.0 keep 
   its last rows too.
 - `ItemList`, and the lists and tables given a `removal`: Enter held down on the button that takes an item away takes that one
   alone. The focus went on to the next one's button, which the same Enter pressed too, then to the one after it.
+- `Toast`, `UndoToast`, and those of a `ToastProvider`: on a phone, a message has the width of the window for its words. It had
+  half of it, or 280 px, and cut what it said after two short lines.
 - `SelectionBasket`, and through it the selection of a `DataTable`: the toasts stand above it at the foot of the page or of the
   window, as above a `SaveBar`. The Undo of rows just removed hid what could be done with the next ones chosen.
 - `Playback`: given another day, or a part of the one it had (`from`, `to`), it shows all of it unless the moment it stood at is

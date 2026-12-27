@@ -58,11 +58,12 @@ export interface ToastProps {
 
 const positionClasses: Record<ToastPosition, string> = {
   'top-left': 'top-5 left-5 items-start',
-  'top-center': 'top-5 left-1/2 -translate-x-1/2 items-center',
+  // ioiti-ui: as wide as its words, up to the window's margins: put at the middle, it had half of the window for them.
+  'top-center': 'top-5 left-1/2 w-max max-w-[calc(100vw-2.5rem)] -translate-x-1/2 items-center',
   'top-right': 'top-5 right-5 items-end',
   // ioiti-ui: above the bar of a phone, drawn in a page of a shell that has one (AppShell's `phoneBar`).
   'bottom-left': 'bottom-[calc(var(--phone-bar-room,0px)+1.25rem)] left-5 items-start',
-  'bottom-center': 'bottom-[calc(var(--phone-bar-room,0px)+1.25rem)] left-1/2 -translate-x-1/2 items-center',
+  'bottom-center': 'bottom-[calc(var(--phone-bar-room,0px)+1.25rem)] left-1/2 w-max max-w-[calc(100vw-2.5rem)] -translate-x-1/2 items-center',
   'bottom-right': 'bottom-[calc(var(--phone-bar-room,0px)+1.25rem)] right-5 items-end',
 };
 

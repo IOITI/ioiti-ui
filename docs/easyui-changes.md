@@ -1100,6 +1100,8 @@ otherwise).
 - `directional-tooltip`, `peek-card` (1.16.1): a focus opens them only where it is one to be seen (`src/lib/focus-seen.ts`), not
   the one a layer gives its first control as a press opens it.
 - `selection-basket` (1.16.1): `fixed` or `sticky`, it lifts the toasts above it (`useUnderToasts`), as `SaveBar` does.
+- `velocity-toast`, `undo-toast` (1.16.1): at the middle of the window, as wide as their words up to its margins: they had half
+  of it, too little on a phone.
 
 ## ioiti-ui's own changes
 
