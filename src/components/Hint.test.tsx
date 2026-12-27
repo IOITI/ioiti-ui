@@ -46,6 +46,31 @@ describe('a hint', () => {
     expect(button).toHaveAccessibleDescription('Mark them all as read')
   })
 
+  it('does not show on a script\'s focus after a press, where the browser calls it one to be seen', async () => {
+    const user = userEvent.setup()
+    render(
+      <>
+        <button type="button">Notifications</button>
+        <Hint content="Mark them all as read">
+          <button type="button">Read all</button>
+        </Hint>
+      </>,
+    )
+    const button = screen.getByRole('button', { name: 'Read all' })
+    // Safari before 27, of a button pressed on its icon.
+    vi.spyOn(button, 'matches').mockReturnValue(true)
+    await user.click(screen.getByRole('button', { name: 'Notifications' }))
+    act(() => button.focus())
+    await pastTheGrace()
+    expect(screen.queryByRole('tooltip', { hidden: true })).not.toBeInTheDocument()
+
+    // By the keys, it does.
+    act(() => button.blur())
+    await user.keyboard('{Shift}')
+    act(() => button.focus())
+    expect(await screen.findByRole('tooltip', { hidden: true })).toHaveTextContent('Mark them all as read')
+  })
+
   it('stays while the pointer goes onto it and rests there, and goes on Escape (WCAG 1.4.13)', async () => {
     const user = userEvent.setup()
     render(

@@ -174,9 +174,10 @@ E2E_SOURCE=1 E2E_PORT=4181 npm run e2e -- a11y.spec   # on the source (vite's de
   `useInPhoneBar()` and gives its panel to `PhoneBarPanel` (`src/components/phone-bar-context.ts`), never a layer of its own
   there; what gives its room up while a page is read takes `PHONE_BAR_FOLDS`. The bar's room is `<main>`'s own padding, above
   which what is `sticky` stands by itself; what is `fixed` to the foot of the window adds `var(--phone-bar-room,0px)` to its
-  `bottom`, and what the toasts clear is measured (`footTaken`, `src/lib/foot.ts`). A part of the page laid over all of it (a
-  panel made large) is laid over the bar too, which stands under its scrim. A wide window is drawn as without it, to the
-  letter (`PhoneBar.test.tsx`).
+  `bottom`. What stands at the foot lifts the toasts above it (`useUnderToasts`, `src/components/toast-context.ts`: a SaveBar, a
+  table's selection), by what it takes there (`footTaken`, `src/lib/foot.ts`). A part of the page laid over all of it (a panel
+  made large) is laid over the bar too, which stands under its scrim. A wide window is drawn as without it, to the letter
+  (`PhoneBar.test.tsx`).
 - **What scrolls and holds no control** (a table's frame, code, a sheet's body, a page of text) is a stop of the
   keyboard while it scrolls, a region named by what it holds: `useScrollRegion` (`src/lib/scroll-region.ts`), never a
   tab index measured by hand. What fits is no stop, nor a frame that holds a control, which Tab reaches.

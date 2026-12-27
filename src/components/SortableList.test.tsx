@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { expectAccessible } from '../../test/a11y.js'
 import { fr } from '../locales/fr.js'
-import { movedTo, placeAt } from '../lib/sorting.js'
+import { movedTo, placeAt, placeIn } from '../lib/sorting.js'
 import { IoitiProvider } from './IoitiProvider.js'
 import { SortableList } from './SortableList.js'
 
@@ -21,7 +21,7 @@ const list = (props = {}) => (
 function layOut() {
   vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(40)
   vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
-    const at = this.tagName === 'LI' ? [...this.parentElement!.children].indexOf(this) : 0
+    const at = this.tagName === 'LI' && this.parentElement ? [...this.parentElement.children].indexOf(this) : 0
     const moved = Number(/translateY\((-?[\d.]+)px\)/.exec((this as HTMLElement).style.transform)?.[1] ?? 0)
     return new DOMRect(0, at * 44 + moved, 200, this.tagName === 'OL' ? 172 : 40)
   })
@@ -66,6 +66,26 @@ describe('SortableList', () => {
     expect(items.map((item) => item.style.transform)).toEqual(['', '', '', ''])
   })
 
+  it('goes beside what it was put beside where the list has changed meanwhile, and nowhere once it is gone', () => {
+    layOut()
+    const onChange = vi.fn()
+    const held = (value: string[]) => list({ value, defaultValue: undefined, onChange })
+    const { rerender } = render(held(NAMES))
+    const drop = (meanwhile: string[]) => {
+      fireEvent.pointerDown(screen.getByRole('button', { name: 'Move Orders' }), { ...pointer, clientY: 20 })
+      fireEvent.pointerMove(window, { ...pointer, clientY: 20 + 95 })
+      // Read again by the page: between Stock and Visits, the hand does not know of it.
+      rerender(held(meanwhile))
+      fireEvent.pointerUp(window, pointer)
+    }
+    drop(['Orders', 'Stock', 'Visits', 'Zones'])
+    expect(onChange).toHaveBeenCalledExactlyOnceWith(['Stock', 'Orders', 'Visits', 'Zones'])
+    rerender(held(NAMES))
+    drop(['Returns', 'Stock', 'Visits'])
+    expect(onChange).toHaveBeenCalledTimes(1)
+    expect(shown()).toEqual(['Returns', 'Stock', 'Visits'])
+  })
+
   it('is put back by Escape, which a dialog around it does not hear', () => {
     layOut()
     const [onChange, onKeyDown] = [vi.fn(), vi.fn()]
@@ -107,5 +127,16 @@ describe('where the item in the hand goes', () => {
     expect(placeAt(items, 2, 65)).toBe(1)
     expect(placeAt(items, 2, 10)).toBe(0)
     expect(movedTo(['a', 'b', 'c'], 0, 2)).toEqual(['b', 'c', 'a'])
+  })
+
+  it('is beside what it was put beside in a list that changed: after the one before it, else before the one after', () => {
+    // "a" put between "c" and "d".
+    const order = ['b', 'c', 'a', 'd']
+    expect(placeIn(['a', 'b', 'c', 'd'], order, 2)).toBe(2)
+    expect(placeIn(['a', 'c', 'd'], order, 2)).toBe(1)
+    expect(placeIn(['a', 'b', 'new', 'd'], order, 2)).toBe(1)
+    expect(placeIn(['new', 'a', 'd'], order, 2)).toBe(1)
+    // None of them is left: where it is.
+    expect(placeIn(['new', 'a', 'other'], order, 2)).toBe(1)
   })
 })

@@ -5,7 +5,7 @@
 // The pages and journeys tagged @smoke run in Firefox and WebKit too.
 import type { Locator, Page } from '@playwright/test'
 
-import { arrived, expect, tabKeys, test } from './fixtures'
+import { arrived, expect, seesEveryFocus, tabKeys, test } from './fixtures'
 
 /** A page of the gallery, once it has arrived. */
 async function visit(page: Page, path: string): Promise<void> {
@@ -649,6 +649,15 @@ test.describe('layers over the page', () => {
     await page.keyboard.press('Enter')
     await expect(readAll).toBeFocused()
     await expect(tip).toHaveText('Mark them all as read')
+  })
+
+  test('Hint: none by itself after a press either, where the browser calls every focus one to be seen', async ({ page }) => {
+    await seesEveryFocus(page)
+    await visit(page, '/components/top-bar/notification-bell')
+    await example(page, 'items').getByRole('button', { name: /unread notifications/ }).click()
+    await expect(page.getByRole('button', { name: 'Read all' })).toBeFocused()
+    await page.waitForTimeout(500)
+    await expect(page.locator('[role="tooltip"]')).toHaveCount(0)
   })
 
   test('DataTable: its list of columns, opened from its button; a Tab out of it closes it, the focus back on its button', async ({ page, browserName }) => {

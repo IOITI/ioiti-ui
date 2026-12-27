@@ -13,6 +13,7 @@ A day played again in the charts of its `ChartGroup`, what is to come faint, wha
 
 - It never starts by itself, and at its end all of the day is shown again.
 - `LineChart`, `FanChart` and `CandlestickChart` follow it, their scale the whole day's; so do the rows that say when they are of (`moment`). The page's own figures follow with `usePlayedMoment()`.
+- Given another period (`from`, `to`: the next day, a trade of this one), it shows all of it, unless the moment it stood at is in it.
 - Put it over the charts it plays, as wide as they are.
 - For a stretch of the day to look at, not one to watch go by, choose it in a chart (`defaultSpan` on the group).
 

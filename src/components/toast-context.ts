@@ -1,5 +1,7 @@
-import { createContext, useContext } from 'react'
+import { createContext, useContext, useId, useLayoutEffect } from 'react'
+import type { RefObject } from 'react'
 
+import { footTaken } from '../lib/foot.js'
 import type { StatusTone } from '../lib/tones.js'
 
 /**
@@ -42,6 +44,17 @@ export function useToast(): ShowToast {
  * under its key, 0 once it is gone; the toasts clear the highest.
  */
 export const ToastInsetContext = createContext<((key: string, inset: number) => void) | null>(null)
+
+/** Lifts the toasts above *bar* while it is *shown* at the foot of the page, or of the window. */
+export function useUnderToasts(bar: RefObject<HTMLElement | null>, shown = true): void {
+  const lift = useContext(ToastInsetContext)
+  const key = useId()
+  useLayoutEffect(() => {
+    if (!lift) return
+    lift(key, shown ? footTaken(bar.current) : 0)
+    return () => lift(key, 0)
+  }, [lift, key, bar, shown])
+}
 
 /**
  * Whether a toast is drawn in ToastProvider's live regions, there from the start, which say it: it is no live region of

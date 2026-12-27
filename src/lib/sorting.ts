@@ -14,6 +14,18 @@ export function movedTo<Item>(items: readonly Item[], from: number, to: number):
   return moved
 }
 
+/**
+ * The place, in the list as it is *now*, of the one at *to* in the *order* the hand leaves, for `movedTo`: beside what it was
+ * put beside. The list may have changed while it was held: one of the others gone, or come. By their keys.
+ */
+export function placeIn(now: readonly string[], order: readonly string[], to: number): number {
+  const others = now.filter((key) => key !== order[to])
+  const before = order.slice(0, to).findLast((key) => others.includes(key))
+  if (before !== undefined) return others.indexOf(before) + 1
+  const after = order.slice(to + 1).find((key) => others.includes(key))
+  return after === undefined ? now.indexOf(order[to]) : others.indexOf(after)
+}
+
 /** How far the others move for the room the one at *held* takes: its height, and what is between two items. */
 export function roomOf(items: readonly Standing[], held: number): number {
   const between = items.length > 1 ? items[1].top - items[0].top - items[0].height : 0

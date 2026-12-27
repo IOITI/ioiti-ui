@@ -1,4 +1,5 @@
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
+import { useState } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { fakeAnimations } from '../test/animations.js'
@@ -87,6 +88,41 @@ describe('a list that makes room', () => {
     expect(screen.getByRole('textbox', { name: 'Of Lyon' })).toHaveFocus()
     rerender(list('Paris'))
     expect(screen.getByRole('textbox', { name: 'Of Paris' })).toHaveFocus()
+  })
+
+  it('gives the focus on, not the key that is still held: Enter takes one item away, however long it is down', () => {
+    function Cities() {
+      const [names, setNames] = useState(['Paris', 'Nantes', 'Lyon'])
+      return (
+        <Room as="ul">
+          {names.map((name) => (
+            <li key={name}>
+              <button type="button" onClick={() => setNames((all) => all.filter((each) => each !== name))}>
+                Remove {name}
+              </button>
+            </li>
+          ))}
+        </Room>
+      )
+    }
+    render(<Cities />)
+    const button = (name: string) => screen.getByRole('button', { name: `Remove ${name}` })
+    /** Whether the browser goes on with it, pressing what has the focus. */
+    const goesOn = (key: string, repeat = true) => fireEvent.keyDown(document.activeElement!, { key, repeat })
+    button('Paris').focus()
+    expect(goesOn('Enter', false)).toBe(true)
+    fireEvent.click(button('Paris'))
+    expect(button('Nantes')).toHaveFocus()
+    expect([goesOn('Enter'), goesOn('Enter'), goesOn(' ')]).toEqual([false, false, false])
+    // Another key pressed or let go of meanwhile, the Tab that led there: it is held all the same.
+    fireEvent.keyUp(button('Nantes'), { key: 'Tab' })
+    fireEvent.keyDown(button('Nantes'), { key: 'Shift' })
+    expect(goesOn('Enter')).toBe(false)
+    // What moves goes on, held as it is.
+    expect(goesOn('ArrowDown')).toBe(true)
+    // Let go of, the next press is its own, however long.
+    fireEvent.keyUp(button('Nantes'), { key: 'Enter' })
+    expect([goesOn('Enter', false), goesOn('Enter')]).toEqual([true, true])
   })
 
   it('only fades in what comes where motion is reduced', () => {

@@ -166,6 +166,26 @@ export async function film(page: Page, press: Locator | (() => Promise<void>), l
   await page.clock.resume()
 }
 
+/**
+ * A browser that calls every focus one to be seen (`:focus-visible`), as Safari before 27 does the one a script gives once a
+ * button was pressed on its icon. Before the page opens.
+ */
+export async function seesEveryFocus(page: Page): Promise<void> {
+  await page.addInitScript(() => {
+    const { matches, querySelector } = Element.prototype
+    Object.assign(Element.prototype, {
+      matches(this: Element, selector: string) {
+        return selector === ':focus-visible' ? this === document.activeElement : matches.call(this, selector)
+      },
+      querySelector(this: Element, selector: string) {
+        if (selector !== ':focus-visible') return querySelector.call(this, selector)
+        const focused = document.activeElement
+        return focused !== this && this.contains(focused) ? focused : null
+      },
+    })
+  })
+}
+
 /** The gallery's components in French from the first paint, as its language choice keeps it (language-context.ts). */
 export async function inFrench(page: Page): Promise<void> {
   await page.addInitScript(() => window.localStorage.setItem('ioiti-gallery.language', 'fr'))

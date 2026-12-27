@@ -10,7 +10,7 @@ import { leaveWords } from '../lib/leave-words.js'
 import { isMotionReduced } from '../lib/motion.js'
 import { timing } from '../lib/motion-timing.js'
 import { motionTransitions } from '../lib/motion-tokens.js'
-import { movedTo, placeAt, roomOf, shiftOf } from '../lib/sorting.js'
+import { movedTo, placeAt, placeIn, roomOf, shiftOf } from '../lib/sorting.js'
 import type { Standing } from '../lib/sorting.js'
 import { cn } from '../lib/utils.js'
 import { useMessages } from './locale-context.js'
@@ -60,8 +60,9 @@ interface Hand {
   grab: number
   startY: number
   begun: boolean
-  /** The items as they stood when it was taken. */
+  /** The items as they stood when it was taken, and their keys. */
   items: HTMLElement[]
+  keys: string[]
   standing: Standing[]
   frame?: number
 }
@@ -139,11 +140,15 @@ export function SortableList<Item>({
     if (!now.begun) return
     const { items: all, from, to } = now
     const tops = all.map(topOf)
-    const moved = keep && to !== from
+    // The list may be another by now, as when it is read again: the one in the hand moves, wherever it is in it.
+    const keys = items.map(getKey)
+    const at = keys.indexOf(now.key)
+    const place = placeIn(keys, movedTo(now.keys, from, to), to)
+    const moved = keep && to !== from && at !== -1 && place !== at
     flushSync(() => {
       setHeld(null)
       setPlaced(true)
-      if (moved) setItems(movedTo(items, from, to))
+      if (moved) setItems(movedTo(items, at, place))
     })
     for (const item of all) {
       for (const glide of item.getAnimations?.() ?? []) glide.cancel()
@@ -152,7 +157,7 @@ export function SortableList<Item>({
     // From where each is seen to where it is now: the one let go of from the hand.
     all.forEach((item, index) => settle(item, tops[index]))
     setPlaced(false)
-    if (moved) say(items[from], to)
+    if (moved) say(items[at], place)
   }
 
   // Heard on the page: the hand goes out of the grip, and the page may scroll under it.
@@ -231,6 +236,7 @@ export function SortableList<Item>({
       grab: event.clientY - topOf(all[index]),
       begun: false,
       items: all,
+      keys: items.map(getKey),
       standing: all.map((item) => ({ top: topOf(item) - start, height: item.offsetHeight })),
     }
   }

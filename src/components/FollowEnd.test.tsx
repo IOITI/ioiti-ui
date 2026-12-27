@@ -17,12 +17,16 @@ beforeEach(() => {
   vi.stubGlobal(
     'ResizeObserver',
     class {
+      private told: () => void
       constructor(told: () => void) {
+        this.told = told
         grew.push(told)
       }
       observe() {}
       unobserve() {}
-      disconnect() {}
+      disconnect() {
+        grew = grew.filter((told) => told !== this.told)
+      }
     },
   )
   vi.spyOn(Element.prototype, 'scrollHeight', 'get').mockImplementation(() => height)
@@ -40,6 +44,12 @@ const grow = (to: number) => {
 const scrollTo = (frame: HTMLElement, top: number) => {
   frame.scrollTop = top
   fireEvent.scroll(frame)
+}
+/** A box in it, or beside it, glides from 60 px to less: at its new height for a moment, it takes the view up. */
+const measure = async (frame: HTMLElement, up: number) => {
+  glideSize(document.createElement('div'), 'height', 60)
+  frame.scrollTop -= up
+  await act(() => Promise.resolve())
 }
 const written = (props: { of?: string; live?: boolean } = {}) => (
   <div data-testid="frame" style={{ overflowY: 'auto' }}>
@@ -124,15 +134,9 @@ describe('FollowEnd', () => {
     const user = userEvent.setup()
     render(written())
     const frame = screen.getByTestId('frame')
-    /** A box in it, or beside it, glides from 60 px to less: at its new height for a moment, it takes the view up. */
-    const measure = async (up: number) => {
-      glideSize(document.createElement('div'), 'height', 60)
-      frame.scrollTop -= up
-      await act(() => Promise.resolve())
-    }
     grow(1000)
     fireEvent.scroll(frame)
-    await measure(23)
+    await measure(frame, 23)
     expect(frame.scrollTop).toBe(900)
     fireEvent.scroll(frame)
     grow(1200)
@@ -141,7 +145,7 @@ describe('FollowEnd', () => {
 
     // Let go of, the view is the reader's: nothing leads it back there.
     scrollTo(frame, 700)
-    await measure(23)
+    await measure(frame, 23)
     expect(frame.scrollTop).toBe(677)
     fireEvent.scroll(frame)
     grow(1300)
@@ -150,7 +154,7 @@ describe('FollowEnd', () => {
     // On its way there by the button, it goes on from where it was.
     await user.click(screen.getByRole('button', { name: 'Latest' }))
     await waitFor(() => expect(frame.scrollTop).toBeGreaterThan(1060))
-    await measure(40)
+    await measure(frame, 40)
     fireEvent.scroll(frame)
     await waitFor(() => expect(frame.scrollTop).toBe(1200))
     grow(1400)
@@ -206,6 +210,105 @@ describe('FollowEnd', () => {
     height = 1300
     rerender(written({ of: 'second', live: false }))
     expect(frame.scrollTop).toBe(1000)
+  })
+
+  it('leaves the reader where they are as it is written on, and follows it for one who is at its foot', async () => {
+    // Opened once it was over: at its top.
+    const { rerender } = render(written({ of: 'task', live: false }))
+    const frame = screen.getByTestId('frame')
+    height = 1200
+    rerender(written({ of: 'task' }))
+    grow(1200)
+    expect(frame.scrollTop).toBe(0)
+    expect(screen.getByRole('button', { name: 'Latest' })).toBeInTheDocument()
+
+    // Over again, they go down to its foot by themselves; it goes on, longer at once.
+    rerender(written({ of: 'task', live: false }))
+    scrollTo(frame, 700)
+    scrollTo(frame, 1100)
+    height = 1300
+    rerender(written({ of: 'task' }))
+    expect(frame.scrollTop).toBe(1200)
+    grow(1500)
+    expect(frame.scrollTop).toBe(1400)
+    fireEvent.scroll(frame)
+    await waitFor(() => expect(screen.queryByRole('button')).not.toBeInTheDocument())
+
+    // Followed to its end, and read again from further up.
+    rerender(written({ of: 'task', live: false }))
+    scrollTo(frame, 600)
+    rerender(written({ of: 'task' }))
+    grow(1700)
+    expect(frame.scrollTop).toBe(600)
+    expect(screen.getByRole('button', { name: 'Latest' })).toBeInTheDocument()
+  })
+
+  it('knows its reader at its foot once it is over, a box measured or not, and leaves them their few lines above it', async () => {
+    const { rerender } = render(written({ of: 'job' }))
+    const frame = screen.getByTestId('frame')
+    grow(1000)
+    fireEvent.scroll(frame)
+    // It ends with a step that folds: 70 px less for a moment.
+    rerender(written({ of: 'job', live: false }))
+    await measure(frame, 70)
+    expect(frame.scrollTop).toBe(900)
+    fireEvent.scroll(frame)
+    height = 1100
+    rerender(written({ of: 'job' }))
+    expect(frame.scrollTop).toBe(1000)
+    fireEvent.scroll(frame)
+
+    // A box measured elsewhere moves nobody.
+    rerender(written({ of: 'job', live: false }))
+    scrollTo(frame, 970)
+    await measure(frame, 0)
+    expect(frame.scrollTop).toBe(970)
+  })
+
+  it('leaves at its top the reader of what came after it was opened, and follows what has only begun', () => {
+    // Opened over, on what holds its place: there is nothing to scroll, then a line or two, then all of it.
+    height = 100
+    const { rerender, unmount } = render(written({ of: 'job', live: false }))
+    let frame = screen.getByTestId('frame')
+    grow(130)
+    grow(1200)
+    rerender(written({ of: 'job' }))
+    grow(1300)
+    expect(frame.scrollTop).toBe(0)
+    expect(screen.getByRole('button', { name: 'Latest' })).toBeInTheDocument()
+    unmount()
+
+    // Opened with nothing in it yet, all of it is in sight: what is written then is followed.
+    height = 100
+    const { rerender: again } = render(written({ of: 'job', live: false }))
+    frame = screen.getByTestId('frame')
+    height = 300
+    again(written({ of: 'job' }))
+    expect(frame.scrollTop).toBe(200)
+    grow(500)
+    expect(frame.scrollTop).toBe(400)
+  })
+
+  it('follows it in what scrolls now, as it is written on: a panel made large meanwhile', () => {
+    const inPanel = (large: boolean, live: boolean) => (
+      <div data-testid="page" style={{ overflowY: 'auto' }}>
+        <div data-testid="panel" style={{ overflowY: large ? 'auto' : 'visible' }}>
+          <FollowEnd of="job" live={live}>
+            <p>What is written</p>
+          </FollowEnd>
+        </div>
+      </div>
+    )
+    const { rerender } = render(inPanel(false, true))
+    grow(1000)
+    expect(screen.getByTestId('page').scrollTop).toBe(900)
+    fireEvent.scroll(screen.getByTestId('page'))
+    rerender(inPanel(false, false))
+    rerender(inPanel(true, false))
+    rerender(inPanel(true, true))
+    grow(1200)
+    expect(screen.getByTestId('panel').scrollTop).toBe(1100)
+    expect(screen.getByTestId('page').scrollTop).toBe(900)
   })
 
   it('says its way back in French', () => {

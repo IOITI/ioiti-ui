@@ -13,6 +13,7 @@ What is being written, kept in sight to its end: a conversation, an answer as it
 - It finds what scrolls around it: the shell's page, a sheet's body, or the nearest frame. As the text grows, the view keeps to its foot, at once: a glide would lag behind the words.
 - What gets shorter as it grows (a step of an `AIAgentActivity` once done), or a `PromptComposer` under it that takes a line more, leaves the view at the foot.
 - Scrolling up lets go, by a line as by a page, and nothing pulls the reader back. Once the end is out of sight, "Latest" shows at the foot, and glides there; coming back to the foot by hand takes it up again.
+- What was over and is written on again (`live`) moves nobody: whoever is at its foot is followed, "Latest" leads the others there.
 - Another `of` starts anew at the foot: a question just asked is seen, wherever one was reading.
 - The lines of a log with their levels and a search are a `LogViewer`, which follows its own.
 

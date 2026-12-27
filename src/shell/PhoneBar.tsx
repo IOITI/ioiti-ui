@@ -1,7 +1,7 @@
 import { animate, motion, useMotionValue, useReducedMotionConfig, useTransform } from 'framer-motion'
 import type { PanInfo } from 'framer-motion'
 import { ChevronLeft, House, Menu as MenuIcon, Search, X } from 'lucide-react'
-import { useCallback, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { ElementType, FocusEvent, MouseEvent, ReactNode, RefObject } from 'react'
 import { flushSync } from 'react-dom'
 
@@ -10,12 +10,12 @@ import { useMessages } from '../components/locale-context.js'
 import { PhoneBarContext } from '../components/phone-bar-context.js'
 import type { HeldPanel, PhoneBarPlace } from '../components/phone-bar-context.js'
 import { useShortcut } from '../components/shortcuts-context.js'
-import { ToastInsetContext } from '../components/toast-context.js'
+import { useUnderToasts } from '../components/toast-context.js'
 import { gravestBadge, SidebarPanel, UnseenDot, useUnseenWords } from '../components/ui/sidebar.js'
 import type { SidebarSection } from '../components/ui/sidebar.js'
 import { focusables } from '../lib/anchor.js'
 import { useFocusScope } from '../lib/focus-scope.js'
-import { footTaken } from '../lib/foot.js'
+import { isFocusSeen } from '../lib/focus-seen.js'
 import { scrollerOf } from '../lib/follow-end.js'
 import { leaveWords } from '../lib/leave-words.js'
 import { isPlainClick } from '../lib/links.js'
@@ -102,7 +102,10 @@ function useReading(main: RefObject<HTMLElement | null>, page: string, bar: RefO
       }
       way = Math.sign(step) === Math.sign(way) ? way + step : step
       if (way < -UP) setRead(null)
-      else if (way > DOWN && !bar.current?.querySelector(':focus-visible')) setRead(visit)
+      else if (way > DOWN) {
+        const focused = bar.current?.querySelector(':focus-visible')
+        if (!focused || !isFocusSeen(focused)) setRead(visit)
+      }
     }
     frame.addEventListener('scroll', hear, { passive: true })
     return () => frame.removeEventListener('scroll', hear)
@@ -363,13 +366,7 @@ export function PhoneBar({
   const barRow = useTransform(() => within(1 - grown.get() * 3))
   const heldRow = useTransform(() => within(grown.get() * 3 - 1))
 
-  // The toasts stand above it.
-  const lift = useContext(ToastInsetContext)
-  useLayoutEffect(() => {
-    if (!lift) return
-    lift(id, footTaken(bar.current))
-    return () => lift(id, 0)
-  }, [lift, id])
+  useUnderToasts(bar)
 
   // What it holds that scrolls, holding no control, is a stop of the keyboard.
   const bodyStop = useScrollRegion(bodyRef, { label: held?.label })
@@ -399,7 +396,7 @@ export function PhoneBar({
             role={open ? 'dialog' : undefined}
             aria-modal={open || undefined}
             aria-label={open ? held?.label : undefined}
-            onFocus={(event: FocusEvent) => event.target.matches(':focus-visible') && stopReading()}
+            onFocus={(event: FocusEvent) => isFocusSeen(event.target) && stopReading()}
             className={cn(PHONE_BAR, 'pointer-events-auto relative col-start-2 min-w-0 overflow-clip')}
           >
             {/* What it holds, uncovered from its foot as it grows. */}

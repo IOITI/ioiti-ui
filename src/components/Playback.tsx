@@ -102,8 +102,9 @@ export function Playback({
   const [stands, setStands] = useControllableState<number | null>(value, defaultValue, onChange)
   const [playing, setPlaying] = useControllableState(givenPlaying, false, onPlayingChange)
   const [speed, setSpeed] = useState(speeds[0] ?? 1)
-  // At its end, all of it is shown: it is no moment any more. A moment is a whole millisecond, but over a few steps.
-  const settled = (at: number | null) => (at === null || at >= end ? null : Math.max(start, length > 1000 ? Math.round(at) : at))
+  // At its end, all of it is shown: it is no moment any more. Nor is one kept from another day. A moment is a whole
+  // millisecond, but over a few steps.
+  const settled = (at: number | null) => (at === null || at < start || at >= end ? null : Math.max(start, length > 1000 ? Math.round(at) : at))
 
   const root = useRef<HTMLDivElement>(null)
   const said = useRef<HTMLSpanElement>(null)
@@ -112,7 +113,7 @@ export function Playback({
   const held = useRef(false)
   /** Where it is as it plays; between two of the charts' points, where it goes from one to the next. */
   const at = useRef(start)
-  /** Whether its clock is wound: it goes on from there over a render, or as the period changes. */
+  /** Whether its clock is wound: it goes on from there over a render, or as the period changes, where it is in it. */
   const wound = useRef(false)
 
   // Each time it stops: it goes back to where the page holds it, if the page does.
@@ -157,14 +158,15 @@ export function Playback({
     way.current = null
   }
   const placed = useRef(false)
-  // Where it stands, it goes: glided there, but as it is first drawn, or where the hand has put it there already.
+  // Where it stands, it goes: glided there, but as it is first drawn, from another day, or where the hand has put it there
+  // already.
   useLayoutEffect(() => {
     store.stay = length * STAY
     if (playing || held.current) return
     const goal = settled(stands)
     const was = store.read() ?? end
     halt()
-    const still = !placed.current || latest.current.reduce || document.hidden || typeof Element.prototype.animate !== 'function'
+    const still = !placed.current || was < start || latest.current.reduce || document.hidden || typeof Element.prototype.animate !== 'function'
     placed.current = true
     if (still || (goal ?? end) === was) return store.set(goal)
     way.current = play(
@@ -192,8 +194,8 @@ export function Playback({
       wound.current = false
       return
     }
-    // From where it stands, or was sent; from the start again, once all of it is shown.
-    at.current = Math.max(start, wound.current ? at.current : (settled(stands) ?? start))
+    // From where it stands, or was sent; from the start again, once all of it is shown, and for another day.
+    at.current = Math.max(start, (wound.current ? (at.current < end ? at.current : null) : settled(stands)) ?? start)
     wound.current = true
     let last: number | null = null
     const step = ({ timestamp }: { timestamp: number }) => {

@@ -4,6 +4,7 @@ import React, { useState, useRef, useId, useEffect, useLayoutEffect } from 'reac
 import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { cn } from '../../lib/utils.js';
+import { isFocusSeen } from '../../lib/focus-seen.js';
 import { motionEntrances } from '../../lib/motion-recipes.js';
 import { comeFrom, hints } from '../../lib/passing.js';
 import type { Passed } from '../../lib/passing.js';
@@ -241,7 +242,7 @@ export const Tooltip: React.FC<TooltipProps> = ({
     },
     onFocus: (e: React.FocusEvent) => {
       // ioiti-ui: a focus that is to be seen, a key's: not the one a layer gives its first control as a finger opens it.
-      if (e.target.matches(':focus-visible')) handleOpen();
+      if (isFocusSeen(e.target)) handleOpen();
       (children.props as any).onFocus?.(e);
     },
     onBlur: (e: React.FocusEvent) => {

@@ -4,7 +4,7 @@
 import AxeBuilder from '@axe-core/playwright'
 import type { Locator, Page } from '@playwright/test'
 
-import { arrived, expect, inFrench, settled, test } from './fixtures'
+import { arrived, expect, inFrench, seesEveryFocus, settled, test } from './fixtures'
 
 const PHONE = { width: 390, height: 844 }
 
@@ -98,6 +98,25 @@ test.describe('the bar of a phone', () => {
     await expect.poll(width).toBeLessThan(300)
     await expect(where(page)).toBeVisible()
     await wheel(page, -60)
+    await expect.poll(width).toBe(PHONE.width - 32)
+  })
+
+  test('it closes so once its menu was opened and closed by a press, whatever the browser says of the focus it has back', async ({ page }) => {
+    await seesEveryFocus(page)
+    await visit(page, '/components')
+    const width = async () => Math.round((await boxOf(surface(page))).width)
+    await where(page).click()
+    await expect(menu(page)).toBeVisible()
+    await atRest(page)
+    await menu(page).getByRole('button', { name: 'Close navigation' }).click()
+    await expect(menu(page)).toBeHidden()
+    await expect(where(page)).toBeFocused()
+    await atRest(page)
+    await wheel(page, 600)
+    await expect.poll(width).toBeLessThan(300)
+    // The keys in it, it is whole.
+    await page.keyboard.press('Shift+Tab')
+    await page.keyboard.press('Tab')
     await expect.poll(width).toBe(PHONE.width - 32)
   })
 

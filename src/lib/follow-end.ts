@@ -71,7 +71,10 @@ export function glideToFoot(frame: HTMLElement, ended?: (there: boolean) => void
 export interface FollowEndOptions {
   /** What is written, by a name of its own (a conversation's id, its latest request's): another one is followed from its foot. */
   of?: string | number
-  /** It is being written: what grows is followed. Once it is not, the view stays where it is. */
+  /**
+   * It is being written: what grows is followed. Once it is not, the view stays where it is; written on, it is followed
+   * again by a reader who is at its foot.
+   */
   live?: boolean
 }
 
@@ -95,6 +98,10 @@ export function useFollowEnd({ of, live = true }: FollowEndOptions = {}): Follow
   /** Whether what grows is followed: until the reader scrolls up, and again once they are back at its foot. */
   const follows = useRef(true)
   const glide = useRef<(() => void) | null>(null)
+  /** Whether it is being written, as it is drawn: read by what the browser tells, whenever that is. */
+  const written = useRef(live)
+  /** What was opened: what it is in, once there was something of it to scroll, or it was being written. */
+  const opened = useRef<HTMLElement | null>(null)
 
   const stop = useCallback(() => {
     glide.current?.()
@@ -111,9 +118,30 @@ export function useFollowEnd({ of, live = true }: FollowEndOptions = {}): Follow
   // Gone, or drawn in another element: nothing is led to its foot any more.
   useEffect(() => stop, [content, stop])
 
-  useEffect(() => {
-    if (!content || !live) return
+  // As it begins to be written, and with what it ended with, drawn as it stops being followed: at its foot. A view on its
+  // way there goes on, to where the foot is by then: put there at once, its next step would take it back up, and it would be
+  // stopped short.
+  useLayoutEffect(() => {
+    if (written.current === live) return
+    written.current = live
+    if (!content || glide.current) return
     const frame = scrollerOf(content)
+    if (follows.current) frame.scrollTop = footOf(frame)
+    setAway(live && !follows.current && !isAtFoot(frame))
+  }, [live, content])
+
+  useEffect(() => {
+    if (!content) return
+    // Looked for again as it is written on: a panel made large meanwhile scrolls by itself.
+    const frame = scrollerOf(content)
+    // Opened with nothing being written, it shows what the page shows of it, which may come after it: written on, it is
+    // followed from its foot only.
+    const look = () => {
+      if (opened.current === content) return
+      if (!written.current) follows.current = isAtFoot(frame)
+      if (written.current || footOf(frame) > AT_FOOT) opened.current = content
+    }
+    look()
     // What the window scrolls tells the document, not its element.
     const heard = frame === document.scrollingElement ? document : frame
     let top = frame.scrollTop
@@ -124,6 +152,11 @@ export function useFollowEnd({ of, live = true }: FollowEndOptions = {}): Follow
       top = frame.scrollTop
       // On its way there, the view passes by places short of the foot: the reader's only if it goes back up.
       if (glide.current && moved > 0) return
+      // Nothing being written, the reader is where they are: at its foot, or not.
+      if (!written.current && !glide.current) {
+        follows.current = isAtFoot(frame)
+        return
+      }
       if (moved < 0) {
         stop()
         // Let go of by a line as by a page: near the foot still, the next line would take the reader back there. But where the
@@ -133,10 +166,12 @@ export function useFollowEnd({ of, live = true }: FollowEndOptions = {}): Follow
       setAway(!follows.current && !isAtFoot(frame))
     }
     heard.addEventListener('scroll', onScroll, { passive: true })
-    // What glides to less was that high for a moment, and took the view up: back before it is seen, or told as a scroll.
+    // What glides to less was that high for a moment, and took the view up: back before it is seen, or told as a scroll. To
+    // the foot; to where it was, once nothing is written.
     const leave = onMeasured(() => {
       if (!follows.current || glide.current) return
-      frame.scrollTop = footOf(frame)
+      if (written.current) frame.scrollTop = footOf(frame)
+      else if (frame.scrollTop < top) frame.scrollTop = top
       top = frame.scrollTop
     })
     // At once: a glide would lag behind what streams. Told of its size as it starts to look, which opens it at its foot.
@@ -144,6 +179,7 @@ export function useFollowEnd({ of, live = true }: FollowEndOptions = {}): Follow
       typeof ResizeObserver === 'undefined'
         ? null
         : new ResizeObserver(() => {
+            if (!written.current) return look()
             if (glide.current) return
             if (follows.current) {
               frame.scrollTop = footOf(frame)
@@ -159,17 +195,6 @@ export function useFollowEnd({ of, live = true }: FollowEndOptions = {}): Follow
       watched?.disconnect()
     }
   }, [content, live, of, stop])
-
-  // Ended, what it ended with is drawn as it stops being followed: once more. A view on its way to the foot goes on, to
-  // where the foot is by then: put there at once, its next step would take it back up, and it would be stopped short.
-  const wasLive = useRef(live)
-  useLayoutEffect(() => {
-    if (wasLive.current && !live && content && follows.current && !glide.current) {
-      const frame = scrollerOf(content)
-      frame.scrollTop = footOf(frame)
-    }
-    wasLive.current = live
-  }, [live, content])
 
   const toEnd = useCallback(() => {
     if (!content) return

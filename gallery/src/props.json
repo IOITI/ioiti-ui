@@ -4399,7 +4399,7 @@
     "name": "live",
     "type": "boolean",
     "default": "true",
-    "description": "It is being written: what grows is followed. Once it is not, the view stays where it is."
+    "description": "It is being written: what grows is followed. Once it is not, the view stays where it is; written on, it is followed again by a reader who is at its foot."
    }
   ],
   "inherits": {

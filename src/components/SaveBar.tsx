@@ -1,14 +1,13 @@
 import { AnimatePresence, motion } from 'framer-motion'
-import { useContext, useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 
 import { announce } from '../lib/announce.js'
-import { footTaken } from '../lib/foot.js'
 import { motionEntrances } from '../lib/motion-recipes.js'
 import { TOAST } from '../lib/recipes.js'
 import { cn } from '../lib/utils.js'
 import { useMessages } from './locale-context.js'
-import { ToastInsetContext } from './toast-context.js'
+import { useUnderToasts } from './toast-context.js'
 import { Button } from './ui/button.js'
 import { Unfold } from './Unfold.js'
 
@@ -117,21 +116,14 @@ export function SaveBar({
   const saveLabel = givenSaveLabel ?? words.save
   const discardLabel = givenDiscardLabel ?? words.discard
   const label = givenLabel ?? words.unsavedChanges
-  const key = useId()
   const bar = useRef<HTMLDivElement>(null)
-  const lift = useContext(ToastInsetContext)
   const { phase, discarding } = usePhase(open, pending, Boolean(error))
   const shown = phase !== 'gone'
   // Saved, it is no longer a bar of unsaved changes: neither pressed nor read, its one word said by its button.
   const saved = phase === 'saved'
   const beside = cn('transition-opacity duration-150 ease-exit', saved && 'opacity-0')
 
-  // The toasts clear it while it is there.
-  useLayoutEffect(() => {
-    if (!lift) return
-    lift(key, shown ? footTaken(bar.current) : 0)
-    return () => lift(key, 0)
-  }, [lift, key, shown])
+  useUnderToasts(bar, shown)
 
   // Said once as it comes, not again at each change counted.
   const said = typeof message === 'string' ? message : label

@@ -208,6 +208,20 @@ test('a row removed closes up, and is back in its place, marked, once undone', {
   await expect(scene.locator('tr[data-landed]')).toContainText('Low stock')
 })
 
+test('Enter held down on the button that removes a row removes that one alone', { tag: ['@smoke'] }, async ({ page }) => {
+  await open(page)
+  const scene = demo(page, 'undo')
+  await boxOf(scene.getByRole('table'))
+  await scene.getByRole('button', { name: 'Remove Late orders' }).focus()
+  // The key goes on as long as it is down, the focus on the next row's button by then.
+  for (let times = 0; times < 5; times++) await page.keyboard.down('Enter')
+  await expect(scene.getByRole('button', { name: 'Remove Low stock' })).toBeFocused()
+  await expect(scene.getByRole('row')).toHaveCount(4)
+  await page.keyboard.up('Enter')
+  await page.keyboard.press('Enter')
+  await expect(scene.getByRole('row')).toHaveCount(3)
+})
+
 test('an item is dragged by its grip, the others making room, and settles; the keys do as much', { tag: ['@smoke'] }, async ({ page }) => {
   await open(page)
   const scene = demo(page, 'sort')

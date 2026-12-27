@@ -15,7 +15,10 @@ What is not released yet is under [Unreleased]. The versions before 0.24.0 keep 
 
 - `Hint`, `Tooltip`: a list opened by a press or a tap no longer comes with the hint of its first control over it (the bell's
   "Mark them all as read", the live result in the bar of a phone). The focus goes to that control all the same; its hint shows
-  when a key brought it there, as the guidelines say.
+  when a key brought it there, as the guidelines say. So in Safari before 27 too, to which the focus that follows a press on an
+  icon is one of the keys'.
+- `AppShell`, `RouterAppShell`: the bar of a phone (`phoneBar`) gives its room up as a page is read in Safari before 27 too. Once
+  what it holds was opened by a press and closed, it stayed whole there, for the same reason.
 - `CandlestickChart`: given more room or less, by a panel made large, by the window or by the sidebar, it keeps the bars it
   shows. They kept their width instead: a whole day left the start of a wider plot empty, and lost its first hours in a
   narrower one.
@@ -23,7 +26,18 @@ What is not released yet is under [Unreleased]. The versions before 0.24.0 keep 
   its own, on any window; with an `action`, both go under the description, as the action did.
 - `FollowEnd`, `useFollowEnd`: a part that gets shorter where it glides (a step of `AIAgentActivity` once done), or a
   `PromptComposer` beside it being written in on several lines, no longer passes for the reader scrolling up: the view stays at
-  the foot of what is followed.
+  the foot of what is followed, and where it was once it is over.
+- `FollowEnd`, `useFollowEnd`: what was over and is written on (`live` again) leaves the reader where they are, "Latest" there to
+  lead them on; at its foot, it is followed again. It took them to its foot from wherever they were reading.
+- `ItemList`, and the lists and tables given a `removal`: Enter held down on the button that takes an item away takes that one
+  alone. The focus went on to the next one's button, which the same Enter pressed too, then to the one after it.
+- `SelectionBasket`, and through it the selection of a `DataTable`: the toasts stand above it at the foot of the page or of the
+  window, as above a `SaveBar`. The Undo of rows just removed hid what could be done with the next ones chosen.
+- `Playback`: given another day, or a part of the one it had (`from`, `to`), it shows all of it unless the moment it stood at is
+  in it. Paused earlier than the new one begins, it drew all of that as still to come. Played, it plays the new one from its
+  start.
+- `SortableList`: let go of over a list its page read again meanwhile, an item goes beside what it was put beside. The one that
+  had taken its place moved in its stead.
 
 ## [1.16.0] - 2026-12-27
 

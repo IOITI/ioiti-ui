@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   Trash2,
@@ -16,6 +16,8 @@ import { useLinkComponent } from '../link-context.js';
 // ioiti-ui: its words in the provider's language (`table`), its count in its locale.
 import { useFormat, useMessages } from '../locale-context.js';
 import type { BoundMessages } from '../locale-context.js';
+// ioiti-ui: the toasts stand above it.
+import { useUnderToasts } from '../toast-context.js';
 // ioiti-ui: the tooltip by the name of its role (Tooltip, EasyUI's DirectionalTooltip).
 import { Tooltip } from './directional-tooltip.js';
 import { Hint } from '../Hint.js';
@@ -93,6 +95,10 @@ export const SelectionBasket: React.FC<SelectionBasketProps> = ({
   const { formatNumber } = useFormat();
   const actions = givenActions ?? defaultActions(words);
   const isVisible = selectedCount > 0;
+  // ioiti-ui: at the foot of the window or of the page, the toasts stand above it: one would hide what can be done with
+  // the selection.
+  const bar = useRef<HTMLDivElement>(null);
+  useUnderToasts(bar, isVisible && (mode === 'fixed' || mode === 'sticky'));
   const isAllSelected = allSelected ?? (totalCount !== undefined && selectedCount === totalCount && totalCount > 0);
 
   const wrapperClass =
@@ -110,7 +116,7 @@ export const SelectionBasket: React.FC<SelectionBasketProps> = ({
   return (
     <AnimatePresence>
       {isVisible && (
-        <div className={cn('pointer-events-none font-sans select-none', wrapperClass)}>
+        <div ref={bar} className={cn('pointer-events-none font-sans select-none', wrapperClass)}>
           <motion.div
             // ioiti-ui: from the edge it leaves by, as every toast and bar (motion-recipes.ts).
             {...motionEntrances.bar('bottom')}

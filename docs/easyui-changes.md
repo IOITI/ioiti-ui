@@ -1097,6 +1097,9 @@ otherwise).
   its title in the bar's row; the bell's entries lead somewhere on their whole width, their buttons 44 px.
 - `velocity-toast`, `undo-toast`, `selection-basket`, `scroll-progress-nav` (1.16.0): at the foot of the window, above
   that bar (`--phone-bar-room`, 0 where there is none).
+- `directional-tooltip` (1.16.1): a focus opens it only where it is one to be seen (`src/lib/focus-seen.ts`), not the one a layer
+  gives its first control as a press opens it.
+- `selection-basket` (1.16.1): `fixed` or `sticky`, it lifts the toasts above it (`useUnderToasts`), as `SaveBar` does.
 
 ## ioiti-ui's own changes
 

@@ -57,6 +57,27 @@ export function focusIn(list: HTMLElement): Before['focus'] {
 /** Read as a list is about to change, for `makeRoom` once it has. */
 export const standing = (list: HTMLElement): Before => ({ spots: spotsIn(list), height: sizeOf(list, 'height'), focus: focusIn(list) })
 
+/** What hears the key still held as the focus was given on, until it is let go of. */
+let held: AbortController | undefined
+
+/**
+ * Lets nothing be pressed by a key that is still held: pressed by Enter, the button that takes an item away gives the focus
+ * to the next one's, which the same Enter would press too, then the one after it, as long as it is down.
+ */
+function untilLetGo(): void {
+  held?.abort()
+  const hears = new AbortController()
+  held = hears
+  const onKey = (event: KeyboardEvent) => {
+    if (event.key !== 'Enter' && event.key !== ' ') return
+    if (!event.repeat) return hears.abort()
+    event.preventDefault()
+    event.stopImmediatePropagation()
+  }
+  window.addEventListener('keydown', onKey, { capture: true, signal: hears.signal })
+  window.addEventListener('keyup', onKey, { capture: true, signal: hears.signal })
+}
+
 /** The item that had the focus gone, gives it to the same control of the item now in its place, or of the last one. */
 export function keepFocus(focus: Before['focus']): void {
   if (!focus || (focus.item.isConnected && !focus.item.hasAttribute('inert'))) return
@@ -67,6 +88,7 @@ export function keepFocus(focus: Before['focus']): void {
   if (!next) return
   const controls = focusables(next)
   controls[Math.max(0, controls.length - focus.control)].focus()
+  untilLetGo()
 }
 
 /** Draws *item*, which the page has let go of, where it was, and lets it fade: a picture, that no one can reach or read. */

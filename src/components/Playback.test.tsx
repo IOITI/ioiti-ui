@@ -37,6 +37,8 @@ const lineAt = () => {
   const line = document.querySelector('line[stroke="var(--foreground)"]')
   return line ? Number(line.getAttribute('x1')) : null
 }
+/** The share of it that is played, as its fill says. */
+const played = () => Number(screen.getByRole('group', { name: 'Playback' }).style.getPropertyValue('--played'))
 const holds = (clientX = 0) => ({ clientX, pointerId: 1, pointerType: 'mouse', button: 0 })
 
 afterEach(() => vi.restoreAllMocks())
@@ -197,6 +199,36 @@ describe('Playback', () => {
     await waitFor(() => expect(lineAt()).toBeGreaterThan(middle!))
     rerender(day({ value: null, playing: false }))
     await waitFor(() => expect(lineAt()).toBeNull())
+  })
+
+  it('shows all of another period, and stands where it did in one that has the moment', () => {
+    // As in a browser, where it would glide there.
+    Element.prototype.animate = vi.fn()
+    try {
+      const { rerender } = render(day({ defaultValue: at(30) }))
+      expect(lineAt()).not.toBeNull()
+      const [later, earlier] = [{ from: at(60), to: at(110) }, { from: at(-60), to: at(20) }]
+      rerender(day(later))
+      expect(lineAt()).toBeNull()
+      expect(handle()).toHaveAttribute('aria-valuetext', '10:50')
+      rerender(day({ from: at(20) }))
+      expect(handle()).toHaveAttribute('aria-valuetext', '09:30')
+      rerender(day(earlier))
+      expect(handle()).toHaveAttribute('aria-valuetext', '09:20')
+    } finally {
+      Reflect.deleteProperty(Element.prototype, 'animate')
+    }
+  })
+
+  it('plays another period from its start', async () => {
+    const user = userEvent.setup()
+    const { rerender } = render(day({ defaultValue: at(100), duration: 60_000 }))
+    await user.click(button('Play'))
+    await waitFor(() => expect(played()).toBeGreaterThan(100 / 120))
+    rerender(day({ to: at(50), duration: 60_000 }))
+    await waitFor(() => expect(played()).toBeLessThan(0.1))
+    expect(button('Pause')).toBeInTheDocument()
+    await user.click(button('Pause'))
   })
 
   it('goes from point to point with motion reduced', async () => {
