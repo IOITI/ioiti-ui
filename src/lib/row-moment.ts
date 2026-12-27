@@ -124,6 +124,8 @@ export function readWithRows(box: HTMLElement, store: ReadStore, played: PlayedS
   box.addEventListener('focusin', focused, { signal })
   box.addEventListener('focusout', left, { signal })
   document.addEventListener('pointerdown', down, { signal })
+  // A day may stand at a moment already, said before the group listened.
+  told()
   return () => {
     for (const end of ends) end()
     rows?.disconnect()

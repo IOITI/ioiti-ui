@@ -265,6 +265,26 @@ describe('Playback', () => {
     expect(lit()).toEqual([])
   })
 
+  it('lights the rows of the moment it first stands at', () => {
+    render(
+      day(
+        { defaultValue: at(65) },
+        <Table aria-label="Orders">
+          <TableBody>
+            <TableRow moment={{ from: at(30), to: at(70) }}>
+              <TableCell>During</TableCell>
+            </TableRow>
+            <TableRow moment={at(10)}>
+              <TableCell>Before</TableCell>
+            </TableRow>
+          </TableBody>
+        </Table>,
+      ),
+    )
+    expect(screen.getByRole('row', { name: 'During' })).toHaveAttribute('data-lit')
+    expect(screen.getByRole('row', { name: 'Before' })).not.toHaveAttribute('data-lit')
+  })
+
   it('plays the steps of a FanChart, in the words it is given', () => {
     render(
       <ChartGroup>
