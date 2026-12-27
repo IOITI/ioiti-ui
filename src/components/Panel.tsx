@@ -8,6 +8,7 @@ import { devWarn } from '../lib/dev.js'
 import { useFocusScope } from '../lib/focus-scope.js'
 import { describeKeys, keysInWords } from '../lib/keys.js'
 import { useLaidOver } from '../lib/laid-over.js'
+import { hints } from '../lib/passing.js'
 import { FADES_IN, GLIDES, SECTION, SECTION_OVER, SECTION_SIZE } from '../lib/recipes.js'
 import { RoomContext, useRoom } from '../lib/room-to-spare.js'
 import { useScrollRegion } from '../lib/scroll-region.js'
@@ -134,7 +135,11 @@ export function Panel({
                   aria-labelledby={title ? `${titleId}-button ${titleId}` : undefined}
                   hint={large ? words.reduceHint(keysInWords('escape', undefined, keys)) : words.enlarge}
                   icon={large ? <Minimize2 /> : <Maximize2 />}
-                  onClick={() => setExpanded(!large)}
+                  onClick={() => {
+                    // Its hint goes first, in the words it has: the next ones are those of the way back.
+                    hints.leave()
+                    setExpanded(!large)
+                  }}
                   className="-mr-1 size-7 [&>svg]:size-4"
                 />
               )}

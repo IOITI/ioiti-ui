@@ -93,6 +93,22 @@ describe('a panel made large', () => {
     expect(onExpandedChange).toHaveBeenLastCalledWith(false)
   })
 
+  it('takes the hint of its button away with the press, in the words it had', async () => {
+    const user = userEvent.setup()
+    render(orders())
+    await user.hover(screen.getByRole('button', { name: 'Enlarge Orders' }))
+    // For the eye alone: the button's name says as much.
+    const hint = await screen.findByRole('tooltip', { hidden: true })
+    expect(hint).toHaveTextContent('Enlarge')
+    const said: string[] = []
+    const watched = new MutationObserver(() => said.push(hint.textContent!))
+    watched.observe(hint, { childList: true, characterData: true, subtree: true })
+    await user.click(screen.getByRole('button', { name: 'Enlarge Orders' }))
+    await waitFor(() => expect(screen.queryByRole('tooltip', { hidden: true })).not.toBeInTheDocument())
+    watched.disconnect()
+    expect(said).toEqual([])
+  })
+
   it('keeps the keyboard in it, and Escape puts it back, the focus on its button all along', async () => {
     const user = userEvent.setup()
     render(
