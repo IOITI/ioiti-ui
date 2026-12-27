@@ -51,6 +51,10 @@ What is not released yet is under [Unreleased]. The versions before 0.24.0 keep 
 - `StatusHistory`: as a slot of time passes (told by the slots' `at`), the strip moves along by its block.
 - `ExportButton`: it says "Exported" for a moment, to a screen reader too.
 - `AIResponse`: each word fades in as it is written, then is one text with the rest.
+- What an application bundles, recorded again on purpose (`test/size-budget.json`): ioiti-ui whole 267.0 kB gzipped (247.8 in
+  the budget before), two thirds of what is new a day played again and the strip under a chart; `ioiti-ui/react-router` 69.2 kB
+  (64.9), `ioiti-ui/candles` 37.9 kB (34.2). The template's JavaScript is 251.1 kB (234.0), its CSS 30.5 kB (29.0). `Button`
+  alone weighs what it did.
 
 ### Fixed
 

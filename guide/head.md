@@ -6,18 +6,18 @@ again after an update.
 
 ### Before writing markup
 
-What a page needs is, almost always, a component of the package. Look in the list below first: a page next door may
-have been written before the component was, and is no model to copy.
+What a page needs is, almost always, a component of the package. Look in the list below first: a page next door may be
+older than the component, and is no model to copy.
 
 - **Rows of records or figures**: `Table` (`density="compact"` for a screen of data, `"dense"` for figures read
   across, `"tight"` for a long list of them), never a `<table>` with classes of its own; its totals in a `TableFoot`,
   a long one under `maxHeight`. To search, sort, filter or page through them: `DataTable`, which takes a `total`
   where it holds only some of the rows, or `paging="server"` where the server gives each page.
-- **A list cut short**: a `ShowMore` under it, never a `slice` without a word.
+- **A list cut short**: a `ShowMore` under it, never a silent `slice`.
 - **Figures by two dimensions** (a sweep of two settings, things by period): a `Matrix`, never a `<table>` of
-  tinted cells written by hand.
+  tinted cells.
 - **A chart on a canvas** (another library's): its colours from `useChartColours()`, given again when the look
-  changes and applied where the chart stands, never read from the stylesheet by hand nor the chart made again.
+  changes, never read from the stylesheet nor the chart made again.
 - **The figures a page is about**: `KpiTile`s in a `KpiGrid`, never a grid of its own.
 - **Terms and their values**: `DescriptionList`, where one of its layouts draws it.
 - **The parts of a sheet, a dialog or a panel, each under its title**: `Section`, never a heading of its own.
@@ -31,7 +31,9 @@ have been written before the component was, and is no model to copy.
   `Freshness`, never a pulsing dot.
 - **What a button unfolds elsewhere**: `Fold`, never a bare `{open && …}`; one view for another: `Views`.
 - **A list edited in the page**: `ItemList`; ordered by hand: `SortableList`; a row removed: `useRemoval`, to undo.
-- **Text that streams**: `FollowEnd`. **Charts over the same time**: `ChartGroup`.
+- **Text that streams**: `FollowEnd`. **Charts over the same time**: `ChartGroup`, the rows under them given their
+  `moment`.
+- **A chart or a log to look into**: `expandable` on its `Panel`. **A key for a button**: its `shortcut`.
 - **A row that opens its page**: `TextLink variant="hover"`, in the words of the page's title.
 - **Controls above what they govern**: `FilterBar`; parts side by side: `Columns`. The page is a column already.
 - **What the reader chose** (a tab, a range, a table's search and page): in the address, `useAddressParam`,
@@ -56,16 +58,15 @@ have been written before the component was, and is no model to copy.
 
 ### Where to read more
 
-- **A component**: `{guide}/components/<Name>.md`, its guidelines, its props and its examples. Read it before using
-  a component for the first time.
-- **An example's code**: `{guide}/examples/`, a file per example, each written as an application would write it.
+- **A component**: `{guide}/components/<Name>.md`, its guidelines, props and examples. Read it before using a component
+  for the first time.
+- **An example's code**: `{guide}/examples/`, a file each, written as an application would.
 - **A page of a given shape**: `{guide}/patterns/`: figures (`DashboardPattern`), a list (`ListPattern`), a record
   (`RecordPattern`), a board of panels (`BoardPattern`), an editor (`SettingsPattern`), a tool (`ToolPattern`).
 - **What a version changed, and what to do about it**: `{package}/CHANGELOG.md`, under Upgrading.
   `npx ioiti-ui-codemod` rewrites the names a version changed.
 - **What this application wrote by hand that the package has**: `npx ioiti-ui doctor` says where, and what to read;
-  `npx ioiti-ui doctor --fix` writes a table, a grid of tiles, a bar of controls or columns as the component, no class
-  moving.
+  with `--fix`, it writes a table, a grid of tiles, a bar of controls or columns as the component, no class moving.
 
 ### The components
 

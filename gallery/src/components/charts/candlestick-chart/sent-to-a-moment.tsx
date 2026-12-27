@@ -9,9 +9,9 @@ const at = (day: number, hour: number, minute = 0) => Date.UTC(2026, 11, day, ho
 
 const MOMENTS = {
   week: { label: 'The week', focus: null },
-  opening: { label: 'Monday’s opening', focus: { from: at(14, 14, 30), to: at(14, 17) } },
+  opening: { label: 'Monday', focus: { from: at(14, 14, 30), to: at(14, 17) } },
   halt: { label: 'The halt', focus: { from: at(16, 15), to: at(16, 18) } },
-  close: { label: 'Friday’s close', focus: { from: at(18, 18, 30), to: at(18, 20, 45) } },
+  close: { label: 'Friday', focus: { from: at(18, 18, 30), to: at(18, 20, 45) } },
 }
 type Moment = keyof typeof MOMENTS
 

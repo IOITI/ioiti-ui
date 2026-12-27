@@ -98,7 +98,7 @@ test.describe('candles sent to a moment', () => {
     await open(page)
     expect(await pictures(page, 'candles', 'The halt')).toBeGreaterThan(6)
     // Far away: back, then in again.
-    expect(await pictures(page, 'candles', 'Friday’s close')).toBeGreaterThan(6)
+    expect(await pictures(page, 'candles', 'Friday')).toBeGreaterThan(6)
     // The bars in view, as the table says them once there: Friday's, and no other day's.
     const rows = page.locator('#candles tbody tr')
     await expect(rows.first()).toContainText('18 Dec')

@@ -106,17 +106,18 @@ Calm, the same everywhere, and only where it says what changed: **what stays goe
 - **What stays goes to its new place**, in 320ms, and from where it is when asked again meanwhile. A chart whose data moves on: its window, its scale and its points together, a point told by its moment, a bar by its label; another chart's data is drawn at once. A state: its width, its ground and its word in place, a check drawn where its dot was once it has ended well (`Badge done`). What holds a tab's view, a step or a dialog's content glides to its new height, the view coming 14px from its tab's side.
 - **A list makes room**: an item that comes fades in as the others glide to give it its place (320ms), one that goes fades where it was (150ms) as they close up, and the list glides to its height; chips that wrap go from line to line. More than 40 items, or most of them new, is another list, drawn at once.
 - **A button keeps its shape**: its words give way to the next ones and its width glides to them. In a table, at once.
-- **A value goes where it is sent**: a thumb, a range of days, a panel's edge glide to a press or a key in 200ms; dragged, they are under the hand at once.
+- **A value goes where it is sent**: a thumb, a range of days, a panel's edge glide to a press or a key in 200ms; dragged, they are under the hand at once. What marks the one chosen (a fill, a cell's bar) goes to the next one chosen, and candles glide to the moment asked, the scale of their prices with them.
 - **A search narrows in place**: its rows are there at each letter and never move under the keys; only the edge around them glides. A table's sort, search and pages are drawn at once.
 - **Loading becomes the content**: what comes where a skeleton was comes one block after the other, in a frame that glides to its height.
 - **A chart answers as one**: a series hidden fades as the others and the scale take its room; the moment read, its line, its dots and its tooltip go together.
 - **Counts roll and tones fade**, in badges, chips and tiles, never in the cells of a table; a check that passes in front of the reader is drawn, one that had passed is there.
 - **Layers pass along**: after a first hint or card, the next is there at once, from where the one before it was; a popover glides to what it now holds; the toasts that wait show as edges behind the one read.
 - **The shell moves as one**: folding, the sidebar's words fade together as its width glides, its entries going to their places; in a trail, only the new step comes.
-- **What unfolds makes room**: 320ms open, 150ms shut, by its height and a fade (`motionEntrances.fold`), a message under its field as a row of a table, its chevron turning in 200ms.
+- **What unfolds makes room**: 320ms open, 150ms shut, by its height and a fade (`motionEntrances.fold`), a message under its field as a row of a table, its chevron turning in 200ms. An alert drawn under a condition of the page's does so by itself; one that comes with its page or its answer is simply there.
 - **Finished work opens what it leaves** (`WorkState`): its bar fills to its end, a check is drawn, then the box opens to the result, whose blocks come one after the other, 40ms apart. About 700ms in all, the result in the page and in use from the first moment. Failed or stopped, a fade: nothing is said to be done.
 - **What changes by itself says so once, then is still.** A row that comes into a list that polls is marked for 2.4s, on the ground of a hovered row with a 2px bar at its start (`brand`, ink in the neutral look), while the others glide to their place in 320ms; one that leaves fades first. A figure moves the digits that changed alone: up for a rise, down for a fall. The part a link leads to is outlined for as long as a row is marked. What the reader did is no news: it is never marked, and it is made at once in the page, whatever its drawing takes.
 - **A dot beats once for each answer** of the server, never for ever: one that pulses all day says the same of a server that has stopped. Once two answers are missing the figures are muted and their age said; after six it is cut off.
+- **Once back, a figure says by how much**: after a minute or more in another tab, the first answer says what changed meanwhile ("+€310.20 since 14:02"), in place of the line under the figure, for 8s, longer while pointed at. Never at an ordinary refresh.
 - **An action that is done says so where it was asked**: a check drawn beside "Saved" for 1.5s, then the button is itself again.
 - **A page comes from where it stands beside the one left**, as the old one fades out (150ms): 12px from below or from above, as in the menu; 14px from the right for a page under it or for the next one, from the left on the way back up or for the one before. Its blocks come one after the other, 40ms apart; any other page rises 6px. The shell stays still and in use.
 - **The name of a row grows into the title of the page it opens** (320ms), where both say the same words, and stands there while the record loads. Back and Forward change the page at once, and give it back where it was left, the row marked and its link in focus.
@@ -124,7 +125,11 @@ Calm, the same everywhere, and only where it says what changed: **what stays goe
 - **What is held follows the hand, and goes on from there.** An item put in order is under the pointer while the others make it room, and settles once let go of; a toast pushed away goes on its way, or comes back; a stretch dragged across a chart becomes its scale. Escape gives a drag up, and what a drag does the keys do too.
 - **Undo puts it back where it was**, marked as the part one is led to: one looks for it. It is the one thing the reader did that is marked.
 - **What is written is followed to its end at once**, never in a glide that lags behind; the reader who scrolls up is left alone.
-- **Charts over the same time are read together**: one moment, its line and its figures in each.
+- **Charts over the same time are read together**: one moment, its line and its figures in each, and the rows that happened then lit, on the ground of a hovered row; a row pointed at is read in the charts. No row lit scrolls the page.
+- **A day is played again** (`Playback`): what is to come is faint, a line and dots go along it, and the rows are lit as they happen. It never starts by itself; motion reduced, it goes from point to point.
+- **The whole stays under the stretch shown** (`overview`): held by its middle, the window moves along; by an edge, it widens; the charts follow the hand.
+- **A panel opens large from its place** (320ms), the same one, over the page, and goes back quicker (200ms).
+- **What goes on out of sight fades there**: a table or code wider than its room, over 24px on the side where there is more, at rest too, but while the keyboard's focus is on it.
 - A change of look is one cross-fade of the whole page (260ms).
 - **Reduced when asked**: movement goes, fades stay (a row's mark, an outline), loops (spinners, pings) and beats stop. A click is answered at once; an animation never delays what was asked.
 
@@ -135,7 +140,8 @@ Calm, the same everywhere, and only where it says what changed: **what stays goe
 - **A `Hint`, never a `title`**, says what a control means or why it is disabled: shown on hover, keyboard focus and tap, read by screen readers.
 - Every control is named: an icon alone has its label (`IconButton`), a field its label (`Field`), a table its name.
 - **One dialog at a time**, drawn in the document's body, keeping the focus and giving it back. A review step goes inside the dialog it reviews.
-- **Pressed, a button gives a little** (to 97%, where motion is allowed); a row, an option or a tab never moves, it lights up. Everything that acts shows the pointer. Busy, a button spins and says what it does.
+- **Pressed, a button gives a little** (to 97%, where motion is allowed), under a finger as by its own key; a row, an option or a tab never moves, it lights up. Everything that acts shows the pointer. Busy, a button spins and says what it does.
+- **What is done again and again has a key** (`shortcut`), two or three a page: `?` lists them in the buttons' words, and Alt held shows each at the corner of its button.
 - **Disabled is half its strength** (50%), with a Hint that says why.
 
 ## Iconography

@@ -27,11 +27,23 @@ which removes it (`docs/stability.md`).
 
 - What opens (a dialog, a sheet, a menu, a popover, a palette, a panel): `open`, `defaultOpen` and `onOpenChange(open)`.
   A dialog's `onClose` is told too, when it closes.
+- What is there already and is made large: `expanded`, `defaultExpanded` and `onExpandedChange(expanded)`; `expandable`
+  gives it the button.
 
 ## Chosen in a chart
 
 - `span`, `defaultSpan` and `onSpanChange(span)`: the stretch of time shown (`{ from, to }`, in milliseconds), `null` for
   the whole. Any of the three lets the reader choose one.
+
+- `moment` (`rowMoment` for a table's rows): when what a row says happened, or `{ from, to }`, how long it lasted. It is
+  read with the charts of the `ChartGroup` around it.
+- `playing` and `onPlayingChange(playing)`: whether time goes on by itself (`Playback`), its moment the `value`.
+
+## A key
+
+- `shortcut`: the key that presses a control (`Button`, `IconButton`, `ButtonLink`), or that a menu's entry says it has;
+  `keys`: those `Kbd` draws, `useShortcut` hears and `ShortcutsDialog` opens on. One notation for all: `s`, `mod+enter`,
+  `g o`; `mod` for ⌘ or Ctrl.
 
 ## Busy
 

@@ -3,13 +3,13 @@
   "tolerance": 0.05,
   "gzipped": {
     "Button, alone": 15975,
-    "ioiti-ui, whole": 253750,
-    "ioiti-ui/react-router, whole": 66460,
+    "ioiti-ui, whole": 273376,
+    "ioiti-ui/react-router, whole": 70829,
     "ioiti-ui/code, whole (its languages included)": 30469,
-    "ioiti-ui/candles, whole": 35025,
+    "ioiti-ui/candles, whole": 38827,
     "ioiti-ui/react-query, whole": 10073,
     "ioiti-ui/locales/fr, whole": 10189,
-    "the template: its JavaScript": 239661,
-    "the template: its CSS": 29744
+    "the template: its JavaScript": 257170,
+    "the template: its CSS": 31268
   }
 }

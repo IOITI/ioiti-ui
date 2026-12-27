@@ -1067,6 +1067,22 @@ otherwise).
   application or by its button (`useRoomMade`, `src/components/region-context.ts`): EasyUI's folded by its button alone. What
   it is in says whether it was drawn already (`src/components/Region.tsx`): `settle-modal`, `flysheet`, `smooth-accordion`
   hold one. `skeleton` says that it leaves: what takes its place came with the answer.
+- `ai-response` (1.15.0): each word fades in as it is written, told by where it begins, then is plain text with the rest
+  (EasyUI's came whole). Its tables fade on the side where there is more (`src/lib/fading-edges.ts`), as those of
+  `advanced-data-table`.
+- `advanced-data-table` (1.15.0): `rowMoment`, when a row is of, read with the charts of the `ChartGroup` around it
+  (`src/lib/row-moment.ts`).
+- `bar-chart`, `live-line-chart` (1.15.0): as tall as a panel made large lets them be (`src/lib/room-to-spare.ts`);
+  `settle-modal` and `flysheet`, opened from one, keep theirs at their own height.
+- `bar-chart`, `funnel-chart`, `stat-card`, `activity-heatmap` (1.15.0): Escape gives up what is read; with nothing read it
+  is left to what is around the chart, a dialog or a panel made large, which it closes. The first three kept it, the
+  last never took it.
+- `directional-tooltip`, `peek-card` (1.15.0): what opens over the page says so while one of them waits for its delay, and it
+  does not open (`src/lib/passing.ts`): a hint was left where the button had been.
+- `ai-agent-activity` (1.15.0): the line under its last item is taken off by the item, no longer by a class of the line
+  (`group-last:`), for which Chromium styled the whole page again each time a layer came or went. `check-source` refuses
+  such a class.
+- `button` (1.15.0): `shortcut`, a key that presses it (`src/components/shortcut-registry.ts`).
 
 ## ioiti-ui's own changes
 

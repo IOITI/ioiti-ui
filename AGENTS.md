@@ -143,6 +143,22 @@ E2E_SOURCE=1 E2E_PORT=4181 npm run e2e -- a11y.spec   # on the source (vite's de
   (`src/components/chart-span.tsx`), a toast (`Swept`, `src/lib/sweep.ts`). Escape gives it up, heard before a dialog's; the
   keys do as much. The moment read is shared out of React's tree (`src/lib/chart-group.ts`): a chart takes `useReadPlace`,
   never a state of its own. A chart that shows a stretch is `cut` at its edges (`ChartFrame`), its points all kept.
+- **What a `ChartGroup` holds shares one moment, told outside React** (`src/lib/chart-group.ts`): read (`useReadPlace`),
+  played (`Playback`, `src/lib/played.ts`), a stretch held by hand (`src/lib/held-span.ts`). A chart draws it by hand at each
+  frame (`hold` and `redraw` of `src/lib/glide.ts`, `src/lib/chart-played.ts`, `src/candles/glide-view.ts`), a row is lit by
+  an attribute (`data-lit`, `src/lib/row-moment.ts`), never rendered; the page's own figures take `usePlayedMoment`, four
+  times a second at most. A lit row never scrolls the page.
+- **What comes later makes its own room, what came with its part is there**: a message drawn under a condition of the
+  application's does it (`useRoomMade`, `src/components/region-context.ts`), told which by the `Region` around it (what holds
+  content that comes as one: a page, a panel, a dialog, an answer) and by what held its place (`useHoldsPlace`, a skeleton).
+- **A panel made large is the same element, laid over the page** (`src/lib/laid-over.ts`): nothing in it is mounted again. What
+  has a height of its own reads it through `useRoomyHeight` (`src/lib/room-to-spare.ts`), which shares the room there; what
+  opens over it gives it back (`RoomContext` at `null`). Escape in a chart gives up what is read; with nothing read it is left,
+  not prevented, to what is around. What moves a trigger away calls `hints.leave()` (`src/lib/passing.ts`).
+- **A control's own key** is `useOwnKey`'s (`src/components/shortcut-registry.ts`: apart, so that a Button alone weighs nothing
+  of what hears it), pressed as a click, seen pressed (`src/lib/pressed.ts`), shown by `KeysShown`: no `keydown` of its own.
+- **A table or code wider than its room fades where there is more** (`useFadingEdges`, `src/lib/fading-edges.ts`), on what
+  scrolls, never on its frame, whose focus ring stays whole.
 - **What an application takes for its own markup is a piece of the package's, under the name of its role** (`ItemList` over
   `Room`, `Fold` over `Unfold`, `Views` over `Passage`, `FollowEnd`): the inner ones stay internal.
 - **A layer placed beside its trigger** (a popover, a menu, a list) is placed by `src/lib/anchor.ts`
@@ -286,6 +302,10 @@ E2E_SOURCE=1 E2E_PORT=4181 npm run e2e -- a11y.spec   # on the source (vite's de
   (`link-context.ts`, `field-context.ts`).
 - **The link drawn from context** is flagged by oxlint's `react/static-components`: disable it on that line
   with the reason (`ButtonLink.tsx` shows how), never for the file.
+
+- **No class tells an element by the place of another** (`group-last:`, `peer-first:`, `in-odd:`…): its selector ends in `*`,
+  and Chromium then styles the whole page again each time `<body>` gains or loses a child, a hint as a dialog (30 ms on a
+  page of 10,000 elements). Said by the element placed (`last:[&>…]:hidden`); `check-source` holds it.
 
 ## Testing quirks
 
