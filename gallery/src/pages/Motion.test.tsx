@@ -5,6 +5,7 @@ import { createMemoryRouter, RouterProvider } from 'react-router'
 import { describe, expect, it } from 'vitest'
 
 import { GalleryProviders } from '../GalleryProviders'
+import { A_PAGE } from '../gallery-pages'
 import { routes } from '../router'
 
 describe('the Motion page', () => {
@@ -35,7 +36,7 @@ describe('the Motion page', () => {
     const between = (from: number, to?: number) => shares.slice(from, to).filter((share) => share > 5 && share < 95)
     expect(between(0, there).length).toBeGreaterThan(2)
     expect(between(there).length).toBeGreaterThan(2)
-  })
+  }, A_PAGE)
 
   it('plays each layer on its stage: it comes, stays a moment, and is gone', async () => {
     const user = userEvent.setup()
@@ -52,7 +53,7 @@ describe('the Motion page', () => {
       expect(container.querySelectorAll('[data-role]')).toHaveLength(1)
       await waitFor(() => expect(container.querySelector('[data-role]')).toBeNull(), { timeout: 4000 })
     }
-  })
+  }, A_PAGE)
 
   it('reduces the motion of the whole gallery with its switch, and gives it back', async () => {
     const user = userEvent.setup()
@@ -68,5 +69,5 @@ describe('the Motion page', () => {
     expect(said()).toBe('always')
     await user.click(reduce)
     expect(said()).toBeUndefined()
-  })
+  }, A_PAGE)
 })

@@ -14,8 +14,11 @@ import { PAGES } from './routes'
 /** The gallery as GitHub Pages publishes it: under /ioiti-ui/. */
 export const BASE = '/ioiti-ui/'
 
-/** A page loads its category's examples first: the first of a category waits for them to be transformed. */
-export const A_PAGE = 20_000
+/**
+ * How long a test may take that draws a whole page. The first of a category waits for its examples to be transformed, and a page
+ * that holds a lot takes 13 s on CI, axe reading each of its elements: it tells a test that hangs, not a machine that is slow.
+ */
+export const A_PAGE = 60_000
 
 /** A page of the gallery drawn through its router, in English or in the language given (`locale`, `messages`). */
 export function renderAt(path: string, language: { locale?: string; messages?: MessagesOverride } = {}) {
