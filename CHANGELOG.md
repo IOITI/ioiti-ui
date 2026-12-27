@@ -11,6 +11,8 @@ What is not released yet is under [Unreleased]. The versions before 0.24.0 keep 
 
 ## [Unreleased]
 
+## [1.16.0] - 2026-12-27
+
 ### Added
 
 - `AppShell`, `RouterAppShell`: `phoneBar`, one bar at the foot of the page on a phone (under 768 px), under the thumb, in place
@@ -2608,7 +2610,8 @@ tokens and the same shell, in both themes (`docs/fidelity.md`).
 - **`ioiti-ui/vite`**: `ioiti()`, the pre-paint script in the pages, no font as a `data:` URI, one React.
 - **The gallery** (`npm run gallery`) and **the starter template** (`templates/app`).
 
-[Unreleased]: https://github.com/IOITI/ioiti-ui/compare/v1.15.0...main
+[Unreleased]: https://github.com/IOITI/ioiti-ui/compare/v1.16.0...main
+[1.16.0]: https://github.com/IOITI/ioiti-ui/releases/tag/v1.16.0
 [1.15.0]: https://github.com/IOITI/ioiti-ui/releases/tag/v1.15.0
 [1.14.0]: https://github.com/IOITI/ioiti-ui/releases/tag/v1.14.0
 [1.13.0]: https://github.com/IOITI/ioiti-ui/releases/tag/v1.13.0
