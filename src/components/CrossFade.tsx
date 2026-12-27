@@ -1,8 +1,9 @@
 import { AnimatePresence, motion, useIsPresent } from 'framer-motion'
-import type { ReactNode, Ref } from 'react'
+import type { ReactNode } from 'react'
 
 import { HALF_GONE } from '../lib/crossing.js'
 import { motionTransitions } from '../lib/motion-tokens.js'
+import { LeavesInPlace } from './LeavesInPlace.js'
 
 const COMES = { ...motionTransitions.easeSoft, delay: HALF_GONE }
 
@@ -19,7 +20,7 @@ export interface CrossFadeProps {
  */
 export function CrossFade({ of, className, children }: CrossFadeProps) {
   return (
-    <AnimatePresence mode="popLayout" initial={false}>
+    <AnimatePresence initial={false}>
       <Shown key={of} className={className}>
         {children}
       </Shown>
@@ -27,20 +28,21 @@ export function CrossFade({ of, className, children }: CrossFadeProps) {
   )
 }
 
-function Shown({ ref, className, children }: { ref?: Ref<HTMLDivElement>; className?: string; children: ReactNode }) {
+function Shown({ className, children }: { className?: string; children: ReactNode }) {
   // Leaving, it is no longer read: in a live region, what comes is said alone.
   const here = useIsPresent()
   return (
-    <motion.div
-      ref={ref}
-      aria-hidden={here ? undefined : true}
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      exit={{ opacity: 0, transition: motionTransitions.easeExit }}
-      transition={COMES}
-      className={className}
-    >
-      {children}
-    </motion.div>
+    <LeavesInPlace>
+      <motion.div
+        aria-hidden={here ? undefined : true}
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        exit={{ opacity: 0, transition: motionTransitions.easeExit }}
+        transition={COMES}
+        className={className}
+      >
+        {children}
+      </motion.div>
+    </LeavesInPlace>
   )
 }

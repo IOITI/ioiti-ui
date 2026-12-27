@@ -6,6 +6,7 @@ import { PRESSABLE } from '../lib/recipes.js'
 import { nextPreference, themeButtonLabel } from '../lib/theme.js'
 import { cn } from '../lib/utils.js'
 
+import { LeavesInPlace } from './LeavesInPlace.js'
 import { useMessages } from './locale-context.js'
 import { useTheme } from './theme-context.js'
 
@@ -40,17 +41,18 @@ export function ThemeToggle({ className }: ThemeToggleProps) {
       )}
     >
       {/* The icon turns to the state chosen, the one left turning on out of the way. */}
-      <AnimatePresence mode="popLayout" initial={false}>
-        <motion.span
-          key={preference}
-          className="grid place-items-center"
-          initial={{ opacity: 0, rotate: -45, scale: 0.8 }}
-          animate={{ opacity: 1, rotate: 0, scale: 1 }}
-          exit={{ opacity: 0, rotate: 45, scale: 0.8, transition: motionTransitions.easeExit }}
-          transition={motionTransitions.springSnappy}
-        >
-          <Icon className="size-[18px]" aria-hidden />
-        </motion.span>
+      <AnimatePresence initial={false}>
+        <LeavesInPlace key={preference}>
+          <motion.span
+            className="grid place-items-center"
+            initial={{ opacity: 0, rotate: -45, scale: 0.8 }}
+            animate={{ opacity: 1, rotate: 0, scale: 1 }}
+            exit={{ opacity: 0, rotate: 45, scale: 0.8, transition: motionTransitions.easeExit }}
+            transition={motionTransitions.springSnappy}
+          >
+            <Icon className="size-[18px]" aria-hidden />
+          </motion.span>
+        </LeavesInPlace>
       </AnimatePresence>
     </button>
   )

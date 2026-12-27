@@ -21,6 +21,7 @@ import { motionTransitions } from "../../lib/motion-tokens.js";
 import { DIALOG, SCRIM_FILL } from "../../lib/recipes.js";
 import { cn } from "../../lib/utils.js";
 // ioiti-ui: its words in the provider's language, its steps counted in its locale.
+import { LeavesInPlace } from "../LeavesInPlace.js";
 import { useMessages } from "../locale-context.js";
 import { Button } from "./button.js";
 
@@ -513,9 +514,10 @@ export function ProductTour({
             </div>
 
             <motion.div ref={regionRef} className="relative overflow-y-auto overflow-x-hidden overscroll-contain" style={{ height: regionH }} aria-live="polite">
-              <AnimatePresence mode="popLayout" initial={false} custom={reduce ? 0 : dirRef.current}>
+              {/* ioiti-ui: the step left is out of the way by LeavesInPlace, not popLayout. */}
+              <AnimatePresence initial={false} custom={reduce ? 0 : dirRef.current}>
+                <LeavesInPlace key={index}>
                 <motion.div
-                  key={index}
                   ref={(el) => {
                     if (el) contentEl.current = el;
                   }}
@@ -532,6 +534,7 @@ export function ProductTour({
                   </h2>
                   <div className="mt-1 text-sm leading-relaxed text-muted-foreground text-pretty">{step.body}</div>
                 </motion.div>
+                </LeavesInPlace>
               </AnimatePresence>
             </motion.div>
 

@@ -27,6 +27,7 @@ import { HALF_GONE } from "../../lib/crossing.js";
 import { motionTransitions } from "../../lib/motion-tokens.js";
 import { keysOf } from "../../lib/room.js";
 // ioiti-ui: the words in the interface's language.
+import { LeavesInPlace } from "../LeavesInPlace.js";
 import { useMessages } from "../locale-context.js";
 
 export interface DonutDatum {
@@ -272,10 +273,10 @@ export function DonutChart({
 
         {/* centre readout */}
         <div className={cx("pointer-events-none absolute inset-x-0 flex flex-col items-center text-center", semi ? "bottom-0 justify-end" : "inset-y-0 justify-center")}>
-          {/* ioiti-ui: a segment's figure fades in as the one before it goes, rather than once it is gone. */}
-          <AnimatePresence mode="popLayout" initial={false}>
+          {/* ioiti-ui: a segment's figure fades in as the one before it goes, where it was (LeavesInPlace), rather than once it is gone. */}
+          <AnimatePresence initial={false}>
+            <LeavesInPlace key={active ?? "total"}>
             <motion.div
-              key={active ?? "total"}
               className="max-w-[70%]"
               initial={{ opacity: 0, y: reduce ? 0 : 4 }}
               animate={{ opacity: 1, y: 0 }}
@@ -290,6 +291,7 @@ export function DonutChart({
               {/* ioiti-ui: its share as the interface's locale writes a percentage. */}
               {act && <p className={`text-xs tabular-nums ${muted}`}>{chartFormat.share(act.f)}</p>}
             </motion.div>
+            </LeavesInPlace>
           </AnimatePresence>
         </div>
       </div>

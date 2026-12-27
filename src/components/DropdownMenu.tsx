@@ -15,6 +15,7 @@ import { assignRef } from '../lib/refs.js'
 import { cn } from '../lib/utils.js'
 import { GlidingGround } from './gliding-ground.js'
 import { Kbd } from './Kbd.js'
+import { LeavesInPlace } from './LeavesInPlace.js'
 import { useLinkComponent } from './link-context.js'
 
 interface ItemBase {
@@ -413,40 +414,41 @@ function MenuLayer({ id, open, onClose, items, label, triggerRef, point, side, a
           {...motionEntrances.floating(layer.side)}
           className={cn(FLOATING, 'z-50 min-w-48 max-w-xs overflow-auto p-1 outline-none')}
         >
-          <AnimatePresence initial={false} mode="popLayout">
-            <motion.div
-              key={depth}
-              data-menu-panel={depth}
-              initial={{ opacity: 0, x: 8 }}
-              animate={{ opacity: 1, x: 0 }}
-              exit={{ opacity: 0, x: -8, transition: motionTransitions.easeExit }}
-              transition={motionTransitions.springSnappy}
-              className="relative"
-            >
-              <GlidingGround row={() => document.activeElement?.closest<HTMLElement>(enabledRow)} className="inset-x-0" />
-              {panel && (
-                <>
-                  <button
-                    type="button"
-                    role="menuitem"
-                    tabIndex={-1}
-                    data-menu-row=""
-                    data-menu-back=""
-                    data-menu-text=""
-                    onClick={() => {
-                      back.current = panel.from
-                      setPanels((now) => now.slice(0, -1))
-                    }}
-                    className={cn(ROW, 'text-text-secondary')}
-                  >
-                    <ChevronLeft aria-hidden />
-                    <span className="truncate font-medium">{panel.label}</span>
-                  </button>
-                  <div role="separator" className="-mx-1 my-1 h-px bg-border" />
-                </>
-              )}
-              {render(list)}
-            </motion.div>
+          <AnimatePresence initial={false}>
+            <LeavesInPlace key={depth}>
+              <motion.div
+                data-menu-panel={depth}
+                initial={{ opacity: 0, x: 8 }}
+                animate={{ opacity: 1, x: 0 }}
+                exit={{ opacity: 0, x: -8, transition: motionTransitions.easeExit }}
+                transition={motionTransitions.springSnappy}
+                className="relative"
+              >
+                <GlidingGround row={() => document.activeElement?.closest<HTMLElement>(enabledRow)} className="inset-x-0" />
+                {panel && (
+                  <>
+                    <button
+                      type="button"
+                      role="menuitem"
+                      tabIndex={-1}
+                      data-menu-row=""
+                      data-menu-back=""
+                      data-menu-text=""
+                      onClick={() => {
+                        back.current = panel.from
+                        setPanels((now) => now.slice(0, -1))
+                      }}
+                      className={cn(ROW, 'text-text-secondary')}
+                    >
+                      <ChevronLeft aria-hidden />
+                      <span className="truncate font-medium">{panel.label}</span>
+                    </button>
+                    <div role="separator" className="-mx-1 my-1 h-px bg-border" />
+                  </>
+                )}
+                {render(list)}
+              </motion.div>
+            </LeavesInPlace>
           </AnimatePresence>
         </motion.div>
       )}

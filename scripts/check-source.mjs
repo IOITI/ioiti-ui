@@ -121,6 +121,17 @@ for (const file of [...filesUnder('src'), ...filesUnder(join('gallery', 'src')),
     })
 }
 
+// framer-motion's `popLayout` adds a style sheet to the page for each thing that leaves, and takes it away after: at both,
+// Safari styles every element of the page again, 300 ms for 23,000 of them. LeavesInPlace writes it on the element itself.
+for (const file of filesUnder('src')) {
+  if (!/\.(ts|tsx)$/.test(file) || /\.test\.(ts|tsx)$/.test(file)) continue
+  readFileSync(join(root, file), 'utf8')
+    .split('\n')
+    .forEach((line, index) => {
+      if (/(['"])popLayout\1/.test(line)) problems.push(`${file}:${index + 1}: framer-motion's popLayout, for which Safari styles the whole page again: LeavesInPlace (src/components/LeavesInPlace.tsx) around what leaves`)
+    })
+}
+
 // One recipe per role (src/lib/recipes.ts, design-system/guide/README.md): a component names the design's tokens and
 // recipes, never a colour, a shadow, a curve or a radius of its own. Each rule names what it refuses and what to write.
 // The colours a class may not name by itself are the doctor's too, which reads an application's classes for them

@@ -127,9 +127,12 @@ E2E_SOURCE=1 E2E_PORT=4181 npm run e2e -- a11y.spec   # on the source (vite's de
   of reach, its focus given on, more than 40 items at once), never framer's `layout` of its own; it adds no class. A label
   that changes its words is a `Reshape` (at once in a table), icons that take each other's place a `CrossFade`, a count's
   digits `Count` (never in a table's cells), a box that glides where its content does `Glides`, blocks of rows moved by what
-  is above them `Shifts` (a block each, never a row each: many motions are restyled at each frame). One hint or card after
-  another is told by `src/lib/passing.ts`; what is drawn only once it changed in front of the reader, `useChanged`. A thumb
-  is drawn over the browser's own input, which keeps the keys, the form and the name.
+  is above them `Shifts` (a block each, never a row each: many motions are restyled at each frame). What leaves as another
+  takes its place is kept where it was, out of the way, by `LeavesInPlace` (`src/components/LeavesInPlace.tsx`), never by
+  framer's `popLayout`: a style sheet for each, at which Safari styles the whole page again, 300 ms for 23,000 elements
+  (`check-source` holds it). One hint or card after another is told by `src/lib/passing.ts`; what is drawn only once it
+  changed in front of the reader, `useChanged`. A thumb is drawn over the browser's own input, which keeps the keys, the
+  form and the name.
 - **What changes by itself says so once, then is still.** A row that comes into a `live` list (`src/components/live-rows.tsx`,
   the one place where rows glide) and a part one is led to (`landOn`, `src/lib/land.ts`; AppShell's `#part`) are marked for
   2.4 s by an attribute, `data-arrived` or `data-landed` (`src/lib/mark.ts`), drawn by `motion.css` on the ground of a

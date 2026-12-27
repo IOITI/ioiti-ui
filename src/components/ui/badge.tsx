@@ -13,6 +13,7 @@ import type { StatusTone } from "../../lib/tones.js";
 // ioiti-ui: its × button's name in the provider's language (`status`).
 import { useMessages } from "../locale-context.js";
 import { DrawnCheck } from "../DrawnCheck.js";
+import { LeavesInPlace } from "../LeavesInPlace.js";
 
 // ioiti-ui: what floats in takes the design's spring (EasyUI's was 520/36/0.6).
 const spring = motionTransitions.springSnappy;
@@ -111,17 +112,18 @@ class RollingWord extends React.Component<{ word: string | number; marked: boole
     const { word } = this.props;
     return (
       <span ref={this.box} className="relative inline-flex overflow-hidden py-px [[data-gliding]>&]:grow">
-        <AnimatePresence mode="popLayout" initial={false}>
-          <motion.span
-            key={String(word)}
-            initial={{ y: "70%", opacity: 0 }}
-            animate={{ y: 0, opacity: 1 }}
-            exit={{ y: "-70%", opacity: 0 }}
-            transition={spring}
-            className="inline-block tabular-nums"
-          >
-            {word}
-          </motion.span>
+        <AnimatePresence initial={false}>
+          <LeavesInPlace key={String(word)}>
+            <motion.span
+              initial={{ y: "70%", opacity: 0 }}
+              animate={{ y: 0, opacity: 1 }}
+              exit={{ y: "-70%", opacity: 0 }}
+              transition={spring}
+              className="inline-block tabular-nums"
+            >
+              {word}
+            </motion.span>
+          </LeavesInPlace>
         </AnimatePresence>
       </span>
     );

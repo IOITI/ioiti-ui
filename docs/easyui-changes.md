@@ -1083,6 +1083,10 @@ otherwise).
   (`group-last:`), for which Chromium styled the whole page again each time a layer came or went. `check-source` refuses
   such a class.
 - `button` (1.15.0): `shortcut`, a key that presses it (`src/components/shortcut-registry.ts`).
+- `badge`, `donut-chart`, `product-tour`, `animated-file-upload` (1.15.0): what leaves as another takes its place is kept out
+  of the way by `src/components/LeavesInPlace.tsx`, no longer by framer's `popLayout`, which adds a style sheet to the page
+  for each: Safari styled the whole page again at it, and as it was taken away. `check-source` refuses it. The list of
+  `animated-file-upload` fades where it was; its margin, counted twice, had it drop first.
 
 ## ioiti-ui's own changes
 

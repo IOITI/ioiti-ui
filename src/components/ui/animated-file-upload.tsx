@@ -21,6 +21,7 @@ import { CLOSE_SM, TONE_LINE, TONE_SOFT } from '../../lib/recipes.js';
 import { useLinkComponent } from '../link-context.js';
 // ioiti-ui: its files make room for one another; a check drawn as one is done.
 import { DrawnCheck } from '../DrawnCheck.js';
+import { LeavesInPlace } from '../LeavesInPlace.js';
 import { Room } from '../Room.js';
 // ioiti-ui: its words in the provider's language (useMessages), its sizes and progress in its locale (useFormat).
 import { useFormat, useMessages } from '../locale-context.js';
@@ -438,8 +439,10 @@ export const FileUpload: React.FC<FileUploadProps> = ({
       </motion.div>
 
       {/* Uploading / Uploaded Files List */}
-      <AnimatePresence mode="popLayout">
+      <AnimatePresence>
         {files.length > 0 && (
+          // ioiti-ui: the list is out of the way as it goes by LeavesInPlace, not popLayout.
+          <LeavesInPlace key="files">
           <motion.div
             initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
@@ -580,6 +583,7 @@ export const FileUpload: React.FC<FileUploadProps> = ({
               })}
             </Room>
           </motion.div>
+          </LeavesInPlace>
         )}
       </AnimatePresence>
     </div>

@@ -75,6 +75,11 @@ What is not released yet is under [Unreleased]. The versions before 0.24.0 keep 
   text that has just outgrown its frame, the next line took the reader back down. A tall block that comes right after another
   is followed as well: the view let go by itself. And what ends as the view goes back to its end takes it all the way there:
   it could be left a few pixels short.
+- In Safari, a page that holds a lot no longer stands still as one thing takes another's place: the word of a `Badge`, the
+  icon of `ThemeToggle`, a menu in a `DropdownMenu`, the centre of a `DonutChart`, a step of `ProductTour`, what
+  `RequestStatus`, `AIResponse`, `TopologyMap` and `UndoToast` show. Safari styled the whole page again for each, 300 ms at a
+  time on a page of 23,000 elements.
+- `FileUpload`: its list fades where it was once the last file is off it, where it dropped by 16 px first.
 
 ### Upgrading
 
