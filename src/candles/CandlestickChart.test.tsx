@@ -63,6 +63,11 @@ describe('CandlestickChart', () => {
     expect(theChart().options.layout.attributionLogo).toBe(true)
   })
 
+  it('keeps the bars it shows as its room changes', () => {
+    render(<CandlestickChart data={DAY} />)
+    expect(theChart().options.timeScale.lockVisibleTimeRangeOnResize).toBe(true)
+  })
+
   it('reads the last bar, and its change since the close before', () => {
     render(<CandlestickChart data={DAY} timeZone="America/New_York" />)
     const text = readout().textContent

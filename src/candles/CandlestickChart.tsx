@@ -424,6 +424,8 @@ export function CandlestickChart<B extends Candle = Candle>({
         borderColor: made.axis,
         timeVisible: true,
         rightOffset: AFTER_LAST,
+        // Given more room or less (made large, the window's own), it shows the same bars, wider or narrower.
+        lockVisibleTimeRangeOnResize: true,
         // A day of ten-second bars is thousands of them: they all fit the width.
         minBarSpacing: 0.02,
         tickMarkFormatter: (time: Time, type: TickMarkType) => tickText(time, type, current.current),

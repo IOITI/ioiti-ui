@@ -102,6 +102,28 @@ test.describe('candles sent to a moment', () => {
   })
 })
 
+test('candles keep the bars they show as their room changes', { tag: ['@smoke'] }, async ({ page }) => {
+  await page.goto('components/charts/candlestick-chart')
+  await arrived(page)
+  const day = page.locator('[data-example="a-day"]')
+  const plot = day.getByRole('application', { name: 'Acme shares, 18 December' })
+  await plot.scrollIntoViewIfNeeded()
+  /** What is read at the left edge of the plot: the first bar in view. */
+  let down = 120
+  const first = async () => {
+    const { x, y } = (await plot.boundingBox())!
+    await page.mouse.move(x + 4, y + down++)
+    return day.locator('dl').textContent()
+  }
+  await expect.poll(first).toContain('18 Dec, 09:30')
+  for (const width of [800, 1400]) {
+    await page.setViewportSize({ width, height: 900 })
+    // Drawn in its new room.
+    await expect.poll(() => plot.evaluate((plot) => Math.abs(plot.querySelector('table')!.getBoundingClientRect().width - plot.getBoundingClientRect().width))).toBeLessThan(2)
+    await expect.poll(first, `${width} px wide`).toContain('18 Dec, 09:30')
+  }
+})
+
 test.describe('a tab come back to', () => {
   const back = async (page: Page) => {
     await open(page)
