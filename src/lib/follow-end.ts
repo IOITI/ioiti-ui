@@ -92,9 +92,13 @@ export function useFollowEnd({ of, live = true }: FollowEndOptions = {}): Follow
 
   // Another one: at its foot, wherever the view was in the one before.
   useLayoutEffect(() => {
+    stop()
     follows.current = true
     setAway(false)
-  }, [of])
+  }, [of, stop])
+
+  // Gone, or drawn in another element: nothing is led to its foot any more.
+  useEffect(() => stop, [content, stop])
 
   useEffect(() => {
     if (!content || !live) return
@@ -135,14 +139,14 @@ export function useFollowEnd({ of, live = true }: FollowEndOptions = {}): Follow
     return () => {
       heard.removeEventListener('scroll', onScroll)
       watched?.disconnect()
-      stop()
     }
   }, [content, live, of, stop])
 
-  // Ended, what it ended with is drawn as it stops being followed: once more.
+  // Ended, what it ended with is drawn as it stops being followed: once more. A view on its way to the foot goes on, to
+  // where the foot is by then: put there at once, its next step would take it back up, and it would be stopped short.
   const wasLive = useRef(live)
   useLayoutEffect(() => {
-    if (wasLive.current && !live && content && follows.current) {
+    if (wasLive.current && !live && content && follows.current && !glide.current) {
       const frame = scrollerOf(content)
       frame.scrollTop = footOf(frame)
     }

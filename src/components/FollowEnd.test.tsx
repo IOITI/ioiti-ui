@@ -134,6 +134,22 @@ describe('FollowEnd', () => {
     expect(frame.scrollTop).toBe(1200)
   })
 
+  it('goes on to its end where what is written ends on the way there', async () => {
+    const user = userEvent.setup()
+    const { rerender } = render(written())
+    const frame = screen.getByTestId('frame')
+    grow(1000)
+    fireEvent.scroll(frame)
+    scrollTo(frame, 780)
+    await user.click(screen.getByRole('button', { name: 'Latest' }))
+    await waitFor(() => expect(frame.scrollTop).toBeGreaterThan(780))
+    // Its last line comes with its end: the view is not put there at once, which its next step would take back up.
+    height = 1040
+    rerender(written({ live: false }))
+    expect(frame.scrollTop).toBeLessThan(940)
+    await waitFor(() => expect(frame.scrollTop).toBe(940))
+  })
+
   it('starts anew for another one, and stays where it is once nothing is written', () => {
     const { rerender } = render(written({ of: 'first' }))
     const frame = screen.getByTestId('frame')

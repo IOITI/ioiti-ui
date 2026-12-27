@@ -73,7 +73,8 @@ What is not released yet is under [Unreleased]. The versions before 0.24.0 keep 
   read on the next day's.
 - `FollowEnd`, `useFollowEnd`: the least scroll up lets go. Within two lines of the end, which is all there is to scroll in a
   text that has just outgrown its frame, the next line took the reader back down. A tall block that comes right after another
-  is followed as well: the view let go by itself.
+  is followed as well: the view let go by itself. And what ends as the view goes back to its end takes it all the way there:
+  it could be left a few pixels short.
 
 ### Upgrading
 
