@@ -2,7 +2,7 @@
 // read between the place it had and the one it has. Reduced, it is there at once.
 import type { Page } from '@playwright/test'
 
-import { arrived, expect, film, test } from './fixtures'
+import { arrived, expect, film, openToFilm, test } from './fixtures'
 
 type Measure = 'width' | 'height' | 'left' | 'top' | 'opacity'
 
@@ -38,11 +38,6 @@ const open = async (page: Page) => {
   await arrived(page)
 }
 
-/** The same, its clock ready to be moved by hand. */
-const openToFilm = async (page: Page) => {
-  await page.clock.install()
-  await open(page)
-}
 
 /** What each scene plays: a button's words, what moves, and by which measure. */
 const PLAYED: [name: string, press: string, part: string, measure: Measure][] = [
@@ -68,19 +63,20 @@ test.describe('the parts of one thing', () => {
   })
 
   test('what goes is out of reach as it fades, then gone', { tag: ['@smoke'] }, async ({ page }) => {
-    await open(page)
+    await openToFilm(page)
     const room = page.locator('#room')
-    await room.scrollIntoViewIfNeeded()
-    const rows = await room.getByText('Discount').count()
-    expect(rows).toBe(1)
-    const leaving = await page.evaluate(async () => {
-      const button = [...document.querySelectorAll<HTMLElement>('#room button')].find((each) => each.textContent === 'Take the second away')!
-      button.click()
-      await new Promise(requestAnimationFrame)
-      const gone = document.querySelector<HTMLElement>('#room [data-gone]')
-      return gone && { inert: gone.inert, hidden: gone.getAttribute('aria-hidden') }
-    })
-    expect(leaving).toEqual({ inert: true, hidden: 'true' })
+    await expect(room.getByText('Discount')).toHaveCount(1)
+    const leaving: ({ inert: boolean; hidden: string | null } | null)[] = []
+    await film(page, room.getByRole('button', { name: 'Take the second away' }), async () =>
+      leaving.push(
+        await room.evaluate((room) => {
+          const gone = room.querySelector<HTMLElement>('[data-gone]')
+          return gone && { inert: gone.inert, hidden: gone.getAttribute('aria-hidden') }
+        }),
+      ),
+    )
+    // At the first picture of its way.
+    expect(leaving[1]).toEqual({ inert: true, hidden: 'true' })
     await expect(room.getByText('Discount')).toHaveCount(0)
     // Nothing of it is left on the list.
     await expect(room.locator('[data-gone], [data-gliding]')).toHaveCount(0)

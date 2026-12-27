@@ -4,7 +4,7 @@
 // no view transitions, no stylesheets and lays nothing out: only a browser can say it.
 import type { Page } from '@playwright/test'
 
-import { arrived, expect, film, test } from './fixtures'
+import { arrived, expect, film, openToFilm, test } from './fixtures'
 
 /** Watches every animation of the page, its keyframes, as the next frames come: the ones that move something. */
 async function watchMoves(page: Page) {
@@ -28,13 +28,6 @@ async function watchMoves(page: Page) {
 }
 
 const movesSeen = (page: Page) => page.evaluate(() => (window as unknown as { moves: string[] }).moves)
-
-/** A page, the Motion one by default, its clock ready to be moved by hand: what is played there is filmed. */
-async function openToFilm(page: Page, path = '/foundations/motion') {
-  await page.clock.install()
-  await page.goto(path)
-  await arrived(page)
-}
 
 /**
  * Films what a button of the page starts, by its words, reading where everything in *scope* is drawn: how many things were drawn
@@ -381,11 +374,10 @@ test.describe('what is under the hand', () => {
 
   const open = async (page: Page) => {
     await openToFilm(page)
-    await page.getByRole('button', { name: 'Columns' }).click()
+    // There once its own way is over.
+    await film(page, page.getByRole('button', { name: 'Columns' }), async () => {})
     const menu = page.getByRole('menu')
     await expect(menu.getByRole('menuitemcheckbox', { name: 'Customer' })).toBeFocused()
-    // Settled where it opens.
-    await page.waitForTimeout(400)
     return menu
   }
 

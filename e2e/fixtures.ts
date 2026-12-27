@@ -78,21 +78,44 @@ export async function stopClock(page: Page): Promise<void> {
   await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1_000))
 }
 
+/** Opens a page, the Motion one by default, its clock ready to be moved by hand: what is played there is filmed (`film`). */
+export async function openToFilm(page: Page, path = '/foundations/motion'): Promise<void> {
+  await page.clock.install()
+  await page.goto(path)
+  await arrived(page)
+}
+
 /** Between two pictures of a film, in milliseconds: two frames of a screen. */
 const PICTURE = 35
 
 /**
  * Plays what *press* starts as a film: *look* reads the page before it, then at each picture, as many of them on a slow machine,
- * which draws three frames of a glide, or none. The page's clock, installed before it opened (`page.clock.install()`), is moved
- * by hand, and with it what scripts draw; what the browser plays by itself (a transition, an animation) is held as it starts, and
- * taken on by as much. *press* is a button, pressed in the page for nothing to start before it is held, or an act whose motion
- * scripts draw alone.
+ * which draws three frames of a glide, or none. The page's clock (`openToFilm`) is moved by hand, and with it what scripts draw;
+ * what the browser plays by itself, a transition or an animation, is held as it starts, and taken on by as much. *press* is a
+ * button, pressed in the page for nothing to start before it is held, or an act, whose transitions may have begun by then.
  */
 export async function film(page: Page, press: Locator | (() => Promise<void>), look: () => Promise<unknown>, length = 700): Promise<void> {
   await stopClock(page)
   /** Takes each animation of the page on by *by* milliseconds, and holds it there; told none, lets them go on by themselves. */
   const goOn = await page.evaluateHandle(() => {
-    const ages = new Map<Animation, number>()
+    const held = new Set<Animation>()
+    const hold = (each: Animation, at: number) => {
+      held.add(each)
+      each.pause()
+      each.currentTime = at
+    }
+    // A loop, a spinner's, is left to itself.
+    const ends = (each: Animation) => Number.isFinite(Number(each.effect?.getComputedTiming().endTime))
+    // What a script starts is held from the first, whatever it says of when it started: by the page's clock, which is not the
+    // browser's, it may be over already.
+    const { animate } = Element.prototype
+    const startTime = Object.getOwnPropertyDescriptor(Animation.prototype, 'startTime')!
+    Element.prototype.animate = function (...how) {
+      const way = animate.apply(this, how)
+      if (ends(way)) hold(way, 0)
+      return way
+    }
+    Object.defineProperty(Animation.prototype, 'startTime', { ...startTime, set: () => {} })
     return async (by?: number) => {
       // React draws what a timer changed in a task of its own, asked for as this one is: after it.
       await new Promise((drawn) => {
@@ -101,20 +124,16 @@ export async function film(page: Page, press: Locator | (() => Promise<void>), l
         port2.postMessage(null)
       })
       for (const each of document.getAnimations()) {
-        const end = Number(each.effect?.getComputedTiming().endTime)
-        const age = ages.get(each)
-        // A loop is left to itself, as what is over, or held by another.
-        if (!Number.isFinite(end) || each.playState !== (age === undefined ? 'running' : 'paused')) continue
-        if (by === undefined) {
-          each.play()
-          continue
-        }
-        const now = (age ?? 0) + by
-        ages.set(each, now)
-        each.pause()
-        if (now < end) each.currentTime = now
+        // What is over is left as it is, and what another holds.
+        if (!ends(each) || each.playState !== (held.has(each) ? 'paused' : 'running')) continue
+        const at = (held.has(each) ? Number(each.currentTime) : 0) + (by ?? 0)
+        if (by === undefined) each.play()
+        else if (at < Number(each.effect!.getComputedTiming().endTime)) hold(each, at)
         else each.finish()
       }
+      if (by !== undefined) return
+      Element.prototype.animate = animate
+      Object.defineProperty(Animation.prototype, 'startTime', startTime)
     }
   })
   if (typeof press === 'function') {

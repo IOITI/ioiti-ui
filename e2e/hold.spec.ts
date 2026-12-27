@@ -3,7 +3,7 @@
 // to its end. Read on its way, with a real pointer or a real finger: only a browser can say it.
 import type { Locator, Page } from '@playwright/test'
 
-import { arrived, expect, film, stopClock, test } from './fixtures'
+import { arrived, expect, film, openToFilm, stopClock, test } from './fixtures'
 
 const demo = (page: Page, id: string) => page.locator(`#${id}`)
 
@@ -40,8 +40,7 @@ async function finger(page: Page) {
 
 test.describe('a stretch of a chart', () => {
   test('is dragged across it, its scales gliding there; Escape gives a drag up; the button gives the whole back', { tag: ['@smoke'] }, async ({ page }) => {
-    await page.clock.install()
-    await open(page)
+    await openToFilm(page)
     const scene = demo(page, 'stretch')
     const whole = scene.getByRole('button', { name: 'Whole period' })
     await whole.click()
@@ -171,8 +170,7 @@ test('charts are read together, their lines at the same place, the candles too',
 })
 
 test('a map’s links stay on its cards as they glide, and the card whose state changed is marked', { tag: ['@smoke'] }, async ({ page }) => {
-  await page.clock.install()
-  await open(page)
+  await openToFilm(page)
   const scene = demo(page, 'map')
   await boxOf(scene.locator('section'))
   await scene.getByRole('button', { name: 'Paris is lost' }).click()
@@ -233,19 +231,21 @@ test('an item is dragged by its grip, the others making room, and settles; the k
 })
 
 test('a toast pushed far enough goes, one let go of too soon comes back, and its words can be selected', { tag: ['@smoke'] }, async ({ page }) => {
-  await open(page)
-  await demo(page, 'sweep').getByRole('button', { name: 'Show an error' }).click()
+  await openToFilm(page)
+  // There once its own way is over.
+  await film(page, demo(page, 'sweep').getByRole('button', { name: 'Show an error' }), async () => {})
   const toast = page.getByRole('alert').locator('.shadow-elevated')
   await expect(toast).toBeVisible()
-  await page.waitForTimeout(500)
   const box = (await toast.boundingBox())!
   const grab = { x: box.x + 24, y: box.y + box.height - 8 }
   // Quicker than the page is drawn, then still: its words are not selected, which Safari would drag in its place the next time.
   await page.mouse.move(grab.x, grab.y)
   await page.mouse.down()
   await page.mouse.move(grab.x + 40, grab.y)
+  await expect.poll(async () => (await toast.boundingBox())!.x).toBeGreaterThan(box.x + 25)
+  // Still for a while, and drawn since: let go of at no speed, it is not thrown.
   await page.waitForTimeout(150)
-  expect((await toast.boundingBox())!.x).toBeGreaterThan(box.x + 25)
+  await page.evaluate(() => new Promise<void>((drawn) => requestAnimationFrame(() => requestAnimationFrame(() => drawn()))))
   await page.mouse.up()
   await expect.poll(async () => Math.abs((await toast.boundingBox())!.x - box.x)).toBeLessThan(1)
   expect(await selected(page)).toBe('')

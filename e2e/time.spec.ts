@@ -1,8 +1,8 @@
 // What goes from one moment to another without a jump: a message that comes, a chart sent elsewhere, a day played again, a
-// panel that opens large. Read on its way, at set times of it, on the Motion page: only a browser can say it.
+// panel that opens large. Filmed on its way, on the Motion page: only a browser can say it.
 import type { Page } from '@playwright/test'
 
-import { arrived, expect, stopClock, tabKeys, test } from './fixtures'
+import { arrived, expect, film, openToFilm, stopClock, tabKeys, test } from './fixtures'
 
 async function open(page: Page) {
   await page.goto('foundations/motion')
@@ -10,41 +10,18 @@ async function open(page: Page) {
 }
 
 /**
- * Presses the button *press* of *scene*, by its words or its name, then reads one measure of the element *of* in it: as it
- * was, along its way, and once it is there. What the browser animates there is held at set times of its way, early ones, since
- * it starts fast, and its last: a slow machine draws few frames of it.
+ * Films what the button *press* of *scene* starts, by the first words of its name, reading one measure of the element *of* in
+ * it, where it is there: as it was, along its way, and once it is at rest.
  */
-const filmed = (page: Page, scene: string, press: string, of: string, measure: 'top' | 'left' | 'width') =>
-  page.evaluate(
-    async ([scene, press, of, measure]) => {
-      const box = document.querySelector(scene)!
-      const button = [...box.querySelectorAll('button')].find((each) => [each.textContent?.trim(), each.getAttribute('aria-label')].includes(press))
-      if (!button) throw new Error(`no button "${press}"`)
-      button.scrollIntoView({ block: 'center', behavior: 'instant' })
-      await new Promise(requestAnimationFrame)
-      const values: number[] = []
-      const read = () => {
-        const part = box.querySelector(of)
-        if (part) values.push(part.getBoundingClientRect()[measure])
-      }
-      read()
-      button.click()
-      // Drawn by the next frame, and on its way.
-      await new Promise(requestAnimationFrame)
-      const ways = box.getAnimations({ subtree: true }).filter((way) => Number.isFinite(way.effect!.getComputedTiming().endTime))
-      for (const way of ways) way.pause()
-      for (const share of [0.05, 0.1, 0.2, 0.3, 0.45, 0.999]) {
-        for (const way of ways) way.currentTime = share * Number(way.effect!.getComputedTiming().endTime)
-        read()
-      }
-      for (const way of ways) way.play()
-      while (ways.some((way) => way.playState === 'running')) await new Promise(requestAnimationFrame)
-      await new Promise(requestAnimationFrame)
-      read()
-      return values
-    },
-    [scene, press, of, measure] as const,
-  )
+async function filmed(page: Page, scene: string, press: string, of: string, measure: 'top' | 'left' | 'width') {
+  const values: number[] = []
+  const box = page.locator(scene)
+  await film(page, box.getByRole('button', { name: new RegExp(`^${press}`) }).first(), async () => {
+    const value = await box.evaluate((box, [of, measure]) => box.querySelector(of)?.getBoundingClientRect()[measure], [of, measure] as const)
+    if (value !== undefined) values.push(value)
+  })
+  return values
+}
 
 /**
  * Clicks *press* in the scene *id*, then counts the pictures its chart, a canvas, shows, looked at each 40 ms of the page's
@@ -87,7 +64,7 @@ function expectGlide(values: number[]) {
 
 test.describe('a message under a condition of the page', () => {
   test('what is below makes room as it comes, and closes up as it goes', { tag: ['@smoke'] }, async ({ page }) => {
-    await open(page)
+    await openToFilm(page)
     const alert = page.locator('#says').getByRole('alert')
     expectGlide(await filmed(page, '#says', 'Close the shop', 'button', 'top'))
     await expect(alert).toHaveCount(1)
@@ -98,7 +75,7 @@ test.describe('a message under a condition of the page', () => {
 
   test('is there at once where motion is reduced', { tag: ['@smoke'] }, async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' })
-    await open(page)
+    await openToFilm(page)
     const tops = await filmed(page, '#says', 'Close the shop', 'button', 'top')
     expect(new Set(tops.map(Math.round)).size).toBe(2)
   })
@@ -167,12 +144,12 @@ test.describe('a tab come back to', () => {
 })
 
 test.describe('what is chosen', () => {
-  /** Where the mark sent to what is chosen is, on its way there as *press* is chosen. */
+  /** The mark sent to what is chosen, there on its way alone. */
   const mark = 'button[aria-pressed="true"] > span[aria-hidden]'
   const marks = (page: Page, press: string) => filmed(page, '#sent', press, mark, 'left')
 
   test('has its mark sent to it, and nothing left of the way', { tag: ['@smoke'] }, async ({ page }) => {
-    await open(page)
+    await openToFilm(page)
     const seen = await marks(page, '7 days')
     expectGlide(seen)
     const chosen = page.locator('#sent').getByRole('button', { name: '7 days' })
@@ -184,14 +161,14 @@ test.describe('what is chosen', () => {
 
   test('has it at once where motion is reduced', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' })
-    await open(page)
+    await openToFilm(page)
     expect(await marks(page, '7 days')).toEqual([])
     await expect(page.locator('#sent').getByRole('button', { name: '7 days' })).toHaveAttribute('aria-pressed', 'true')
   })
 })
 
 test('an hour that passes moves its strip along, and leaves as many blocks', { tag: ['@smoke'] }, async ({ page }) => {
-  await open(page)
+  await openToFilm(page)
   // It ends where it was: from the first time, a block further along.
   expectGlide((await filmed(page, '#sent', 'An hour passes', '[role="img"]', 'left')).slice(1))
   await expect(page.locator('#sent').getByRole('img').locator('span')).toHaveCount(24)
@@ -416,8 +393,8 @@ test.describe('all of a chart, under the stretch it shows', () => {
 
 test.describe('a panel opened large', () => {
   /** The first panel of the scene, its button in sight. */
-  const panel = async (page: Page) => {
-    await open(page)
+  const panel = async (page: Page, opened = open) => {
+    await opened(page)
     const button = page.locator('#large').getByRole('button', { name: 'Enlarge Two weeks of a shop' })
     await button.scrollIntoViewIfNeeded()
     return { button, place: await button.locator('xpath=ancestor::section[1]').elementHandle() }
@@ -466,14 +443,14 @@ test.describe('a panel opened large', () => {
   })
 
   test('is seen on its way, there and back; at once where motion is reduced', async ({ page }) => {
-    await panel(page)
+    await panel(page, openToFilm)
     const [there, back] = [await widths(page, 'Enlarge'), await widths(page, 'Reduce')]
     expectGlide(there)
     expectGlide(back)
     const [small, large] = [there[0], there.at(-1)!]
     expect([back[0], back.at(-1)]).toEqual([large, small])
     await page.emulateMedia({ reducedMotion: 'reduce' })
-    await panel(page)
+    await panel(page, openToFilm)
     expect([...new Set(await widths(page, 'Enlarge'))]).toEqual([small, large])
     expect([...new Set(await widths(page, 'Reduce'))]).toEqual([large, small])
   })
