@@ -649,18 +649,26 @@ describe('sent elsewhere, where it can be drawn on its way', () => {
   const bars = minutes(200)
   const moment = (index: number) => bars[index].t
   const steps = () => theChart().calls.filter((call) => call === 'logical range').length
-  /** At rest: what is asked of the chart changes no more. */
+  /**
+   * At rest: frames of the page go by and nothing more is asked of the chart, which is written at each of them on its way.
+   * Not the same twice over a time: a wait looks again at any change of the page, sooner than a slow machine's next frame.
+   */
   const rest = async () => {
-    let calls = -1
+    let [calls, frames] = [-1, 0]
+    const count = () => {
+      frames++
+      frame = requestAnimationFrame(count)
+    }
+    let frame = requestAnimationFrame(count)
     await waitFor(
       () => {
         const now = theChart().calls.length
-        const same = now === calls
-        calls = now
-        expect(same).toBe(true)
+        if (now !== calls) [calls, frames] = [now, 0]
+        expect(frames).toBeGreaterThan(5)
       },
-      { interval: 80, timeout: 2000 },
+      { interval: 20, timeout: 3000 },
     )
+    cancelAnimationFrame(frame)
   }
 
   it('glides to the moments asked for, then to the whole, each ended by the library’s own call', async () => {
