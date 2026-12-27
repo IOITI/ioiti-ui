@@ -21,6 +21,9 @@ What is not released yet is under [Unreleased]. The versions before 0.24.0 keep 
   narrower one.
 - `Panel`: `expandable`, its button stays beside the title. Under a description longer than its line, it stood alone on a line of
   its own, on any window; with an `action`, both go under the description, as the action did.
+- `FollowEnd`, `useFollowEnd`: a part that gets shorter where it glides (a step of `AIAgentActivity` once done), or a
+  `PromptComposer` beside it being written in on several lines, no longer passes for the reader scrolling up: the view stays at
+  the foot of what is followed.
 
 ## [1.16.0] - 2026-12-27
 

@@ -294,6 +294,28 @@ test('text is followed to its end, let go of by scrolling up, and taken up again
   await expect(latest).toBeHidden()
 })
 
+test('a step that gets shorter once done, a request of several lines: the view stays at the foot of what is followed', { tag: ['@smoke'] }, async ({ page }) => {
+  await page.goto('components/ai/follow-end')
+  await arrived(page)
+  const scene = page.locator('[data-example="an-agent-at-work"]')
+  const frame = scene.getByRole('region', { name: 'The assistant’s work' })
+  const field = scene.getByRole('textbox', { name: 'Ask about the week' })
+  const below = () => frame.evaluate((element) => element.scrollHeight - element.clientHeight - element.scrollTop)
+  await boxOf(frame)
+  await field.fill('And the week before?')
+  await field.press('Enter')
+  const stop = scene.getByRole('button', { name: 'Stop' })
+  await expect(stop).toBeVisible()
+  // Both are at their new height for a moment, to be measured: the browser moves the view up with it, not the reader.
+  for (const line of ['What was late?', 'And why?', 'What came back?']) {
+    await field.press('Shift+Enter')
+    await page.keyboard.type(line, { delay: 40 })
+  }
+  await expect(stop).toBeHidden({ timeout: 15_000 })
+  await expect.poll(below).toBeLessThan(3)
+  await expect(frame.getByRole('button', { name: 'Latest' })).toHaveCount(0)
+})
+
 test('under reduced motion each is there at once', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await open(page)

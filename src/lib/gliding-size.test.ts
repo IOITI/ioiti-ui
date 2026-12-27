@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { endGlide, GLIDING_ATTRIBUTE, glideSize, heightToCome, sizeOf } from './gliding-size.js'
+import { endGlide, GLIDING_ATTRIBUTE, glideSize, heightToCome, onMeasured, sizeOf } from './gliding-size.js'
 
 /** What a browser was asked to move: jsdom, which draws nothing, has no `animate`. */
 const asked: { box: Element; frames: Keyframe[]; glide: { cancel: ReturnType<typeof vi.fn>; onfinish: (() => void) | null } }[] = []
@@ -89,6 +89,25 @@ describe('a box that glides to its size', () => {
     element.style.height = '200px'
     endGlide(element)
     expect(heightToCome(layer)).toBe(0)
+  })
+
+  it('tells who asked that boxes were measured, once for those that change together, whether they glide or not', async () => {
+    const seen: number[] = []
+    const leave = onMeasured(() => seen.push(asked.length))
+    change(box({ height: '120px' }), 'height', '80px')
+    change(box({ height: '120px' }), 'height', '200px')
+    expect(seen).toEqual([])
+    await settled()
+    // On their way by then: at the size they had.
+    expect(seen).toEqual([2])
+    document.documentElement.setAttribute('data-reduced-motion', 'always')
+    change(box({ height: '120px' }), 'height', '80px')
+    await settled()
+    expect(seen).toEqual([2, 2])
+    leave()
+    change(box({ height: '120px' }), 'height', '80px')
+    await settled()
+    expect(seen).toEqual([2, 2])
   })
 
   it('stays where it is for less than a pixel, and for a size no one can read', async () => {

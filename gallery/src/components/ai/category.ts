@@ -62,6 +62,7 @@ const ai: CategoryInfo = {
       keywords: ['scroll', 'stick to bottom', 'autoscroll', 'chat', 'streaming', 'latest', 'useFollowEnd'],
       examples: [
         { id: 'an-answer', title: 'An answer as it comes', description: 'The view keeps to the foot as the words come. Scroll up and it lets go; Latest leads back. Another question starts at the foot.' },
+        { id: 'an-agent-at-work', title: 'An agent at work', description: 'Its steps as they come, over the field where the next question is written: a step that gets shorter once done, or a request of several lines, leaves the view at the foot.' },
         { id: 'your-own-button', title: 'A drawing of your own', description: 'useFollowEnd alone: its ref on what grows, away while the end is out of sight, toEnd to go back there.' },
       ],
     },

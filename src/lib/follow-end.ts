@@ -4,6 +4,7 @@ import { animate } from 'framer-motion'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { RefCallback } from 'react'
 
+import { onMeasured } from './gliding-size.js'
 import { isMotionReduced } from './motion.js'
 import { motionTransitions } from './motion-tokens.js'
 
@@ -40,20 +41,30 @@ export function glideToFoot(frame: HTMLElement, ended?: (there: boolean) => void
   }
   let put = from
   frame.scrollTop = from
+  const leave = onMeasured(() => {
+    frame.scrollTop = put
+  })
   const way = animate(0, 1, {
     ...motionTransitions.easeSoft,
     onUpdate: (share) => {
       if (frame.scrollTop < put - 2) {
-        way.stop()
+        stop()
         ended?.(false)
         return
       }
       frame.scrollTop = from + (footOf(frame) - from) * share
       put = frame.scrollTop
     },
-    onComplete: () => ended?.(true),
+    onComplete: () => {
+      leave()
+      ended?.(true)
+    },
   })
-  return () => way.stop()
+  const stop = () => {
+    leave()
+    way.stop()
+  }
+  return stop
 }
 
 /** What `useFollowEnd` follows. */
@@ -122,6 +133,12 @@ export function useFollowEnd({ of, live = true }: FollowEndOptions = {}): Follow
       setAway(!follows.current && !isAtFoot(frame))
     }
     heard.addEventListener('scroll', onScroll, { passive: true })
+    // What glides to less was that high for a moment, and took the view up: back before it is seen, or told as a scroll.
+    const leave = onMeasured(() => {
+      if (!follows.current || glide.current) return
+      frame.scrollTop = footOf(frame)
+      top = frame.scrollTop
+    })
     // At once: a glide would lag behind what streams. Told of its size as it starts to look, which opens it at its foot.
     const watched =
       typeof ResizeObserver === 'undefined'
@@ -138,6 +155,7 @@ export function useFollowEnd({ of, live = true }: FollowEndOptions = {}): Follow
     if (frame !== document.scrollingElement) watched?.observe(frame)
     return () => {
       heard.removeEventListener('scroll', onScroll)
+      leave()
       watched?.disconnect()
     }
   }, [content, live, of, stop])

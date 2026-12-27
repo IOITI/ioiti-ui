@@ -27,6 +27,16 @@ export interface GlideOptions {
 
 const gliding = new WeakMap<HTMLElement, { moves: Animation[]; side: Side; to: number }>()
 const waiting = new Map<HTMLElement, GlideOptions & { side: Side; from: number }>()
+const told = new Set<() => void>()
+
+/**
+ * Tells *back* each time boxes were measured, those that glide being at the size they had again; gives what stops it. A box is
+ * at its new size to be measured, and the browser moves a view that ended lower up with it: not the reader's doing.
+ */
+export function onMeasured(back: () => void): () => void {
+  told.add(back)
+  return () => void told.delete(back)
+}
 
 /** Leaves a box at the size it has: its glide ended before its time. */
 export function endGlide(box: HTMLElement): void {
@@ -70,6 +80,11 @@ export function heightToCome(layer: HTMLElement): number {
 
 /** Glides a box, just changed, from the size it had (`sizeOf`, read before the change) to the one it has now. */
 export function glideSize(box: HTMLElement, side: Side, from: number, options: GlideOptions = {}): void {
-  if (waiting.size === 0) queueMicrotask(start)
+  if (waiting.size === 0) {
+    queueMicrotask(() => {
+      start()
+      for (const back of told) back()
+    })
+  }
   waiting.set(box, { side, from, ...options })
 }

@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { expectAccessible } from '../../test/a11y.js'
+import { glideSize } from '../lib/gliding-size.js'
 import { fr } from '../locales/fr.js'
 import { FollowEnd } from './FollowEnd.js'
 import { IoitiProvider } from './IoitiProvider.js'
@@ -117,6 +118,43 @@ describe('FollowEnd', () => {
     scrollTo(frame, 600)
     grow(800)
     expect(frame.scrollTop).toBe(700)
+  })
+
+  it('goes on following where a box was measured at a lower height: the browser took the view up, not the reader', async () => {
+    const user = userEvent.setup()
+    render(written())
+    const frame = screen.getByTestId('frame')
+    /** A box in it, or beside it, glides from 60 px to less: at its new height for a moment, it takes the view up. */
+    const measure = async (up: number) => {
+      glideSize(document.createElement('div'), 'height', 60)
+      frame.scrollTop -= up
+      await act(() => Promise.resolve())
+    }
+    grow(1000)
+    fireEvent.scroll(frame)
+    await measure(23)
+    expect(frame.scrollTop).toBe(900)
+    fireEvent.scroll(frame)
+    grow(1200)
+    expect(frame.scrollTop).toBe(1100)
+    fireEvent.scroll(frame)
+
+    // Let go of, the view is the reader's: nothing leads it back there.
+    scrollTo(frame, 700)
+    await measure(23)
+    expect(frame.scrollTop).toBe(677)
+    fireEvent.scroll(frame)
+    grow(1300)
+    expect(frame.scrollTop).toBe(677)
+
+    // On its way there by the button, it goes on from where it was.
+    await user.click(screen.getByRole('button', { name: 'Latest' }))
+    await waitFor(() => expect(frame.scrollTop).toBeGreaterThan(1060))
+    await measure(40)
+    fireEvent.scroll(frame)
+    await waitFor(() => expect(frame.scrollTop).toBe(1200))
+    grow(1400)
+    expect(frame.scrollTop).toBe(1300)
   })
 
   it('goes back by its button, the keys going on from what is written', async () => {
