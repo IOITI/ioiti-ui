@@ -69,7 +69,25 @@ export async function arrived(page: Page): Promise<void> {
   await settled(page)
 }
 
+/**
+ * Stops the page's clock, installed before it opened (`page.clock.install()`), for a test to move it by hand
+ * (`page.clock.runFor`): what lasts a moment lasts as long on a slow machine. It is ahead of the browser's own from then on:
+ * a fade the browser plays starts late by as much.
+ */
+export async function stopClock(page: Page): Promise<void> {
+  await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1_000))
+}
+
 /** The gallery's components in French from the first paint, as its language choice keeps it (language-context.ts). */
 export async function inFrench(page: Page): Promise<void> {
   await page.addInitScript(() => window.localStorage.setItem('ioiti-gallery.language', 'fr'))
+}
+
+/**
+ * Tab and Shift+Tab as a keyboard's user presses them, to reach every control and link: in WebKit on a Mac, Tab goes
+ * from text field to text field only (Safari's default), and Option+Tab reaches the rest.
+ */
+export function tabKeys(browserName: string): { next: string; back: string } {
+  const option = browserName === 'webkit' && process.platform === 'darwin' ? 'Alt+' : ''
+  return { next: `${option}Tab`, back: `${option}Shift+Tab` }
 }

@@ -71,6 +71,9 @@ What is not released yet is under [Unreleased]. The versions before 0.24.0 keep 
 - The corner between two scrollbars is clear: it was white in dark.
 - `ChartGroup`: its candles read the bar that holds the moment, not the one that begins the nearest to it: the afternoon was
   read on the next day's.
+- `FollowEnd`, `useFollowEnd`: the least scroll up lets go. Within two lines of the end, which is all there is to scroll in a
+  text that has just outgrown its frame, the next line took the reader back down. A tall block that comes right after another
+  is followed as well: the view let go by itself.
 
 ### Upgrading
 

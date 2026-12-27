@@ -3,7 +3,7 @@
 // to its end. Read as it is drawn, frame after frame, with a real pointer or a real finger: only a browser can say it.
 import type { Locator, Page } from '@playwright/test'
 
-import { arrived, expect, test } from './fixtures'
+import { arrived, expect, stopClock, test } from './fixtures'
 
 const demo = (page: Page, id: string) => page.locator(`#${id}`)
 
@@ -269,17 +269,30 @@ test('a toast pushed far enough goes, one let go of too soon comes back, and its
 })
 
 test('text is followed to its end, let go of by scrolling up, and taken up again', { tag: ['@smoke'] }, async ({ page }) => {
+  await page.clock.install()
   await open(page)
-  const frame = demo(page, 'follow').getByRole('region', { name: 'The conversation' })
+  const scene = demo(page, 'follow')
+  const frame = scene.getByRole('region', { name: 'The conversation' })
   await boxOf(frame)
+  const top = () => frame.evaluate((element) => element.scrollTop)
   const below = () => frame.evaluate((element) => element.scrollHeight - element.clientHeight - element.scrollTop)
-  await expect.poll(() => frame.evaluate((element) => element.scrollTop)).toBeGreaterThan(20)
-  expect(await below()).toBeLessThan(3)
+  // Written from its first word: what the page opened with may have ended by now, and nothing is followed then.
+  await scene.getByRole('button', { name: 'Ask it again' }).click()
+  await expect.poll(top).toBe(0)
+  await expect.poll(top, { intervals: [50] }).toBeGreaterThan(20)
+  // Its next words come by the page's clock, moved by hand: on a slow machine too, the reader scrolls up before its end.
+  await stopClock(page)
+  await expect.poll(below).toBeLessThan(3)
+
+  // It has just outgrown its frame: a line or two are all there is to scroll, and the reader is left there.
   await frame.hover()
   await page.mouse.wheel(0, -120)
+  await expect.poll(top).toBe(0)
+  while ((await below()) < 60) await page.clock.runFor(70)
+  expect(await top()).toBe(0)
   const latest = frame.getByRole('button', { name: 'Latest' })
-  await expect(latest).toBeVisible()
   await latest.click()
+  await page.clock.resume()
   await expect.poll(below).toBeLessThan(3)
   await expect(latest).toBeHidden()
 })

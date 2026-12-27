@@ -11,7 +11,7 @@ What is being written, kept in sight to its end: a conversation, an answer as it
 ```
 
 - It finds what scrolls around it: the shell's page, a sheet's body, or the nearest frame. As the text grows, the view keeps to its foot, at once: a glide would lag behind the words.
-- Scrolling up lets go, and nothing pulls the reader back. "Latest" then shows at the foot, and glides there; coming back to the foot by hand takes it up again.
+- Scrolling up lets go, by a line as by a page, and nothing pulls the reader back. Once the end is out of sight, "Latest" shows at the foot, and glides there; coming back to the foot by hand takes it up again.
 - Another `of` starts anew at the foot: a question just asked is seen, wherever one was reading.
 - The lines of a log with their levels and a search are a `LogViewer`, which follows its own.
 

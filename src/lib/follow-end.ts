@@ -7,7 +7,7 @@ import type { RefCallback } from 'react'
 import { isMotionReduced } from './motion.js'
 import { motionTransitions } from './motion-tokens.js'
 
-/** Within this of its foot, in pixels, the view is at it: a line or two. */
+/** Within this of its foot, in pixels, a view that comes down is at it, and none needs a way back there: a line or two. */
 export const AT_FOOT = 48
 /** The most that is glided over, in heights of the view: from further away, the view is first put this near. */
 const NEAR = 1.5
@@ -81,7 +81,8 @@ export interface FollowEndState {
 export function useFollowEnd({ of, live = true }: FollowEndOptions = {}): FollowEndState {
   const [content, setContent] = useState<HTMLElement | null>(null)
   const [away, setAway] = useState(false)
-  const atFoot = useRef(true)
+  /** Whether what grows is followed: until the reader scrolls up, and again once they are back at its foot. */
+  const follows = useRef(true)
   const glide = useRef<(() => void) | null>(null)
 
   const stop = useCallback(() => {
@@ -91,7 +92,7 @@ export function useFollowEnd({ of, live = true }: FollowEndOptions = {}): Follow
 
   // Another one: at its foot, wherever the view was in the one before.
   useLayoutEffect(() => {
-    atFoot.current = true
+    follows.current = true
     setAway(false)
   }, [of])
 
@@ -102,13 +103,19 @@ export function useFollowEnd({ of, live = true }: FollowEndOptions = {}): Follow
     const heard = frame === document.scrollingElement ? document : frame
     let top = frame.scrollTop
     const onScroll = () => {
-      const up = frame.scrollTop < top - 1
+      const moved = frame.scrollTop - top
+      // Read again where it was, or a pixel away, which adds up to a scroll where more come.
+      if (Math.abs(moved) <= 1) return
       top = frame.scrollTop
       // On its way there, the view passes by places short of the foot: the reader's only if it goes back up.
-      if (glide.current && !up) return
-      if (up) stop()
-      atFoot.current = isAtFoot(frame)
-      setAway(!atFoot.current)
+      if (glide.current && moved > 0) return
+      if (moved < 0) {
+        stop()
+        // Let go of by a line as by a page: near the foot still, the next line would take the reader back there. But where the
+        // foot itself came up (what is written got shorter), the view is still at it.
+        follows.current = footOf(frame) - top < 2
+      } else if (isAtFoot(frame)) follows.current = true
+      setAway(!follows.current && !isAtFoot(frame))
     }
     heard.addEventListener('scroll', onScroll, { passive: true })
     // At once: a glide would lag behind what streams. Told of its size as it starts to look, which opens it at its foot.
@@ -116,7 +123,12 @@ export function useFollowEnd({ of, live = true }: FollowEndOptions = {}): Follow
       typeof ResizeObserver === 'undefined'
         ? null
         : new ResizeObserver(() => {
-            if (atFoot.current && !glide.current) frame.scrollTop = footOf(frame)
+            if (glide.current) return
+            if (follows.current) {
+              frame.scrollTop = footOf(frame)
+              // The browser tells of it at its next frame: a scroll of the reader's before then goes from here.
+              top = frame.scrollTop
+            } else setAway(!isAtFoot(frame))
           })
     watched?.observe(content)
     if (frame !== document.scrollingElement) watched?.observe(frame)
@@ -130,7 +142,7 @@ export function useFollowEnd({ of, live = true }: FollowEndOptions = {}): Follow
   // Ended, what it ended with is drawn as it stops being followed: once more.
   const wasLive = useRef(live)
   useLayoutEffect(() => {
-    if (wasLive.current && !live && content && atFoot.current) {
+    if (wasLive.current && !live && content && follows.current) {
       const frame = scrollerOf(content)
       frame.scrollTop = footOf(frame)
     }
@@ -140,14 +152,15 @@ export function useFollowEnd({ of, live = true }: FollowEndOptions = {}): Follow
   const toEnd = useCallback(() => {
     if (!content) return
     stop()
-    atFoot.current = true
+    follows.current = true
     setAway(false)
     let over = false
-    const way = glideToFoot(scrollerOf(content), (there) => {
+    const frame = scrollerOf(content)
+    const way = glideToFoot(frame, (there) => {
       over = true
       glide.current = null
-      atFoot.current = there
-      setAway(!there)
+      follows.current = there
+      setAway(!there && !isAtFoot(frame))
     })
     if (!over) glide.current = way
   }, [content, stop])

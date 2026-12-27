@@ -72,6 +72,53 @@ describe('FollowEnd', () => {
     expect(frame.scrollTop).toBe(1400)
   })
 
+  it('lets go of a scroll up by a line, or a pixel at a time, its button there once the end is out of sight', () => {
+    render(written())
+    const frame = screen.getByTestId('frame')
+    // It has just outgrown its frame: 30 px are all there is to scroll.
+    grow(130)
+    fireEvent.scroll(frame)
+    expect(frame.scrollTop).toBe(30)
+    scrollTo(frame, 0)
+    // A browser may tell of a scroll again once it is over.
+    fireEvent.scroll(frame)
+    expect(screen.queryByRole('button')).not.toBeInTheDocument()
+    grow(145)
+    expect(frame.scrollTop).toBe(0)
+    grow(190)
+    expect(frame.scrollTop).toBe(0)
+    expect(screen.getByRole('button', { name: 'Latest' })).toBeInTheDocument()
+
+    scrollTo(frame, 90)
+    grow(1000)
+    expect(frame.scrollTop).toBe(900)
+    fireEvent.scroll(frame)
+    for (let top = 899; top > 895; top -= 1) scrollTo(frame, top)
+    grow(1020)
+    expect(frame.scrollTop).toBe(896)
+  })
+
+  it('goes on following what the reader has not left: a tall block that comes before the last scroll is told, an end that comes up', () => {
+    render(written())
+    const frame = screen.getByTestId('frame')
+    grow(1000)
+    fireEvent.scroll(frame)
+    grow(1020)
+    // The browser tells of that scroll at its next frame: another block is there by then.
+    height = 1200
+    fireEvent.scroll(frame)
+    expect(screen.queryByRole('button')).not.toBeInTheDocument()
+    grow(1200)
+    expect(frame.scrollTop).toBe(1100)
+    fireEvent.scroll(frame)
+
+    // What is written gets shorter: the browser brings the view up to its new end.
+    height = 700
+    scrollTo(frame, 600)
+    grow(800)
+    expect(frame.scrollTop).toBe(700)
+  })
+
   it('goes back by its button, the keys going on from what is written', async () => {
     const user = userEvent.setup()
     render(written())
