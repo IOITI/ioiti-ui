@@ -4,6 +4,7 @@ import { createContext, useCallback, useContext, useSyncExternalStore } from 're
 import type { RefObject } from 'react'
 
 import { useActivePlace } from './chart-primitives.js'
+import type { HeldStore } from './held-span.js'
 import type { PlayedStore } from './played.js'
 
 /** A stretch of time, from a moment to a later one, both in it: in milliseconds. */
@@ -52,6 +53,8 @@ export interface ChartGroupState {
   /** The stretch shown by all of them; `undefined` where the group chooses none. */
   span: ChartSpan | null | undefined
   setSpan: (span: ChartSpan | null) => void
+  /** Where that stretch is held by hand, in the strip under one of them. */
+  held: HeldStore
 }
 
 export const ChartGroupContext = createContext<ChartGroupState | null>(null)

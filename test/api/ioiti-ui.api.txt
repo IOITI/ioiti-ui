@@ -1824,6 +1824,7 @@ interface LineChartProps {
   height?: number
   markers?: LineMarker[]
   onSpanChange?: (span: ChartSpan | null) => void
+  overview?: boolean
   references?: LineReference[]
   series: LineSeries[]
   showLegend?: boolean

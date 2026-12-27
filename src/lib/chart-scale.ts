@@ -78,20 +78,28 @@ const INTERVALS: { every: number; unit: TimeUnit }[] = [
   { every: 365 * DAY, unit: 'month' },
 ]
 
+/** The clock of each time zone, made once: making one costs far more than reading it. */
+const clocks = new Map<string, Intl.DateTimeFormat>()
+
 /** How far a time zone is ahead of UTC at an instant, in milliseconds. */
 export function zoneOffset(at: number, timeZone: string): number {
-  // American English whatever the interface's locale: the parts are read as numbers, never shown, and its digits are
-  // those Number() reads (another locale's may not be).
-  const parts = new Intl.DateTimeFormat('en-US', {
-    timeZone,
-    hourCycle: 'h23',
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-    second: '2-digit',
-  }).formatToParts(new Date(at))
+  let clock = clocks.get(timeZone)
+  if (!clock) {
+    // American English whatever the interface's locale: the parts are read as numbers, never shown, and its digits are
+    // those Number() reads (another locale's may not be).
+    clock = new Intl.DateTimeFormat('en-US', {
+      timeZone,
+      hourCycle: 'h23',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+    })
+    clocks.set(timeZone, clock)
+  }
+  const parts = clock.formatToParts(new Date(at))
   const part = (type: string) => Number(parts.find((each) => each.type === type)?.value)
   const wall = Date.UTC(part('year'), part('month') - 1, part('day'), part('hour'), part('minute'), part('second'))
   return wall - Math.floor(at / SECOND) * SECOND

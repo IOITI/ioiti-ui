@@ -41,6 +41,8 @@ export const chart = {
   spanShown: ({ from, to }: { from: string; to: string }) => `From ${from} to ${to}`,
   /** "The whole period is shown": what a screen reader is told as it is. */
   wholeShown: 'The whole period is shown',
+  /** "Stretch shown": the name of the strip under a line chart, where the stretch it shows is moved; its edges are said "Stretch shown, from" and "Stretch shown, to". */
+  overview: 'Stretch shown',
 
   /** "Playback": the name of the controls that play a day again in its charts, for a screen reader. */
   playback: 'Playback',

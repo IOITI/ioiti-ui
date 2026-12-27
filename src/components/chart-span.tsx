@@ -1,11 +1,13 @@
 // A stretch of a chart chosen by hand: dragged across it, or extended by the keys. The band is written straight on the
 // page as it is dragged: the chart, and its table, are not drawn again for each pixel. Internal.
-import { useCallback, useContext, useEffect, useRef } from 'react'
+import { useCallback, useContext, useEffect, useRef, useState } from 'react'
 import type { PointerEvent, RefObject } from 'react'
 
 import { ChartGroupContext } from '../lib/chart-group.js'
 import type { ChartSpan } from '../lib/chart-group.js'
 import { useControllableState } from '../lib/controllable.js'
+import { createHeld } from '../lib/held-span.js'
+import type { HeldStore } from '../lib/held-span.js'
 import { isMotionReduced } from '../lib/motion.js'
 import { timing } from '../lib/motion-timing.js'
 import { motionTransitions } from '../lib/motion-tokens.js'
@@ -22,15 +24,27 @@ export interface SpanGiven {
   span?: ChartSpan | null
   defaultSpan?: ChartSpan | null
   onSpanChange?: (span: ChartSpan | null) => void
+  /** Whether it has a strip under it, where one is chosen too. */
+  overview?: boolean
 }
 
-/** The stretch a chart shows, its own or its group's; and how it is changed, where it can be chosen. */
-export function useChartSpan({ span: given, defaultSpan, onSpanChange }: SpanGiven): [ChartSpan | null, ((span: ChartSpan | null) => void) | null] {
+export interface ChosenSpan {
+  /** The stretch a chart shows, its own or its group's; `null` for the whole. */
+  chosen: ChartSpan | null
+  /** Shows another; `null` where none can be chosen. */
+  setSpan: ((span: ChartSpan | null) => void) | null
+  /** Where it is held by hand: its own, or its group's. */
+  held: HeldStore | null
+}
+
+/** The stretch a chart shows; and how it is changed, where it can be chosen. */
+export function useChartSpan({ span: given, defaultSpan, onSpanChange, overview = false }: SpanGiven): ChosenSpan {
   const group = useContext(ChartGroupContext)
   const [own, setOwn] = useControllableState<ChartSpan | null>(given, defaultSpan ?? null, onSpanChange)
-  if (given !== undefined || defaultSpan !== undefined || onSpanChange !== undefined) return [own, setOwn]
-  if (group && group.span !== undefined) return [group.span, group.setSpan]
-  return [null, null]
+  const [held] = useState(createHeld)
+  const mine = given !== undefined || defaultSpan !== undefined || onSpanChange !== undefined
+  if (!mine && group && group.span !== undefined) return { chosen: group.span, setSpan: group.setSpan, held: group.held }
+  return mine || overview ? { chosen: own, setSpan: setOwn, held } : { chosen: null, setSpan: null, held: null }
 }
 
 export interface SpanBand {

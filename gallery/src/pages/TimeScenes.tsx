@@ -1,5 +1,5 @@
 // What the Motion page plays of the things that take time: the figures of a tab come back to, a mark sent to what is chosen,
-// an hour that passes, a day read in its chart and in its rows, or played again.
+// an hour that passes, a day read in its chart and in its rows, or played again, two weeks moved along.
 import {
   ALL_TIME,
   Button,
@@ -199,6 +199,28 @@ export function DayScene() {
           ))}
         </TableBody>
       </Table>
+    </ChartGroup>
+  )
+}
+
+/** Two weeks of a shop, a quarter of an hour each: 1,344 moments, a night of maintenance among them. */
+const QUARTERS = Array.from({ length: 1344 }, (_, index) => {
+  const time = (index % 96) / 4
+  const busy = Math.max(0, Math.sin(((time - 7) / 16) * Math.PI)) * (Math.floor(index / 96) % 7 > 4 ? 1.5 : 1)
+  const down = index > 852 && index < 864
+  return {
+    t: Date.UTC(2026, 9, 5) + index * (HOUR / 4),
+    visits: down ? null : Math.round(30 + busy * 420 + Math.sin(index / 2.3) * 14 * (0.4 + busy)),
+    delay: down ? null : Math.round(40 + busy * 55 + Math.sin(index / 1.9) * 4),
+  }
+})
+
+/** Two weeks read a day or two at a time: the window of the strip leads both charts. */
+export function AlongScene() {
+  return (
+    <ChartGroup defaultSpan={{ from: QUARTERS[288].t, to: QUARTERS[528].t }} className="grid gap-4">
+      <LineChart aria-label="Visits" height={150} data={QUARTERS} series={[{ key: 'visits', label: 'Visits' }]} area zero />
+      <LineChart aria-label="Delay of an answer" height={130} data={QUARTERS} series={[{ key: 'delay', label: 'Delay' }]} formatValue={(value) => `${Math.round(value)} ms`} overview />
     </ChartGroup>
   )
 }

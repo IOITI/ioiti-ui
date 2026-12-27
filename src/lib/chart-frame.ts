@@ -88,8 +88,14 @@ const sameLine = (a: Line | undefined, b: Line): boolean =>
     return had.length === has.length && has.every((knot, index) => knot.at === had[index].at && knot.y === had[index].y)
   })
 
-/** Whether two drawings at rest are the same one, whatever arrays they were made of. */
+const samePlaces = (a: Scale, b: Scale) => sameScale(a, b) && a.start === b.start && a.end === b.end
+
+/**
+ * Whether two drawings at rest are the same one, whatever arrays they were made of. One that a hand has holds but what is in
+ * sight (`shownOver`): it is told by its window and its scale.
+ */
 export function sameFrame(a: ChartFrame, b: ChartFrame): boolean {
+  if (a.gliding) return a.left === b.left && a.base === b.base && samePlaces(a.x, b.x) && samePlaces(a.y, b.y)
   const keys = Object.keys(b.lines)
   return (
     a.left === b.left &&
@@ -219,6 +225,46 @@ export const scaleBetween = (was: Scale, is: Scale, progress: number): Scale => 
   start: mix(placeOn(was, is.low), is.start, progress),
   end: mix(placeOn(was, is.high), is.end, progress),
 })
+
+/**
+ * What a drawing shows of another stretch of its time, as a hand that holds that stretch has it: at rest or on its way, each
+ * point goes where its moment does. Only what is in sight is drawn, and the point beyond each edge. The drawing as it is where
+ * it has nothing of that stretch.
+ */
+export function shownOver(frame: ChartFrame, from: number, to: number): ChartFrame {
+  const { moments, x: had } = frame
+  const [low, high] = [Math.max(from, moments[0]), Math.min(to, moments[moments.length - 1])]
+  if (!(low < high) || had.start === had.end) return frame
+  const x = scaleOver(low, high)
+  const start = placeOn(x, valueOn(had, 0))
+  const wide = placeOn(x, valueOn(had, 1)) - start
+  const inSight = (stroke: Stroke): Stroke => {
+    // The last point before the left edge, the first one past the right one: a stroke all beyond an edge keeps one of its own.
+    const last = stroke.length - 1
+    const first = Math.max(0, countUpTo(stroke, -start / wide) - 1)
+    const end = Math.min(last, countUpTo(stroke, (1 - start) / wide))
+    return stroke.slice(first, end + 1).map((knot) => ({ at: knot.at, x: start + knot.x * wide, y: knot.y, lean: knot.lean }))
+  }
+  return {
+    ...frame,
+    x,
+    lines: Object.fromEntries(Object.entries(frame.lines).map(([key, line]) => [key, line.map((part) => part.map(inSight))])),
+    gliding: true,
+    cut: true,
+  }
+}
+
+/** How many points of a stroke are drawn no further than a place. */
+function countUpTo(stroke: Stroke, place: number): number {
+  let low = 0
+  let high = stroke.length
+  while (low < high) {
+    const middle = (low + high) >> 1
+    if (stroke[middle].x <= place) low = middle + 1
+    else high = middle
+  }
+  return low
+}
 
 /** Whether a drawing is another chart's: more than half of its moments were not there, or none of its lines. */
 function another(from: ChartFrame, to: ChartFrame): boolean {
@@ -391,6 +437,37 @@ export function areaOf(part: Stroke[], drawing: ChartFrame, plot: Plot): string 
     .map((stroke) => {
       const [first, last] = [plot.x(stroke[0].x).toFixed(2), plot.x(stroke[stroke.length - 1].x).toFixed(2)]
       return `${curveOf([stroke], drawing, plot)}L${last} ${base}L${first} ${base}Z`
+    })
+    .join('')
+}
+
+/**
+ * A path of `monotonePath` drawn back from its end: the lower edge of a band of a stack, the very curve of the upper edge
+ * of the band under it, so that no hair of the page shows between them.
+ */
+function backwards(d: string): string {
+  const steps = (d.match(/[MC][^MC]*/g) ?? []).map((step) => step.slice(1).trim().split(/\s+/).map(Number))
+  const end = (step: number[]) => step.slice(-2)
+  const [x, y] = end(steps[steps.length - 1])
+  let back = `L${x} ${y}`
+  for (let index = steps.length - 1; index > 0; index--) {
+    const [c1x, c1y, c2x, c2y] = steps[index]
+    const [px, py] = end(steps[index - 1])
+    back += `C${c2x} ${c2y} ${c1x} ${c1y} ${px} ${py}`
+  }
+  return back
+}
+
+/** A part of a band of a stack: along its upper edge, then back along the upper edge of the band under it. */
+export function bandOf(upper: Stroke[], under: Stroke[] | undefined, drawing: ChartFrame, plot: Plot): string {
+  // The first band stands on zero.
+  if (!under && drawing.gliding) return areaOf(upper, drawing, plot)
+  return upper
+    .map((edge, index) => {
+      const below = under?.[index] ?? edge.map((knot) => ({ ...knot, y: drawing.base, lean: 0 }))
+      return drawing.gliding
+        ? `${strokePath(edge, drawing, plot)}${strokeBack(below, drawing, plot)}Z`
+        : `${monotonePath(pointsOf(edge, plot))}${backwards(monotonePath(pointsOf(below, plot)))}Z`
     })
     .join('')
 }

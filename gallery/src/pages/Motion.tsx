@@ -49,7 +49,7 @@ import {
   WorkScene,
 } from './TogetherScenes'
 import { DoneScene, FigureScene, FreshnessScene, LandingScene, RolesScene, RowsScene } from './MotionScenes'
-import { DayScene, OnceBackScene, SentMarksScene } from './TimeScenes'
+import { AlongScene, DayScene, OnceBackScene, SentMarksScene } from './TimeScenes'
 
 const USES: Record<keyof typeof motionTransitions, string> = {
   springGentle: 'A dialog growing in, the arcs and the steps of a chart to their new size: about 400 ms, no overshoot.',
@@ -579,6 +579,16 @@ startTransition(() => setPathname(next))`} />
         className="block"
       >
         <DayScene />
+      </Demo>
+
+      <Demo
+        id="along"
+        title="All of it, moved along by hand"
+        description="Hold the window by its middle and move it: both charts follow your hand. By an edge it widens; press beside it, and it goes there. The arrows move an edge, and with Shift the whole of it."
+        names={['LineChart', 'ChartGroup']}
+        className="block"
+      >
+        <AlongScene />
       </Demo>
 
       <Panel title="Changing look" description="A theme, an accent or a material chosen changes the whole page in one cross-fade, the components' own transitions held still meanwhile.">

@@ -1,22 +1,17 @@
 // The moment a day is played to (Playback), for the charts and the rows of its ChartGroup: a store of its own, written at
-// each frame, which renders nothing. A chart draws itself again by hand (components/chart-played.tsx), a row is lit by an
-// attribute (row-moment.ts); what renders is told four times a second (usePlayedMoment).
+// each frame, which renders nothing. A chart draws itself again by hand (chart-played.ts), a row is lit by an attribute
+// (row-moment.ts); what renders is told four times a second (usePlayedMoment).
 import { useContext, useSyncExternalStore } from 'react'
 
 import { ChartGroupContext } from './chart-group.js'
+import { createSource, slowed } from './source.js'
+import type { Source } from './source.js'
 
-/** What is told of each change of a moment: in milliseconds, or a step of a FanChart. */
-export interface MomentSource {
-  read: () => number | null
-  /** Told of each change. Returns what ends it. */
-  subscribe: (told: () => void) => () => void
-}
-
-/** The moment played: `null` while all of it is shown. */
-export interface PlayedStore extends MomentSource {
+/** The moment played, in milliseconds (or a step of a FanChart): `null` while all of it is shown. */
+export interface PlayedStore extends Source<number | null> {
   set: (moment: number | null) => void
   /** The same moment, told less often: for what renders. */
-  slowly: MomentSource
+  slowly: Source<number | null>
   /** The moments of the finest of the charts, in order: the playback goes from one to the next. */
   points: () => readonly number[]
   /** Has a chart's moments among them. Returns what takes them away. */
@@ -28,69 +23,15 @@ export interface PlayedStore extends MomentSource {
 /** How often what renders is told, in milliseconds. */
 const SLOWLY = 250
 
-/** *source* told at most once every *wait* ms: its first change and its last at once, or once that has passed. */
-function slowed(source: MomentSource, wait: number): MomentSource {
-  const heard = new Set<() => void>()
-  let shown = source.read()
-  let last = Number.NEGATIVE_INFINITY
-  let timer: ReturnType<typeof setTimeout> | undefined
-  let stop = () => {}
-  const tell = () => {
-    clearTimeout(timer)
-    timer = undefined
-    last = performance.now()
-    const next = source.read()
-    if (Object.is(next, shown)) return
-    shown = next
-    for (const told of heard) told()
-  }
-  const changed = () => {
-    const passed = performance.now() - last
-    if (source.read() === null || shown === null || passed >= wait) tell()
-    else timer ??= setTimeout(tell, wait - passed)
-  }
-  return {
-    read: () => {
-      if (heard.size === 0) shown = source.read()
-      return shown
-    },
-    subscribe: (told) => {
-      if (heard.size === 0) stop = source.subscribe(changed)
-      heard.add(told)
-      return () => {
-        heard.delete(told)
-        if (heard.size > 0) return
-        stop()
-        clearTimeout(timer)
-        timer = undefined
-      }
-    },
-  }
-}
-
 /** How far apart moments are, one from the next: none tells of the finest chart where it has fewer than two. */
 const stepBetween = (moments: readonly number[]) => (moments.length < 2 ? Number.POSITIVE_INFINITY : (moments[moments.length - 1] - moments[0]) / (moments.length - 1))
 
 export function createPlayed(): PlayedStore {
-  let at: number | null = null
-  const heard = new Set<() => void>()
+  const played = createSource<number | null>(null)
   const charts = new Set<() => readonly number[]>()
-  const read = () => at
-  const subscribe = (told: () => void) => {
-    heard.add(told)
-    return () => {
-      heard.delete(told)
-    }
-  }
   return {
-    read,
-    subscribe,
-    set: (moment) => {
-      if (Object.is(at, moment)) return
-      at = moment
-      for (const told of heard) told()
-    },
-    slowly: slowed({ read, subscribe }, SLOWLY),
+    ...played,
+    slowly: slowed(played, SLOWLY),
     points: () =>
       [...charts].map((moments) => moments()).reduce<readonly number[]>((finest, moments) => (stepBetween(moments) < stepBetween(finest) ? moments : finest), []),
     follow: (moments) => {

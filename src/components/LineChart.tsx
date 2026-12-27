@@ -1,5 +1,5 @@
 import { AnimatePresence, motion, useReducedMotionConfig } from 'framer-motion'
-import { memo, useCallback, useContext, useId, useRef, useState } from 'react'
+import { memo, useCallback, useContext, useId, useMemo, useRef, useState } from 'react'
 import type { KeyboardEvent, PointerEvent, ReactNode } from 'react'
 
 import { announce } from '../lib/announce.js'
@@ -7,18 +7,20 @@ import { useChanged } from '../lib/changed.js'
 import { seriesColours } from '../lib/chart-colours.js'
 import { detailsText } from '../lib/chart-details.js'
 import type { ChartDetail } from '../lib/chart-details.js'
-import { areaOf, curveOf, lineOf, placeOn, pointsOf, scaleOver, strokeBack, strokePath } from '../lib/chart-frame.js'
-import type { ChartFrame, Plot, Stroke } from '../lib/chart-frame.js'
+import { areaOf, bandOf, curveOf, lineOf, placeOn, scaleOver } from '../lib/chart-frame.js'
+import type { ChartFrame } from '../lib/chart-frame.js'
 import { useChartGlide } from '../lib/chart-glide.js'
 import { ChartGroupContext, nearestOf, useReadPlace } from '../lib/chart-group.js'
 import type { ChartSpan } from '../lib/chart-group.js'
 import { usePlayed } from '../lib/chart-played.js'
 import { Tooltip, useChartFormat, useDismissOutside, useElementWidth } from '../lib/chart-primitives.js'
 import { formatTimeTick, niceDomain, timeTicks } from '../lib/chart-scale.js'
-import { monotonePath } from '../lib/dashboard-chart-utils.js'
-import { motionTransitions } from '../lib/motion-tokens.js'
+import { momentsShown } from '../lib/chart-window.js'
 import { devWarn } from '../lib/dev.js'
+import { useHeldChart, useHeldTo } from '../lib/held-span.js'
+import { motionTransitions } from '../lib/motion-tokens.js'
 import { cn } from '../lib/utils.js'
+import { ChartOverview } from './chart-overview.js'
 import { InPlot, Limits, Markers, PlaceAxis, PlayedMoment, PlayedPlot, ReadMoment, ValueAxis } from './chart-parts.js'
 import { useChartSpan, useSpanBand, useSpanDrag } from './chart-span.js'
 import { ChartLegend } from './ChartLegend.js'
@@ -98,6 +100,12 @@ export interface LineChartProps {
   defaultSpan?: ChartSpan | null
   /** Told of the stretch chosen, `null` once the whole is back. */
   onSpanChange?: (span: ChartSpan | null) => void
+  /**
+   * All of it in a strip under the axis, the stretch shown a window on it: held by its middle it moves along, by an edge it
+   * widens or narrows, and a press beside it sends it there. The chart follows the hand, and those of its `ChartGroup` too
+   * where the group has a stretch; `onSpanChange` is told as it is let go of. 44 px more than `height`.
+   */
+  overview?: boolean
   showLegend?: boolean
   /**
    * Lines drawn in when they first show, then gliding to new data, their axes with them (not where motion is reduced).
@@ -134,37 +142,6 @@ function segments(points: (readonly [number, number] | null)[]): [number, number
   return out
 }
 
-/**
- * A path of `monotonePath` drawn back from its end: the lower edge of a band of a stack, the very curve of the upper edge
- * of the band under it, so that no hair of the page shows between them.
- */
-function backwards(d: string): string {
-  const steps = (d.match(/[MC][^MC]*/g) ?? []).map((step) => step.slice(1).trim().split(/\s+/).map(Number))
-  const end = (step: number[]) => step.slice(-2)
-  const [x, y] = end(steps[steps.length - 1])
-  let back = `L${x} ${y}`
-  for (let index = steps.length - 1; index > 0; index--) {
-    const [c1x, c1y, c2x, c2y] = steps[index]
-    const [px, py] = end(steps[index - 1])
-    back += `C${c2x} ${c2y} ${c1x} ${c1y} ${px} ${py}`
-  }
-  return back
-}
-
-/** A part of a band of a stack: along its upper edge, then back along the upper edge of the band under it. */
-function bandOf(upper: Stroke[], under: Stroke[] | undefined, drawing: ChartFrame, plot: Plot): string {
-  // The first band stands on zero.
-  if (!under && drawing.gliding) return areaOf(upper, drawing, plot)
-  return upper
-    .map((edge, index) => {
-      const below = under?.[index] ?? edge.map((knot) => ({ ...knot, y: drawing.base, lean: 0 }))
-      return drawing.gliding
-        ? `${strokePath(edge, drawing, plot)}${strokeBack(below, drawing, plot)}Z`
-        : `${monotonePath(pointsOf(edge, plot))}${backwards(monotonePath(pointsOf(below, plot)))}Z`
-    })
-    .join('')
-}
-
 const DAY = 86_400_000
 const HOUR = 3_600_000
 
@@ -180,16 +157,25 @@ function Lines({ still, children }: { still: boolean; children: ReactNode }) {
   return still ? children : <AnimatePresence initial={false} presenceAffectsLayout={false}>{children}</AnimatePresence>
 }
 
+/** The formats of its moments already made, as those of its axis (chart-scale.ts). */
+const momentFormats = new Map<string, Intl.DateTimeFormat>()
+
 /** A moment as the design writes it elsewhere (formatDay, formatDateTime), in the locale and on its clock: "07 Oct 2026, 09:30". */
 function momentText(locale: string, timeZone: string, daily: boolean, hourCycle: Intl.DateTimeFormatOptions['hourCycle']): (t: number) => string {
-  const format = new Intl.DateTimeFormat(locale, {
-    timeZone,
-    day: '2-digit',
-    month: 'short',
-    year: 'numeric',
-    ...(daily ? {} : { hour: '2-digit', minute: '2-digit', hourCycle }),
-  })
-  return (t) => format.format(new Date(t))
+  const key = `${locale}|${timeZone}|${daily}|${hourCycle}`
+  let format = momentFormats.get(key)
+  if (!format) {
+    format = new Intl.DateTimeFormat(locale, {
+      timeZone,
+      day: '2-digit',
+      month: 'short',
+      year: 'numeric',
+      ...(daily ? {} : { hour: '2-digit', minute: '2-digit', hourCycle }),
+    })
+    momentFormats.set(key, format)
+  }
+  const made = format
+  return (t) => made.format(new Date(t))
 }
 
 /** The total of a moment, written; a dash where a value is missing. */
@@ -254,6 +240,7 @@ export function LineChart({
   span: givenSpan,
   defaultSpan,
   onSpanChange,
+  overview = false,
   showLegend = true,
   animated = true,
   'aria-label': name,
@@ -271,8 +258,44 @@ export function LineChart({
   const [rootRef, width] = useElementWidth<HTMLDivElement>(640)
   const wrapRef = useRef<HTMLDivElement>(null)
   const [hidden, setHidden] = useState<string[]>([])
+  const [rowsDaily, setRowsDaily] = useState(false)
   const n = data.length
-  const times = data.map((point) => toTime(point.t))
+  // Its moments and its lines, worked out once for its data: it is drawn again a few times a second while a stretch is held.
+  const { times, sums, every } = useMemo(() => {
+    const colours = seriesColours(series.map((each) => each.color))
+    const times = data.map((point) => toTime(point.t))
+    // In a stack, each series' upper edge at each moment, the sums of it and of those under it; none where a value is
+    // missing, since the total is not known there.
+    const sums = data.map((point) => {
+      let sum = 0
+      const edges: number[] = []
+      for (const each of series) {
+        // One hidden is a band of no height, on the one under it: from there it comes back.
+        const value = hidden.includes(each.key) ? 0 : valueOf(point, each.key)
+        if (value === null) return null
+        sum += value
+        edges.push(sum)
+      }
+      return edges
+    })
+    // A line is of as many parts as its gaps leave; those of a stack are the upper edges of its bands, split at the same
+    // moments. Those hidden too, out of sight: one that goes, or comes back, moves with the scale of the others as it fades.
+    const every = series.map((each, place) => {
+      const points = data.map((point, index) => {
+        const value = stacked ? (sums[index]?.[place] ?? null) : valueOf(point, each.key)
+        return value === null ? null : ([times[index], value] as const)
+      })
+      return {
+        ...each,
+        color: colours[place],
+        shown: !hidden.includes(each.key),
+        // Drawn through a missing value, or split there.
+        parts: segments(connectGaps ? points.filter((point) => point !== null) : points),
+        under: series[place - 1]?.key,
+      }
+    })
+    return { times, sums, every }
+  }, [data, series, hidden, stacked, connectGaps])
   const [read, setActive] = useReadPlace(times)
   const group = useContext(ChartGroupContext)
   useDismissOutside(
@@ -282,39 +305,28 @@ export function LineChart({
     useCallback(() => setActive(null), [setActive]),
   )
 
-  const colours = seriesColours(series.map((each) => each.color))
-  const every = series.map((each, index) => ({ ...each, color: colours[index], shown: !hidden.includes(each.key) }))
   const visible = every.filter((each) => each.shown)
   // Once a series is hidden or shown, a line that comes fades in where it is, rather than being drawn from its start.
   const chosen = useChanged(hidden.join('\n'))
   const arrived = chosen || !draw
 
-  // The stretch shown, from its first moment to its last: one that holds fewer than two is the whole.
-  const [chosenSpan, setSpan] = useChartSpan({ span: givenSpan, defaultSpan, onSpanChange })
-  const within = chosenSpan ? times.flatMap((t, index) => (t >= chosenSpan.from && t <= chosenSpan.to ? [index] : [])) : []
-  const span = chosenSpan && within.length > 1 ? chosenSpan : null
-  const [first, last] = span ? [within[0], within[within.length - 1]] : [0, n - 1]
+  // The stretch shown, from its first moment to its last: one that holds fewer than two is the whole. Held in the strip under
+  // it, or under another of its group, it is where the hand takes it.
+  const { chosen: chosenSpan, setSpan, held } = useChartSpan({ span: givenSpan, defaultSpan, onSpanChange, overview })
+  const heldTo = useHeldTo(held)
+  const asked = heldTo ?? chosenSpan
+  const within = momentsShown(times, asked, heldTo !== null)
+  const span = within && asked
+  const [first, last] = within ?? [0, n - 1]
   const inSight = (index: number) => index >= first && index <= last
+  /** What it shows while nothing is held, for the window of its strip. */
+  const resting = chosenSpan && momentsShown(times, chosenSpan, false) ? { from: Math.max(chosenSpan.from, times[0]), to: Math.min(chosenSpan.to, times[n - 1]) } : { from: times[0], to: times[n - 1] }
   // Another moment read elsewhere may be out of it.
   const active = read !== null && inSight(read) ? read : null
   const band = useSpanBand()
   /** Where the keys began to extend a stretch from. */
   const anchor = useRef<number | null>(null)
 
-  // In a stack, each series' upper edge at each moment, the sums of it and of those under it; none where a value is
-  // missing, since the total is not known there.
-  const sums = data.map((point) => {
-    let sum = 0
-    const edges: number[] = []
-    for (const each of every) {
-      // One hidden is a band of no height, on the one under it: from there it comes back.
-      const value = each.shown ? valueOf(point, each.key) : 0
-      if (value === null) return null
-      sum += value
-      edges.push(sum)
-    }
-    return edges
-  })
   const values = stacked
     ? sums.filter((_, index) => inSight(index)).flatMap((edges) => edges ?? [])
     : visible.flatMap((each) => data.slice(first, last + 1).map((point) => valueOf(point, each.key))).filter((value): value is number => value !== null)
@@ -328,18 +340,8 @@ export function LineChart({
   const ih = height - M.top - M.bottom
   const [tMin, tMax] = n === 0 ? [0, 0] : span ? [Math.max(span.from, times[0]), Math.min(span.to, times[n - 1])] : [times[0], times[n - 1]]
 
-  // What is drawn: its window, its scale and its lines, a part for each piece its gaps leave (in a stack, the upper edges
-  // of the bands, whose parts are split at the same moments).
+  // What is drawn: its window, its scale and its lines.
   const [scaleX, scaleY] = [scaleOver(tMin, tMax), scaleOver(domain.max, domain.min)]
-  // Those hidden too, out of sight: one that goes, or comes back, moves with the scale of the others as it fades.
-  const parts = every.map((each, place) => {
-    const points = data.map((point, index) => {
-      const value = stacked ? (sums[index]?.[place] ?? null) : valueOf(point, each.key)
-      return value === null ? null : ([times[index], value] as const)
-    })
-    // Drawn through a missing value, or split there.
-    return segments(connectGaps ? points.filter((point) => point !== null) : points)
-  })
   const drawing: ChartFrame = {
     moments: times,
     left: M.left,
@@ -347,10 +349,11 @@ export function LineChart({
     x: scaleX,
     y: scaleY,
     base: placeOn(scaleY, domain.min <= 0 && domain.max >= 0 ? 0 : domain.min),
-    lines: Object.fromEntries(every.map((each, place) => [each.key, lineOf(parts[place], scaleX, scaleY)])),
+    lines: Object.fromEntries(every.map((each) => [each.key, lineOf(each.parts, scaleX, scaleY)])),
   }
   // New data glides in: everything drawn below stands where *at*, the drawing on its way, has it.
   const chart = useChartGlide(drawing, { width, height: ih, top: M.top, right: M.right }, { empty: n === 0, still: !draw })
+  useHeldChart(held, chart)
   const played = usePlayed(
     chart,
     visible.map((each) => each.key),
@@ -363,12 +366,14 @@ export function LineChart({
   const choose = (one: number, other: number) => {
     const [from, to] = [Math.min(one, other), Math.max(one, other)].map((index) => times[index])
     if (from === to) return
+    held?.drop()
     setSpan?.({ from, to })
     setActive(null)
     announce(words.spanShown({ from: timeText(from), to: timeText(to) }))
   }
   const showWhole = () => {
     if (!span) return
+    held?.drop()
     setSpan?.(null)
     setActive(null)
     announce(words.wholeShown)
@@ -386,11 +391,15 @@ export function LineChart({
   // A point a day has no hours to say, however few of its days are shown: not on the axis, nor beside a day.
   const aDayEach = span !== null && dayApart(times)
   const ticks = Math.max(2, Math.floor(iw / 90))
-  const axis = timeTicks(tMin, tMax, aDayEach ? Math.max(1, Math.min(ticks, Math.floor((tMax - tMin) / DAY))) : ticks, timeZone)
+  // As it is held, those a little out of sight too, on each side: the hand brings them before the axis is worked out again.
+  const beyond = heldTo ? 0.5 : 0
+  const [from, to] = [tMin - (tMax - tMin) * beyond, tMax + (tMax - tMin) * beyond]
+  const axis = timeTicks(from, to, (aDayEach ? Math.max(1, Math.min(ticks, Math.floor((tMax - tMin) / DAY))) : ticks) * (1 + 2 * beyond), timeZone)
   const daily = aDayEach || axis.unit === 'day' || axis.unit === 'month'
+  // Its table, of maybe thousands of rows, is written again once it is let go of only.
+  if (heldTo === null && rowsDaily !== daily) setRowsDaily(daily)
   const timeText = formatTime ?? momentText(locale, timeZone, daily, hourCycle)
 
-  const lines = every.map((each, place) => ({ ...each, parts: parts[place], under: every[place - 1]?.key })).filter((each) => each.shown)
   /** A part of a line in a drawing, which has it no more once its series is gone; nothing is then written of it. */
   const partOf = (at: ChartFrame, key: string, index: number) => at.lines[key]?.[index]
   const detailsOf = (index: number) => details?.(data[index], index) ?? []
@@ -456,6 +465,7 @@ export function LineChart({
   const activeTop = Math.min(...activeValues.map((each) => chart.y(each.value)), chart.plotOf(drawing).y(drawing.base))
   // In a stack, the tooltip lists the series as they are drawn, the top one first.
   const listed = stacked ? [...visible].reverse() : visible
+  const chartName = name ?? (stacked ? words.stackedChartName : words.lineChartName)(series.map((each) => each.label))
 
   return (
     // As wide as its container, never as what it drew (contain-inline-size, see useElementWidth).
@@ -465,7 +475,7 @@ export function LineChart({
           width={width}
           height={height}
           role="img"
-          aria-label={name ?? (stacked ? words.stackedChartName : words.lineChartName)(series.map((each) => each.label))}
+          aria-label={chartName}
           tabIndex={0}
           onKeyDown={onKeyDown}
           onBlur={() => {
@@ -474,11 +484,11 @@ export function LineChart({
           }}
           className={cn('block touch-pan-y overflow-visible rounded-lg', setSpan && 'select-none')}
         >
-          {area && lines.length === 1 && (
+          {area && visible.length === 1 && (
             <defs>
               <linearGradient id={gradient} x1="0" x2="0" y1="0" y2="1">
-                <stop offset="0%" stopColor={lines[0].color} stopOpacity={0.2} />
-                <stop offset="100%" stopColor={lines[0].color} stopOpacity={0} />
+                <stop offset="0%" stopColor={visible[0].color} stopOpacity={0.2} />
+                <stop offset="100%" stopColor={visible[0].color} stopOpacity={0} />
               </linearGradient>
             </defs>
           )}
@@ -496,7 +506,7 @@ export function LineChart({
 
             <InPlot chart={chart}>
               <Lines still={chart.still}>
-                {lines.map((line) => (
+                {visible.map((line) => (
                   <motion.g
                     key={line.key}
                     initial={arrived ? { opacity: 0 } : false}
@@ -520,7 +530,7 @@ export function LineChart({
                             transition={motionTransitions.easeSoft}
                           />
                         )}
-                        {!stacked && area && lines.length === 1 && (
+                        {!stacked && area && visible.length === 1 && (
                           <motion.path
                             {...chart.drawn(`area:${line.key}:${index}`, (at) => {
                               const upper = partOf(at, line.key, index)
@@ -653,13 +663,34 @@ export function LineChart({
         </AnimatePresence>
       </div>
 
+      {overview && held && (
+        <ChartOverview
+          name={chartName}
+          times={times}
+          lines={every}
+          stacked={stacked}
+          zero={zero}
+          width={width}
+          still={!draw}
+          shown={resting}
+          held={held}
+          say={timeText}
+          onChoose={(span, byKeys) => {
+            if (span?.from === chosenSpan?.from && span?.to === chosenSpan?.to) return
+            setSpan?.(span)
+            // The thumb the keys move says where it is.
+            if (!byKeys) announce(span ? words.spanShown({ from: timeText(span.from), to: timeText(span.to) }) : words.wholeShown)
+          }}
+        />
+      )}
+
       {showLegend && series.length > 1 && (
         <ChartLegend
           label={words.seriesLegend}
           className="mt-3"
           items={series.map((each, index) => ({
             label: each.label,
-            color: colours[index],
+            color: every[index].color,
             shape: stacked ? 'square' : each.dashed ? 'dashed' : 'line',
             shown: !hidden.includes(each.key),
           }))}
@@ -697,7 +728,7 @@ export function LineChart({
               formatTime={formatTime}
               locale={locale}
               timeZone={timeZone}
-              daily={daily}
+              daily={rowsDaily}
               hourCycle={hourCycle}
             />
           </tbody>

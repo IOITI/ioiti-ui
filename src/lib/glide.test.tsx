@@ -1,9 +1,9 @@
 import { act, render, waitFor } from '@testing-library/react'
-import { Activity } from 'react'
+import { Activity, useEffect } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { useGlide } from './glide.js'
-import type { GlideOptions } from './glide.js'
+import type { GlideOptions, Hold } from './glide.js'
 
 /** Points by their names, each at a place. */
 type Places = Record<string, number>
@@ -17,8 +17,14 @@ const OPTIONS: GlideOptions<Places> = {
     ),
 }
 
+/** What a hand holds the drawing by, given out by `Dots`. */
+let hold: Hold<Places>
+
 function Dots({ at, kept = Object.keys(at ?? {}), options = OPTIONS }: { at: Places | null; kept?: string[]; options?: GlideOptions<Places> }) {
   const drawn = useGlide(at, options)
+  useEffect(() => {
+    hold = drawn.hold
+  })
   return (
     <svg>
       {at && kept.map((name) => <circle key={name} data-testid={name} {...drawn(name, (places) => ({ cx: places[name], clipPath: places[name] > 50 ? 'url(#far)' : undefined }))} />)}
@@ -127,5 +133,63 @@ describe('useGlide', () => {
     unmount()
     await frames(3)
     expect(written).not.toHaveBeenCalled()
+  })
+})
+
+describe('a drawing that is held', () => {
+  /** A hand that has everything ten further. */
+  const further = (places: Places) => Object.fromEntries(Object.entries(places).map(([name, at]) => [name, at + 10]))
+
+  it('is drawn as the hand has it, at rest and on its way, and what React draws meanwhile too', async () => {
+    const { container, rerender } = render(<Dots at={{ a: 0 }} />)
+    hold(further)
+    expect(place(container)).toBe(10)
+    rerender(<Dots at={{ a: 0, b: 5 }} />)
+    expect([place(container), place(container, 'b')]).toEqual([10, 10])
+    await waitFor(() => expect(place(container, 'b')).toBe(15))
+    rerender(<Dots at={{ a: 100, b: 5 }} />)
+    expect(place(container)).toBe(10)
+    await waitFor(() => expect(place(container)).toBe(110))
+  })
+
+  it('goes on from there to where React has it once it is let go of, at once where it is there', async () => {
+    const { container, rerender } = render(<Dots at={{ a: 0 }} />)
+    hold(() => ({ a: 200 }))
+    hold(null)
+    expect(place(container)).toBe(200)
+    await frames(3)
+    expect(place(container)).toBeLessThan(200)
+    expect(place(container)).toBeGreaterThan(0)
+    // Where it goes changes meanwhile, as the page takes what the hand has chosen.
+    const there = place(container)
+    rerender(<Dots at={{ a: 200 }} />)
+    expect(place(container)).toBe(there)
+    await waitFor(() => expect(place(container)).toBe(200))
+
+    hold(() => ({ a: 200 }))
+    hold(null)
+    await frames(2)
+    expect(place(container)).toBe(200)
+  })
+
+  it('stands at once where React has it where it is still, and is let go of as it leaves the page', () => {
+    const still = { ...OPTIONS, still: true }
+    const { container, rerender } = render(<Dots at={{ a: 0 }} options={still} />)
+    hold(further)
+    rerender(<Dots at={{ a: 50 }} options={still} />)
+    expect(place(container)).toBe(60)
+    hold(null)
+    expect(place(container)).toBe(50)
+
+    const page = (mode: 'visible' | 'hidden') => (
+      <Activity mode={mode}>
+        <Dots at={{ a: 50 }} options={still} />
+      </Activity>
+    )
+    const kept = render(page('visible'))
+    hold(further)
+    kept.rerender(page('hidden'))
+    kept.rerender(page('visible'))
+    expect(place(kept.container)).toBe(50)
   })
 })

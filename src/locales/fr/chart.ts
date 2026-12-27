@@ -18,6 +18,7 @@ export const chart: Messages['chart'] = {
   wholePeriod: 'Toute la période',
   spanShown: ({ from, to }) => `Du ${from} au ${to}`,
   wholeShown: 'Toute la période est affichée',
+  overview: 'Période affichée',
 
   playback: 'Relecture',
   play: 'Lecture',

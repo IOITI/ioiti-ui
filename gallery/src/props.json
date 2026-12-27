@@ -5215,6 +5215,12 @@
     "description": "Told of the stretch chosen, `null` once the whole is back."
    },
    {
+    "name": "overview",
+    "type": "boolean",
+    "default": "false",
+    "description": "All of it in a strip under the axis, the stretch shown a window on it: held by its middle it moves along, by an edge it widens or narrows, and a press beside it sends it there. The chart follows the hand, and those of its `ChartGroup` too where the group has a stretch; `onSpanChange` is told as it is let go of. 44 px more than `height`."
+   },
+   {
     "name": "showLegend",
     "type": "boolean",
     "default": "true"

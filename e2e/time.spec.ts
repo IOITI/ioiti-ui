@@ -321,3 +321,89 @@ test.describe('a day played again', () => {
     for (const at of seen) expect(Math.abs(at * 44 - Math.round(at * 44))).toBeLessThan(0.02)
   })
 })
+
+test.describe('all of a chart, under the stretch it shows', () => {
+  /** What the scene shows: where the window is seen, as shares of its strip, each chart's line, and what their tables are of. */
+  const shown = (page: Page) =>
+    page.evaluate(() => {
+      const scene = document.getElementById('along')!
+      const { style } = scene.querySelector<HTMLElement>('[style*="--shown-from"]')!
+      return {
+        from: Number(style.getPropertyValue('--shown-from')),
+        to: Number(style.getPropertyValue('--shown-to')),
+        lines: [...scene.querySelectorAll('svg[role="img"]')].map((chart) => chart.querySelector('path[fill="none"]')!.getAttribute('d')),
+        captions: [...scene.querySelectorAll('caption')].map((caption) => caption.textContent),
+      }
+    })
+  /** The strip of the scene, in sight, and the pixel at a share of it. */
+  const strip = async (page: Page) => {
+    const scene = page.locator('#along')
+    await scene.scrollIntoViewIfNeeded()
+    const box = (await scene.getByRole('group', { name: 'Delay of an answer' }).boundingBox())!
+    await expect.poll(async () => (await shown(page)).from).toBeGreaterThan(0)
+    return { y: box.y + box.height / 2, at: (share: number) => box.x + box.width * share }
+  }
+
+  test('is moved along by its middle: both charts follow the hand, and are told where it is let go of', { tag: ['@smoke'] }, async ({ page }) => {
+    await open(page)
+    const { y, at } = await strip(page)
+    const before = await shown(page)
+    const middle = (before.from + before.to) / 2
+    await page.mouse.move(at(middle), y)
+    await page.mouse.down()
+    await page.mouse.move(at(middle + 0.2), y, { steps: 12 })
+    await expect.poll(async () => (await shown(page)).from).toBeCloseTo(before.from + 0.2, 2)
+    const held = await shown(page)
+    expect(held.to - held.from).toBeCloseTo(before.to - before.from, 5)
+    for (const chart of [0, 1]) expect(held.lines[chart]).not.toBe(before.lines[chart])
+    // The page is told of nothing yet: a screen reader's table says what it said.
+    await page.mouse.up()
+    await expect.poll(async () => (await shown(page)).captions).not.toEqual(before.captions)
+    const { captions } = await shown(page)
+    expect(captions[0]!.replace('Visits', '')).toBe(captions[1]!.replace('Delay of an answer', ''))
+    // It stands there: the page has it, and the hand is no longer in it.
+    await page.waitForTimeout(600)
+    const after = await shown(page)
+    expect(after.from).toBeCloseTo(held.from, 2)
+  })
+
+  test('goes where it is pressed beside, on its way there; at once where motion is reduced', async ({ page }) => {
+    /** Presses at a share of the strip, and gives every place the window was seen at. */
+    const press = async (share: number) => {
+      const { y, at } = await strip(page)
+      const film = page.evaluate(async () => {
+        const window = document.querySelector<HTMLElement>('#along [style*="--shown-from"]')!
+        const seen: number[] = []
+        const until = performance.now() + 900
+        while (performance.now() < until) {
+          await new Promise(requestAnimationFrame)
+          seen.push(Number(window.style.getPropertyValue('--shown-from')))
+        }
+        return seen
+      })
+      await page.waitForTimeout(150)
+      await page.mouse.click(at(share), y)
+      return new Set((await film).map((each) => Math.round(each * 1000)))
+    }
+    await open(page)
+    expect((await press(0.85)).size).toBeGreaterThan(5)
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await open(page)
+    // Where it was, where it was pressed, and the moment nearest it.
+    expect((await press(0.85)).size).toBeLessThan(4)
+  })
+
+  test('is given up by Escape', async ({ page }) => {
+    await open(page)
+    const { y, at } = await strip(page)
+    const before = await shown(page)
+    await page.mouse.move(at(before.to), y)
+    await page.mouse.down()
+    await page.mouse.move(at(0.9), y, { steps: 5 })
+    await expect.poll(async () => (await shown(page)).to).toBeCloseTo(0.9, 2)
+    await page.keyboard.press('Escape')
+    await expect.poll(async () => (await shown(page)).to).toBeCloseTo(before.to, 5)
+    await page.mouse.up()
+    expect((await shown(page)).captions).toEqual(before.captions)
+  })
+})

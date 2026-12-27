@@ -28,7 +28,7 @@ const charts: CategoryInfo = {
       slug: 'line-chart',
       name: 'LineChart',
       names: ['LineChart', 'FanChart'],
-      keywords: ['time series', 'trend', 'compare', 'area', 'stacked', 'stacked area', 'limit', 'forecast', 'simulation', 'cone', 'bands', 'percentiles'],
+      keywords: ['time series', 'trend', 'compare', 'area', 'stacked', 'stacked area', 'limit', 'forecast', 'simulation', 'cone', 'bands', 'percentiles', 'zoom', 'overview', 'navigator', 'range selector', 'minimap'],
       examples: [
         { id: 'compared', title: 'Things compared', description: 'Up to four series, in the compare colours in their order; a benchmark dashed. Its legend under it; the pointer or the arrow keys read a moment, and a table gives screen readers every one.' },
         { id: 'limit-and-moments', title: 'One series, its limit and moments', description: 'One series in the series colour, an area under it, the limit it must not cross and the moments that matter (a restart). A gap in the data is a gap in the line; a moment may say more (details).' },
@@ -40,6 +40,7 @@ const charts: CategoryInfo = {
         { id: 'fan-forecast-and-limit', title: 'FanChart: a forecast against a limit', description: 'One band and its median over months to come, the limit not to cross in its tone and the place something changes marked; without an actual line, a forecast alone.' },
         { id: 'canvas', title: 'On a canvas, in the same colours', description: 'A chart another library draws on a canvas (candles, a zoom) knows no token: useChartColours gives the design’s colours as values, again when the theme, the accent or the material changes, and the chart applies them where it stands.' },
         { id: 'a-stretch', title: 'A stretch of it', description: 'Drag across it, or Shift and the arrows then Enter: the chart shows that stretch, its axis fitting what is in sight. The button, or a double click, gives the whole back. The page holds it (span), in its address if it likes (param.span).' },
+        { id: 'overview', title: 'All of it, under the stretch', description: 'A strip under the axis has the whole day, the stretch shown a window on it. Hold it by its middle and it moves along, by an edge and it widens; press beside it, and it goes there. The chart follows the hand, and the page is told as you let go (onSpanChange).' },
       ],
     },
     {

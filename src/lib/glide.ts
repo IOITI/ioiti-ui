@@ -4,12 +4,15 @@
 import { cancelFrame, cubicBezier, frame } from 'framer-motion'
 import type { Transition } from 'framer-motion'
 import { useEffect, useLayoutEffect, useState } from 'react'
-import type { RefCallback } from 'react'
+import type { CSSProperties, RefCallback } from 'react'
 
 import { motionTransitions } from './motion-tokens.js'
 
-/** The attributes of an element that follow the drawing, as React names them; `undefined` where it has none. */
-type Attributes = Record<string, string | number | undefined>
+/**
+ * The attributes of an element that follow the drawing, as React names them; `undefined` where it has none. Its `style` is
+ * of custom properties only, which what is in it reads.
+ */
+type Attributes = Record<string, string | number | undefined | CSSProperties>
 
 export interface GlideOptions<Drawing> {
   /** Whether two drawings are the same: nothing moves then. */
@@ -44,12 +47,17 @@ function write(element: Element, attributes: Attributes, before: Attributes | un
   for (const name in attributes) {
     const value = attributes[name]
     if (before && before[name] === value) continue
-    if (value === undefined) element.removeAttribute(NAMES[name] ?? name)
+    if (typeof value === 'object') {
+      for (const [property, of] of Object.entries(value)) (element as HTMLElement).style.setProperty(property, String(of))
+    } else if (value === undefined) element.removeAttribute(NAMES[name] ?? name)
     else element.setAttribute(NAMES[name] ?? name, String(value))
   }
 }
 
 type Drawer<Drawing> = (drawing: Drawing) => Attributes
+
+/** What a hand that holds a drawing makes of it, wherever it is on its way. */
+export type Hand<Drawing> = (drawing: Drawing) => Drawing
 
 /** What one chart draws: its elements by their names, how each is drawn, and the glide under way. */
 function createGlide<Drawing>(at: Drawing | null) {
@@ -66,19 +74,41 @@ function createGlide<Drawing>(at: Drawing | null) {
   let stop: (() => void) | null = null
   /** Taken off the page on its way (an <Activity> hid it), its elements left where they were. */
   let left = false
+  /** Held: all that is drawn is as the hand has it. */
+  let hand: Hand<Drawing> | null = null
+  /** How it goes from a drawing to another, as React last said. */
+  let options: GlideOptions<Drawing> | null = null
 
-  const draw = (drawing: Drawing) => {
-    for (const [id, element] of elements) {
-      const attributes = drawers.get(id)?.(drawing)
-      if (!attributes) continue
+  const inHand = (drawing: Drawing) => (hand ? hand(drawing) : drawing)
+  const drawEach = (drawing: Drawing, ids: Iterable<string>) => {
+    for (const id of ids) {
+      const [element, attributes] = [elements.get(id), drawers.get(id)?.(drawing)]
+      if (!element || !attributes) continue
       write(element, attributes, written.get(id))
       written.set(id, attributes)
     }
   }
+  const draw = (drawing: Drawing) => drawEach(inHand(drawing), elements.keys())
   const halt = () => {
     stop?.()
     stop = null
     shown = null
+  }
+  /** Goes to what React has drawn, from what is seen; *moved*, and what is on the page is not as React left it. */
+  const go = (from: Drawing | null, next: Drawing, moved: boolean) => {
+    halt()
+    const step = !options || options.still || from === null || document.hidden ? null : options.between(from, next)
+    // Drawn by React already, but for what a glide or the hand left on its way.
+    if (!step) return moved ? draw(next) : undefined
+    const show = (progress: number) => {
+      shown = step(progress)
+      draw(shown)
+    }
+    show(0)
+    stop = play(show, () => {
+      halt()
+      if (goal !== null) draw(goal)
+    })
   }
 
   /** An element's ref, the same one as long as it is there: framer-motion's elements hear of no other. */
@@ -97,16 +127,19 @@ function createGlide<Drawing>(at: Drawing | null) {
   }
 
   return {
-    /** A render begins. */
-    begin: () => {
+    /** A render begins: what it draws, as the hand has it. */
+    begin: (drawing: Drawing | null) => {
       given = new Map()
+      return drawing === null ? null : inHand(drawing)
     },
     drawn: (id: string, of: Drawer<Drawing>): RefCallback<Element> => {
       given.set(id, of)
       return refOf(id)
     },
     /** What React has just drawn: glided to where it differs from what was drawn. */
-    to: (next: Drawing | null, { same, between, still = false }: GlideOptions<Drawing>) => {
+    to: (next: Drawing | null, said: GlideOptions<Drawing>) => {
+      options = said
+      const { same, still = false } = said
       // What is no longer drawn and fades goes on moving with the rest.
       for (const [id, of] of drawers) if (!given.has(id) && elements.has(id)) given.set(id, of)
       drawers = given
@@ -115,41 +148,36 @@ function createGlide<Drawing>(at: Drawing | null) {
       const before = goal
       goal = next
       if (next === null) return halt()
+      const moved = shown !== null || left || hand !== null
+      left = false
       if (before !== null && (before === next || same(before, next)) && !(shown && still)) {
         // Drawn again on its way (a point is read): React may have put what it added where it will be.
-        if (shown || left) draw(shown ?? next)
-        left = false
-        return
+        return moved ? draw(shown ?? next) : undefined
       }
-      const [from, moving] = [shown ?? before, shown !== null || left]
-      left = false
-      halt()
-      const step = still || from === null || document.hidden ? null : between(from, next)
-      // Drawn by React already, but for what a glide left on its way.
-      if (!step) return moving ? draw(next) : undefined
-      const show = (progress: number) => {
-        shown = step(progress)
-        draw(shown)
-      }
-      show(0)
-      stop = play(show, () => {
-        halt()
-        if (goal !== null) draw(goal)
-      })
+      go(shown ?? before, next, moved)
     },
     /** Draws again, where they stand now, the elements of these names: those that show more than the drawing. */
     redraw: (names: readonly string[]) => {
       const drawing = shown ?? goal
-      if (drawing === null) return
-      for (const id of names) {
-        const [element, attributes] = [elements.get(id), drawers.get(id)?.(drawing)]
-        if (!element || !attributes) continue
-        write(element, attributes, written.get(id))
-        written.set(id, attributes)
-      }
+      if (drawing !== null) drawEach(inHand(drawing), names)
+    },
+    hold: (next: Hand<Drawing> | null) => {
+      const drawing = shown ?? goal
+      const seen = drawing === null ? null : inHand(drawing)
+      const held = hand !== null
+      hand = next
+      if (drawing === null || (!next && !held)) return
+      // On its way to something else, it is drawn at its next step.
+      if (next) return stop ? undefined : draw(drawing)
+      if (goal === null || seen === null) return
+      // Let go of, it goes on from where it was held, unless it is there.
+      if (!options?.same(seen, goal)) return go(seen, goal, true)
+      halt()
+      draw(goal)
     },
     leave: () => {
-      left ||= shown !== null
+      left ||= shown !== null || hand !== null
+      hand = null
       halt()
     },
   }
@@ -163,18 +191,24 @@ export interface Drawn<Drawing> {
 }
 
 /**
+ * Holds a drawing: from now on it is drawn as the hand has it, at rest and on its way, and what React draws meanwhile too.
+ * `null` lets it go, to where React has it.
+ */
+export type Hold<Drawing> = (hand: Hand<Drawing> | null) => void
+
+/**
  * Draws what glides: `drawn(name, of)` gives an element its attributes, `of` the drawing it is given, under a name of its
  * own in the drawing. `<line {...drawn('zero', (drawing) => ({ y1: y(drawing, 0), y2: y(drawing, 0) }))} />`. Interrupted
  * by newer data, it goes on from where it is. `null` while there is nothing to draw.
  */
-export function useGlide<Drawing>(drawing: Drawing | null, options: GlideOptions<Drawing>): Drawn<Drawing> {
+export function useGlide<Drawing>(drawing: Drawing | null, options: GlideOptions<Drawing>): Drawn<Drawing> & { hold: Hold<Drawing> } {
   const [glide] = useState(() => createGlide(drawing))
-  glide.begin()
+  const seen = glide.begin(drawing)
   useLayoutEffect(() => glide.to(drawing, options))
   useEffect(() => () => glide.leave(), [glide])
 
   function drawn<Of extends Attributes>(name: string, of: (drawing: Drawing) => Of): Of & { ref: RefCallback<Element> } {
-    return { ...of(drawing as Drawing), ref: glide.drawn(name, of) }
+    return { ...of(seen as Drawing), ref: glide.drawn(name, of) }
   }
-  return Object.assign(drawn, { redraw: glide.redraw })
+  return Object.assign(drawn, { redraw: glide.redraw, hold: glide.hold })
 }

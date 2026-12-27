@@ -8,6 +8,7 @@ import {
   sameFrame,
   scaleOver,
   shiftBetween,
+  shownOver,
   strokeBack,
   strokePath,
   tenths,
@@ -214,6 +215,48 @@ describe('the same chart drawn again', () => {
     expect(sameFrame(frameOf(WAVE), frameOf(WAVE.map(([t, value]) => [t, value])))).toBe(true)
     for (const values of Object.values(NEXT)) expect(sameFrame(frameOf(WAVE), frameOf(values))).toBe(false)
     expect(sameFrame(frameOf(WAVE), { ...frameOf(WAVE), left: 48 })).toBe(false)
+  })
+})
+
+describe('a chart led by hand', () => {
+  /** The drawing React has while the window goes from 2 to 5, its scales fitted there. */
+  const near = (from: number, to: number): ChartFrame => {
+    const had = frameOf(WAVE)
+    const x = scaleOver(from, to)
+    return { ...had, x, lines: { a: lineOf([WAVE.filter(([, value]) => value !== null) as [number, number][]], x, had.y) } }
+  }
+
+  it('is drawn over the very stretch the hand has, wherever it was rendered, its line as it is there', () => {
+    const held = shownOver(near(2, 5), 3.4, 7.9)
+    expect(held.x).toEqual(scaleOver(3.4, 7.9))
+    expectSame(held, shownOver(near(3, 9), 3.4, 7.9))
+    expect(held).toMatchObject({ gliding: true, cut: true })
+  })
+
+  it('writes what is in sight, and one point beyond each edge', () => {
+    const [stroke] = shownOver(near(2, 5), 3.4, 7.9).lines.a[0]
+    expect(stroke.map((knot) => knot.at)).toEqual([3, 4, 5, 6, 7, 8])
+    const [touching] = shownOver(near(2, 5), 3, 8).lines.a[0]
+    expect(touching.map((knot) => knot.at)).toEqual([3, 4, 5, 6, 7, 8])
+    // A part all beyond an edge keeps one point there: its element stays.
+    const apart = { ...near(0, 11), lines: { a: lineOf([[[0, 1], [1, 2]], [[8, 1], [9, 2]]], scaleOver(0, 11), scaleOver(3, 0)) } }
+    expect(shownOver(apart, 4, 6).lines.a.map((part) => part[0].map((knot) => knot.at))).toEqual([[1], [8]])
+  })
+
+  it('is as it was where the hand asks for what it does not have', () => {
+    const frame = frameOf(WAVE)
+    expect(shownOver(frame, -5, 40).x).toEqual(scaleOver(0, 11))
+    expect(shownOver(frame, 20, 40)).toBe(frame)
+    const one = frameOf([[5, 1]])
+    expect(shownOver(one, 0, 10)).toBe(one)
+  })
+
+  it('is where React has it, for sure, once its window and its scale are', () => {
+    const rest = near(3, 9)
+    expect(sameFrame(shownOver(near(2, 5), 3, 9), rest)).toBe(true)
+    expect(sameFrame(shownOver(near(2, 5), 3, 9.1), rest)).toBe(false)
+    const y = scaleOver(rest.y.low + 10, rest.y.high)
+    expect(sameFrame({ ...shownOver(near(2, 5), 3, 9), y }, rest)).toBe(false)
   })
 })
 

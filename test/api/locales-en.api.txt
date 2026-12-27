@@ -170,6 +170,7 @@ const en: {
       to: string
     }) => string
     wholeShown: string
+    overview: string
     playback: string
     play: string
     pause: string

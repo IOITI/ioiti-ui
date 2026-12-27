@@ -2,7 +2,7 @@
 
 Values over time: up to four series compared in `chart-compare-1…4`, or one series in `chart-series` with an area, its limit and the moments that matter.
 
-**You provide** `aria-label`, `data` (`[{ t, <key>: number | null }]`), `series` (`[{ key, label, dashed? }]`), `formatValue`, `timeZone`; `area`, `stacked`, `zero`, `height`; `references` (`[{ value, label, tone }]`), `markers` (`[{ t, label }]`), `details(point)` for the tooltip; `connectGaps`; `span` and `onSpanChange`, or `defaultSpan`, where a stretch of time can be chosen.
+**You provide** `aria-label`, `data` (`[{ t, <key>: number | null }]`), `series` (`[{ key, label, dashed? }]`), `formatValue`, `timeZone`; `area`, `stacked`, `zero`, `height`; `references` (`[{ value, label, tone }]`), `markers` (`[{ t, label }]`), `details(point)` for the tooltip; `connectGaps`; `span` and `onSpanChange`, or `defaultSpan`, where a stretch of time can be chosen, and `overview` for a strip of all of it under the axis.
 
 ```tsx
 <LineChart aria-label="Delay of the orders" data={readings} series={[{ key: 'delay', label: 'Delay' }]}
@@ -15,6 +15,7 @@ Values over time: up to four series compared in `chart-compare-1…4`, or one se
 - Parts of a total at one moment are a `DonutChart`, or a `Meter` with `parts`; over categories, a stacked `BarChart`.
 - The pointer or the arrow keys read a moment; a table gives screen readers every point.
 - With `span`, `defaultSpan` or `onSpanChange`, a stretch is chosen by dragging across the chart, or held by a finger then dragged: the scales glide to it, the value axis fitting what is in sight. "Whole period", or a double click, gives all of it back. `param.span()` keeps it in the address.
+- `overview` puts all of it in a strip under the axis, the stretch shown a window on it: held by its middle it moves along, by an edge it widens or narrows, and a press beside it sends it there. The chart follows the hand, its value axis fitted a few times a second, and `onSpanChange` is told once, as it is let go of. For more than a screen can say at once (a day of minutes, a year of days): a chart that is read whole has no need of it. It takes 44 px more than `height`.
 - Charts over the same time are read together in a `ChartGroup`.
 - New data glides in, on either chart: the window, the scale and the points move together, one that comes growing from the end of the line. The data of another chart (more than half of its points were not there) is drawn at once.
 
@@ -41,6 +42,8 @@ What was expected as ranges that widen, and what happened over them: a simulatio
 
 Each chart, `LineChart` and `FanChart`, is an image named by its `aria-label` ("Line chart of Delay" without one) and a stop of the keyboard: its arrows move the moment its tooltip shows, for the eye. A screen reader reads every figure in a table out of sight instead, captioned by its `aria-label`. The legend's items are buttons, pressed while what they stand for shows.
 
+The strip of an `overview` is a group of the chart's name. Each edge of its window is the browser's range input, "Stretch shown, from" and "Stretch shown, to", its moment in words; the page is told once the key is let go of.
+
 | Key | What it does |
 |---|---|
 | →, ← | The next moment (a place, in a `FanChart`), or the one before |
@@ -49,3 +52,7 @@ Each chart, `LineChart` and `FanChart`, is an image named by its `aria-label` ("
 | Shift+→, Shift+← | In a `LineChart` whose stretch can be chosen: extends one from the moment read |
 | Enter | Shows the stretch extended |
 | Escape | Gives up the stretch being extended, hides the tooltip, or gives the whole period back, one at a time |
+| →, ← | On an edge of an `overview`'s window: the next moment, or the one before (↑ and ↓ too) |
+| Page Up, Page Down | On an edge: a tenth of the moments later, or earlier |
+| Home, End | On an edge: the first moment, the last, but for the other edge |
+| Shift with any of these | On an edge: moves both, the window as long as it was |

@@ -4,6 +4,7 @@ import type { HTMLAttributes, ReactNode } from 'react'
 import { ChartGroupContext, createReadStore } from '../lib/chart-group.js'
 import type { ChartSpan } from '../lib/chart-group.js'
 import { useControllableState } from '../lib/controllable.js'
+import { createHeld } from '../lib/held-span.js'
 import { createPlayed } from '../lib/played.js'
 import { GROUP_ATTRIBUTE, readWithRows } from '../lib/row-moment.js'
 
@@ -30,10 +31,14 @@ export interface ChartGroupProps extends HTMLAttributes<HTMLDivElement> {
 export function ChartGroup({ span: givenSpan, defaultSpan, onSpanChange, children, ...box }: ChartGroupProps) {
   const [store] = useState(createReadStore)
   const [played] = useState(createPlayed)
+  const [held] = useState(createHeld)
   const element = useRef<HTMLDivElement>(null)
   const chooses = givenSpan !== undefined || defaultSpan !== undefined || onSpanChange !== undefined
   const [span, setSpan] = useControllableState<ChartSpan | null>(givenSpan, defaultSpan ?? null, onSpanChange)
-  const group = useMemo(() => ({ store, played, box: element, span: chooses ? span : undefined, setSpan }), [store, played, chooses, span, setSpan])
+  const group = useMemo(
+    () => ({ store, played, box: element, span: chooses ? span : undefined, setSpan, held }),
+    [store, played, chooses, span, setSpan, held],
+  )
   useEffect(() => (element.current ? readWithRows(element.current, store, played) : undefined), [store, played])
   return (
     <ChartGroupContext value={group}>

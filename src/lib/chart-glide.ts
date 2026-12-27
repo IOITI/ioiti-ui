@@ -5,7 +5,7 @@ import type { BarsFrame } from './bars-frame.js'
 import { chartGlide, knotAt, placeOn, sameFrame } from './chart-frame.js'
 import type { ChartFrame, Plot, PlotFrame } from './chart-frame.js'
 import { useGlide } from './glide.js'
-import type { Drawn, GlideOptions } from './glide.js'
+import type { Drawn, GlideOptions, Hold } from './glide.js'
 
 export interface ChartBox {
   /** As wide as the chart, in pixels. */
@@ -34,6 +34,8 @@ export interface GlidingPlot<Drawing extends PlotFrame = PlotFrame> extends Char
 
 /** A chart of lines. */
 export interface GlidingChart extends GlidingPlot<ChartFrame> {
+  /** Has it drawn as a hand has it: `glide.ts`. */
+  hold: Hold<ChartFrame>
   /** The plot of a drawing: the fractions of it in pixels. */
   plotOf: (at: ChartFrame) => Plot
   /** Where a moment is drawn. */
@@ -55,13 +57,14 @@ function useGlidingPlot<Drawing extends PlotFrame>(
   drawing: Drawing,
   box: ChartBox,
   { empty, ...options }: Rest & GlideOptions<Drawing>,
-): GlidingPlot<Drawing> {
+): GlidingPlot<Drawing> & { hold: Hold<Drawing> } {
   const drawn = useGlide(empty ? null : drawing, options)
   return {
     ...box,
     still: options.still,
     cut: drawing.cut ?? false,
     drawn,
+    hold: drawn.hold,
     roomOf: (at) => Math.max(NARROWEST, box.width - at.left - box.right),
     y: (value, at = drawing) => box.top + placeOn(at.y, value) * box.height,
     seen: (place, at) => ({ visibility: (at.gliding || at.cut) && (place < -0.01 || place > 1.01) ? 'hidden' : undefined }),

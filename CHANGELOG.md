@@ -21,6 +21,9 @@ What is not released yet is under [Unreleased]. The versions before 0.24.0 keep 
   `CandlestickChart`, a line and dots go along them, and the rows that have a `moment` are lit as it happens. A button, a
   handle, three speeds; `value`, `playing`, `duration`, `speeds`. `usePlayedMoment` gives its moment to the page's own
   figures.
+- `LineChart`: `overview`, all of it in a strip under the axis, the stretch shown a window on it, held by its middle, by an
+  edge or by the keys. The chart follows the hand, and those of its `ChartGroup` too where the group has a stretch;
+  `onSpanChange` is told once, as it is let go of.
 
 ### Changed
 
