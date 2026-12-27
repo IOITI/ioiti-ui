@@ -6,6 +6,7 @@ import { flushSync } from 'react-dom'
 import { announce } from '../lib/announce.js'
 import { useControllableState } from '../lib/controllable.js'
 import { scrollerOf } from '../lib/follow-end.js'
+import { leaveWords } from '../lib/leave-words.js'
 import { isMotionReduced } from '../lib/motion.js'
 import { timing } from '../lib/motion-timing.js'
 import { motionTransitions } from '../lib/motion-tokens.js'
@@ -219,6 +220,7 @@ export function SortableList<Item>({
     if (event.button !== 0 || !event.isPrimary || !list.current || hand.current) return
     const all = itemsOf(list.current)
     const start = list.current.getBoundingClientRect().top
+    leaveWords()
     hand.current = {
       pointer: event.pointerId,
       key: getKey(items[index]),

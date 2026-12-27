@@ -9,6 +9,7 @@ import { X } from "lucide-react";
 import { useControllableState } from "../../lib/controllable.js";
 // ioiti-ui: the focus kept as every layer keeps it (useFocusScope): its own trap and its list of the sheets open are gone.
 import { useFocusScope } from "../../lib/focus-scope.js";
+import { leaveWords } from "../../lib/leave-words.js";
 import { motionEntrances } from "../../lib/motion-recipes.js";
 import { isMotionReduced } from "../../lib/motion.js";
 import { timing } from "../../lib/motion-timing.js";
@@ -577,7 +578,11 @@ export function SheetContent({
 
   const handle = (
     <div
-      onPointerDown={(e) => controls.start(e)}
+      // ioiti-ui: the words around it are left alone (leave-words.ts): pulled quickly, Safari selected the sheet's.
+      onPointerDown={(e) => {
+        leaveWords();
+        controls.start(e);
+      }}
       className="flex h-7 shrink-0 cursor-grab touch-none items-center justify-center active:cursor-grabbing"
     >
       <span className="h-1 w-9 rounded-full bg-border" />

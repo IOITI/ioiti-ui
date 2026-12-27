@@ -8,6 +8,7 @@ import type { ChartSpan } from '../lib/chart-group.js'
 import { useControllableState } from '../lib/controllable.js'
 import { createHeld } from '../lib/held-span.js'
 import type { HeldStore } from '../lib/held-span.js'
+import { leaveWords } from '../lib/leave-words.js'
 import { isMotionReduced } from '../lib/motion.js'
 import { timing } from '../lib/motion-timing.js'
 import { motionTransitions } from '../lib/motion-tokens.js'
@@ -128,6 +129,7 @@ export function useSpanDrag({ band, plot, choose }: DragOptions) {
       const from = placeOf(event)
       const target = event.currentTarget
       const id = event.pointerId
+      leaveWords()
       drag.current = { id, from, x: event.clientX, choosing: false }
       if (event.pointerType === 'touch') {
         drag.current.hold = window.setTimeout(() => {

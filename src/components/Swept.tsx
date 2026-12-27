@@ -1,6 +1,7 @@
 import { animate, motion, useDragControls, useMotionValue, useReducedMotionConfig } from 'framer-motion'
 import type { PointerEvent, ReactNode } from 'react'
 
+import { leaveWords } from '../lib/leave-words.js'
 import { motionTransitions } from '../lib/motion-tokens.js'
 import { sweptTo } from '../lib/sweep.js'
 
@@ -31,6 +32,7 @@ export function Swept({ edge, onSwept, onHeld, children }: SweptProps) {
   const start = (event: PointerEvent<HTMLDivElement>) => {
     const target = event.target as Element
     if (event.button !== 0 || target.closest('button, a') || (event.pointerType === 'mouse' && target.closest('[data-words]'))) return
+    leaveWords()
     controls.start(event)
   }
   return (

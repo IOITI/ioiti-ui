@@ -79,6 +79,10 @@ What is not released yet is under [Unreleased]. The versions before 0.24.0 keep 
   icon of `ThemeToggle`, a menu in a `DropdownMenu`, the centre of a `DonutChart`, a step of `ProductTour`, what
   `RequestStatus`, `AIResponse`, `TopologyMap` and `UndoToast` show. Safari styled the whole page again for each, 300 ms at a
   time on a page of 23,000 elements.
+- In Safari, what is held by hand leaves the page's words alone. A toast pushed quickly had its own selected, and the next push
+  dragged them as text, the toast still there; a stretch chosen on a `LineChart` by a hand that left the chart selected
+  hundreds of the page's, a `Sheet`'s grip its title; an item of a `SortableList` could not be dragged where the words around
+  it were selected.
 - `FileUpload`: its list fades where it was once the last file is off it, where it dropped by 16 px first.
 
 ### Upgrading

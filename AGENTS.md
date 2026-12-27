@@ -143,9 +143,11 @@ E2E_SOURCE=1 E2E_PORT=4181 npm run e2e -- a11y.spec   # on the source (vite's de
   pages, drawn at once. No row is read out: a list that polls would talk all day.
 - **What is held is written by hand on the page, never rendered at each step**, and only its end is React's: a list put in
   order (`SortableList`, `src/lib/sorting.ts`: the others moved by `transform`, the order given once), a band across a chart
-  (`src/components/chart-span.tsx`), a toast (`Swept`, `src/lib/sweep.ts`). Escape gives it up, heard before a dialog's; the
-  keys do as much. The moment read is shared out of React's tree (`src/lib/chart-group.ts`): a chart takes `useReadPlace`,
-  never a state of its own. A chart that shows a stretch is `cut` at its edges (`ChartFrame`), its points all kept.
+  (`src/components/chart-span.tsx`), a toast (`Swept`, `src/lib/sweep.ts`). What takes it calls `leaveWords()`
+  (`src/lib/leave-words.ts`): Safari selects the page's words under a quick hand, `select-none` or not, then drags them in its
+  place. Escape gives it up, heard before a dialog's; the keys do as much. The moment read is shared out of React's tree
+  (`src/lib/chart-group.ts`): a chart takes `useReadPlace`, never a state of its own. A chart that shows a stretch is `cut` at
+  its edges (`ChartFrame`), its points all kept.
 - **What a `ChartGroup` holds shares one moment, told outside React** (`src/lib/chart-group.ts`): read (`useReadPlace`),
   played (`Playback`, `src/lib/played.ts`), a stretch held by hand (`src/lib/held-span.ts`). A chart draws it by hand at each
   frame (`hold` and `redraw` of `src/lib/glide.ts`, `src/lib/chart-played.ts`, `src/candles/glide-view.ts`), a row is lit by
