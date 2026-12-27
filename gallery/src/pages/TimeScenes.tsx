@@ -206,24 +206,24 @@ export function DayScene() {
   )
 }
 
-/** Two weeks of a shop, a quarter of an hour each: 1,344 moments, a night of maintenance among them. */
-const QUARTERS = Array.from({ length: 1344 }, (_, index) => {
-  const time = (index % 96) / 4
-  const busy = Math.max(0, Math.sin(((time - 7) / 16) * Math.PI)) * (Math.floor(index / 96) % 7 > 4 ? 1.5 : 1)
-  const down = index > 852 && index < 864
+/** Two weeks of a shop, an hour each, a night of maintenance among them. Not a quarter of one: each moment is a row of each chart's table, and this page holds these charts twice. */
+const FORTNIGHT = Array.from({ length: 336 }, (_, index) => {
+  const time = index % 24
+  const busy = Math.max(0, Math.sin(((time - 7) / 16) * Math.PI)) * (Math.floor(index / 24) % 7 > 4 ? 1.5 : 1)
+  const down = index > 213 && index < 216
   return {
-    t: Date.UTC(2026, 9, 5) + index * (HOUR / 4),
-    visits: down ? null : Math.round(30 + busy * 420 + Math.sin(index / 2.3) * 14 * (0.4 + busy)),
-    delay: down ? null : Math.round(40 + busy * 55 + Math.sin(index / 1.9) * 4),
+    t: Date.UTC(2026, 9, 5) + index * HOUR,
+    visits: down ? null : Math.round(30 + busy * 420 + Math.sin(index * 1.7) * 14 * (0.4 + busy)),
+    delay: down ? null : Math.round(40 + busy * 55 + Math.sin(index * 2.1) * 4),
   }
 })
 
 /** Two weeks read a day or two at a time: the window of the strip leads both charts. */
 export function AlongScene() {
   return (
-    <ChartGroup defaultSpan={{ from: QUARTERS[288].t, to: QUARTERS[528].t }} className="grid gap-4">
-      <LineChart aria-label="Visits" height={150} data={QUARTERS} series={[{ key: 'visits', label: 'Visits' }]} area zero />
-      <LineChart aria-label="Delay of an answer" height={130} data={QUARTERS} series={[{ key: 'delay', label: 'Delay' }]} formatValue={(value) => `${Math.round(value)} ms`} overview />
+    <ChartGroup defaultSpan={{ from: FORTNIGHT[72].t, to: FORTNIGHT[132].t }} className="grid gap-4">
+      <LineChart aria-label="Visits" height={150} data={FORTNIGHT} series={[{ key: 'visits', label: 'Visits' }]} area zero />
+      <LineChart aria-label="Delay of an answer" height={130} data={FORTNIGHT} series={[{ key: 'delay', label: 'Delay' }]} formatValue={(value) => `${Math.round(value)} ms`} overview />
     </ChartGroup>
   )
 }

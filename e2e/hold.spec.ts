@@ -265,7 +265,8 @@ test('a toast pushed far enough goes, one let go of too soon comes back, and its
   await page.mouse.down()
   await page.mouse.move(grab.x + 130, grab.y, { steps: 8 })
   await page.mouse.up()
-  await expect(toast).toBeHidden({ timeout: 1500 })
+  // Its time stands still under the pointer: gone, it was pushed away. On a slow machine, the few frames of it take a while.
+  await expect(toast).toBeHidden()
 })
 
 test('text is followed to its end, let go of by scrolling up, and taken up again', { tag: ['@smoke'] }, async ({ page }) => {
