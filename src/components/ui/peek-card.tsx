@@ -11,6 +11,7 @@ import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { ArrowRight } from 'lucide-react';
 import { cn } from '../../lib/utils.js';
+import { isFocusSeen } from '../../lib/focus-seen.js';
 import { motionEntrances } from '../../lib/motion-recipes.js';
 import { comeFrom, previews } from '../../lib/passing.js';
 import type { Passed } from '../../lib/passing.js';
@@ -192,14 +193,8 @@ export const PeekCard: React.FC<PeekCardProps> = ({
         open();
       }}
       onFocus={(event) => {
-        // Keyboard focus only: a click focuses a link too, and follows it.
-        let keyboard = true;
-        try {
-          keyboard = (event.target as Element).matches(':focus-visible');
-        } catch {
-          keyboard = true;
-        }
-        if (keyboard) openSoon();
+        // Keyboard focus only: a click focuses a link too, and follows it. ioiti-ui: told as everywhere (isFocusSeen).
+        if (isFocusSeen(event.target)) openSoon();
       }}
       onBlur={(event) => {
         if (!cardRef.current?.contains(event.relatedTarget as Node | null)) closeSoon();

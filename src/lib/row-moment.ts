@@ -4,6 +4,7 @@
 // written on the page as it stands. A table of five hundred rows is not drawn again at each moment read, nor at each frame
 // of a day that is played.
 import type { ChartSpan, ReadStore } from './chart-group.js'
+import { isFocusSeen } from './focus-seen.js'
 import type { PlayedStore } from './played.js'
 
 /** A moment: in milliseconds, as a `Date` or as an ISO string. */
@@ -109,7 +110,7 @@ export function readWithRows(box: HTMLElement, store: ReadStore, played: PlayedS
   }
   // By the keys: a press gives the focus too, under a pointer that already reads the row.
   const focused = ({ target }: FocusEvent) => {
-    if (target instanceof Element && target.matches(':focus-visible')) read(rowOf(target))
+    if (target instanceof Element && isFocusSeen(target)) read(rowOf(target))
   }
   const left = ({ target, relatedTarget }: FocusEvent) => {
     if (on && rowOf(target) === on && !rowOf(relatedTarget) && !on.matches(':hover')) read(null)

@@ -131,8 +131,9 @@ export function PromptComposer({
     endGlide(element)
     element.style.height = 'auto'
     const wanted = Math.max(element.scrollHeight, line * minRows + padding)
+    const least = sizeOf(element, 'height')
     element.style.height = `${Math.min(wanted, line * maxRows + padding)}px`
-    if (was !== null) glideSize(element, 'height', was)
+    if (was !== null) glideSize(element, 'height', was, { least })
   }, [value, minRows, maxRows])
 
   function send() {

@@ -218,6 +218,7 @@ describe('the rows of a ChartGroup', () => {
   /** As the keys give it: jsdom tells no way it came by. */
   const byKeys = (control: HTMLElement) => {
     vi.spyOn(control, 'matches').mockImplementation((selector) => selector === ':focus-visible')
+    fireEvent.keyDown(document.body, { key: 'Tab' })
     act(() => control.focus())
   }
 
@@ -269,7 +270,9 @@ describe('the rows of a ChartGroup', () => {
     act(() => far.blur())
     expect(lit()).toEqual([])
     // A press on a control says nothing of its own: the pointer does.
-    act(() => screen.getByRole('button', { name: 'Open near' }).focus())
+    const near = screen.getByRole('button', { name: 'Open near' })
+    fireEvent.pointerDown(near, { pointerType: 'mouse' })
+    act(() => near.focus())
     expect(lit()).toEqual([])
   })
 

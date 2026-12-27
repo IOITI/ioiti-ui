@@ -6,6 +6,8 @@
 import { useLayoutEffect } from 'react'
 import type { RefObject } from 'react'
 
+import { isFocusSeen } from './focus-seen.js'
+
 /** The sides where there is more: `start`, `end`. `moved` once it has scrolled: a side then fades in, not as it is drawn. */
 export const MORE_ATTRIBUTE = 'data-more'
 
@@ -44,7 +46,7 @@ export function watchEdges(frame: HTMLElement): () => void {
   if (frame.firstElementChild) sizes.observe(frame.firstElementChild)
   const scrolled = () => tell(true)
   const focused = ({ target }: FocusEvent) => {
-    if (target instanceof Element && target !== frame && target.matches(':focus-visible')) clearOfFades(frame, target)
+    if (target instanceof Element && target !== frame && isFocusSeen(target)) clearOfFades(frame, target)
   }
   frame.addEventListener('scroll', scrolled, { passive: true })
   frame.addEventListener('focusin', focused)

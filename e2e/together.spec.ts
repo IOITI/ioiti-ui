@@ -2,7 +2,7 @@
 // read between the place it had and the one it has. Reduced, it is there at once.
 import type { Page } from '@playwright/test'
 
-import { arrived, expect, film, openToFilm, test } from './fixtures'
+import { arrived, expect, film, openToFilm, settled, test } from './fixtures'
 
 type Measure = 'width' | 'height' | 'left' | 'top' | 'opacity'
 
@@ -49,6 +49,53 @@ const PLAYED: [name: string, press: string, part: string, measure: Measure][] = 
   ['an agent’s steps make room for the next', 'Ask again', '#agent *', 'height'],
   ['a sidebar folds as one', 'Collapse', '#shell aside', 'width'],
 ]
+
+/** What closes up: where it is, which button of it does it, and what stands above, which comes down. */
+const CLOSED: [name: string, path: string, scene: string, button: string, above: string][] = [
+  ['a part folded away', '/components/layout/fold', '[data-example="under-a-button"] .max-w-xl', 'button[aria-expanded]', 'button[aria-expanded]'],
+  ['an item taken off a list', '/components/forms/item-list', '[data-example="with-undo"] ul', 'li:nth-child(2) button', 'li:not([aria-hidden])'],
+  ['a row taken off a table', '/foundations/motion', '#undo [data-table-frame]', 'tbody tr:nth-child(2) button', 'tbody tr'],
+]
+
+test.describe('what closes up at the foot of a page', () => {
+  for (const [name, path, scene, button, above] of CLOSED)
+    test(`${name}: what is above comes down with it, not at once`, { tag: ['@smoke'] }, async ({ page }) => {
+      await openToFilm(page, path)
+      const pressed = page.locator(scene).locator(button).first()
+      if ((await pressed.getAttribute('aria-expanded')) === 'false') await pressed.click()
+      await settled(page)
+      // At the foot of a box that scrolls, in a browser that puts no view back by itself, as Safari.
+      const box = await page.locator(scene).evaluateHandle((scene) => {
+        const box = document.createElement('div')
+        const before = document.createElement('div')
+        box.style.cssText = 'height: 200px; overflow-y: auto; overflow-anchor: none'
+        before.style.height = '600px'
+        scene.before(box)
+        box.append(before, scene)
+        box.scrollIntoView({ block: 'center', behavior: 'instant' })
+        box.scrollTop = box.scrollHeight
+        return box
+      })
+      const seen: { short: number; top: number }[] = []
+      // Pressed where it is: brought to the middle of the window, it would take the box off its foot.
+      const press = () => pressed.evaluate((button: HTMLElement) => button.click())
+      await film(page, press, async () =>
+        seen.push(
+          await box.evaluate(
+            (box, above) => ({ short: box.scrollHeight - box.clientHeight - box.scrollTop, top: box.querySelector(above)!.getBoundingClientRect().top }),
+            above,
+          ),
+        ),
+      )
+      const tops = seen.map(({ top }) => top)
+      const whole = tops.at(-1)! - tops[0]
+      expect(whole).toBeGreaterThan(30)
+      const steps = tops.slice(1).map((top, at) => top - tops[at])
+      expect(Math.max(...steps)).toBeLessThan(whole * 0.7)
+      expect(Math.min(...steps)).toBeGreaterThan(-2)
+      expect(Math.max(...seen.map(({ short }) => short))).toBeLessThan(2)
+    })
+})
 
 test.describe('the parts of one thing', () => {
   for (const [name, press, part, measure] of PLAYED)

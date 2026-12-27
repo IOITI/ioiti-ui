@@ -63,6 +63,20 @@ describe('a list that makes room', () => {
     expect(container.querySelector('[data-gone]')).toBeNull()
   })
 
+  it('keeps the view around it where it is as it closes up: it comes up with the list’s foot, not at once', async () => {
+    const { container, rerender } = render(list('Paris', 'Nantes', 'Lyon'))
+    const cities = screen.getByRole('list')
+    cities.style.height = '60px'
+    container.scrollTop = 300
+    rerender(list('Paris', 'Lyon'))
+    // As low as its items now, to be measured: the browser takes the view up with it.
+    cities.style.height = '40px'
+    container.scrollTop = 280
+    await Promise.resolve()
+    expect(asked.find(({ box, frames }) => box === cities && 'height' in frames[0])?.frames).toEqual([{ height: '60px' }, { height: '40px' }])
+    expect(container.scrollTop).toBe(300)
+  })
+
   it('takes an item back that comes again as it fades', () => {
     const { rerender } = render(list('Paris', 'Lyon'))
     rerender(list('Paris'))

@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { endGlide, GLIDING_ATTRIBUTE, glideSize, heightToCome, onMeasured, sizeOf } from './gliding-size.js'
+import { endGlide, GLIDING_ATTRIBUTE, glideSize, heightToCome, onMeasured, sizeOf, viewsAround } from './gliding-size.js'
 
 /** What a browser was asked to move: jsdom, which draws nothing, has no `animate`. */
 const asked: { box: Element; frames: Keyframe[]; glide: { cancel: ReturnType<typeof vi.fn>; onfinish: (() => void) | null } }[] = []
@@ -91,23 +91,75 @@ describe('a box that glides to its size', () => {
     expect(heightToCome(layer)).toBe(0)
   })
 
-  it('tells who asked that boxes were measured, once for those that change together, whether they glide or not', async () => {
-    const seen: number[] = []
-    const leave = onMeasured(() => seen.push(asked.length))
+  it('tells who asked by how much boxes were measured lower, once for those that change together, whether they glide or not', async () => {
+    const seen: string[] = []
+    const leave = onMeasured((less) => seen.push(`${less} px, ${asked.length} moved`))
     change(box({ height: '120px' }), 'height', '80px')
+    change(box({ height: '120px' }), 'height', '100px')
     change(box({ height: '120px' }), 'height', '200px')
     expect(seen).toEqual([])
     await settled()
     // On their way by then: at the size they had.
-    expect(seen).toEqual([2])
+    expect(seen).toEqual(['60 px, 3 moved'])
     document.documentElement.setAttribute('data-reduced-motion', 'always')
     change(box({ height: '120px' }), 'height', '80px')
     await settled()
-    expect(seen).toEqual([2, 2])
+    expect(seen).toEqual(['60 px, 3 moved', '40 px, 3 moved'])
+    document.documentElement.removeAttribute('data-reduced-motion')
+    seen.length = 0
+
+    // A field made one line high for a moment, to read what it holds, is as high as before, or higher.
+    glideSize(box({ height: '120px' }), 'height', 120, { least: 20 })
+    await settled()
+    glideSize(box({ height: '140px' }), 'height', 120, { least: 20 })
+    await settled()
+    expect(seen).toEqual(['100 px, 3 moved', '100 px, 4 moved'])
+    seen.length = 0
+
+    // Nothing lower, nothing to tell.
+    change(box({ height: '120px' }), 'height', '200px')
+    change(box({ height: '120px' }), 'height', '120px')
+    change(box({ width: '120px' }), 'width', '80px')
+    glideSize(box({}), 'height', Number.NaN)
+    await settled()
     leave()
     change(box({ height: '120px' }), 'height', '80px')
     await settled()
-    expect(seen).toEqual([2, 2])
+    expect(seen).toEqual([])
+  })
+
+  it('puts the views around it back where they were, for them to come up with its edge', async () => {
+    const element = box({ height: '120px' })
+    const [frame, still] = [document.createElement('div'), document.createElement('div')]
+    document.body.append(frame)
+    frame.append(still)
+    still.append(element)
+    // None of them scrolled: nothing to put back.
+    expect(viewsAround(element)).toBeUndefined()
+    // At the foot of what it scrolls.
+    for (const [side, size] of [['scrollHeight', 900], ['clientHeight', 400]] as const) Object.defineProperty(frame, side, { value: size })
+    frame.scrollTop = 500
+    const views = viewsAround(element)
+    const told: number[] = []
+    const leave = onMeasured(() => told.push(frame.scrollTop))
+    element.style.height = '80px'
+    glideSize(element, 'height', 120, { views })
+    // Measured at its new height, it takes the view up with it.
+    frame.scrollTop = 460
+    await settled()
+    expect(frame.scrollTop).toBe(500)
+    expect(still.scrollTop).toBe(0)
+    // Before what follows its end is told.
+    expect(told).toEqual([500])
+    leave()
+
+    // Moved by a script since, further down or up, it stays there.
+    for (const top of [700, 100]) {
+      glideSize(element, 'height', 120, { views })
+      frame.scrollTop = top
+      await settled()
+      expect(frame.scrollTop).toBe(top)
+    }
   })
 
   it('stays where it is for less than a pixel, and for a size no one can read', async () => {

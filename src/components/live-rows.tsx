@@ -6,6 +6,7 @@ import { cloneElement, Component, useContext, useLayoutEffect, useState } from '
 import type { ReactElement, ReactNode, Ref, RefObject } from 'react'
 
 import { devWarn } from '../lib/dev.js'
+import { endGlide, GLIDING_ATTRIBUTE, glideSize, sizeOf, viewsAround } from '../lib/gliding-size.js'
 import { closedUp, firstRows, glideFrom, LEAVING_MS, nextRows, placesIn } from '../lib/live-rows.js'
 import type { LiveGiven, LivePlace, LiveState } from '../lib/live-rows.js'
 import { markOnceSeen } from '../lib/mark.js'
@@ -44,6 +45,16 @@ const CHANGES = ['children', 'view', 'asking', 'busy', 'earlier', 'at'] as const
 interface Stood {
   places: Map<Element, number> | null
   focus: Before['focus']
+  /** How high what holds them was (`holderOf`), and what puts the views around it back. */
+  height?: number
+  views?: ReturnType<typeof viewsAround>
+}
+
+/** What gets lower as the rows of *list* close up: the frame of a table, whose own height is its rows'; the list itself, of others. */
+function holderOf(list: HTMLElement): HTMLElement | null {
+  if (list.tagName !== 'TBODY') return list
+  const frame = list.parentElement?.parentElement
+  return frame?.hasAttribute('data-table-frame') ? frame : null
 }
 
 class Rows extends Component<RowsProps, LiveState, Stood | null> {
@@ -60,12 +71,22 @@ class Rows extends Component<RowsProps, LiveState, Stood | null> {
   getSnapshotBeforeUpdate(_: RowsProps, before: LiveState) {
     const { list, still, removal } = this.props
     if (!list.current || this.state.rows === before.rows) return null
-    // A row the reader removes by its own button gives the focus to the next one's.
-    return { places: !still && this.state.moved ? placesIn(list.current) : null, focus: removal ? focusIn(list.current) : null }
+    const places = !still && this.state.moved ? placesIn(list.current) : null
+    const holder = places && holderOf(list.current)
+    return {
+      places,
+      // A row the reader removes by its own button gives the focus to the next one's.
+      focus: removal ? focusIn(list.current) : null,
+      ...(holder ? { height: sizeOf(holder, 'height'), views: viewsAround(holder) } : {}),
+    }
   }
 
   componentDidUpdate(_: RowsProps, before: LiveState, stood: Stood | null) {
-    if (stood?.places && this.props.list.current) glideFrom(this.props.list.current, stood.places)
+    const list = this.props.list.current
+    if (stood && list) {
+      if (stood.places) glideFrom(list, stood.places)
+      this.closeUp(holderOf(list), stood, before.rows)
+    }
     if (stood?.focus) keepFocus(stood.focus)
     if (this.state.rows === before.rows) return
     this.takeAway()
@@ -80,6 +101,19 @@ class Rows extends Component<RowsProps, LiveState, Stood | null> {
   componentWillUnmount() {
     for (const timer of this.fading.values()) clearTimeout(timer)
     this.fading.clear()
+  }
+
+  /**
+   * Fewer rows, what holds them gets lower as they close up: at once, a page read at its foot would go up by as much, then its
+   * last rows back down. Another change of them meanwhile goes on from there; one made at once ends it. The same rows, given
+   * again, change nothing.
+   */
+  private closeUp(holder: HTMLElement | null, { places, height, views }: Stood, before: LiveState['rows']) {
+    const { rows } = this.state
+    if (!holder || (rows.length === before.length && rows.every((row, at) => row.key === before[at].key))) return
+    const closes = rows.length < before.length || holder.hasAttribute(GLIDING_ATTRIBUTE)
+    if (closes && places && height !== undefined) glideSize(holder, 'height', height, { views })
+    else endGlide(holder)
   }
 
   /** Takes away the rows that have begun to fade, together, once they have. */

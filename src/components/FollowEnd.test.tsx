@@ -3,16 +3,19 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { expectAccessible } from '../../test/a11y.js'
+import { useFollowEnd } from '../lib/follow-end.js'
 import { glideSize } from '../lib/gliding-size.js'
 import { fr } from '../locales/fr.js'
 import { FollowEnd } from './FollowEnd.js'
 import { IoitiProvider } from './IoitiProvider.js'
 
-// jsdom lays nothing out: a frame of 100 px, over what is written, as tall as the test says.
+// jsdom lays nothing out: a frame of 100 px, or as high as the test says, over what is written, as tall as it says too.
 let height = 0
+let room = 100
 let grew: (() => void)[] = []
 beforeEach(() => {
   height = 1000
+  room = 100
   grew = []
   vi.stubGlobal(
     'ResizeObserver',
@@ -30,26 +33,39 @@ beforeEach(() => {
     },
   )
   vi.spyOn(Element.prototype, 'scrollHeight', 'get').mockImplementation(() => height)
-  vi.spyOn(Element.prototype, 'clientHeight', 'get').mockReturnValue(100)
+  vi.spyOn(Element.prototype, 'clientHeight', 'get').mockImplementation(() => room)
 })
 afterEach(() => {
   vi.unstubAllGlobals()
   vi.restoreAllMocks()
+  document.documentElement.scrollTop = 0
 })
 
 const grow = (to: number) => {
   height = to
   act(() => grew.forEach((told) => told()))
 }
+/** A few of the browser's frames pass, in which nothing changes its size. */
+const frames = () =>
+  act(async () => {
+    for (let left = 3; left > 0; left -= 1) await new Promise(requestAnimationFrame)
+  })
 const scrollTo = (frame: HTMLElement, top: number) => {
   frame.scrollTop = top
   fireEvent.scroll(frame)
 }
-/** A box in it, or beside it, glides from 60 px to less: at its new height for a moment, it takes the view up. */
-const measure = async (frame: HTMLElement, up: number) => {
-  glideSize(document.createElement('div'), 'height', 60)
-  frame.scrollTop -= up
+/**
+ * A box in it, or beside it, glides from 100 px to *less*: at its new height for a moment, the browser takes the view up to
+ * the foot there is then.
+ */
+const measure = async (frame: HTMLElement, less: number) => {
+  const box = document.body.appendChild(document.createElement('div'))
+  box.style.height = `${100 - less}px`
+  box.animate = () => ({ cancel: () => {} }) as unknown as Animation
+  glideSize(box, 'height', 100)
+  frame.scrollTop = Math.min(frame.scrollTop, height - 100 - less)
   await act(() => Promise.resolve())
+  box.remove()
 }
 const written = (props: { of?: string; live?: boolean } = {}) => (
   <div data-testid="frame" style={{ overflowY: 'auto' }}>
@@ -143,22 +159,40 @@ describe('FollowEnd', () => {
     expect(frame.scrollTop).toBe(1100)
     fireEvent.scroll(frame)
 
-    // Let go of, the view is the reader's: nothing leads it back there.
-    scrollTo(frame, 700)
+    // Let go of by a few lines, the reader stays at theirs, led nowhere.
+    scrollTo(frame, 1090)
     await measure(frame, 23)
-    expect(frame.scrollTop).toBe(677)
+    expect(frame.scrollTop).toBe(1090)
     fireEvent.scroll(frame)
     grow(1300)
-    expect(frame.scrollTop).toBe(677)
+    expect(frame.scrollTop).toBe(1090)
 
     // On its way there by the button, it goes on from where it was.
     await user.click(screen.getByRole('button', { name: 'Latest' }))
-    await waitFor(() => expect(frame.scrollTop).toBeGreaterThan(1060))
-    await measure(frame, 40)
+    await waitFor(() => expect(frame.scrollTop).toBeGreaterThan(1160))
+    await measure(frame, 80)
     fireEvent.scroll(frame)
     await waitFor(() => expect(frame.scrollTop).toBe(1200))
     grow(1400)
     expect(frame.scrollTop).toBe(1300)
+  })
+
+  it('leaves the page its own scroll, not told yet as a box is measured, lower or not', async () => {
+    for (const less of [0, 60]) {
+      const { unmount } = render(written())
+      const frame = screen.getByTestId('frame')
+      grow(1000)
+      fireEvent.scroll(frame)
+      // Led to a question further up, by the page: the browser tells of it at its next frame.
+      frame.scrollTop = 500
+      await measure(frame, less)
+      expect(frame.scrollTop).toBe(500)
+      fireEvent.scroll(frame)
+      grow(1200)
+      expect(frame.scrollTop).toBe(500)
+      expect(screen.getByRole('button', { name: 'Latest' })).toBeInTheDocument()
+      unmount()
+    }
   })
 
   it('goes back by its button, the keys going on from what is written', async () => {
@@ -258,11 +292,211 @@ describe('FollowEnd', () => {
     expect(frame.scrollTop).toBe(1000)
     fireEvent.scroll(frame)
 
-    // A box measured elsewhere moves nobody.
-    rerender(written({ of: 'job', live: false }))
+    // Stopped at a press, all that React does for it is done at once, before the box is measured.
+    act(() => rerender(written({ of: 'job', live: false })))
+    await measure(frame, 70)
+    expect(frame.scrollTop).toBe(1000)
+
+    // A few lines above it, one stays there too.
     scrollTo(frame, 970)
-    await measure(frame, 0)
+    await measure(frame, 70)
     expect(frame.scrollTop).toBe(970)
+  })
+
+  it('shows all of what it ends with, as that comes to its height, and leaves the view there after', async () => {
+    const { rerender } = render(written({ of: 'job' }))
+    const frame = screen.getByTestId('frame')
+    grow(1000)
+    fireEvent.scroll(frame)
+    /** Its last lines come with its end, in a list that glides to its new height. */
+    const list = screen.getByText('What is written')
+    const end = () => {
+      rerender(written({ of: 'job', live: false }))
+      list.setAttribute('data-gliding', '')
+    }
+    end()
+    grow(1040)
+    expect(frame.scrollTop).toBe(940)
+    fireEvent.scroll(frame)
+    // More than a view of it: it is what is followed all the same.
+    grow(1300)
+    expect(frame.scrollTop).toBe(1200)
+    fireEvent.scroll(frame)
+    await frames()
+    grow(1305)
+    expect(frame.scrollTop).toBe(1205)
+    list.removeAttribute('data-gliding')
+    grow(1310)
+    expect(frame.scrollTop).toBe(1210)
+    fireEvent.scroll(frame)
+    // Over: what the reader opens in it later leaves the view where it is.
+    await frames()
+    grow(1400)
+    expect(frame.scrollTop).toBe(1210)
+
+    // So does it where the last of it got shorter: it is at its very height a frame before its end, which nothing tells of.
+    rerender(written({ of: 'job' }))
+    fireEvent.scroll(frame)
+    end()
+    await frames()
+    list.removeAttribute('data-gliding')
+    await frames()
+    grow(1500)
+    expect(frame.scrollTop).toBe(1300)
+
+    // The reader who scrolls up meanwhile is left there, by a line as by a page.
+    rerender(written({ of: 'job' }))
+    grow(1400)
+    fireEvent.scroll(frame)
+    end()
+    grow(1420)
+    expect(frame.scrollTop).toBe(1320)
+    fireEvent.scroll(frame)
+    scrollTo(frame, 1300)
+    grow(1440)
+    expect(frame.scrollTop).toBe(1300)
+  })
+
+  it('follows a question asked as the field under it gets lower again, before its answer begins', async () => {
+    const { rerender } = render(written({ of: 'first' }))
+    const frame = screen.getByTestId('frame')
+    grow(1000)
+    fireEvent.scroll(frame)
+    rerender(written({ of: 'first', live: false }))
+    await frames()
+    // What was written on several lines is sent: the frame above takes the room back, a frame of the browser's after another,
+    // which brings the view up to the foot there is by then, and tells of it at the next one.
+    for (room of [110, 120]) {
+      frame.scrollTop = 1000 - room
+      grow(1000)
+      if (room === 110) fireEvent.scroll(frame)
+    }
+    height = 1080
+    rerender(written({ of: 'second', live: false }))
+    fireEvent.scroll(frame)
+    grow(1080)
+    rerender(written({ of: 'second' }))
+    grow(1100)
+    expect(frame.scrollTop).toBe(980)
+    expect(screen.queryByRole('button')).not.toBeInTheDocument()
+  })
+
+  it('goes on following a reader who has not left it, however tall what comes between two answers', async () => {
+    const { rerender } = render(written({ of: 'job' }))
+    const frame = screen.getByTestId('frame')
+    grow(1000)
+    fireEvent.scroll(frame)
+    rerender(written({ of: 'job', live: false }))
+    await frames()
+    // More than a view, at once or by parts.
+    grow(1250)
+    grow(1330)
+    expect(frame.scrollTop).toBe(900)
+    rerender(written({ of: 'job' }))
+    grow(1340)
+    expect(frame.scrollTop).toBe(1240)
+  })
+
+  it('leaves the reader who went up by a line, once it was over, where they are as it is written on', async () => {
+    const { rerender } = render(written({ of: 'job' }))
+    const frame = screen.getByTestId('frame')
+    grow(1000)
+    fireEvent.scroll(frame)
+    rerender(written({ of: 'job', live: false }))
+    await frames()
+    scrollTo(frame, 870)
+    rerender(written({ of: 'job' }))
+    grow(1040)
+    expect(frame.scrollTop).toBe(870)
+    expect(screen.getByRole('button', { name: 'Latest' })).toBeInTheDocument()
+  })
+
+  it('opens where the page shows it, one that ended elsewhere before it came', () => {
+    function Conversations({ of, live }: { of?: string; live: boolean }) {
+      const { ref } = useFollowEnd({ of, live })
+      return <div data-testid="frame" style={{ overflowY: 'auto' }}>{of && <p key={of} ref={ref}>What is written</p>}</div>
+    }
+    const { rerender } = render(<Conversations of="first" live />)
+    const frame = screen.getByTestId('frame')
+    grow(1000)
+    expect(frame.scrollTop).toBe(900)
+    // The next one loads, and it is over: the page shows it from its top.
+    rerender(<Conversations live={false} />)
+    frame.scrollTop = 0
+    rerender(<Conversations of="second" live={false} />)
+    grow(1000)
+    expect(frame.scrollTop).toBe(0)
+  })
+
+  it('shows what was just asked, whether it is being written yet or not, and however tall it comes', () => {
+    // Opened over, all in sight. Asked, a question takes its place there a moment before its answer begins.
+    for (const [question, asked] of [[160, 'second'], [160, 'first'], [700, 'second']] as const) {
+      height = 90
+      const { rerender, unmount } = render(written({ of: 'first', live: false }))
+      const frame = screen.getByTestId('frame')
+      height = question
+      rerender(written({ of: asked, live: false }))
+      grow(question)
+      rerender(written({ of: asked }))
+      expect(frame.scrollTop).toBe(question - 100)
+      grow(question + 200)
+      expect(frame.scrollTop).toBe(question + 100)
+      unmount()
+    }
+  })
+
+  it('follows what begins again once cleared, for one who had read the one before from its top', () => {
+    for (const first of [false, true]) {
+      height = 1200
+      const { rerender, unmount } = render(written({ of: 'log', live: false }))
+      const frame = screen.getByTestId('frame')
+      grow(1200)
+      // Cleared as it begins to be written, or before it does.
+      height = 60
+      if (first) grow(60)
+      rerender(written({ of: 'log' }))
+      grow(300)
+      expect(frame.scrollTop).toBe(200)
+      expect(screen.queryByRole('button')).not.toBeInTheDocument()
+      unmount()
+    }
+  })
+
+  it('follows what is cleared as it is written, its way back gone with what was there', async () => {
+    render(written())
+    const frame = screen.getByTestId('frame')
+    grow(1000)
+    fireEvent.scroll(frame)
+    scrollTo(frame, 0)
+    expect(screen.getByRole('button', { name: 'Latest' })).toBeInTheDocument()
+    grow(60)
+    await waitFor(() => expect(screen.queryByRole('button')).not.toBeInTheDocument())
+    grow(300)
+    expect(frame.scrollTop).toBe(200)
+  })
+
+  it('opens another one in an element of its own as the first: where the page shows it', () => {
+    function Conversations({ of, live }: { of: string; live: boolean }) {
+      const { ref, away } = useFollowEnd({ of, live })
+      return (
+        <div data-testid="frame" style={{ overflowY: 'auto' }}>
+          <p key={of} ref={ref}>What is written</p>
+          {away && <button type="button">Latest</button>}
+        </div>
+      )
+    }
+    // The window itself, all of it in sight, is always at its foot: nothing to do with them.
+    document.documentElement.scrollTop = 900
+    const { rerender } = render(<Conversations of="first" live={false} />)
+    const frame = screen.getByTestId('frame')
+    grow(1000)
+    // Both read before: nothing loads between them. It goes on by itself, its reader at its top.
+    rerender(<Conversations of="second" live={false} />)
+    grow(1000)
+    rerender(<Conversations of="second" live />)
+    grow(1200)
+    expect(frame.scrollTop).toBe(0)
+    expect(screen.getByRole('button', { name: 'Latest' })).toBeInTheDocument()
   })
 
   it('leaves at its top the reader of what came after it was opened, and follows what has only begun', () => {

@@ -2,7 +2,7 @@
 // it makes room for it, and takes the room back, in a fold's times (motionEntrances.fold). It does not know where it stands
 // (a form's column, a row of buttons, a sentence), so the room it takes is measured: its height, and the gap or the margin
 // that came with it. By an animation of the browser's: there is none in a test, where it is simply there, then gone.
-import { GLIDING_ATTRIBUTE, sizeOf } from './gliding-size.js'
+import { GLIDING_ATTRIBUTE, sizeOf, viewsAround } from './gliding-size.js'
 import { heldBy } from './held-by.js'
 import { isMotionReduced } from './motion.js'
 import { timing } from './motion-timing.js'
@@ -33,9 +33,11 @@ function roomOf(box: HTMLElement): number {
   const read = () => [sizeOf(frame, 'height'), heldBy(frame)]
   const withIt = read()
   const next = box.nextSibling
+  const putBack = viewsAround(box)
   box.remove()
   const without = read()
   parent.insertBefore(box, next)
+  putBack?.()
   return Math.max(0, ...withIt.map((size, each) => size - without[each] || 0))
 }
 

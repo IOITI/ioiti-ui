@@ -3,7 +3,7 @@
 // drawn for a while longer, out of reach and out of what a form sends. By the browser's own animations, of which nothing is left at their
 // end; there is none in a test, where the list is simply as it is. Drawn by Room (src/components/Room.tsx).
 import { focusables } from './anchor.js'
-import { glideSize, sizeOf } from './gliding-size.js'
+import { glideSize, sizeOf, viewsAround } from './gliding-size.js'
 import { isMotionReduced } from './motion.js'
 import { timing } from './motion-timing.js'
 import { motionTransitions } from './motion-tokens.js'
@@ -27,11 +27,12 @@ interface Spot {
   height: number
 }
 
-/** How a list stands before it changes: its items, its height, on its way or at rest, and what has the focus in it. */
+/** How a list stands before it changes: its items, its height, on its way or at rest, the views around it, and what has the focus in it. */
 export interface Before {
   focus: { item: HTMLElement; items: HTMLElement[]; control: number } | null
   spots: Map<HTMLElement, Spot>
   height: number
+  views?: (less: number) => void
 }
 
 /** Where each item of *list* stands in it; how it is drawn meanwhile, on a glide, is not counted. */
@@ -55,7 +56,7 @@ export function focusIn(list: HTMLElement): Before['focus'] {
 }
 
 /** Read as a list is about to change, for `makeRoom` once it has. */
-export const standing = (list: HTMLElement): Before => ({ spots: spotsIn(list), height: sizeOf(list, 'height'), focus: focusIn(list) })
+export const standing = (list: HTMLElement): Before => ({ spots: spotsIn(list), height: sizeOf(list, 'height'), views: viewsAround(list), focus: focusIn(list) })
 
 /** What hears the key still held as the focus was given on, until it is let go of. */
 let held: AbortController | undefined
@@ -112,14 +113,14 @@ function fadeAway(list: HTMLElement, item: HTMLElement, { x, y, width, height }:
 }
 
 /** Moves the items of *list*, just changed, from where they stood *before* (`standing`), and the list to its new height. */
-export function makeRoom(list: HTMLElement, { spots: before, height, focus }: Before): void {
+export function makeRoom(list: HTMLElement, { spots: before, height, views, focus }: Before): void {
   keepFocus(focus)
   if (document.hidden || typeof list.animate !== 'function') return
   const now = spotsIn(list)
   const came = [...now.keys()].filter((item) => !before.has(item))
   const gone = [...before.keys()].filter((item) => !item.isConnected)
   if (list.children.length > ROOM_FOR || came.length > TOGETHER || (gone.length > TOGETHER && now.size > 0)) return
-  glideSize(list, 'height', height)
+  glideSize(list, 'height', height, { views })
   for (const item of came) item.animate([{ opacity: 0 }, { opacity: getComputedStyle(item).opacity }], GLIDES)
   // Where motion is reduced, what stays is in its new place at once: what is gone would be drawn under it.
   if (isMotionReduced()) return

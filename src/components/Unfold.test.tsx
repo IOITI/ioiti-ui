@@ -40,6 +40,20 @@ describe('a message that comes and goes', () => {
     expect(container).toBeEmptyDOMElement()
   })
 
+  it('leaves the views around it where they are, taken out for a moment to read the room it takes', () => {
+    const { container, rerender } = render(message('Too short'))
+    container.scrollTop = 300
+    const box = screen.getByRole('alert')
+    // The browser takes up a view that ended lower; Safari leaves it there once the box is back.
+    box.remove = () => {
+      Element.prototype.remove.call(box)
+      container.scrollTop = 260
+    }
+    rerender(message(false))
+    expect(container).toHaveTextContent('Too short')
+    expect(container.scrollTop).toBe(300)
+  })
+
   it('comes back from where it was, asked again on its way out', () => {
     const { container, rerender } = render(message('Too short'))
     rerender(message())

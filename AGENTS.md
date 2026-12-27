@@ -124,7 +124,9 @@ E2E_SOURCE=1 E2E_PORT=4181 npm run e2e -- a11y.spec   # on the source (vite's de
   (`src/components/gliding-ground.tsx`), and no row moves nor has its own.
 - **What joins or leaves makes room, and the parts of one thing change together.** A list that gains or loses items is a
   `Room` (`src/components/Room.tsx`, `src/lib/room.ts`: its items told by their key, what goes drawn for a while longer out
-  of reach, its focus given on, more than 40 items at once), never framer's `layout` of its own; it adds no class. A label
+  of reach, its focus given on, more than 40 items at once), never framer's `layout` of its own; it adds no class. What makes the page shorter for a moment, to measure it, puts the
+  views around it back (`viewsAround`, `src/lib/gliding-size.ts`): one read at its foot is taken up with it, and Safari leaves
+  it there. A label
   that changes its words is a `Reshape` (at once in a table), icons that take each other's place a `CrossFade`, a count's
   digits `Count` (never in a table's cells), a box that glides where its content does `Glides`, blocks of rows moved by what
   is above them `Shifts` (a block each, never a row each: many motions are restyled at each frame). What leaves as another
@@ -202,7 +204,9 @@ E2E_SOURCE=1 E2E_PORT=4181 npm run e2e -- a11y.spec   # on the source (vite's de
   (`animate-settle`, in the `components` layer: an element with an animation of its own keeps it, its ring there at
   once). A field that takes text has none, a browser marking it at a click too: its caret and its own border show its
   focus, as the form's `Input` (`fieldBorder()` in `src/lib/field-border.ts`: `focus:border-muted-foreground
-  accent:focus:border-brand`), or its frame's.
+  accent:focus:border-brand`), or its frame's. What a focus opens or reads by itself (a hint, a card, a row's moment) asks
+  `isFocusSeen` (`src/lib/focus-seen.ts`), never `:focus-visible` alone: Safari before 27 says it of a script's focus after a
+  press.
 - **A query or a mutation is read by its shape**: `QueryState` takes TanStack Query's result as it is (`QueryLike`),
   `ErrorText` and `ConfirmAction` an action's error as it is, said through IoitiProvider's `describeError`
   (`useDescribeError`), never by a message written at each page. Only `src/react-query/` imports TanStack Query

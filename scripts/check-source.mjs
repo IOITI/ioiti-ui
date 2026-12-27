@@ -156,6 +156,7 @@ const RECIPE_RULES = [
   [/bg-surface\/50.*dark:bg-surface\/25|rounded-2xl.*border-border\/70|border-border\/70.*rounded-2xl/, "a section's frame written by hand: SECTION or SECTION_FRAME (recipes.ts)"],
   [/backdrop-blur|backdrop-filter|backdropFilter/, 'a blur of its own: the design blurs glass-tile and glass-float (and the scrim, SCRIM)'],
   [/\buseReducedMotion\b(?!Config)/, "framer's useReducedMotion follows the system only: useReducedMotionConfig"],
+  [/\.matches\((['"]):focus-visible\1\)/, 'a focus the browser alone says is to be seen, one after a press too in Safari before 27: isFocusSeen (src/lib/focus-seen.ts)'],
   [/(?<![\w-])(?:aria-)?disabled:opacity-(?!50(?![\d]))/, 'disabled is 50% (DISABLED in recipes.ts)'],
   [/\b(?:initial|exit)=\{\{[^}]*\bscale:\s*0?\.9/, 'an entrance of its own: motionEntrances (src/lib/motion-recipes.ts), one for each role'],
 ]
@@ -172,6 +173,8 @@ const RECIPE_EXEMPT = {
   // What appears in the page, not over it: a file in its list, the word of a drag come to its end.
   [join('src', 'components', 'ui', 'animated-file-upload.tsx')]: /entrance of its own/,
   [join('src', 'components', 'ui', 'drag-to-confirm.tsx')]: /entrance of its own/,
+  // Where it is asked.
+  [join('src', 'lib', 'focus-seen.ts')]: /the browser alone/,
 }
 const SPRING_BY_HAND = /\b(?:stiffness|damping|bounce)\s*:/
 for (const file of filesUnder('src')) {

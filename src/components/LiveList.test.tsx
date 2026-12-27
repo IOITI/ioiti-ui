@@ -27,7 +27,7 @@ beforeEach(() => {
   })
   HTMLElement.prototype.animate = function (frames) {
     glides(this.textContent, frames as Keyframe[])
-    return {} as Animation
+    return { cancel() {} } as Animation
   }
 })
 
@@ -74,6 +74,50 @@ describe('a live list', () => {
     pass(LEAVING_MS)
     expect(items().map((row) => row.textContent)).toEqual(['a', 'c'])
     expect(glided()).toEqual([['c', 'translateY(40px)']])
+  })
+
+  it('gets lower as its rows close up, not at once: a view at the foot of the page comes up with it', async () => {
+    const signals = (names: string) => (
+      <Table aria-label="Signals">
+        <TableBody live>
+          {[...names].map((name) => (
+            <TableRow key={name}>
+              <TableCell>{name}</TableCell>
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
+    )
+    const { container, rerender } = render(signals('abc'))
+    const frame = container.querySelector('[data-table-frame]')!
+    const asked = window.getComputedStyle
+    vi.spyOn(window, 'getComputedStyle').mockImplementation((element, part) =>
+      element === frame ? ({ height: `${frame.querySelectorAll('tr').length * ROW}px` } as CSSStyleDeclaration) : asked(element, part),
+    )
+    const heights = () => glides.mock.calls.map(([, frames]) => frames).filter(([from]) => 'height' in from)
+    container.scrollTop = 500
+
+    rerender(signals('ac'))
+    pass(LEAVING_MS)
+    // As low as its rows now, to be read: the browser takes the view up with the foot of the page.
+    container.scrollTop = 460
+    await Promise.resolve()
+    expect(heights()).toEqual([[{ height: '120px' }, { height: '80px' }]])
+    expect(container.scrollTop).toBe(500)
+    expect(frame).toHaveAttribute('data-gliding')
+
+    // Drawn again with the same rows, as a page is at any answer: it goes on.
+    rerender(signals('ac'))
+    await Promise.resolve()
+    expect(frame).toHaveAttribute('data-gliding')
+    expect(heights()).toHaveLength(1)
+    // Another list meanwhile: as high as its rows, at once.
+    rerender(signals('xyz'))
+    expect(frame).not.toHaveAttribute('data-gliding')
+    // One that comes takes its room at once.
+    rerender(signals('wxyz'))
+    await Promise.resolve()
+    expect(heights()).toHaveLength(1)
   })
 
   it('fills its end from out of sight, unmarked, coming with the row above it', () => {

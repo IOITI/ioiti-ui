@@ -18,7 +18,8 @@ What is not released yet is under [Unreleased]. The versions before 0.24.0 keep 
   when a key brought it there, as the guidelines say. So in Safari before 27 too, to which the focus that follows a press on an
   icon is one of the keys'.
 - `AppShell`, `RouterAppShell`: the bar of a phone (`phoneBar`) gives its room up as a page is read in Safari before 27 too. Once
-  what it holds was opened by a press and closed, it stayed whole there, for the same reason.
+  what it holds was opened by a press and closed, it stayed whole there, for the same reason. Nor does a `PeekLink` open its
+  card at such a focus, or a row its moment of a `ChartGroup`.
 - `CandlestickChart`: given more room or less, by a panel made large, by the window or by the sidebar, it keeps the bars it
   shows. They kept their width instead: a whole day left the start of a wider plot empty, and lost its first hours in a
   narrower one.
@@ -27,8 +28,14 @@ What is not released yet is under [Unreleased]. The versions before 0.24.0 keep 
 - `FollowEnd`, `useFollowEnd`: a part that gets shorter where it glides (a step of `AIAgentActivity` once done), or a
   `PromptComposer` beside it being written in on several lines, no longer passes for the reader scrolling up: the view stays at
   the foot of what is followed, and where it was once it is over.
+- `FollowEnd`, `useFollowEnd`: what comes with the end is in sight too where it glides in (the last lines of an `ItemList`, the
+  last steps of an `AIAgentActivity`). The view stayed where the foot was before them.
 - `FollowEnd`, `useFollowEnd`: what was over and is written on (`live` again) leaves the reader where they are, "Latest" there to
   lead them on; at its foot, it is followed again. It took them to its foot from wherever they were reading.
+- `ItemList`, `Fold`, a field's message, the tables and the lists that are `live` or given a `removal`: what closes up at the
+  foot of a page brings down what is above it as it does. The page moved by the whole of it at once: in Safari, and in every
+  browser for the rows of a list or of a table, the last of which then came back up. What stands under a table comes up with
+  its last rows too.
 - `ItemList`, and the lists and tables given a `removal`: Enter held down on the button that takes an item away takes that one
   alone. The focus went on to the next one's button, which the same Enter pressed too, then to the one after it.
 - `SelectionBasket`, and through it the selection of a `DataTable`: the toasts stand above it at the foot of the page or of the

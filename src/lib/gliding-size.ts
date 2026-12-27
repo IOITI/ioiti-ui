@@ -23,19 +23,45 @@ export interface GlideOptions {
   delay?: number
   /** For a height: what stands at the box's foot (a dialog's buttons), which goes with its edge rather than being cut by it. */
   foot?: HTMLElement | null
+  /** For a height: the least it was given for a moment, to read what it holds (a field made one line high). */
+  least?: number
+  /** For a height that gets less: what puts the views around it back where they were (`viewsAround`), to come up with its edge. */
+  views?: (less: number) => void
 }
 
 const gliding = new WeakMap<HTMLElement, { moves: Animation[]; side: Side; to: number }>()
 const waiting = new Map<HTMLElement, GlideOptions & { side: Side; from: number }>()
-const told = new Set<() => void>()
+const told = new Set<(less: number) => void>()
 
 /**
- * Tells *back* each time boxes were measured, those that glide being at the size they had again; gives what stops it. A box is
- * at its new size to be measured, and the browser moves a view that ended lower up with it: not the reader's doing.
+ * Tells *back* by how much boxes were measured lower than they were, in all, those that glide being at the height they had
+ * again; gives what stops it. A box is at its new height to be measured, and the browser moves a view that ended lower up with
+ * it, by no more than that: not the reader's doing.
  */
-export function onMeasured(back: () => void): () => void {
+export function onMeasured(back: (less: number) => void): () => void {
   told.add(back)
   return () => void told.delete(back)
+}
+
+/**
+ * Whether the browser may have taken *frame*'s view up as boxes were measured *less* lower: it is at the foot there was then, or
+ * below. Further up, it is the reader's own scroll, or the page's, which the browser tells of in a moment.
+ */
+export const isTakenUp = (frame: Element, less: number): boolean => frame.scrollTop >= frame.scrollHeight - frame.clientHeight - less - 1
+
+/**
+ * Reads how far down the views around *box* are, before the page is shorter for a moment; gives what puts back there those that
+ * went up with it, *less* lower at most, or nothing where none is scrolled. At its foot, a view goes up at once, and stays there.
+ */
+export function viewsAround(box: HTMLElement): ((less?: number) => void) | undefined {
+  const views: [Element, number][] = []
+  for (let frame = box.parentElement; frame; frame = frame.parentElement) {
+    if (frame.scrollTop > 0) views.push([frame, frame.scrollTop])
+  }
+  if (views.length === 0) return undefined
+  return (less = Infinity) => {
+    for (const [frame, top] of views) if (frame.scrollTop < top && isTakenUp(frame, less)) frame.scrollTop = top
+  }
 }
 
 /** Leaves a box at the size it has: its glide ended before its time. */
@@ -50,11 +76,14 @@ function start(): void {
   const boxes = [...waiting].filter(([box]) => box.isConnected && typeof box.animate === 'function')
   waiting.clear()
   for (const [box] of boxes) endGlide(box)
-  if (boxes.length > TOGETHER || document.hidden || isMotionReduced()) return
+  const still = boxes.length > TOGETHER || document.hidden || isMotionReduced()
+  if (still && told.size === 0) return
   const sizes = boxes.map(([box, { side }]) => sizeOf(box, side))
-  boxes.forEach(([box, { side, from, delay = 0, foot }], index) => {
+  let less = 0
+  boxes.forEach(([box, { side, from, delay = 0, foot, least = Infinity }], index) => {
     const to = sizes[index]
-    if (!(Math.abs(to - from) >= 1)) return
+    if (side === 'height') less += Math.max(0, from - Math.min(to, least)) || 0
+    if (still || !(Math.abs(to - from) >= 1)) return
     const how: KeyframeAnimationOptions = { ...GLIDE, delay, fill: 'backwards' }
     const glide = box.animate([{ [side]: `${from}px` }, { [side]: `${to}px` }], how)
     // By its place in the page (`top`), as the height is: a `translate`, drawn apart, would be a frame ahead of the edge.
@@ -63,6 +92,9 @@ function start(): void {
     box.setAttribute(GLIDING_ATTRIBUTE, '')
     glide.onfinish = () => endGlide(box)
   })
+  if (less < 1) return
+  if (!still) for (const [, { views }] of boxes) views?.(less)
+  for (const back of told) back(less)
 }
 
 /**
@@ -80,11 +112,6 @@ export function heightToCome(layer: HTMLElement): number {
 
 /** Glides a box, just changed, from the size it had (`sizeOf`, read before the change) to the one it has now. */
 export function glideSize(box: HTMLElement, side: Side, from: number, options: GlideOptions = {}): void {
-  if (waiting.size === 0) {
-    queueMicrotask(() => {
-      start()
-      for (const back of told) back()
-    })
-  }
+  if (waiting.size === 0) queueMicrotask(start)
   waiting.set(box, { side, from, ...options })
 }

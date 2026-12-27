@@ -328,6 +328,16 @@ test('a step that gets shorter once done, a request of several lines: the view s
   await expect(stop).toBeHidden({ timeout: 15_000 })
   await expect.poll(below).toBeLessThan(3)
   await expect(frame.getByRole('button', { name: 'Latest' })).toHaveCount(0)
+
+  // Stopped, it ends with all its other steps at once: the view goes with them as they glide in.
+  await field.fill('Once more?')
+  await field.press('Enter')
+  await stop.click()
+  // Once the steps of the question before are gone.
+  const last = frame.getByText('11 returns, 19 the week before')
+  await expect(last).toHaveCount(1)
+  await expect(last).toBeInViewport()
+  await expect.poll(below).toBeLessThan(3)
 })
 
 test('under reduced motion each is there at once', async ({ page }) => {
