@@ -11,6 +11,12 @@ What is not released yet is under [Unreleased]. The versions before 0.24.0 keep 
 
 ## [Unreleased]
 
+### Changed
+
+- What an application bundles, recorded again on purpose (`test/size-budget.json`): `ioiti-ui/code` 31.2 kB gzipped (29.8 in
+  the budget before, 1.11.0's). What its hints and its buttons have learnt from 1.13.0 to 1.15.0 is 1.4 kB of it, this
+  version's repair of a hint's focus 0.1 kB.
+
 ### Fixed
 
 - `Hint`, `Tooltip`: a list opened by a press or a tap no longer comes with the hint of its first control over it (the bell's
@@ -47,6 +53,10 @@ What is not released yet is under [Unreleased]. The versions before 0.24.0 keep 
   start.
 - `SortableList`: let go of over a list its page read again meanwhile, an item goes beside what it was put beside. The one that
   had taken its place moved in its stead.
+
+### Upgrading
+
+- Nothing to do.
 
 ## [1.16.0] - 2026-12-27
 
