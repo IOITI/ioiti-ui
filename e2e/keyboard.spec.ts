@@ -630,7 +630,11 @@ test.describe('layers over the page', () => {
     await expect(tip).toBeHidden()
   })
 
-  test('Hint: a list opened by a press shows none by itself, over what it says; opened by a key, that of the control reached', { tag: ['@smoke'] }, async ({ page }) => {
+  test('Hint: a list opened by a press shows none by itself, over what it says; opened by a key, that of the control reached', { tag: ['@smoke'] }, async ({
+    page,
+    browserName,
+  }) => {
+    const { next, back } = tabKeys(browserName)
     await visit(page, '/components/top-bar/notification-bell')
     const bell = example(page, 'items').getByRole('button', { name: /unread notifications/ })
     const readAll = page.getByRole('button', { name: 'Read all' })
@@ -645,6 +649,12 @@ test.describe('layers over the page', () => {
 
     await page.keyboard.press('Escape')
     await expect(readAll).toBeHidden()
+    await expect(bell).toBeFocused()
+    // On with the keys, there and back. To Firefox a focus given by a script is one to be seen, its ring drawn, only once a key
+    // has moved the focus since the last press: an Enter alone after a click has neither ring nor hint there.
+    await page.keyboard.press(next)
+    await expect(bell).not.toBeFocused()
+    await page.keyboard.press(back)
     await expect(bell).toBeFocused()
     await page.keyboard.press('Enter')
     await expect(readAll).toBeFocused()
