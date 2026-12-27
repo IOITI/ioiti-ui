@@ -58,9 +58,14 @@ export async function settled(page: Page): Promise<void> {
   )
 }
 
-/** The page's heading, once its category's examples have arrived (a chunk of their own). */
+/**
+ * The page's heading, once its category's examples have arrived (a chunk of their own), and the record it is about where it is
+ * named by one: until then it says "Loading", and what comes with the answer has not come yet.
+ */
 export async function arrived(page: Page): Promise<void> {
-  await expect(page.getByRole('heading', { level: 1 }).first()).toBeVisible()
+  const heading = page.getByRole('heading', { level: 1 }).first()
+  await expect(heading).toBeVisible()
+  await expect(heading.locator('.sr-only')).toHaveCount(0)
   await settled(page)
 }
 
