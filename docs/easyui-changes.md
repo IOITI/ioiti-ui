@@ -322,7 +322,8 @@ otherwise).
   read `element.ref`, which React 19 removed and which logged an error at every render); drawn in
   `document.body` at fixed coordinates beside its trigger (a
   table's overflow cut it), on the other side when there is no room, and inside the screen; shown on a tap
-  too, hidden by Escape, a tap elsewhere or a scroll; its arrow points at the trigger's middle, also when the
+  too, and on a focus a key brought (`:focus-visible`), not on the one a layer gives its first control as a press
+  opens it; hidden by Escape, a tap elsewhere or a scroll; its arrow points at the trigger's middle, also when the
   tooltip was moved to stay on the screen; its text always in the page for screen readers
   (`aria-describedby`), the drawn tooltip hidden from them; nothing drawn, said or added to its trigger when
   its content is empty, so that a field keeps its wrapper, and its focus, while a hint comes and goes;

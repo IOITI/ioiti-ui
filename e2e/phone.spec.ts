@@ -142,6 +142,13 @@ test.describe('the bar of a phone', () => {
     await expect.poll(there).toMatchObject({ panel: -1, bar: 0 })
   })
 
+  test('a panel’s own button stays beside its title, where its description takes the whole width', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 640 })
+    await visit(page, '/components/layout/panel')
+    const button = await boxOf(page.getByRole('button', { name: 'Enlarge Orders a day' }))
+    expect(button.y).toBeLessThan(await bottom(page.getByRole('heading', { name: 'Orders a day' })))
+  })
+
   test('with motion reduced, it opens where it is, and only fades', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' })
     await visit(page, '/components')

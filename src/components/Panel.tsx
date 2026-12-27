@@ -120,7 +120,8 @@ export function Panel({
       )}
     >
       {(title || action || expandable) && (
-        <header className="flex flex-wrap items-start justify-between gap-3 px-5 pt-5">
+        // Its own button, alone, stays beside the title: a description longer than its line would send it under, by itself.
+        <header className={cn('flex items-start justify-between gap-3 px-5 pt-5', action && 'flex-wrap')}>
           <div className={cn('min-w-0', bar && title && HEADER.head)}>
             {title && <h2 id={expandable ? titleId : undefined} className={cn('text-balance break-words font-semibold', HEADER.title)}>{title}</h2>}
             {description && <p className={cn('text-pretty text-muted-foreground', HEADER.description)}>{description}</p>}

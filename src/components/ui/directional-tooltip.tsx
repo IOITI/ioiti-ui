@@ -240,7 +240,8 @@ export const Tooltip: React.FC<TooltipProps> = ({
       (children.props as any).onMouseLeave?.(e);
     },
     onFocus: (e: React.FocusEvent) => {
-      handleOpen();
+      // ioiti-ui: a focus that is to be seen, a key's: not the one a layer gives its first control as a finger opens it.
+      if (e.target.matches(':focus-visible')) handleOpen();
       (children.props as any).onFocus?.(e);
     },
     onBlur: (e: React.FocusEvent) => {

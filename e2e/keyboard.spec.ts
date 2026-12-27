@@ -630,6 +630,27 @@ test.describe('layers over the page', () => {
     await expect(tip).toBeHidden()
   })
 
+  test('Hint: a list opened by a press shows none by itself, over what it says; opened by a key, that of the control reached', { tag: ['@smoke'] }, async ({ page }) => {
+    await visit(page, '/components/top-bar/notification-bell')
+    const bell = example(page, 'items').getByRole('button', { name: /unread notifications/ })
+    const readAll = page.getByRole('button', { name: 'Read all' })
+    const tip = page.locator('[role="tooltip"]')
+
+    // The focus goes to its first control either way.
+    await bell.click()
+    await expect(readAll).toBeFocused()
+    // Longer than a hint waits before it shows (150 ms).
+    await page.waitForTimeout(500)
+    await expect(tip).toHaveCount(0)
+
+    await page.keyboard.press('Escape')
+    await expect(readAll).toBeHidden()
+    await expect(bell).toBeFocused()
+    await page.keyboard.press('Enter')
+    await expect(readAll).toBeFocused()
+    await expect(tip).toHaveText('Mark them all as read')
+  })
+
   test('DataTable: its list of columns, opened from its button; a Tab out of it closes it, the focus back on its button', async ({ page, browserName }) => {
     const { next, back } = tabKeys(browserName)
     await visit(page, '/components/tables/data-table')

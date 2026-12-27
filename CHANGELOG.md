@@ -11,6 +11,14 @@ What is not released yet is under [Unreleased]. The versions before 0.24.0 keep 
 
 ## [Unreleased]
 
+### Fixed
+
+- `Hint`, `Tooltip`: a list opened by a press or a tap no longer comes with the hint of its first control over it (the bell's
+  "Mark them all as read", the live result in the bar of a phone). The focus goes to that control all the same; its hint shows
+  when a key brought it there, as the guidelines say.
+- `Panel`: `expandable`, its button stays beside the title. Under a description longer than its line, it stood alone on a line of
+  its own, on any window; with an `action`, both go under the description, as the action did.
+
 ## [1.16.0] - 2026-12-27
 
 ### Added

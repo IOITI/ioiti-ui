@@ -30,6 +30,22 @@ describe('a hint', () => {
     await expectAccessible(document.body)
   })
 
+  it('does not show on a focus that is not to be seen, a script\'s once a press opened what holds its control', async () => {
+    render(
+      <Hint content="Mark them all as read">
+        <button type="button">Read all</button>
+      </Hint>,
+    )
+    const button = screen.getByRole('button', { name: 'Read all' })
+    // What a browser says of it after a press: jsdom knows of no press (e2e/phone.spec.ts makes a real one).
+    vi.spyOn(button, 'matches').mockReturnValue(false)
+
+    act(() => button.focus())
+    await pastTheGrace()
+    expect(screen.queryByRole('tooltip', { hidden: true })).not.toBeInTheDocument()
+    expect(button).toHaveAccessibleDescription('Mark them all as read')
+  })
+
   it('stays while the pointer goes onto it and rests there, and goes on Escape (WCAG 1.4.13)', async () => {
     const user = userEvent.setup()
     render(
