@@ -332,6 +332,9 @@ E2E_SOURCE=1 E2E_PORT=4181 npm run e2e -- a11y.spec   # on the source (vite's de
   the components in French (`inFrench`), the keyboard's journeys (focus through portals, a real drag), motion and
   reduced motion. Firefox and WebKit run what is tagged `@smoke` (CI).
   Behaviour that needs layout, CSS or a real focus belongs there, not in a jsdom test.
+- **What is on its way is filmed** (`film`, `e2e/fixtures.ts`), never read at the frames a browser draws: a slow machine draws
+  three of a glide, or none, and the test fails with nothing broken. The page's clock is moved by hand, a picture each 35 ms,
+  and what the browser plays by itself with it: the same pictures on every machine, in every browser.
 - **A control that shows words is named by them** (WCAG 2.5.3): axe's label in name reads every word on screen, an
   `aria-hidden` one too (a key's `Kbd`, a count), against a name written over them (`aria-label`, `aria-labelledby`),
   what is in brackets left out. Where a screen reader needs more than it shows, the words are the control's own, the

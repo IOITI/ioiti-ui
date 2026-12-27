@@ -2,47 +2,46 @@
 // read between the place it had and the one it has. Reduced, it is there at once.
 import type { Page } from '@playwright/test'
 
-import { arrived, expect, test } from './fixtures'
+import { arrived, expect, film, test } from './fixtures'
 
 type Measure = 'width' | 'height' | 'left' | 'top' | 'opacity'
 
 /**
- * Presses a button of the scene *part* is in, by its first words, then reads at each frame, for 700 ms, one measure of *part* (every element of
- * that selector): how many of them were seen between what they were and what they became. What jumps is seen at neither.
+ * Films what a button of the scene *part* is in starts, by its first words, reading one measure of *part* (every element of that
+ * selector): how many of them were seen between what they were and what they became. What jumps is seen at neither.
  */
-const between = (page: Page, press: string, part: string, measure: Measure) =>
-  page.evaluate(
-    async ([words, part, measure]) => {
-      const seen = new Map<Element, number[]>()
-      const read = () => {
+async function between(page: Page, press: string, part: string, measure: Measure) {
+  const seen = await page.evaluateHandle(() => new Map<Element, number[]>())
+  const button = page.locator(`${part.split(' ')[0]} button`).filter({ hasText: new RegExp(`^${press}`) })
+  await film(page, button.first(), () =>
+    page.evaluate(
+      ([seen, part, measure]) => {
         for (const each of document.querySelectorAll(part)) {
           const value = measure === 'opacity' ? Number(getComputedStyle(each).opacity) : each.getBoundingClientRect()[measure]
           seen.set(each, [...(seen.get(each) ?? []), value])
         }
-      }
-      const button = [...document.querySelectorAll<HTMLElement>(`${part.split(' ')[0]} button`)].find((each) => each.textContent?.trim().startsWith(words))
-      if (!button) throw new Error(`no button "${words}"`)
-      // In sight, as for whoever presses it.
-      button.scrollIntoView({ block: 'center', behavior: 'instant' })
-      await new Promise(requestAnimationFrame)
-      read()
-      button.click()
-      const until = performance.now() + 700
-      while (performance.now() < until) {
-        await new Promise(requestAnimationFrame)
-        read()
-      }
-      return [...seen.values()].filter((values) => {
+      },
+      [seen, part, measure] as const,
+    ),
+  )
+  return seen.evaluate(
+    (seen) =>
+      [...seen.values()].filter((values) => {
         const [first, last] = [values[0], values.at(-1)!]
         return values.some((value) => value > Math.min(first, last) + 0.02 && value < Math.max(first, last) - 0.02)
-      }).length
-    },
-    [press, part, measure] as const,
+      }).length,
   )
+}
 
 const open = async (page: Page) => {
   await page.goto('/foundations/motion')
   await arrived(page)
+}
+
+/** The same, its clock ready to be moved by hand. */
+const openToFilm = async (page: Page) => {
+  await page.clock.install()
+  await open(page)
 }
 
 /** What each scene plays: a button's words, what moves, and by which measure. */
@@ -59,12 +58,12 @@ const PLAYED: [name: string, press: string, part: string, measure: Measure][] = 
 test.describe('the parts of one thing', () => {
   for (const [name, press, part, measure] of PLAYED)
     test(name, { tag: ['@smoke'] }, async ({ page }) => {
-      await open(page)
+      await openToFilm(page)
       expect(await between(page, press, part, measure)).toBeGreaterThan(0)
     })
 
   test('a series hidden leaves its room to the others', { tag: ['@smoke'] }, async ({ page }) => {
-    await open(page)
+    await openToFilm(page)
     expect(await between(page, 'Shop', '#legend svg path', 'height')).toBeGreaterThan(0)
   })
 
@@ -127,7 +126,7 @@ test.describe('the parts of one thing', () => {
 
   test('is there at once under reduced motion', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' })
-    await open(page)
+    await openToFilm(page)
     for (const [name, press, part, measure] of PLAYED) expect(await between(page, press, part, measure), name).toBe(0)
     expect(await between(page, 'Shop', '#legend svg path', 'height'), 'a chart').toBe(0)
   })

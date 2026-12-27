@@ -3,7 +3,7 @@
 // Content-Security-Policy holds). The pages whose examples fail on purpose say so in the console as React does, and
 // only that is let through there.
 import { expect, test as base } from '@playwright/test'
-import type { Page } from '@playwright/test'
+import type { Locator, Page } from '@playwright/test'
 
 /**
  * Pages that show a failure on purpose, and what they may say of it: React writes each error a boundary catches in the
@@ -76,6 +76,75 @@ export async function arrived(page: Page): Promise<void> {
  */
 export async function stopClock(page: Page): Promise<void> {
   await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1_000))
+}
+
+/** Between two pictures of a film, in milliseconds: two frames of a screen. */
+const PICTURE = 35
+
+/**
+ * Plays what *press* starts as a film: *look* reads the page before it, then at each picture, as many of them on a slow machine,
+ * which draws three frames of a glide, or none. The page's clock, installed before it opened (`page.clock.install()`), is moved
+ * by hand, and with it what scripts draw; what the browser plays by itself (a transition, an animation) is held as it starts, and
+ * taken on by as much. *press* is a button, pressed in the page for nothing to start before it is held, or an act whose motion
+ * scripts draw alone.
+ */
+export async function film(page: Page, press: Locator | (() => Promise<void>), look: () => Promise<unknown>, length = 700): Promise<void> {
+  await stopClock(page)
+  /** Takes each animation of the page on by *by* milliseconds, and holds it there; told none, lets them go on by themselves. */
+  const goOn = await page.evaluateHandle(() => {
+    const ages = new Map<Animation, number>()
+    return async (by?: number) => {
+      // React draws what a timer changed in a task of its own, asked for as this one is: after it.
+      await new Promise((drawn) => {
+        const { port1, port2 } = new MessageChannel()
+        port1.onmessage = drawn
+        port2.postMessage(null)
+      })
+      for (const each of document.getAnimations()) {
+        const end = Number(each.effect?.getComputedTiming().endTime)
+        const age = ages.get(each)
+        // A loop is left to itself, as what is over, or held by another.
+        if (!Number.isFinite(end) || each.playState !== (age === undefined ? 'running' : 'paused')) continue
+        if (by === undefined) {
+          each.play()
+          continue
+        }
+        const now = (age ?? 0) + by
+        ages.set(each, now)
+        each.pause()
+        if (now < end) each.currentTime = now
+        else each.finish()
+      }
+    }
+  })
+  if (typeof press === 'function') {
+    await look()
+    await press()
+  } else {
+    // In sight, as for whoever presses it: what is out of the window does not move. Seen there by what watches for it, too.
+    await press.evaluate(
+      (button) =>
+        new Promise<void>((seen) => {
+          button.scrollIntoView({ block: 'center', behavior: 'instant' })
+          new IntersectionObserver((_, watcher) => {
+            watcher.disconnect()
+            seen()
+          }).observe(button)
+        }),
+    )
+    await look()
+    await press.evaluate((button, goOn) => {
+      ;(button as HTMLElement).click()
+      return goOn(0)
+    }, goOn)
+  }
+  for (let time = 0; time < length; time += PICTURE) {
+    await page.clock.runFor(PICTURE)
+    await goOn.evaluate((goOn, by) => goOn(by), PICTURE)
+    await look()
+  }
+  await goOn.evaluate((goOn) => goOn())
+  await page.clock.resume()
 }
 
 /** The gallery's components in French from the first paint, as its language choice keeps it (language-context.ts). */

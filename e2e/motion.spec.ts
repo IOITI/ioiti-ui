@@ -4,7 +4,7 @@
 // no view transitions, no stylesheets and lays nothing out: only a browser can say it.
 import type { Page } from '@playwright/test'
 
-import { arrived, expect, test } from './fixtures'
+import { arrived, expect, film, test } from './fixtures'
 
 /** Watches every animation of the page, its keyframes, as the next frames come: the ones that move something. */
 async function watchMoves(page: Page) {
@@ -29,38 +29,34 @@ async function watchMoves(page: Page) {
 
 const movesSeen = (page: Page) => page.evaluate(() => (window as unknown as { moves: string[] }).moves)
 
+/** A page, the Motion one by default, its clock ready to be moved by hand: what is played there is filmed. */
+async function openToFilm(page: Page, path = '/foundations/motion') {
+  await page.clock.install()
+  await page.goto(path)
+  await arrived(page)
+}
+
 /**
- * Presses a button of the page, by its words, then reads at each frame where everything in *scope* is drawn: how many
- * things were drawn somewhere between the place they had and the one they have. What jumps has only the two. Read from
- * where things are, as framer-motion writes some of its moves by hand, which getAnimations() does not tell.
+ * Films what a button of the page starts, by its words, reading where everything in *scope* is drawn: how many things were drawn
+ * somewhere between the place they had and the one they have. What jumps has only the two. Read from where things are, as
+ * framer-motion writes some of its moves by hand, which getAnimations() does not tell.
  */
-const glides = (page: Page, press: string, scope: string) =>
-  page.evaluate(
-    async ([words, within]) => {
-      const places = new Map<Element, Set<string>>()
-      const read = () => {
+async function glides(page: Page, press: string, scope: string) {
+  const places = await page.evaluateHandle(() => new Map<Element, Set<string>>())
+  await film(page, page.locator('main').getByRole('button', { name: press, exact: true }).first(), () =>
+    page.evaluate(
+      ([places, within]) => {
         for (const each of document.querySelectorAll(`${within}, ${within} *`)) {
           const box = each.getBoundingClientRect()
           if (box.width === 0) continue
           places.set(each, (places.get(each) ?? new Set()).add(`${box.left.toFixed(1)},${box.top.toFixed(1)}`))
         }
-      }
-      const button = [...document.querySelectorAll<HTMLElement>('main button')].find((each) => each.textContent?.trim() === words)
-      if (!button) throw new Error(`no button "${words}"`)
-      // In sight, as for whoever presses it: what is out of the window does not move.
-      button.scrollIntoView({ block: 'center', behavior: 'instant' })
-      await new Promise(requestAnimationFrame)
-      read()
-      button.click()
-      const until = performance.now() + 700
-      while (performance.now() < until) {
-        await new Promise(requestAnimationFrame)
-        read()
-      }
-      return [...places.values()].filter((each) => each.size > 2).length
-    },
-    [press, scope] as const,
+      },
+      [places, scope] as const,
+    ),
   )
+  return places.evaluate((places) => [...places.values()].filter((each) => each.size > 2).length)
+}
 
 /** Whether an animation of the stylesheets, by its name, is playing. */
 const playing = (page: Page, name: string) =>
@@ -188,8 +184,7 @@ test.describe("a spinner's loop", () => {
 
 test.describe('what stays, and goes to its new place', () => {
   test('a chart glides to its new data, its scale and its ticks with it, and the figure beside it moves its digits', { tag: ['@smoke'] }, async ({ page }) => {
-    await page.goto('/foundations/motion')
-    await arrived(page)
+    await openToFilm(page)
     const scene = page.locator('#charts')
     const figure = scene.locator('.glass-tile p').nth(1)
     const [line, was] = [await scene.locator('svg').first().boundingBox(), await figure.innerText()]
@@ -204,8 +199,7 @@ test.describe('what stays, and goes to its new place', () => {
 
   test('is there at once under reduced motion', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' })
-    await page.goto('/foundations/motion')
-    await arrived(page)
+    await openToFilm(page)
     expect(await glides(page, 'A busy hour', '#charts svg')).toBe(0)
     expect(await glides(page, 'A busy hour', '#charts .glass-tile p')).toBe(0)
   })
@@ -213,26 +207,19 @@ test.describe('what stays, and goes to its new place', () => {
 
 test.describe('a state that changes', () => {
   /** Every width a badge of the scene is drawn at, from a press to its rest. */
-  const widths = (page: Page) =>
-    page.evaluate(async () => {
-      const badge = document.querySelector<HTMLElement>('#state p .font-sans')!
-      const button = [...document.querySelectorAll<HTMLElement>('#state button')].find((each) => each.textContent === 'Next step')!
-      button.scrollIntoView({ block: 'center', behavior: 'instant' })
-      const seen = new Set([badge.getBoundingClientRect().width.toFixed(1)])
-      button.click()
-      const until = performance.now() + 1200
-      while (performance.now() < until) {
-        await new Promise(requestAnimationFrame)
-        seen.add(badge.getBoundingClientRect().width.toFixed(1))
-      }
-      return [...seen]
-    })
+  async function widths(page: Page) {
+    const seen = new Set<string>()
+    const badge = page.locator('#state p .font-sans').first()
+    await film(page, page.locator('#state').getByRole('button', { name: 'Next step' }), async () =>
+      seen.add(await badge.evaluate((element) => element.getBoundingClientRect().width.toFixed(1))),
+    )
+    return [...seen]
+  }
 
   test('glides to its next one, its width and its ground, and a chip unfolds in the top bar', { tag: ['@smoke'] }, async ({ page }) => {
-    await page.goto('/foundations/motion')
-    await arrived(page)
-    // What jumps has two widths: one between them is a glide, however few frames a slow machine draws.
-    expect((await widths(page)).length).toBeGreaterThan(2)
+    await openToFilm(page)
+    // What jumps has two widths.
+    expect((await widths(page)).length).toBeGreaterThan(4)
     const bar = page.getByRole('banner')
     await page.getByRole('button', { name: 'Payments go down' }).click()
     const chip = bar.getByRole('link', { name: 'Payments down' })
@@ -243,8 +230,7 @@ test.describe('a state that changes', () => {
 
   test('is its next one at once under reduced motion', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' })
-    await page.goto('/foundations/motion')
-    await arrived(page)
+    await openToFilm(page)
     expect(await widths(page)).toHaveLength(2)
   })
 })
@@ -253,27 +239,25 @@ test.describe('work that ends in front of the reader', () => {
   const scene = (page: Page) => page.locator('#work')
 
   test('fills its bar, then opens to its result, which is in the page from the first moment', { tag: ['@smoke'] }, async ({ page }) => {
-    await page.goto('/foundations/motion')
-    await arrived(page)
-    await scene(page).getByRole('button', { name: 'Make it again' }).click()
-    await expect(scene(page).getByRole('progressbar')).toBeVisible()
-    // Where the bar stood as the result came into the page, and every height the scene has until it rests.
-    const seen = await scene(page).evaluate(async (section) => {
-      const heights = new Set<string>()
-      let bar: string | null | undefined
-      let until = performance.now() + 5_000
-      while (performance.now() < until) {
-        await new Promise(requestAnimationFrame)
-        heights.add(section.getBoundingClientRect().height.toFixed(0))
-        if (bar === undefined && section.querySelector('[role="img"]')) {
-          bar = section.querySelector('[role="progressbar"]')?.getAttribute('aria-valuenow') ?? null
-          until = performance.now() + 1_200
-        }
-      }
-      return { heights: heights.size, bar }
-    })
-    expect(seen.bar).toBe('24')
-    expect(seen.heights).toBeGreaterThan(4)
+    await openToFilm(page)
+    const pictures: { height: number; bar: string | null; result: boolean }[] = []
+    await film(
+      page,
+      scene(page).getByRole('button', { name: 'Make it again' }),
+      async () =>
+        pictures.push(
+          await scene(page).evaluate((section) => ({
+            height: Math.round(section.getBoundingClientRect().height),
+            bar: section.querySelector('[role="progressbar"]')?.getAttribute('aria-valuenow') ?? null,
+            result: section.querySelector('[role="img"]') !== null,
+          })),
+        ),
+      5_000,
+    )
+    // From the moment the result came: where the bar stood, and every height the scene had until it rested.
+    const opened = pictures.slice(pictures.findLastIndex(({ result }) => !result) + 1)
+    expect(opened[0].bar).toBe('24')
+    expect(new Set(opened.map(({ height }) => height)).size).toBeGreaterThan(4)
     await expect(scene(page).getByRole('progressbar', { includeHidden: true })).toHaveCount(0)
     await expect(page.locator('[data-ioiti-announcer="polite"]')).toHaveText('Report ready')
   })
@@ -295,68 +279,30 @@ test.describe('work that ends in front of the reader', () => {
 
 test.describe('what changes size', () => {
   /**
-   * Presses *press*, then reads at each frame how high *box* is, and where *part* of it stands: its left side, and how far
-   * its foot is from the box's. What jumps has two heights: the one it had and the one it has.
+   * Films what *press* starts, reading how high *box* is, and where *part* of it stands: its left side, and how far its foot is
+   * from the box's. What jumps has two heights: the one it had and the one it has.
    */
-  const sizes = (page: Page, press: string, box: string, part: string) =>
-    page.evaluate(
-      async ([press, box, part]) => {
-        const frame = document.querySelector<HTMLElement>(box)!
-        const button = document.querySelector<HTMLElement>(press)!
-        button.scrollIntoView({ block: 'nearest', behavior: 'instant' })
-        await new Promise(requestAnimationFrame)
-        const [heights, lefts, feet]: number[][] = [[], [], []]
-        /** Kept when it is another than the last one, to a tenth of a pixel. */
-        const keep = (seen: number[], length: number) => {
-          if (!(Math.abs(length - (seen.at(-1) ?? Number.NaN)) < 0.1)) seen.push(length)
-        }
-        const read = () => {
-          const edge = frame.getBoundingClientRect()
-          keep(heights, edge.height)
-          const held = frame.querySelector(part)?.getBoundingClientRect()
-          if (!held) return
-          keep(lefts, held.left - edge.left)
-          keep(feet, edge.bottom - held.bottom)
-        }
-        read()
-        button.click()
-        const until = performance.now() + 700
-        while (performance.now() < until) {
-          await new Promise(requestAnimationFrame)
-          read()
-        }
-        return { heights, lefts, feet, marked: document.querySelectorAll('[data-gliding]').length }
-      },
-      [press, box, part] as const,
-    )
-  /**
-   * The same of a glide taken as it starts and read at set times, not at the frames a browser draws: a dialog over its scrim
-   * has few of them on a slow machine. None where the box jumped.
-   */
-  const stepped = (page: Page, press: string, box: string, part: string) =>
-    page.evaluate(
-      ([press, box, part]) =>
-        new Promise<{ heights: number[]; feet: number[] }>((resolve) => {
-          const frame = document.querySelector<HTMLElement>(box)!
-          const [heights, feet]: number[][] = [[], []]
-          const watcher = new MutationObserver(() => {
-            if (!frame.hasAttribute('data-gliding')) return
-            watcher.disconnect()
-            const glide = frame.getAnimations({ subtree: true })
-            for (const time of [0, 40, 80, 120, 200, 300]) {
-              for (const each of glide) each.currentTime = time
-              const edge = frame.getBoundingClientRect()
-              heights.push(edge.height)
-              feet.push(edge.bottom - frame.querySelector(part)!.getBoundingClientRect().bottom)
-            }
-            resolve({ heights, feet })
-          })
-          watcher.observe(frame, { attributes: true, attributeFilter: ['data-gliding'] })
-          document.querySelector<HTMLElement>(press)!.click()
-          setTimeout(() => resolve({ heights, feet }), 3000)
-        }),
-      [press, box, part] as const,
-    )
+  async function sizes(page: Page, press: string, box: string, part: string) {
+    const [heights, lefts, feet]: number[][] = [[], [], []]
+    /** Kept when it is another than the last one, to a tenth of a pixel. */
+    const keep = (seen: number[], length: number) => {
+      if (!(Math.abs(length - (seen.at(-1) ?? Number.NaN)) < 0.1)) seen.push(length)
+    }
+    await film(page, page.locator(press).first(), async () => {
+      const read = await page.locator(box).evaluate((frame, part) => {
+        const edge = frame.getBoundingClientRect()
+        const held = frame.querySelector(part)?.getBoundingClientRect()
+        return { height: edge.height, held: held && { left: held.left - edge.left, foot: edge.bottom - held.bottom } }
+      }, part)
+      keep(heights, read.height)
+      if (!read.held) return
+      keep(lefts, read.held.left)
+      keep(feet, read.held.foot)
+    })
+    // Nothing of its way is left once it is there.
+    await expect(page.locator('[data-gliding]')).toHaveCount(0)
+    return { heights, lefts, feet }
+  }
   const LINES = '#size [role="tab"]:nth-of-type(2)'
   const PANEL = '#size [role="tabpanel"]'
   const VIEW = 'div:not([inert]) > div > dl'
@@ -365,8 +311,7 @@ test.describe('what changes size', () => {
   const DIALOG = '[role="dialog"] > div:last-child'
 
   test('glides to its new height: the view of a tab, from its side; a message under its field; a dialog, its buttons with its edge', { tag: ['@smoke'] }, async ({ page }) => {
-    await page.goto('/foundations/motion')
-    await arrived(page)
+    await openToFilm(page)
     const view = await sizes(page, LINES, PANEL, VIEW)
     expect(view.heights.length).toBeGreaterThan(4)
     expect(Math.max(...view.heights)).toBe(view.heights.at(-1))
@@ -374,25 +319,28 @@ test.describe('what changes size', () => {
     expect(Math.max(...view.lefts)).toBeGreaterThan(1)
     expect(Math.max(...view.lefts)).toBeLessThanOrEqual(14)
     expect(view.lefts.at(-1)).toBeCloseTo(0, 0)
-    // Nothing of it is left once it is there.
-    expect(view.marked).toBe(0)
 
     const message = await sizes(page, REFUSE, FIELD, '[role="alert"]')
     expect(message.heights.length).toBeGreaterThan(4)
-    expect(message.marked).toBe(0)
 
-    // A part that opens, by the stylesheet alone, where the browser can animate to a height it is not told.
-    const part = await sizes(page, '#size summary', '#size details', 'p')
+    // A part that opens, by the stylesheet alone: as high as it was once pressed, where the browser can animate to a height it
+    // is not told, then as what it holds. Its way is not among the animations the page is told of, to be filmed.
+    const part = page.locator('#size details')
+    const [was, pressed] = await part.evaluate((details) => {
+      const height = () => details.getBoundingClientRect().height
+      const was = height()
+      details.querySelector('summary')!.click()
+      return [was, height()]
+    })
     const canUnfold = await page.evaluate(() => CSS.supports('interpolate-size', 'allow-keywords') && CSS.supports('selector(::details-content)'))
-    if (canUnfold) expect(part.heights.length).toBeGreaterThan(4)
-    else expect(part.heights.length).toBeGreaterThan(1)
+    if (canUnfold) expect(pressed).toBeCloseTo(was, 0)
+    await expect.poll(() => part.evaluate((details) => details.getBoundingClientRect().height)).toBeGreaterThan(was + 20)
 
-    await page.getByRole('button', { name: 'Open the order' }).click()
-    const dialog = page.getByRole('dialog', { name: 'Order 2026-0164' })
-    await expect(dialog).toBeVisible()
-    await arrived(page)
-    const opened = await stepped(page, '[role="dialog"] button:not([aria-label])', DIALOG, 'button:not([aria-label])')
-    expect(new Set(opened.heights.map((height) => height.toFixed(1))).size).toBeGreaterThan(4)
+    // The dialog, there once its own way is over.
+    await film(page, page.getByRole('button', { name: 'Open the order' }), async () => {})
+    await expect(page.getByRole('dialog', { name: 'Order 2026-0164' })).toBeVisible()
+    const opened = await sizes(page, '[role="dialog"] button:not([aria-label])', DIALOG, 'button:not([aria-label])')
+    expect(opened.heights.length).toBeGreaterThan(4)
     expect(opened.heights).toEqual(opened.heights.toSorted((one, other) => one - other))
     // Its button stays where it is from the edge: a pixel of rounding, no more.
     expect(Math.max(...opened.feet) - Math.min(...opened.feet)).toBeLessThanOrEqual(1)
@@ -400,8 +348,7 @@ test.describe('what changes size', () => {
 
   test('is there at once under reduced motion', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' })
-    await page.goto('/foundations/motion')
-    await arrived(page)
+    await openToFilm(page)
     const view = await sizes(page, LINES, PANEL, VIEW)
     expect(view.heights).toHaveLength(2)
     expect(view.lefts).toHaveLength(1)
@@ -411,32 +358,29 @@ test.describe('what changes size', () => {
 
 test.describe('what is under the hand', () => {
   /**
-   * Reads at each frame, for 1.2 s (a slow machine takes its time to point), where the ground of the list that is open stands, and where its rows do, while *act*
-   * is done: its places from the top of the list, and whether a row has moved.
+   * Films what *act* starts, reading where the ground of the list that is open stands, and where its rows do: its places from
+   * the top of the list, and whether a row has moved.
    */
   async function groundAs(page: Page, act: () => Promise<void>) {
-    const read = page.evaluate(async () => {
-      const list = [...document.querySelectorAll<HTMLElement>('[role="menu"], [role="listbox"]')].at(-1)!
-      const rows = [...list.querySelectorAll<HTMLElement>('[role="option"], [role^="menuitem"]')]
-      const at = (element: Element) => Math.round(element.getBoundingClientRect().top - list.getBoundingClientRect().top)
-      const placed = rows.map(at)
-      const grounds: number[] = []
-      let still = true
-      const until = performance.now() + 1200
-      while (performance.now() < until) {
-        await new Promise(requestAnimationFrame)
-        const ground = list.querySelector('.bg-surface-hover')
-        if (ground) grounds.push(at(ground))
-        still &&= rows.every((row, index) => at(row) === placed[index])
-      }
-      return { grounds, still, placed }
+    const read = () =>
+      page.evaluate(() => {
+        const list = [...document.querySelectorAll<HTMLElement>('[role="menu"], [role="listbox"]')].at(-1)!
+        const at = (element: Element | null) => element && Math.round(element.getBoundingClientRect().top - list.getBoundingClientRect().top)
+        return { ground: at(list.querySelector('.bg-surface-hover')), rows: [...list.querySelectorAll('[role="option"], [role^="menuitem"]')].map(at) }
+      })
+    const { rows: placed } = await read()
+    const grounds: (number | null)[] = []
+    let still = true
+    await film(page, act, async () => {
+      const { ground, rows } = await read()
+      grounds.push(ground)
+      still &&= rows.every((row, index) => row === placed[index])
     })
-    await act()
-    return read
+    return { grounds, still, placed }
   }
 
   const open = async (page: Page) => {
-    await page.goto('foundations/motion')
+    await openToFilm(page)
     await page.getByRole('button', { name: 'Columns' }).click()
     const menu = page.getByRole('menu')
     await expect(menu.getByRole('menuitemcheckbox', { name: 'Customer' })).toBeFocused()
@@ -451,12 +395,12 @@ test.describe('what is under the hand', () => {
     expect(pointed.still).toBe(true)
     expect(pointed.grounds[0]).toBe(pointed.placed[0])
     expect(pointed.grounds.at(-1)).toBe(pointed.placed[3])
-    expect(new Set(pointed.grounds).size).toBeGreaterThan(3)
+    expect(new Set(pointed.grounds).size).toBeGreaterThan(4)
 
     // The keys go on from the pointer's row.
     const keyed = await groundAs(page, () => page.keyboard.press('ArrowUp'))
     expect(keyed.grounds.at(-1)).toBe(keyed.placed[2])
-    expect(new Set(keyed.grounds).size).toBeGreaterThan(3)
+    expect(new Set(keyed.grounds).size).toBeGreaterThan(4)
   })
 
   /** Where the focus ring stands at each frame, for 400 ms, around what the next Tab gives the focus to. */
@@ -503,74 +447,63 @@ test.describe('what is under the hand', () => {
 })
 
 test.describe('each look', () => {
-  type Seen = { transforms: string[]; shadows: string[]; lights: string[]; opacity: number[] }
-
   /**
-   * Opens the menu of the looks' scene in a look, and reads at each frame it is seen at, for 600 ms from its first one, how
-   * it is held (its turn and its size, from its matrix), its relief, and the animation of the ring along its edge.
+   * Films the menu of the looks' scene as it opens in a look, reading at each picture it is seen in how it is held (its turn and
+   * its size, from its matrix), its relief, and the animation of the ring along its edge.
    */
   async function opens(page: Page, material: string, reduced = false) {
     await page.addInitScript((kept) => window.localStorage.setItem('ioiti-gallery.theme.material', kept), material)
     if (reduced) await page.emulateMedia({ reducedMotion: 'reduce' })
-    await page.goto('foundations/motion')
-    const trigger = page.locator('#look').getByRole('button', { name: 'A menu' })
-    await trigger.scrollIntoViewIfNeeded()
-    const read = page.evaluate(
-      () =>
-        new Promise<Seen>((resolve) => {
-          const seen: Seen = { transforms: [], shadows: [], lights: [], opacity: [] }
-          let until = Number.POSITIVE_INFINITY
-          const sample = () => {
-            const menu = document.querySelector('[role="menu"]')
-            if (menu) {
-              if (until === Number.POSITIVE_INFINITY) until = performance.now() + 600
-              const drawn = getComputedStyle(menu)
-              if (Number(drawn.opacity) > 0) {
-                seen.transforms.push(drawn.transform)
-                seen.shadows.push(drawn.boxShadow)
-                seen.opacity.push(Number(drawn.opacity))
-              }
-              for (const animation of menu.getAnimations({ subtree: true })) {
-                const effect = animation.effect as KeyframeEffect
-                if (effect.target === menu && effect.pseudoElement) seen.lights.push(`${effect.pseudoElement} ${(animation as CSSAnimation).animationName}`)
-              }
-            }
-            if (performance.now() < until) requestAnimationFrame(sample)
-            else resolve(seen)
-          }
-          requestAnimationFrame(sample)
-        }),
-    )
-    await trigger.click()
-    const { transforms, shadows, lights, opacity } = await read
-    const held = transforms.map((transform) => {
-      const [a = 1, b = 0] = (/^matrix\(([^)]*)\)$/.exec(transform)?.[1] ?? '1,0').split(',').map(Number)
-      return { turn: (Math.atan2(b, a) * 180) / Math.PI, size: Math.hypot(a, b) }
+    await openToFilm(page)
+    const seen = { held: [] as { turn: number; size: number }[], shadows: new Set<string>(), lights: new Set<string>(), opacity: [] as number[] }
+    await film(page, page.locator('#look').getByRole('button', { name: 'A menu' }), async () => {
+      const drawn = await page.evaluate(() => {
+        const menu = document.querySelector('[role="menu"]')
+        if (!menu) return null
+        const { transform, boxShadow, opacity } = getComputedStyle(menu)
+        const lights = menu.getAnimations({ subtree: true }).flatMap((animation) => {
+          const effect = animation.effect as KeyframeEffect
+          return effect.target === menu && effect.pseudoElement ? [`${effect.pseudoElement} ${(animation as CSSAnimation).animationName}`] : []
+        })
+        return { transform, shadow: boxShadow, opacity: Number(opacity), lights }
+      })
+      if (!drawn) return
+      for (const light of drawn.lights) seen.lights.add(light)
+      if (drawn.opacity === 0) return
+      const [a = 1, b = 0] = (/^matrix\(([^)]*)\)$/.exec(drawn.transform)?.[1] ?? '1,0').split(',').map(Number)
+      seen.held.push({ turn: (Math.atan2(b, a) * 180) / Math.PI, size: Math.hypot(a, b) })
+      seen.shadows.add(drawn.shadow)
+      seen.opacity.push(drawn.opacity)
     })
-    return { held, shadows: new Set(shadows), lights: new Set(lights), opacity }
+    return seen
   }
   const turned = (held: { turn: number }[]) => Math.max(...held.map(({ turn }) => Math.abs(turn)))
 
-  test('opens a menu as what it is made of: glass lit along its edge, a sticker put down, print stamped', { tag: ['@smoke'] }, async ({ page }) => {
-    const glass = await opens(page, 'glass')
-    expect([...glass.lights]).toEqual(['::after ioiti-gleam'])
-    expect(Math.min(...glass.held.map(({ size }) => size))).toBeGreaterThanOrEqual(0.985)
-    expect(turned(glass.held)).toBe(0)
+  // A menu, opened as what it is made of.
+  test('glass comes forward, lit along its edge', { tag: ['@smoke'] }, async ({ page }) => {
+    const { held, lights } = await opens(page, 'glass')
+    expect([...lights]).toEqual(['::after ioiti-gleam'])
+    expect(Math.min(...held.map(({ size }) => size))).toBeGreaterThanOrEqual(0.985)
+    expect(turned(held)).toBe(0)
+  })
 
-    const sticker = await opens(page, 'sticker')
-    expect(sticker.lights.size).toBe(0)
-    expect(turned(sticker.held)).toBeGreaterThan(0.2)
+  test('a sticker is put down, turning, its relief closing under it', { tag: ['@smoke'] }, async ({ page }) => {
+    const { held, lights, shadows } = await opens(page, 'sticker')
+    expect(lights.size).toBe(0)
+    expect(turned(held)).toBeGreaterThan(0.2)
     // Read back from a matrix: 3° to a thousandth.
-    expect(turned(sticker.held)).toBeLessThanOrEqual(3.001)
-    expect(sticker.shadows.size).toBeGreaterThan(3)
-    expect(sticker.held.at(-1)).toEqual({ turn: 0, size: 1 })
+    expect(turned(held)).toBeLessThanOrEqual(3.001)
+    expect(shadows.size).toBeGreaterThan(3)
+    expect(held.at(-1)).toEqual({ turn: 0, size: 1 })
+  })
 
-    const print = await opens(page, 'print')
-    expect(print.lights.size).toBe(0)
-    expect(print.shadows.size).toBe(1)
-    expect(turned(print.held)).toBe(0)
-    expect(Math.max(...print.held.map(({ size }) => size))).toBeGreaterThan(1)
-    expect(print.held.at(-1)).toEqual({ turn: 0, size: 1 })
+  test('print is stamped, from larger than it is', { tag: ['@smoke'] }, async ({ page }) => {
+    const { held, lights, shadows } = await opens(page, 'print')
+    expect(lights.size).toBe(0)
+    expect(shadows.size).toBe(1)
+    expect(turned(held)).toBe(0)
+    expect(Math.max(...held.map(({ size }) => size))).toBeGreaterThan(1)
+    expect(held.at(-1)).toEqual({ turn: 0, size: 1 })
   })
 
   for (const material of ['glass', 'sticker', 'print'])
@@ -586,8 +519,7 @@ test.describe('each look', () => {
 
 test.describe('what changes by itself', () => {
   test('a row that comes is marked for a moment as the others glide to their place; one that leaves fades, then they close up', { tag: ['@smoke'] }, async ({ page }) => {
-    await page.goto('/foundations/motion')
-    await arrived(page)
+    await openToFilm(page)
     const rows = page.locator('#rows').getByRole('listitem')
     await expect(rows).toHaveCount(5)
     expect(await glides(page, 'An order comes in', '#rows li')).toBeGreaterThan(4)
@@ -602,8 +534,7 @@ test.describe('what changes by itself', () => {
   })
 
   test('the rows of a table too, which holds them where they are once they have come', { tag: ['@smoke'] }, async ({ page, browserName }) => {
-    await page.goto('/components/tables/table')
-    await arrived(page)
+    await openToFilm(page, '/components/tables/table')
     const example = '[data-example="live"]'
     const rows = page.locator(`${example} tbody tr`)
     const count = await rows.count()
@@ -619,8 +550,7 @@ test.describe('what changes by itself', () => {
   })
 
   test('a figure moves the digits that changed, and those alone', { tag: ['@smoke'] }, async ({ page }) => {
-    await page.goto('/foundations/motion')
-    await arrived(page)
+    await openToFilm(page)
     // Written once for a screen reader, drawn once digit by digit.
     const reads = (figure: string) => expect(page.locator('#figure').getByText(figure, { exact: true }).first()).toBeAttached()
     await reads('999.90')
@@ -671,8 +601,7 @@ test.describe('what changes by itself', () => {
 
   test('under reduced motion nothing glides nor beats, and a mark still says what came', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' })
-    await page.goto('/foundations/motion')
-    await arrived(page)
+    await openToFilm(page)
     expect(await glides(page, 'An order comes in', '#rows li')).toBe(0)
     await expect(page.locator('#rows [data-arrived]')).toHaveCount(1)
     expect(await playing(page, 'ioiti-mark-ground')).toBe(true)

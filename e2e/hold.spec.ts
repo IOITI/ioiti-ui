@@ -1,9 +1,9 @@
 // What is held and dragged (AGENTS.md, "What is held is written by hand"), and what glides with it: a stretch of a chart,
 // charts read together, a map's links on its cards, a row undone, a list put in order, a toast pushed away, text followed
-// to its end. Read as it is drawn, frame after frame, with a real pointer or a real finger: only a browser can say it.
+// to its end. Read on its way, with a real pointer or a real finger: only a browser can say it.
 import type { Locator, Page } from '@playwright/test'
 
-import { arrived, expect, stopClock, test } from './fixtures'
+import { arrived, expect, film, stopClock, test } from './fixtures'
 
 const demo = (page: Page, id: string) => page.locator(`#${id}`)
 
@@ -17,6 +17,9 @@ async function boxOf(target: Locator) {
   await target.evaluate((element) => element.scrollIntoView({ block: 'center', behavior: 'instant' }))
   return (await target.boundingBox())!
 }
+
+/** The words of the page that are selected. */
+const selected = (page: Page) => page.evaluate(() => getSelection()!.toString())
 
 /** A finger, as the browser feels one: down, moved by steps, up. Chromium's own protocol. */
 async function finger(page: Page) {
@@ -37,6 +40,7 @@ async function finger(page: Page) {
 
 test.describe('a stretch of a chart', () => {
   test('is dragged across it, its scales gliding there; Escape gives a drag up; the button gives the whole back', { tag: ['@smoke'] }, async ({ page }) => {
+    await page.clock.install()
     await open(page)
     const scene = demo(page, 'stretch')
     const whole = scene.getByRole('button', { name: 'Whole period' })
@@ -56,26 +60,18 @@ test.describe('a stretch of a chart', () => {
     await page.mouse.up()
     await expect(caption).toHaveText('Orders a day')
 
-    // How wide the line is drawn, at each frame once let go of.
+    // How wide the line is drawn, before it is let go of and at each picture of its way. The hand has left the chart, and
+    // selects none of the words under it.
     await page.mouse.move(box.x + box.width * 0.4, y)
     await page.mouse.down()
     await page.mouse.move(box.x + box.width * 0.6, y, { steps: 6 })
+    await page.mouse.move(box.x + box.width * 0.6, box.y + box.height + 60)
     const line = chart.locator('path[stroke="var(--chart-series)"]').first()
-    // Before it is let go of: a slow machine may read its first frame once on its way.
-    const before = await line.evaluate((path: SVGPathElement) => path.getBBox().width)
-    const widths = line.evaluate(async (path: SVGPathElement) => {
-      const seen = new Set<number>()
-      const until = performance.now() + 900
-      while (performance.now() < until) {
-        seen.add(Math.round(path.getBBox().width))
-        await new Promise(requestAnimationFrame)
-      }
-      return [...seen]
-    })
-    await page.mouse.up()
-    const seen = await widths
-    expect(seen.length).toBeGreaterThan(3)
-    expect(seen.at(-1)!).toBeGreaterThan(before * 3)
+    const widths: number[] = []
+    await film(page, () => page.mouse.up(), async () => widths.push(await line.evaluate((path: SVGPathElement) => Math.round(path.getBBox().width))))
+    expect(new Set(widths).size).toBeGreaterThan(4)
+    expect(widths.at(-1)!).toBeGreaterThan(widths[0] * 3)
+    expect(await selected(page)).toBe('')
     await expect(caption).toContainText('From ')
     await whole.click()
     await expect(caption).toHaveText('Orders a day')
@@ -175,32 +171,30 @@ test('charts are read together, their lines at the same place, the candles too',
 })
 
 test('a map’s links stay on its cards as they glide, and the card whose state changed is marked', { tag: ['@smoke'] }, async ({ page }) => {
+  await page.clock.install()
   await open(page)
   const scene = demo(page, 'map')
   await boxOf(scene.locator('section'))
   await scene.getByRole('button', { name: 'Paris is lost' }).click()
   await expect(scene.locator('[data-landed]')).toHaveCount(1)
-  // At each frame: how far the end of the link from Lyon is from the edge of Lyon's card, and where that card is.
-  const frames = scene.evaluate(async (root) => {
-    const lyon = [...root.querySelectorAll('li')].find((each) => each.textContent?.includes('Lyon') && each.querySelector('.rounded-xl, .rounded-2xl'))!
-    const read: { left: number; away: number }[] = []
-    const until = performance.now() + 900
-    while (performance.now() < until) {
-      await new Promise(requestAnimationFrame)
-      const card = lyon.getBoundingClientRect()
-      const ends = [...root.querySelectorAll('svg line')].map((line) => {
-        const matrix = (line as SVGLineElement).getScreenCTM()!
-        return { x: Number(line.getAttribute('x1')) + matrix.e, y: Number(line.getAttribute('y1')) + matrix.f }
-      })
-      const away = Math.min(...ends.map((end) => Math.hypot(Math.max(card.left - end.x, 0, end.x - card.right), Math.max(card.top - end.y, 0, end.y - card.bottom))))
-      read.push({ left: Math.round(card.left), away })
-    }
-    return read
-  })
-  await scene.getByRole('button', { name: 'Lille takes its place' }).click()
-  const read = await frames
-  expect(new Set(read.map((frame) => frame.left)).size).toBeGreaterThan(3)
-  expect(Math.max(...read.map((frame) => frame.away))).toBeLessThan(9)
+  // At each picture: how far the end of the link from Lyon is from the edge of Lyon's card, and where that card is.
+  const read: { left: number; away: number }[] = []
+  await film(page, scene.getByRole('button', { name: 'Lille takes its place' }), async () =>
+    read.push(
+      await scene.evaluate((root) => {
+        const lyon = [...root.querySelectorAll('li')].find((each) => each.textContent?.includes('Lyon') && each.querySelector('.rounded-xl, .rounded-2xl'))!
+        const card = lyon.getBoundingClientRect()
+        const ends = [...root.querySelectorAll('svg line')].map((line) => {
+          const matrix = (line as SVGLineElement).getScreenCTM()!
+          return { x: Number(line.getAttribute('x1')) + matrix.e, y: Number(line.getAttribute('y1')) + matrix.f }
+        })
+        const away = Math.min(...ends.map((end) => Math.hypot(Math.max(card.left - end.x, 0, end.x - card.right), Math.max(card.top - end.y, 0, end.y - card.bottom))))
+        return { left: Math.round(card.left), away }
+      }),
+    ),
+  )
+  expect(new Set(read.map((picture) => picture.left)).size).toBeGreaterThan(4)
+  expect(Math.max(...read.map((picture) => picture.away))).toBeLessThan(9)
   await expect(scene.getByText('Paris', { exact: true })).toHaveCount(0)
 })
 
@@ -246,20 +240,22 @@ test('a toast pushed far enough goes, one let go of too soon comes back, and its
   await page.waitForTimeout(500)
   const box = (await toast.boundingBox())!
   const grab = { x: box.x + 24, y: box.y + box.height - 8 }
+  // Quicker than the page is drawn, then still: its words are not selected, which Safari would drag in its place the next time.
   await page.mouse.move(grab.x, grab.y)
   await page.mouse.down()
-  await page.mouse.move(grab.x + 40, grab.y, { steps: 10 })
+  await page.mouse.move(grab.x + 40, grab.y)
   await page.waitForTimeout(150)
   expect((await toast.boundingBox())!.x).toBeGreaterThan(box.x + 25)
   await page.mouse.up()
   await expect.poll(async () => Math.abs((await toast.boundingBox())!.x - box.x)).toBeLessThan(1)
+  expect(await selected(page)).toBe('')
 
   const words = (await toast.getByText('Code E-4417').boundingBox())!
   await page.mouse.move(words.x + 1, words.y + 8)
   await page.mouse.down()
   await page.mouse.move(words.x + 120, words.y + 8, { steps: 6 })
   await page.mouse.up()
-  expect(await page.evaluate(() => getSelection()!.toString())).toContain('Code')
+  expect(await selected(page)).toContain('Code')
 
   await page.mouse.move(grab.x, grab.y)
   await page.mouse.down()
