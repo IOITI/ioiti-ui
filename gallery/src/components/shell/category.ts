@@ -70,6 +70,12 @@ const shell: CategoryInfo = {
       keywords: ['layout', 'frame', 'menu', 'navigation', 'sidebar', 'top bar', 'breadcrumb'],
       examples: [
         { id: 'in-a-box', title: 'A shell in a box', description: 'Given the menu and the address, it draws the sidebar, the top bar with the trail and the page. An entry under another (parent) is listed under it; a section has no heading, or folds (foldable: folded, a dot says an entry in it has a count); an entry ends with a count, or a state in its tone. Its links here change its own address, not the gallery’s.' },
+        {
+          id: 'on-a-phone',
+          title: 'One bar, on a phone',
+          description: 'phoneBar: under 768 px, one bar at the foot of the page in place of the top bar and of the drawer. It says where the page is, with a step back; pressed or drawn up, it is the whole menu. The states, the notifications and a live figure open in it. A page scrolled down gets its room back. Drawn in a window of its own, as wide as a phone’s; a wider one has the sidebar and the top bar.',
+          phone: true,
+        },
         { id: 'folded', title: 'Folded at first', description: 'defaultCollapsed: the sidebar is a rail of icons, its brand the mark alone, its footer’s action an icon; each entry named in a tip. ⌘B folds the application’s own sidebar, here the gallery’s.' },
         { id: 'ends', title: 'The sidebar’s ends', description: 'The application’s name and its mark at the top (the mark alone once folded; a long name ends in an ellipsis); an action at the foot, its icon alone once folded.' },
         { id: 'tabs-and-foot', title: 'Tabs in the query, a page at the foot', description: 'An entry may say values of the query (path: \'/ops?tab=history\'): it is the page only with them, and search, the address’s query (RouterAppShell gives the router’s), says which. An entry at its parent’s address is the parent’s first page: the parent leads there, the trail says it without a link. A section placed at the foot (place: \'footer\') is drawn above Collapse.' },

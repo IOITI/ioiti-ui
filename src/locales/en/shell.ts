@@ -33,6 +33,10 @@ export const shell = {
   unseenWrong: 'with something wrong',
   /** "Orders, 38", "Orders, with a warning": an entry of the rail named with its badge, or what its pages' say. */
   entryWithBadge: ({ entry, badge }: { entry: string; badge: string }) => `${entry}, ${badge}`,
+  /** "Back to Orders": the arrow of a phone's bar (AppShell's `phoneBar`), which leads a step up from the page. */
+  backTo: (page: string) => `Back to ${page}`,
+  /** "Go to a page…": the button of that bar's menu which opens the application's search. */
+  goToPage: 'Go to a page…',
   /** "Breadcrumb": the name of the trail of where the page is (the top bar's, Breadcrumb's). */
   breadcrumb: 'Breadcrumb',
   /** "Show hidden pages": the button of a long trail that shows the steps folded into "…". */

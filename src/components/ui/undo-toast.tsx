@@ -185,9 +185,10 @@ export const UndoToast: React.FC<UndoToastProps> = ({
     'top-left': 'top-5 left-5 items-start',
     'top-center': 'top-5 left-1/2 -translate-x-1/2 items-center',
     'top-right': 'top-5 right-5 items-end',
-    'bottom-left': 'bottom-5 left-5 items-start',
-    'bottom-center': 'bottom-5 left-1/2 -translate-x-1/2 items-center',
-    'bottom-right': 'bottom-5 right-5 items-end',
+    // ioiti-ui: above the bar of a phone, drawn in a page of a shell that has one (AppShell's `phoneBar`).
+    'bottom-left': 'bottom-[calc(var(--phone-bar-room,0px)+1.25rem)] left-5 items-start',
+    'bottom-center': 'bottom-[calc(var(--phone-bar-room,0px)+1.25rem)] left-1/2 -translate-x-1/2 items-center',
+    'bottom-right': 'bottom-[calc(var(--phone-bar-room,0px)+1.25rem)] right-5 items-end',
   };
 
   // ioiti-ui: drawn by its tone (StatusTone), `danger` where EasyUI's variant said `error`.

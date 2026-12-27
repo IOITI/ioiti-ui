@@ -551,6 +551,8 @@ const en: {
       entry: string
       badge: string
     }) => string
+    backTo: (page: string) => string
+    goToPage: string
     breadcrumb: string
     showHiddenPages: string
     home: string

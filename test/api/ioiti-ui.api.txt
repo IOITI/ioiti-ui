@@ -335,6 +335,7 @@ interface AppShellProps<S extends string = string> {
   pageOf?: (pathname: string) => string
   pathname: string
   pending?: boolean
+  phoneBar?: boolean | PhoneBarOptions
   returned?: boolean
   search?: string
   shortcutsDialog?: boolean
@@ -2362,6 +2363,12 @@ interface PeekLinkProps {
   content: () => ReactNode
   href: string
   openOnTap?: boolean
+}
+
+interface PhoneBarOptions {
+  end?: ReactNode
+  menuEnd?: ReactNode
+  onSearch?: () => void
 }
 
 component Playback(props: PlaybackProps): JSX.Element

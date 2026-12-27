@@ -1,18 +1,19 @@
 import { NotFoundPage } from 'ioiti-ui'
-import { RouterAppShell, RouterRoot } from 'ioiti-ui/react-router'
+import { RouterRoot } from 'ioiti-ui/react-router'
 import { createBrowserRouter } from 'react-router'
 import type { RouteObject } from 'react-router'
 
-import packageJson from '../../package.json'
+import { FRAME_PATH } from './catalogue/catalogue'
 import { CategoryPage } from './catalogue/CategoryPage'
 import { FamilyPage } from './catalogue/FamilyPage'
+import { FramedExample } from './catalogue/FramedExample'
 import { FORMER_ADDRESSES, GONE } from './catalogue/legacy'
 import { LegacyRedirect } from './catalogue/LegacyRedirect'
 import type { Examples } from './catalogue/types'
-import { GalleryChip, GallerySearch, ThemeFooterButton } from './chrome'
+import { GalleryShell } from './chrome'
 import { PatternQueries } from './pages/PatternQueries'
 import { RecordPattern } from './pages/RecordPattern'
-import { MENU, PAGES, type GalleryPage } from './routes'
+import { PAGES, type GalleryPage } from './routes'
 
 /** Each category's examples: a chunk of their own, loaded with the first of its pages. */
 const EXAMPLES = import.meta.glob<{ default: Examples }>('./components/*/examples.ts')
@@ -52,22 +53,22 @@ const LEGACY_ROUTES: RouteObject[] = [...Object.keys(GONE), ...FORMER_ADDRESSES.
 /** A record of the list pattern, at its own address, under the list in the trail: the record pattern's page. */
 const RECORD_ROUTES: RouteObject[] = [{ path: '/patterns/list/:id', element: <PatternQueries><RecordPattern /></PatternQueries> }]
 
+/** An example alone, in a window of its own (PhoneWindow): outside the shell, and in no menu. */
+const FRAME_ROUTE: RouteObject = {
+  path: FRAME_PATH,
+  loader: ({ params }) => loadExamples(params.category ?? ''),
+  element: <FramedExample />,
+}
+
 /** The gallery is an application made with ioiti-ui: its own frame is the shell it shows. */
 export const routes: RouteObject[] = [
   {
     element: <RouterRoot />,
     children: [
       ...PAGES.filter((page) => page.bare).map(route),
+      FRAME_ROUTE,
       {
-        element: (
-          <RouterAppShell
-            menu={MENU}
-            appDetail={`v${packageJson.version}`}
-            sidebarFooter={<ThemeFooterButton />}
-            topBarChips={<GalleryChip />}
-            topBarEnd={<GallerySearch />}
-          />
-        ),
+        element: <GalleryShell />,
         children: [...PAGES.filter((page) => !page.bare).map(route), ...RECORD_ROUTES, ...LEGACY_ROUTES, { path: '*', element: <NotFoundPage /> }],
       },
     ],

@@ -102,6 +102,7 @@ export type { ShowToast, ToastAction, ToastMessage } from './components/toast-co
 // The shell: the frame of every page, its menu, the trail of the top bar, the page's name.
 export { AppBrand, AppShell, SidebarFooterButton } from './shell/AppShell.js'
 export type { AppBrandProps, AppShellProps, SidebarFooterButtonProps } from './shell/AppShell.js'
+export type { PhoneBarOptions } from './shell/PhoneBar.js'
 export { AuthLayout } from './shell/AuthLayout.js'
 export type { AuthLayoutProps } from './shell/AuthLayout.js'
 export { SignInProviders } from './components/SignInProviders.js'

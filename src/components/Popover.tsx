@@ -11,6 +11,9 @@ import { motionEntrances } from '../lib/motion-recipes.js'
 import { FLOATING } from '../lib/recipes.js'
 import { assignRef } from '../lib/refs.js'
 import { cn } from '../lib/utils.js'
+import { useMessages } from './locale-context.js'
+import { useInPhoneBar } from './phone-bar-context.js'
+import { PhoneBarPanel } from './PhoneBarPanel.js'
 import { Region } from './Region.js'
 
 interface TriggerProps {
@@ -42,7 +45,8 @@ export interface PopoverProps {
  * A panel that opens beside a button: filters, a few settings, a form of one field. In `document.body`, out
  * of every parent that would cut it, beside its button where the window has room; the focus goes into it,
  * and Escape, a Tab past its ends or a press elsewhere closes it and gives the focus back. Not modal: the
- * page stays in use. For a list of actions, `DropdownMenu`; for what asks for a decision, `Dialog`.
+ * page stays in use. For a list of actions, `DropdownMenu`; for what asks for a decision, `Dialog`. In the bar
+ * of a phone (AppShell's `phoneBar`), it opens in the bar, as wide as it is, under its name.
  */
 export function Popover({
   trigger,
@@ -61,13 +65,17 @@ export function Popover({
   const triggerRef = useRef<HTMLElement | null>(null)
   const layerRef = useRef<HTMLDivElement | null>(null)
   const close = () => setShown(false)
-  const layer = useAnchoredLayer({ open: shown, onClose: close, triggerRef, layerRef, side, align })
-  useGlidingContents(layerRef, shown)
+  // In the bar of a phone, the bar is its frame.
+  const inBar = useInPhoneBar()
+  const words = useMessages().dialog
+  const floats = shown && !inBar
+  const layer = useAnchoredLayer({ open: floats, onClose: close, triggerRef, layerRef, side, align })
+  useGlidingContents(layerRef, floats)
   // As wide as its trigger, read as it opens.
   const [triggerWidth, setTriggerWidth] = useState<number>()
   useLayoutEffect(() => {
-    if (shown && width === 'trigger') setTriggerWidth(triggerRef.current?.offsetWidth)
-  }, [shown, width])
+    if (floats && width === 'trigger') setTriggerWidth(triggerRef.current?.offsetWidth)
+  }, [floats, width])
 
   const props = trigger.props
   const ownRef = props.ref
@@ -85,7 +93,7 @@ export function Popover({
     ref: setRef,
     'aria-expanded': shown,
     'aria-haspopup': 'dialog',
-    'aria-controls': shown ? id : undefined,
+    'aria-controls': floats ? id : undefined,
     onClick: (event: MouseEvent<HTMLElement>) => {
       props.onClick?.(event)
       if (!event.defaultPrevented) setShown(!shown)
@@ -98,15 +106,21 @@ export function Popover({
     ...('hint' in props && shown ? { hint: '' } : {}),
   } as TriggerProps)
 
+  const content = () => (typeof children === 'function' ? children(close) : children)
   const widthStyle = width === 'trigger' ? { width: triggerWidth } : typeof width === 'number' ? { width } : { minWidth: 192 }
 
   return (
     <>
       {opener}
+      {inBar && (
+        <PhoneBarPanel open={shown} label={label} closeLabel={words.close} onClose={close}>
+          {() => <div className={cn('p-3 text-sm', className, 'w-auto min-w-0 max-w-none')}>{content()}</div>}
+        </PhoneBarPanel>
+      )}
       {typeof document !== 'undefined' &&
         createPortal(
           <AnimatePresence>
-            {shown && (
+            {floats && (
               <motion.div
                 ref={layerRef}
                 // Moved as the page scrolls, it takes what animates its layout in it (a SegmentedControl's
@@ -127,7 +141,7 @@ export function Popover({
                   className,
                 )}
               >
-                <Region>{typeof children === 'function' ? children(close) : children}</Region>
+                <Region>{content()}</Region>
               </motion.div>
             )}
           </AnimatePresence>,

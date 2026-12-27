@@ -97,7 +97,8 @@ export const SelectionBasket: React.FC<SelectionBasketProps> = ({
 
   const wrapperClass =
     mode === 'fixed'
-      ? 'fixed bottom-6 left-1/2 -translate-x-1/2 z-40 max-w-[95vw]'
+      ? // ioiti-ui: above the bar of a phone, where the shell has one (AppShell's `phoneBar`).
+        'fixed bottom-[calc(var(--phone-bar-room,0px)+1.5rem)] left-1/2 -translate-x-1/2 z-40 max-w-[95vw]'
       : mode === 'contained'
       ? 'absolute bottom-3 left-1/2 -translate-x-1/2 z-30 max-w-[95%]'
       : mode === 'sticky'

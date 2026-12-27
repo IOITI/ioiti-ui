@@ -167,6 +167,20 @@ export const DIALOG = 'rounded-2xl border border-border bg-surface text-foregrou
 /** A toast, a bar that floats over the page (a selection's actions). */
 export const TOAST = 'rounded-xl border border-border bg-surface text-foreground shadow-elevated glass-float glass-opens'
 
+/** The bar of a phone (AppShell's `phoneBar`): it floats as the others do, but is always there, so nothing is drawn as it comes. */
+export const PHONE_BAR = 'rounded-3xl border border-border bg-surface text-foreground shadow-elevated glass-float'
+
+/** A control of that bar: as high as a thumb, round, its icon as the top bar's. */
+export const PHONE_BAR_CONTROL =
+  'relative flex h-11 min-w-10 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-full px-2 text-sm font-medium transition-[color,background-color,scale] hover:bg-surface-hover aria-expanded:bg-surface-hover motion-safe:active:scale-[0.97] focus-ring [&>svg]:size-[18px] [&>svg]:shrink-0'
+
+/**
+ * What that bar folds away as the page is read down (its `data-small`): it gives its room up as it fades, cut at its edge.
+ * A margin taken back around it leaves a badge or a focus ring whole.
+ */
+export const PHONE_BAR_FOLDS =
+  'pointer-events-none -m-1.5 grid shrink-0 grid-cols-[minmax(0,1fr)] overflow-clip p-1.5 transition-[grid-template-columns,opacity,visibility] duration-300 ease-soft *:pointer-events-auto motion-reduce:transition-[opacity,visibility] group-data-small/phone-bar:invisible group-data-small/phone-bar:grid-cols-[minmax(0,0fr)] group-data-small/phone-bar:opacity-0'
+
 /** A row of a menu or of a list of options; what is under the pointer or the keyboard is `bg-surface-hover`. */
 export const MENU_ROW =
   'flex cursor-pointer select-none items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-sm text-foreground outline-none transition-colors'

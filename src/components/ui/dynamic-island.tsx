@@ -11,10 +11,13 @@ import { X } from 'lucide-react';
 import { useChanged } from '../../lib/changed.js';
 import { useControllableState } from '../../lib/controllable.js';
 import { motionTransitions } from '../../lib/motion-tokens.js';
-import { CLOSE_SM, FADES_IN, FLOATING, RESHAPES } from '../../lib/recipes.js';
+import { CLOSE_SM, FADES_IN, FLOATING, PHONE_BAR_CONTROL, RESHAPES } from '../../lib/recipes.js';
 import { cn } from '../../lib/utils.js';
 // ioiti-ui: what it says to a screen reader in the provider's language.
 import { useMessages } from '../locale-context.js';
+// ioiti-ui: in the bar of a phone (AppShell's `phoneBar`), what it opens is held by the bar.
+import { useInPhoneBar } from '../phone-bar-context.js';
+import { PhoneBarPanel } from '../PhoneBarPanel.js';
 import { Reshape } from '../Reshape.js';
 
 // ioiti-ui: named after its role, `StatusIsland` (EasyUI's `DynamicIsland`, its former name, removed in 1.0).
@@ -41,7 +44,48 @@ function inDialog(target: EventTarget | null): boolean {
   return target instanceof Element && target.closest('[aria-modal="true"]') !== null;
 }
 
-export const StatusIsland: React.FC<StatusIslandProps> = ({
+/** ioiti-ui: what a pill shows, its words fading in as they change. */
+function Compact({ compact }: Pick<StatusIslandProps, 'compact'>) {
+  const changed = useChanged(typeof compact === 'string' ? compact : null);
+  return <Reshape>{typeof compact === 'string' ? <span key={compact} className={cn(changed && FADES_IN)}>{compact}</span> : compact}</Reshape>;
+}
+
+// ioiti-ui: one of two, by where it is drawn: an island over the page, or a control of a phone's bar.
+export const StatusIsland: React.FC<StatusIslandProps> = (props) => (useInPhoneBar() ? <BarIsland {...props} /> : <Island {...props} />);
+
+/**
+ * ioiti-ui: in the bar of a phone, a control as the others there, and its island held by the bar: what the pill shows stays
+ * where it was, beside its close button.
+ */
+function BarIsland({ compact, children, label, defaultState = 'collapsed', state, onStateChange, className }: StatusIslandProps) {
+  const [current, setState] = useControllableState(state, defaultState, onStateChange);
+  const words = useMessages().toast;
+  const expanded = current === 'expanded';
+  return (
+    <>
+      <button
+        type="button"
+        onClick={() => setState('expanded')}
+        aria-haspopup="dialog"
+        aria-expanded={expanded}
+        className={cn(PHONE_BAR_CONTROL, RESHAPES, className)}
+      >
+        <span className="sr-only">{words.islandName(label)}</span> <Compact compact={compact} />
+      </button>
+      <PhoneBarPanel
+        open={expanded}
+        label={label}
+        title={<div className="flex items-center gap-1.5 font-medium">{compact}</div>}
+        closeLabel={words.closeIsland(label)}
+        onClose={() => setState('collapsed')}
+      >
+        {() => <div className="p-4">{children}</div>}
+      </PhoneBarPanel>
+    </>
+  );
+}
+
+const Island: React.FC<StatusIslandProps> = ({
   compact,
   children,
   label,
@@ -60,7 +104,6 @@ export const StatusIsland: React.FC<StatusIslandProps> = ({
   const closeRef = useRef<HTMLButtonElement>(null);
   const shouldReduceMotion = useReducedMotionConfig();
   const words = useMessages().toast;
-  const changed = useChanged(typeof compact === 'string' ? compact : null);
 
   // ioiti-ui: the keyboard follows the island: into it when it opens, back to the pill when it closes.
   const opened = useRef(false);
@@ -132,8 +175,7 @@ export const StatusIsland: React.FC<StatusIslandProps> = ({
           expanded && 'invisible'
         )}
       >
-        <span className="sr-only">{words.islandName(label)}</span>{' '}
-        <Reshape>{typeof compact === 'string' ? <span key={compact} className={cn(changed && FADES_IN)}>{compact}</span> : compact}</Reshape>
+        <span className="sr-only">{words.islandName(label)}</span> <Compact compact={compact} />
       </motion.button>
 
       {/* STATE 2: EXPANDED */}

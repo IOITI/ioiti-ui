@@ -111,7 +111,7 @@ const BADGE_TONE: Record<Exclude<SidebarBadgeTone, "neutral">, string> = {
  * ioiti-ui: what badges say while they are out of sight (an entry closed, a section folded, the rail): nothing, a
  * count (neutral), or the gravest state among them.
  */
-function gravestBadge(entries: { badge?: string | number; badgeTone?: SidebarBadgeTone }[]): SidebarBadgeTone | null {
+export function gravestBadge(entries: readonly { badge?: string | number; badgeTone?: SidebarBadgeTone }[]): SidebarBadgeTone | null {
   const badged = entries.filter((c) => c.badge !== undefined);
   if (!badged.length) return null;
   if (badged.some((c) => c.badgeTone === "danger")) return "danger";
@@ -125,7 +125,7 @@ const childrenBadge = (item: SidebarItem) => gravestBadge(item.children ?? []);
  * ioiti-ui: what a screen reader hears of badges out of sight, after the name of what holds them ("Orders, with a
  * warning"), and the rail's tip says after it: in the provider's language.
  */
-function useUnseenWords(): Record<SidebarBadgeTone, string> {
+export function useUnseenWords(): Record<SidebarBadgeTone, string> {
   const words = useMessages().shell;
   return { neutral: words.unseenCounts, warning: words.unseenWarning, danger: words.unseenWrong };
 }
@@ -145,7 +145,7 @@ function BadgeSeparator() {
 }
 
 /** ioiti-ui: the dot that says badges are out of sight, in the gravest tone among them; a count's in grey. */
-function UnseenDot({ tone, className }: { tone: SidebarBadgeTone; className?: string }) {
+export function UnseenDot({ tone, className }: { tone: SidebarBadgeTone; className?: string }) {
   return (
     <span
       aria-hidden
@@ -283,7 +283,7 @@ export function Sidebar({
           className
         )}
       >
-        <Panel {...content} collapsed={collapsed} onToggle={() => setCollapsed(!collapsed)} />
+        <SidebarPanel {...content} collapsed={collapsed} onToggle={() => setCollapsed(!collapsed)} />
       </motion.aside>
 
       {/* ioiti-ui: in document.body, as every dialog (one at a time, over the whole page). */}
@@ -330,7 +330,7 @@ export function Sidebar({
               >
                 <X />
               </button>
-              <Panel {...content} collapsed={false} onNavigate={() => setMobileOpen(false)} />
+              <SidebarPanel {...content} collapsed={false} onNavigate={() => setMobileOpen(false)} />
             </motion.aside>
           </div>
         )}
@@ -395,9 +395,21 @@ type PanelProps = Pick<SidebarProps, "sections" | "activeId" | "onActiveChange" 
   collapsed: boolean;
   onToggle?: () => void;
   onNavigate?: () => void;
+  /**
+   * ioiti-ui: for a thumb (the menu of AppShell's bar on a phone): its rows 44 px high, its foot in two columns, no higher
+   * than what it holds. In a window too low for its list to scroll between its head and its foot, they scroll with it.
+   */
+  touch?: boolean;
 };
 
-function Panel({
+/** ioiti-ui: a window too low for a list between a head and a foot: a small phone held sideways. */
+const LOW = {
+  root: "[@media(height<30rem)]:block [@media(height<30rem)]:overflow-y-auto [@media(height<30rem)]:overscroll-contain",
+  list: "[@media(height<30rem)]:overflow-visible",
+};
+
+/** ioiti-ui: what the sidebar, its drawer and the bar of a phone (AppShell's `phoneBar`) hold: one menu, drawn once. */
+export function SidebarPanel({
   sections,
   activeId,
   onActiveChange,
@@ -407,6 +419,7 @@ function Panel({
   collapsed,
   onToggle,
   onNavigate,
+  touch = false,
 }: PanelProps) {
   const LinkComponent = useLinkComponent(linkComponent);
   // ioiti-ui: its words and its keys' in the provider's language.
@@ -575,7 +588,8 @@ function Panel({
             className={cn(
               // ioiti-ui: the design's focus ring alone (design.css), not one of its own beside it.
               "relative flex h-9 w-full cursor-pointer items-center gap-3 rounded-lg px-2.5 text-sm outline-none transition-colors",
-              chevron && "pr-9",
+              touch && "h-11 rounded-xl px-3",
+              chevron && (touch ? "pr-12" : "pr-9"),
               place === "footer" && !pilled && "hover:bg-surface-hover",
               pilled || childActive
                 ? // ioiti-ui: the page shown, in the accent when the theme has one (accent:), as its pill below.
@@ -590,7 +604,10 @@ function Panel({
                 animate={{ opacity: 1 }}
                 transition={spring}
                 // ioiti-ui: outlined on its relief under an ink material (ink.css).
-                className="absolute inset-0 rounded-lg bg-surface-hover accent:bg-brand-soft inked:border inked:border-(color:--ink-line) inked:shadow-(--ink-control-shadow)"
+                className={cn(
+                  "absolute inset-0 rounded-lg bg-surface-hover accent:bg-brand-soft inked:border inked:border-(color:--ink-line) inked:shadow-(--ink-control-shadow)",
+                  touch && "rounded-xl"
+                )}
               />
             )}
             <span className="relative grid size-5 shrink-0 place-items-center [&>svg]:size-[18px]">
@@ -618,7 +635,12 @@ function Panel({
                 }
               >
                 {item.badgeTone && item.badgeTone !== "neutral" && <span aria-hidden className="size-1.5 rounded-full bg-current" />}
-                <Count>{item.badge}</Count>
+                {/* ioiti-ui: two entries side by side at the foot of a phone's menu leave a state's words no room: its dot says it. */}
+                {touch && place === "footer" && item.badgeTone && item.badgeTone !== "neutral" ? (
+                  <span className="sr-only">{item.badge}</span>
+                ) : (
+                  <Count>{item.badge}</Count>
+                )}
               </motion.span>
             )}
             </AnimatePresence>
@@ -673,6 +695,7 @@ function Panel({
               aria-controls={isOpen ? childrenId : undefined}
               className={cn(
                 "relative -ml-8 grid h-9 w-8 shrink-0 cursor-pointer place-items-center rounded-lg text-muted-foreground outline-none transition-[color,opacity] hover:text-foreground",
+                touch && "-ml-11 h-11 w-11 rounded-xl",
                 folds && "starting:opacity-0"
               )}
             >
@@ -689,7 +712,7 @@ function Panel({
               {...motionEntrances.fold()}
               className="overflow-hidden"
             >
-              <div className="ml-[19px] mt-0.5 space-y-0.5 border-l border-border py-0.5 pl-3">
+              <div className={cn("ml-[19px] mt-0.5 space-y-0.5 border-l border-border py-0.5 pl-3", touch && "ml-[21px]")}>
                 {item.children!.map((c) => {
                   const active = c.id === activeId;
                   const Child: React.ElementType = c.href !== undefined ? LinkComponent : "button";
@@ -710,6 +733,7 @@ function Panel({
                       className={cn(
                         // ioiti-ui: the design's focus ring alone (design.css), not one of its own beside it.
                         "relative flex h-8 w-full cursor-pointer items-center gap-2 rounded-lg px-2 text-sm outline-none transition-colors",
+                        touch && "h-11 rounded-xl px-3",
                         active
                           ? // ioiti-ui: the page shown, and its dot, in the accent (accent:).
                             "text-foreground accent:text-brand-text"
@@ -723,7 +747,7 @@ function Panel({
                           initial={visit.before === item.id ? { opacity: 0, y: -16 } : false}
                           animate={{ opacity: 1, y: 0 }}
                           transition={spring}
-                          className="absolute -left-[15.5px] top-[13px] size-1.5 rounded-full bg-foreground accent:bg-brand"
+                          className={cn("absolute -left-[15.5px] top-[13px] size-1.5 rounded-full bg-foreground accent:bg-brand", touch && "top-[19px]")}
                         />
                       )}
                       <span className="flex-1 truncate text-left">{c.label}</span>
@@ -751,11 +775,12 @@ function Panel({
 
   return (
     <SidebarContext.Provider value={{ collapsed }}>
-      <div className="flex h-full flex-col">
+      <div className={cn("flex h-full flex-col", touch && ["h-auto min-h-0", LOW.root])}>
         {header && (
           <div
             className={cn(
               "flex h-14 shrink-0 items-center overflow-hidden px-4 transition-[padding,width]",
+              touch && "h-16 border-b border-border",
               // ioiti-ui: the brand's words come back as the entries' do.
               folds && !collapsed && BRAND_COMES,
               collapsed && "w-14 justify-center px-0 [&>div>*:not(:first-child)]:hidden [&>div]:gap-0 [&>*:not(:first-child)]:hidden"
@@ -773,7 +798,10 @@ function Panel({
             setHovering(false);
             setTip(null);
           }}
-          className="relative flex-1 space-y-1 overflow-y-auto overflow-x-hidden p-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          className={cn(
+            "relative flex-1 space-y-1 overflow-y-auto overflow-x-hidden p-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
+            touch && ["min-h-0 overscroll-contain", LOW.list]
+          )}
         >
           <Shifts box={navRef} blocks="[data-part]" rows="[data-entry]" of={String(collapsed)} />
           {hoverBox && (
@@ -782,7 +810,7 @@ function Panel({
               initial={false}
               animate={{ y: hoverBox.y, height: hoverBox.h, opacity: hovering ? 1 : 0 }}
               transition={{ y: spring, height: spring, opacity: motionTransitions.easeFast }}
-              className="pointer-events-none absolute inset-x-2 top-0 rounded-lg bg-surface-hover"
+              className={cn("pointer-events-none absolute inset-x-2 top-0 rounded-lg bg-surface-hover", touch && "rounded-xl")}
             />
           )}
 
@@ -811,12 +839,17 @@ function Panel({
                       aria-expanded={!folded}
                       aria-controls={folded ? undefined : listId}
                       // ioiti-ui: the design's focus ring alone (design.css), not one of its own beside it.
-                      className="flex w-full cursor-pointer items-center gap-1.5 rounded-md px-2.5 pb-1 pt-4 text-left text-xs text-muted-foreground outline-none transition-colors hover:text-foreground"
+                      className={cn(
+                        "flex w-full cursor-pointer items-center gap-1.5 rounded-md px-2.5 pb-1 pt-4 text-left text-xs text-muted-foreground outline-none transition-colors hover:text-foreground",
+                        touch && "mt-1 h-11 gap-2 rounded-xl px-3 py-0"
+                      )}
                     >
                       <span className="truncate">{section.title}</span>
+                      {/* ioiti-ui: for a thumb, a rule as wide as what is pressed, and its chevron where the entries' are. */}
+                      {touch && <span aria-hidden className="order-1 h-px min-w-4 flex-1 bg-border" />}
                       <ChevronRight
                         aria-hidden
-                        className={cn("size-3 shrink-0", CHEVRON, !folded && "rotate-90")}
+                        className={cn("size-3 shrink-0", CHEVRON, touch && "order-2 mr-0.5 size-3.5", !folded && "rotate-90")}
                       />
                       {/* ioiti-ui: folded, it says that an entry under it has a badge to read, in the gravest tone. */}
                       {folded && counted && (
@@ -828,7 +861,7 @@ function Panel({
                       )}
                     </Head>
                   ) : (
-                    <Head key="title" as={motion.p} className="truncate px-2.5 pb-1 pt-4 text-xs text-muted-foreground">
+                    <Head key="title" as={motion.p} className={cn("truncate px-2.5 pb-1 pt-4 text-xs text-muted-foreground", touch && "px-3")}>
                       {section.title}
                     </Head>
                   )}
@@ -857,7 +890,11 @@ function Panel({
         {(footer || onToggle || footItems.length > 0) && (
           <div
             onMouseLeave={() => setTip(null)}
-            className="shrink-0 space-y-1 border-t border-border p-2"
+            className={cn(
+              "shrink-0 space-y-1 border-t border-border p-2",
+              // ioiti-ui: two by two, the last one alone across both, whatever the application puts there as high as a row.
+              touch && "grid grid-cols-2 gap-x-1 space-y-0 *:min-h-11 [&>button]:rounded-xl [&>button]:px-3 [&>:last-child:nth-child(odd)]:col-span-2"
+            )}
           >
             {/* ioiti-ui: the entries of the sections at the foot (place: "footer"), then the application's own. */}
             {footItems.map((item) => renderItem(item, "footer"))}

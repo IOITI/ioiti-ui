@@ -1,6 +1,6 @@
 import { CodeBlock, EmptyText, PageHeader, Panel, ScrollProgressNav, TextLink, useMainScroll, useTabTitle } from 'ioiti-ui'
 
-import { categoryPath, exampleKey, importLine, readmeOf, summaryOfFamily } from './catalogue'
+import { categoryPath, exampleKey, framePath, importLine, readmeOf, summaryOfFamily } from './catalogue'
 import { ExamplePanel } from './ExamplePanel'
 import { FamilyStatus } from './FamilyStatus'
 import { GalleryLink, Guidelines, InlineMarkdown } from './Markdown'
@@ -58,7 +58,7 @@ export function FamilyPage({ category, family, examples }: FamilyPageProps) {
       <ScrollProgressNav sections={sections} mode="sticky" containerRef={main ?? undefined} label="On this page" />
 
       {family.examples.map((example) => (
-        <ExamplePanel key={example.id} info={example} example={examples[exampleKey(family, example)]} />
+        <ExamplePanel key={example.id} info={example} example={examples[exampleKey(family, example)]} frame={framePath(category, family, example)} />
       ))}
 
       <Panel id="guidelines" title="Guidelines" className="scroll-mt-14">

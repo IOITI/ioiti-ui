@@ -45,6 +45,10 @@ export const familyPath = (category: CategoryInfo, family: FamilyInfo) => `${cat
 /** An example's key among its category's examples, and its file: `<family>/<example>`. */
 export const exampleKey = (family: FamilyInfo, example: ExampleInfo) => `${family.slug}/${example.id}`
 
+/** Where an example is drawn alone, outside the gallery's shell: the page of a PhoneWindow. */
+export const FRAME_PATH = '/frame/:category/:family/:example'
+export const framePath = (category: CategoryInfo, family: FamilyInfo, example: ExampleInfo) => `/frame/${category.slug}/${family.slug}/${example.id}`
+
 /** A family where it stands. */
 export interface Placed {
   category: CategoryInfo

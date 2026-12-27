@@ -18,6 +18,8 @@ export const shell: Messages['shell'] = {
   unseenWarning: 'avec un avertissement',
   unseenWrong: 'avec un problème',
   entryWithBadge: ({ entry, badge }) => `${entry}, ${badge}`,
+  backTo: (page) => `Retour à ${page}`,
+  goToPage: 'Aller à une page…',
   breadcrumb: 'Fil d’Ariane',
   showHiddenPages: 'Afficher les pages masquées',
   home: 'Accueil',

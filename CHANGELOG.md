@@ -11,6 +11,31 @@ What is not released yet is under [Unreleased]. The versions before 0.24.0 keep 
 
 ## [Unreleased]
 
+### Added
+
+- `AppShell`, `RouterAppShell`: `phoneBar`, one bar at the foot of the page on a phone (under 768 px), under the thumb, in place
+  of the top bar and of the drawer. It says where the page is, with a step back, and holds the states; pressed or drawn up,
+  it is the whole menu. A page scrolled down gets its room back.
+- `PhoneBarOptions`: what else that bar holds, `end` beside the page's name, `menuEnd` at the head of the menu (the whole
+  `topBarEnd` by default), `onSearch` for a "Go to a page…" under the thumb.
+- `StateSummary`, `NotificationBell`, `StatusIsland`, `Popover`: in that bar, what they open opens in it, one at a time.
+- `--phone-bar-room`: what that bar takes of the foot of the window, for what an application fixes there. What is sticky in a
+  page stands above it by itself.
+- `useMessages().shell`: `backTo` ("Back to Orders") and `goToPage` ("Go to a page…"), in English and in French.
+
+### Changed
+
+- The template: its shell has the bar of a phone (`phoneBar`).
+- What an application bundles: the bar of a phone comes with the shell, 4.7 kB gzipped more in `ioiti-ui/react-router`
+  (74.3 kB, recorded again on purpose: `test/size-budget.json`). The template's JavaScript is 255.3 kB (251.5 in 1.15.0), its
+  CSS 31.5 kB (30.5). `Button` alone weighs what it did.
+
+### Upgrading
+
+- Nothing to do: without `phoneBar`, a phone has the top bar and its drawer as before. To have the bar, give it, with what is
+  looked at all day in its `end` and the rest of `topBarEnd` in its `menuEnd`. A test of an application at a phone's width
+  then opens the menu by the button named "Navigation, …", in place of "Open navigation".
+
 ## [1.15.0] - 2026-12-27
 
 ### Added

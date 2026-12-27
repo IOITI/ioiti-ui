@@ -1,12 +1,14 @@
 import { DropdownMenu, IconButton, Kbd, LookPicker, SidebarFooterButton, SpotlightSearch, StateChip, ThemeToggle, useTheme } from 'ioiti-ui'
+import { RouterAppShell } from 'ioiti-ui/react-router'
 import { Languages, OctagonAlert, RotateCcw, Search } from 'lucide-react'
 import { useState } from 'react'
 
+import packageJson from '../../package.json'
 import { FAMILIES, plainSummary } from './catalogue/catalogue'
 import { LANGUAGES, useGalleryLanguage } from './language-context'
 import type { GalleryLanguage } from './language-context'
 import { useGalleryMotion } from './motion-context'
-import { PAGES } from './routes'
+import { MENU, PAGES } from './routes'
 
 /**
  * What ⌘K finds: the pages, the categories, then each component by its name, its parts, its former names and what it
@@ -41,29 +43,42 @@ const ITEMS = [
   ),
 ]
 
-/** ⌘K, and a button for it: every page, component and example of the gallery. Then the accent and material, and the theme. */
-export function GallerySearch() {
-  const [open, setOpen] = useState(false)
+/**
+ * The gallery's own frame, the shell it shows: its menu, and ⌘K with a button for it, for every page, component and
+ * example. On a phone, one bar, the search under the thumb.
+ */
+export function GalleryShell() {
+  const [searching, setSearching] = useState(false)
+  const search = () => setSearching(true)
   return (
     <>
-      <IconButton
-        label="Go to a page"
-        hint={
-          <span className="inline-flex items-center gap-2">
-            Go to a page <Kbd keys="mod+k" />
-          </span>
+      <RouterAppShell
+        menu={MENU}
+        appDetail={`v${packageJson.version}`}
+        sidebarFooter={<ThemeFooterButton />}
+        topBarChips={<GalleryChip />}
+        topBarEnd={
+          <>
+            <IconButton
+              label="Go to a page"
+              hint={
+                <span className="inline-flex items-center gap-2">
+                  Go to a page <Kbd keys="mod+k" />
+                </span>
+              }
+              icon={<Search />}
+              onClick={search}
+            />
+            <Looks />
+          </>
         }
-        icon={<Search />}
-        onClick={() => setOpen(true)}
+        phoneBar={{ menuEnd: <Looks />, onSearch: search }}
       />
-      <LanguagePicker />
-      <LookPicker />
-      <ThemeToggle />
       {/* Its ⌘K a shortcut of the application's (listed by ?, as its label), pressed in it closing it; the pages
           chosen last offered first. */}
       <SpotlightSearch
-        open={open}
-        onOpenChange={setOpen}
+        open={searching}
+        onOpenChange={setSearching}
         enableGlobalShortcut
         remember="go-to"
         label="Go to a page"
@@ -71,6 +86,17 @@ export function GallerySearch() {
         grouped
         items={ITEMS}
       />
+    </>
+  )
+}
+
+/** What the gallery is seen in: the components' language, the accent and material, the theme. */
+function Looks() {
+  return (
+    <>
+      <LanguagePicker />
+      <LookPicker />
+      <ThemeToggle />
     </>
   )
 }
@@ -97,7 +123,7 @@ function LanguagePicker() {
 }
 
 /** The state the Motion page brings into the top bar, to see it come. */
-export function GalleryChip() {
+function GalleryChip() {
   const { alarmed } = useGalleryMotion()
   if (!alarmed) return null
   return (
@@ -112,7 +138,7 @@ export function GalleryChip() {
 }
 
 /** The sidebar's own action: back to the theme of the system. */
-export function ThemeFooterButton() {
+function ThemeFooterButton() {
   const { setPreference } = useTheme()
   return <SidebarFooterButton icon={<RotateCcw />} label="Follow the system's theme" onClick={() => setPreference('system')} />
 }

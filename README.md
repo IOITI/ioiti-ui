@@ -162,6 +162,25 @@ const table = useAddressTable({ filters: ['state'], pageSize: 20 })      // ?q=â
 Without React Router, give `AppShell` the address (`pathname`) and `LinkProvider` your router's link
 (`component`, a link that takes `href`) and navigation (`navigate`).
 
+On a phone (under 768 px), the shell is the top bar, and a drawer for the menu. Given `phoneBar`, it is one bar at the
+foot of the page, under the thumb, in place of both: where the page is, a step back, the states (`topBarChips`), and the
+whole menu once it is pressed or drawn up. What opens from it opens in it. A wider window is the same with or without it.
+
+```tsx
+<RouterAppShell
+  menu={MENU}
+  topBarEnd={<><Notifications /><UserMenu name={me.name} /></>}
+  phoneBar={{
+    end: <Notifications />,                  // beside the page's name, always in sight
+    menuEnd: <UserMenu name={me.name} />,    // at the head of the menu: the whole topBarEnd by default
+    onSearch: () => setSearching(true),      // "Go to a pageâ€¦", in the menu
+  }}
+/>
+```
+
+What is `sticky` at the foot of a page stands above it by itself; what an application fixes to the window there adds
+`var(--phone-bar-room, 0px)` to its `bottom`.
+
 ## Data a page fetches, and what it does
 
 A page's data is shown by `QueryState`, given its query as it is (TanStack Query's `useQuery`, or anything of its

@@ -2,7 +2,7 @@
 
 An application made with [ioiti-ui](https://github.com/IOITI/ioiti-ui): React 19, React Router,
 TanStack Query, Tailwind CSS 4 and Vite. It starts with a sign-in page, the shell (sidebar, top bar, the
-trail of where a page is), a dashboard, a list and a record, on example data a made-up server gives; and with
+trail of where a page is; one bar on a phone), a dashboard, a list and a record, on example data a made-up server gives; and with
 its checks: lint, types, tests, and the CI that runs them.
 
 ## Start

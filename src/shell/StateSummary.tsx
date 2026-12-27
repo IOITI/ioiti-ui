@@ -3,9 +3,10 @@ import type { MouseEvent, ReactNode } from 'react'
 
 import { useLinkComponent } from '../components/link-context.js'
 import { useMessages } from '../components/locale-context.js'
+import { useInPhoneBar } from '../components/phone-bar-context.js'
 import { Popover } from '../components/Popover.js'
 import { isPlainClick } from '../lib/links.js'
-import { PRESSABLE, TONE_MARK, TONE_SOFT } from '../lib/recipes.js'
+import { PHONE_BAR_FOLDS, PRESSABLE, TONE_MARK, TONE_SOFT } from '../lib/recipes.js'
 import { cn } from '../lib/utils.js'
 import { byGravity, gravestTone, quietLead, STATE_TONE, standsOut, stateSentence } from './state-summary.js'
 import type { StateItem, StateTone } from './state-summary.js'
@@ -46,11 +47,13 @@ export interface StateSummaryProps {
  * The states the user must not miss, in one control of the top bar (AppShell's `topBarChips`): the gravest one's
  * words and icon in its tone, "+N" for the others (its icon and how many under 1280px), and a dot while all is well. It opens on every state, the
  * gravest first and the quiet ones after, each a link to where it is dealt with. Where several StateChips would
- * take the top bar's room: one is still a StateChip.
+ * take the top bar's room: one is still a StateChip. In the bar of a phone (`phoneBar`), it opens in the bar, and gives
+ * its room up while a page is read unless something stands out.
  */
 export function StateSummary({ items, label: givenLabel, okLabel: givenOkLabel, footer, className }: StateSummaryProps) {
   // Its words in the provider's language, those given over them.
   const words = useMessages().shell
+  const inBar = useInPhoneBar()
   const label = givenLabel ?? words.state
   const okLabel = givenOkLabel ?? words.allGood
   const tone = gravestTone(items)
@@ -66,17 +69,19 @@ export function StateSummary({ items, label: givenLabel, okLabel: givenOkLabel, 
   const sentence = stateSentence(items, okLabel, words.stateCounts)
   const said = lead && out.length > 1 ? words.stateLead({ lead: lead.label, counts: sentence }) : sentence
 
-  return (
+  const summary = (
     <Popover
       label={label}
       align="end"
-      className="w-[22rem] max-w-[calc(100vw-2rem)] p-1.5"
+      className={cn('w-[22rem] max-w-[calc(100vw-2rem)] p-1.5', inBar && 'p-2')}
       trigger={
         <button
           type="button"
           className={cn(
             PRESSABLE,
             'inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full px-2 text-xs font-medium transition-[background-color,color,scale] focus-ring xl:px-2.5 [&_svg]:size-3.5 [&_svg]:shrink-0',
+            // In a phone's bar, no words at any width, its ground a little larger and what a thumb presses larger still.
+            inBar && 'relative h-9 min-w-9 justify-center text-sm before:absolute before:-inset-x-0.5 before:-inset-y-1 [&_svg]:size-4',
             PILL[tone],
             className,
           )}
@@ -102,10 +107,12 @@ export function StateSummary({ items, label: givenLabel, okLabel: givenOkLabel, 
             </>
           ) : (
             <>
-              <Dot tone={tone} />
-              <span aria-hidden className="hidden sm:inline">
-                {quietOne?.label ?? okLabel}
-              </span>
+              <Dot tone={tone} large={inBar} />
+              {!inBar && (
+                <span aria-hidden className="hidden sm:inline">
+                  {quietOne?.label ?? okLabel}
+                </span>
+              )}
             </>
           )}
         </button>
@@ -113,15 +120,15 @@ export function StateSummary({ items, label: givenLabel, okLabel: givenOkLabel, 
     >
       {(close) => (
         <div className="flex flex-col gap-1">
-          {out.length > 0 && <StateRows items={out} close={close} />}
+          {out.length > 0 && <StateRows items={out} close={close} roomy={inBar} />}
           {out.length > 0 && quiet.length > 0 && <div aria-hidden className="mx-2 border-t border-border" />}
-          {quiet.length > 0 && <StateRows items={quiet} close={close} quiet />}
-          {items.length === 0 && <p className="px-2 py-1.5 text-muted-foreground">{okLabel}</p>}
+          {quiet.length > 0 && <StateRows items={quiet} close={close} quiet roomy={inBar} />}
+          {items.length === 0 && <p className={cn('px-2 py-1.5 text-muted-foreground', inBar && 'px-3 py-2.5')}>{okLabel}</p>}
           {footer && (
             // A link of the footer followed here closes it too, as a state's does.
             // oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions
             <div
-              className="mt-0.5 border-t border-border px-2 pt-2 pb-1 text-xs"
+              className={cn('mt-0.5 border-t border-border px-2 pt-2 pb-1 text-xs', inBar && 'px-3 py-3')}
               onClick={(event: MouseEvent<HTMLDivElement>) => {
                 if (isPlainClick(event) && (event.target as HTMLElement).closest('a')) close()
               }}
@@ -133,13 +140,15 @@ export function StateSummary({ items, label: givenLabel, okLabel: givenOkLabel, 
       )}
     </Popover>
   )
+  return inBar ? <span className={lead ? 'shrink-0' : PHONE_BAR_FOLDS}>{summary}</span> : summary
 }
 
-function Dot({ tone }: { tone: StateTone }) {
-  return <span aria-hidden className={cn('size-1.5 shrink-0 rounded-full', TONE_MARK[STATE_TONE[tone]])} />
+function Dot({ tone, large = false }: { tone: StateTone; large?: boolean }) {
+  return <span aria-hidden className={cn('size-1.5 shrink-0 rounded-full', large && 'size-2', TONE_MARK[STATE_TONE[tone]])} />
 }
 
-function StateRows({ items, close, quiet = false }: { items: StateItem[]; close: () => void; quiet?: boolean }) {
+/** The states, a row each; *roomy* for a thumb. */
+function StateRows({ items, close, quiet = false, roomy = false }: { items: StateItem[]; close: () => void; quiet?: boolean; roomy?: boolean }) {
   const Link = useLinkComponent()
   return (
     <ul className="flex flex-col">
@@ -147,22 +156,25 @@ function StateRows({ items, close, quiet = false }: { items: StateItem[]; close:
         const body = (
           <>
             {quiet ? (
-              <span aria-hidden className="grid size-5 shrink-0 place-items-center">
-                <Dot tone={item.tone} />
+              <span aria-hidden className={cn('grid size-5 shrink-0 place-items-center', roomy && 'size-8')}>
+                <Dot tone={item.tone} large={roomy} />
               </span>
             ) : (
-              <span aria-hidden className={cn('grid size-5 shrink-0 place-items-center rounded-full [&_svg]:size-3', TONE_SOFT[STATE_TONE[item.tone]])}>
-                {item.icon ?? <Dot tone={item.tone} />}
+              <span
+                aria-hidden
+                className={cn('grid size-5 shrink-0 place-items-center rounded-full [&_svg]:size-3', roomy && 'size-8 [&_svg]:size-4', TONE_SOFT[STATE_TONE[item.tone]])}
+              >
+                {item.icon ?? <Dot tone={item.tone} large={roomy} />}
               </span>
             )}
             <span className="min-w-0 flex-1">
               <span className={cn('block', quiet ? 'text-text-secondary' : 'font-medium text-foreground')}>{item.label}</span>
               {item.detail && <span className="mt-0.5 block text-xs text-muted-foreground">{item.detail}</span>}
             </span>
-            {item.href && <ChevronRight aria-hidden className="mt-0.5 size-3.5 shrink-0 text-muted-foreground" />}
+            {item.href && <ChevronRight aria-hidden className={cn('mt-0.5 size-3.5 shrink-0 text-muted-foreground', roomy && 'mt-0 size-4 self-center')} />}
           </>
         )
-        const row = 'flex items-start gap-2.5 rounded-lg px-2 py-1.5'
+        const row = cn('flex items-start gap-2.5 rounded-lg px-2 py-1.5', roomy && 'min-h-13 items-center gap-3 rounded-xl px-3 py-2.5')
         return (
           <li key={item.id}>
             {item.href ? (

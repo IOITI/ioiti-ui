@@ -18,7 +18,8 @@ reaches it.
 - **The classes and attributes the docs name**: `glass-bar`, `glass-card`, `glass-tile`, `glass-float`, `glass-opens`,
   `glass-edge`; the `accent:`, `glass:` and `inked:` variants; `ease-soft`, `ease-fast`, `ease-exit`; and on `<html>`, `data-accent`,
   `data-material` and `data-reduced-motion`, with the class `dark`. The ink materials' tokens (`--ink-*`, `ink.css`)
-  are named as the design's are.
+  are named as the design's are. `--phone-bar-room`, which `AppShell` sets where it draws the bar of a phone
+  (`phoneBar`): what that bar takes of the foot of the window.
 - **The words of the catalogue**: its namespaces and keys (`useMessages().table.search`), which an application overrides
   through `IoitiProvider`'s `messages`. A key may be added in a minor version (an override that lacks it says English
   there); renamed or removed only in a major.

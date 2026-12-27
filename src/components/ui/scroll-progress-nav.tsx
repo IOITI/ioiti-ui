@@ -234,7 +234,8 @@ export const ScrollProgressNav: React.FC<ScrollProgressNavProps> = ({
 
   const positionClasses = {
     'top-center': 'top-6 left-1/2 -translate-x-1/2',
-    'bottom-center': 'bottom-6 left-1/2 -translate-x-1/2',
+    // ioiti-ui: above the bar of a phone, where the shell has one (AppShell's `phoneBar`).
+    'bottom-center': 'bottom-[calc(var(--phone-bar-room,0px)+1.5rem)] left-1/2 -translate-x-1/2',
     'top-right': 'top-6 right-6',
   };
 

@@ -22,6 +22,9 @@ import { followedLinks } from './followed-link.js'
 import { usePageArrival } from './page-arrival.js'
 import { PageTrailProvider, TopBarTrail } from './PageTrail.js'
 import { OpenedNameContext } from './page-trail-context.js'
+import { PhoneBar } from './PhoneBar.js'
+import type { PhoneBarOptions } from './PhoneBar.js'
+import { usePhone } from './phone.js'
 import { TopBarContext } from './top-bar-context.js'
 
 export interface AppShellProps<S extends string = string> {
@@ -69,6 +72,13 @@ export interface AppShellProps<S extends string = string> {
   topBarChips?: ReactNode
   /** The right end of the top bar (search, notifications…): the theme button by default, `null` for nothing. */
   topBarEnd?: ReactNode
+  /**
+   * On a phone (under 768px), one bar at the foot of the page, under the thumb, in place of the top bar and of the drawer: where
+   * the page is, a step up, the states (`topBarChips`), and the whole menu once it is pressed or drawn up. What opens from
+   * it opens in it. `true`, or what else it holds: `PhoneBarOptions`. A wider window keeps its sidebar and its top bar.
+   * @default false
+   */
+  phoneBar?: boolean | PhoneBarOptions
   /** The pages that take the whole width (an editor beside its preview, a chart); the others stop at 80rem. */
   isWide?: (pathname: string) => boolean
   /**
@@ -115,7 +125,8 @@ export interface AppShellProps<S extends string = string> {
 /**
  * The frame of every page: the sidebar (beside the page from md up, a drawer below; ⌘B folds it),
  * the top bar with the trail of where the page is, and the page itself, which scrolls on its own
- * under the top bar. A page names itself with PageHeader.
+ * under the top bar. A page names itself with PageHeader. On a phone, `phoneBar` holds both in one bar
+ * at the foot of the page.
  */
 export function AppShell<S extends string = string>(props: AppShellProps<S>) {
   return (
@@ -138,6 +149,7 @@ function Shell<S extends string>({
   sidebarFooter,
   topBarChips,
   topBarEnd,
+  phoneBar = false,
   isWide,
   pageOf,
   home,
@@ -155,7 +167,10 @@ function Shell<S extends string>({
   const words = useMessages().shell
   const name = appName ?? providedName ?? ''
   const wide = isWide?.(pathname) ?? false
+  const phone = usePhone(Boolean(phoneBar))
   const [mobileOpen, setMobileOpen] = useState(false)
+  // The rail as it was left, for the sidebar drawn again once a phone's window is wide.
+  const [rail, setRail] = useState(defaultCollapsed)
   // Once it is in front of the reader, a chip that comes into it unfolds.
   const topBar = useRef(false)
   useEffect(() => {
@@ -210,8 +225,21 @@ function Shell<S extends string>({
     page.focus()
   }
 
+  const brand = sidebarHeader ?? <AppBrand name={name} detail={appDetail} mark={brandMark} />
+  const chips = <TopBarContext value={topBar}>{topBarChips}</TopBarContext>
+  const end = topBarEnd === undefined ? <ThemeToggle /> : topBarEnd
+  const held = typeof phoneBar === 'object' ? phoneBar : {}
+
   return (
-    <div ref={frame} className={cn('flex h-dvh overflow-hidden', className)}>
+    <div
+      ref={frame}
+      className={cn(
+        'flex h-dvh overflow-hidden',
+        // The bar's height, and what is under it: what is fixed at the foot of the window stands above it.
+        phone && 'relative [--phone-bar-room:calc(max(1rem,env(safe-area-inset-bottom))+3.5rem)]',
+        className,
+      )}
+    >
       {/* The first stop of the keyboard, shown once it has the focus. */}
       <a
         href={`#${mainId}`}
@@ -220,40 +248,61 @@ function Shell<S extends string>({
       >
         {words.skipToPage}
       </a>
-      <Sidebar
-        sections={sections}
-        activeId={current?.id ?? ''}
-        linkComponent={linkComponent}
-        header={sidebarHeader ?? <AppBrand name={name} detail={appDetail} mark={brandMark} />}
-        footer={sidebarFooter}
-        defaultCollapsed={defaultCollapsed}
-        collapsedStorageKey={collapsedStorageKey}
-        mobileOpen={mobileOpen}
-        onMobileOpenChange={setMobileOpen}
-        drawerId={drawerId}
-      />
+      {!phone && (
+        <Sidebar
+          sections={sections}
+          activeId={current?.id ?? ''}
+          linkComponent={linkComponent}
+          header={brand}
+          footer={sidebarFooter}
+          defaultCollapsed={rail}
+          onCollapsedChange={setRail}
+          collapsedStorageKey={collapsedStorageKey}
+          mobileOpen={mobileOpen}
+          onMobileOpenChange={setMobileOpen}
+          drawerId={drawerId}
+        />
+      )}
 
+      {/* The page keeps its place in either shell, and with it all it holds as a phone is turned. */}
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="relative flex h-14 shrink-0 items-center gap-3 border-b border-border px-4 sm:px-6 glass-bar">
-          <SidebarTrigger onClick={() => setMobileOpen(true)} aria-expanded={mobileOpen} aria-controls={mobileOpen ? drawerId : undefined} />
-          {/* Where the page is, on every page: it takes the room left, and gives it up first. */}
-          <div className="flex min-w-0 flex-1 items-center">
-            <TopBarTrail home={home} />
-          </div>
-          <div className="flex shrink-0 items-center gap-2 empty:hidden">
-            <TopBarContext value={topBar}>{topBarChips}</TopBarContext>
-          </div>
-          {topBarEnd === undefined ? <ThemeToggle /> : topBarEnd}
-          {/* The next page on its way: a thin bar along the top bar's edge, after a moment, calm (it pulses where motion
-              is allowed); nothing for a quick change. The page says it busy (aria-busy, below). */}
-          <span
-            aria-hidden
-            className={cn(
-              'pointer-events-none absolute inset-x-0 -bottom-px h-0.5 bg-foreground/40 transition-opacity duration-300 ease-soft accent:bg-brand',
-              pending ? 'opacity-100 delay-300 motion-safe:animate-pulse' : 'opacity-0',
-            )}
+        {phone ? (
+          <PhoneBar
+            sections={sections}
+            activeId={current?.id ?? ''}
+            linkComponent={linkComponent}
+            header={brand}
+            footer={sidebarFooter}
+            home={home ?? { label: words.home, href: '/' }}
+            chips={chips}
+            end={held.end}
+            menuEnd={held.menuEnd === undefined ? end : held.menuEnd}
+            onSearch={held.onSearch}
+            pending={pending}
+            main={main}
+            pathname={pathname}
+            entry={current?.label}
           />
-        </header>
+        ) : (
+          <header className="relative flex h-14 shrink-0 items-center gap-3 border-b border-border px-4 sm:px-6 glass-bar">
+            <SidebarTrigger onClick={() => setMobileOpen(true)} aria-expanded={mobileOpen} aria-controls={mobileOpen ? drawerId : undefined} />
+            {/* Where the page is, on every page: it takes the room left, and gives it up first. */}
+            <div className="flex min-w-0 flex-1 items-center">
+              <TopBarTrail home={home} />
+            </div>
+            <div className="flex shrink-0 items-center gap-2 empty:hidden">{chips}</div>
+            {end}
+            {/* The next page on its way: a thin bar along the top bar's edge, after a moment, calm (it pulses where motion
+                is allowed); nothing for a quick change. The page says it busy (aria-busy, below). */}
+            <span
+              aria-hidden
+              className={cn(
+                'pointer-events-none absolute inset-x-0 -bottom-px h-0.5 bg-foreground/40 transition-opacity duration-300 ease-soft accent:bg-brand',
+                pending ? 'opacity-100 delay-300 motion-safe:animate-pulse' : 'opacity-0',
+              )}
+            />
+          </header>
+        )}
 
         {/* Positioned, so that what it scrolls stays in it: text for screen readers placed
             against the page would otherwise make the window itself scroll, onto nothing. The
@@ -265,7 +314,7 @@ function Shell<S extends string>({
             {...pageStop}
             aria-busy={pending || undefined}
             // A part scrolled to stops where the page's first one stands, its outline in sight.
-            className="relative flex-1 scroll-pt-4 overflow-y-auto sm:scroll-pt-6"
+            className={cn('relative flex-1 scroll-pt-4 overflow-y-auto sm:scroll-pt-6', phone && OVER_BAR)}
           >
             {/* The page never scrolls sideways: what is wider than the screen scrolls in a frame of its
                 own (Table), and what would still stand beyond the page (text for screen readers placed
@@ -295,6 +344,12 @@ function Shell<S extends string>({
     </div>
   )
 }
+
+/**
+ * A phone's page: from the top of the screen, no bar being there, to above the bar at its foot. Its own padding, which holds
+ * what sticks to either end of the page (a SaveBar, what an application writes) out of their way, as what takes the focus.
+ */
+const OVER_BAR = 'pt-[env(safe-area-inset-top)] pb-(--phone-bar-room) scroll-pb-[calc(var(--phone-bar-room)+1rem)]'
 
 /** What a page that failed shows by default: an ErrorState of a page, its Try again drawing it again. */
 const pageFallback: NonNullable<ErrorBoundaryProps['fallback']> = ({ error, reset }) => <ErrorState error={error} onRetry={reset} />

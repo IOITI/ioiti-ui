@@ -13,10 +13,13 @@ import { useScrollRegion } from '../../lib/scroll-region.js';
 import { cn } from '../../lib/utils.js';
 import { motionEntrances } from '../../lib/motion-recipes.js';
 import { motionTransitions } from '../../lib/motion-tokens.js';
-import { CLOSE_SM, FLOATING, PRESSABLE, TONE_LINE, TONE_MARK, TONE_SOFT, TONE_SOLID } from '../../lib/recipes.js';
+import { CLOSE_SM, FLOATING, PHONE_BAR_CONTROL, PHONE_BAR_FOLDS, PRESSABLE, TONE_LINE, TONE_MARK, TONE_SOFT, TONE_SOLID } from '../../lib/recipes.js';
 import { useLinkComponent } from '../link-context.js';
 // ioiti-ui: its words in the provider's language, its counts in its locale.
 import { useFormat, useMessages } from '../locale-context.js';
+// ioiti-ui: in the bar of a phone (AppShell's `phoneBar`), its panel is the bar's.
+import { useInPhoneBar } from '../phone-bar-context.js';
+import { PhoneBarPanel } from '../PhoneBarPanel.js';
 // ioiti-ui: a moment is said from now, its full date in a hint.
 import { RelativeTime } from '../RelativeTime.js';
 import { Hint } from '../Hint.js';
@@ -118,6 +121,9 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({
   // `onOpenChange` told either way: given without `isOpen`, it took the bell's own state's place, and the panel never
   // opened.
   const [isPanelOpen, setPanelOpen] = useControllableState(open, defaultOpen, onOpenChange);
+  const close = () => setPanelOpen(false);
+  // ioiti-ui: in the bar of a phone, the bar is its panel's frame.
+  const inBar = useInPhoneBar();
 
   // ioiti-ui: its list, taller than the panel, scrolls. Holding no control (every entry read, none leading anywhere),
   // it is a stop of the keyboard while it does, a region named by what it holds, its arrows scrolling it: nothing in
@@ -142,8 +148,8 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({
   // blur would see nothing of the page).
   // A press elsewhere, Escape and a Tab past its ends close it; the focus goes into it, and back to the bell.
   const layer = useAnchoredLayer({
-    open: isPanelOpen,
-    onClose: () => setPanelOpen(false),
+    open: isPanelOpen && !inBar,
+    onClose: close,
     triggerRef,
     layerRef,
     side: 'bottom',
@@ -195,8 +201,142 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({
     </button>
   );
 
+  // ioiti-ui: said once, in its panel's header or in the bar's row.
+  const unreadSaid = unreadCount > 0 && (
+    <span className={cn('px-1.5 py-0.5 rounded-full border text-[11px] font-mono tabular-nums', TONE_SOFT.negative, TONE_LINE.negative)}>
+      <Count>{words.newCount(unreadCount)}</Count>
+    </span>
+  );
+
+  // ioiti-ui: what is under its header, the same in its panel and in the bar of a phone, where the bar scrolls it and its
+  // buttons are as large as a thumb.
+  const content = () => (
+    <>
+      {/* ioiti-ui: the last list read stays under an error, which says it is not up to date. */}
+      {failed && notifications.length > 0 && (
+        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b border-border px-4 py-2 text-sm text-negative">
+          <span className="min-w-0">{failedSaid}</span>
+          {retry}
+        </div>
+      )}
+
+      {/* List */}
+      {/* ioiti-ui: a stop of the keyboard while it scrolls holding no control (listRegion, above). */}
+      <div ref={listRef} {...listRegion} className={inBar ? undefined : 'min-h-0 max-h-80 overflow-y-auto'}>
+        {notifications.length === 0 && failed ? (
+          // ioiti-ui: what is true when nothing could be read: not "No notifications right now".
+          <div className="py-8 px-4 text-center">
+            <AlertCircle aria-hidden="true" className="size-6 text-negative mx-auto mb-2" />
+            <p className="text-sm text-negative">{failedSaid}</p>
+            {retry && <div className="mt-3 flex justify-center">{retry}</div>}
+          </div>
+        ) : notifications.length === 0 && loading ? (
+          // ioiti-ui: entries to come, as high as they will be; named for screen readers.
+          <div role="status" aria-label={words.loading} className="divide-y divide-border/40">
+            {[0, 1, 2].map((row) => (
+              <div key={row} className="p-3 flex items-start gap-3">
+                <Skeleton className="size-2 rounded-full mt-1.5 shrink-0" />
+                <div className="flex-1 space-y-2">
+                  <Skeleton className="h-3 w-4/5" />
+                  <Skeleton className="h-2.5 w-1/4" />
+                </div>
+              </div>
+            ))}
+          </div>
+        ) : notifications.length === 0 ? (
+          <div className="py-8 px-4 text-center">
+            <Bell className="size-6 text-muted-foreground mx-auto mb-2" />
+            <p className="text-xs text-muted-foreground">{words.empty}</p>
+          </div>
+        ) : (
+          // ioiti-ui: one that comes, or goes, and the others make room for it (Room).
+          <Room ref={entriesRef} className="divide-y divide-border/40">
+          {notifications.map((item) => {
+            const messageClass = cn(
+              'text-sm leading-relaxed text-muted-foreground',
+              !item.read && 'font-medium text-foreground'
+            );
+
+            return (
+              <div
+                key={item.id}
+                className={cn(
+                  'p-3 flex items-start gap-3 transition-colors hover:bg-surface-hover',
+                  inBar && 'relative py-3 pr-1 pl-4',
+                  !item.read && 'bg-surface-hover'
+                )}
+              >
+                <span
+                  aria-hidden="true"
+                  className={cn(
+                    'size-2 rounded-full mt-1.5 shrink-0 transition-colors',
+                    item.read ? 'bg-transparent' : DOT[item.tone ?? 'danger'],
+                    'relative'
+                  )}
+                >
+                  {!item.read && (item.tone ?? 'danger') === 'danger' && (
+                    <span data-beat="" className={cn('absolute inset-0 rounded-full opacity-0 motion-safe:animate-beat', TONE_MARK.negative)} />
+                  )}
+                </span>
+
+                <div className="flex-1 min-w-0">
+                  {/* ioiti-ui: an entry that leads somewhere is a link; followed, it is read and the panel closes. */}
+                  {item.href !== undefined ? (
+                    <LinkComponent
+                      href={item.href}
+                      onClick={(e: React.MouseEvent) => {
+                        onMarkAsRead(item.id);
+                        if (isPlainClick(e)) setPanelOpen(false);
+                      }}
+                      // ioiti-ui: under a thumb, the whole entry leads there.
+                      className={cn(messageClass, 'block underline-offset-2 hover:underline', inBar && 'after:absolute after:inset-0')}
+                    >
+                      {item.message}
+                    </LinkComponent>
+                  ) : (
+                    <p className={messageClass}>{item.message}</p>
+                  )}
+                  {item.detail && (
+                    <p className="text-xs text-muted-foreground leading-relaxed [overflow-wrap:anywhere]">{item.detail}</p>
+                  )}
+                  {/* ioiti-ui: a Date is said from now ("3 min ago", the day it was only in EasyUI), a string as the application wrote it. */}
+                  <span className="text-xs font-mono text-muted-foreground mt-1 block">
+                    {typeof item.timestamp === 'string' ? item.timestamp : <RelativeTime value={item.timestamp} past />}
+                  </span>
+                </div>
+
+                {/* ioiti-ui: what it does in a Hint, not a title. */}
+                {!item.read && (
+                  <Hint content={inBar ? '' : words.markRead}>
+                    <button
+                      type="button"
+                      onClick={() => onMarkAsRead(item.id)}
+                      className={cn(
+                        'p-1 rounded-md text-muted-foreground hover:text-foreground hover:bg-surface-raised transition-[color,background-color,scale] shrink-0',
+                        PRESSABLE,
+                        inBar && 'relative -my-1.5 grid size-11 place-items-center rounded-full p-0'
+                      )}
+                      aria-label={words.markNotificationRead}
+                    >
+                      <CheckCheck className={inBar ? 'size-4' : 'size-3.5'} />
+                    </button>
+                  </Hint>
+                )}
+              </div>
+            );
+          })}
+          </Room>
+        )}
+      </div>
+
+      {footer && (
+        <div className="border-t border-border px-4 py-2.5 text-xs text-muted-foreground">{footer}</div>
+      )}
+    </>
+  );
+
   return (
-    <div className={cn('relative inline-block', className)}>
+    <div className={cn('relative inline-block', className, inBar && PHONE_BAR_FOLDS)}>
       {/* Bell Trigger Button */}
       <motion.button
         ref={triggerRef}
@@ -213,6 +353,7 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({
         transition={{ ...motionTransitions.easeSoft, duration: 0.5 }}
         onAnimationComplete={() => setIsShaking(false)}
         aria-expanded={isPanelOpen}
+        aria-haspopup={inBar ? 'dialog' : undefined}
         aria-label={
           unreadCount > 0
             ? words.unread(unreadCount)
@@ -220,7 +361,7 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({
         }
         className={cn(
           'relative cursor-pointer transition-colors',
-          triggerClassName ??
+          inBar ? cn(PHONE_BAR_CONTROL, 'text-muted-foreground') : triggerClassName ??
             // ioiti-ui: the top bar's icon buttons' look (IconButton), where it sits: square, quiet until hovered, giving
             // a little when pressed; held as pressed while its panel is open. EasyUI's was a bordered box that grew.
             cn(
@@ -242,6 +383,8 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({
               transition={motionTransitions.springSnappy}
               className={cn(
                 'absolute -top-1 -right-1 flex items-center justify-center rounded-full font-mono font-semibold tabular-nums border-2 border-background',
+                // ioiti-ui: on the bar's own surface, against its icon.
+                inBar && 'top-1.5 right-0.5 border-surface',
                 TONE_SOLID.negative,
                 showCount
                   ? 'min-w-[18px] h-[18px] px-1 text-[11px]'
@@ -254,11 +397,47 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({
         </AnimatePresence>
       </motion.button>
 
+      {/* ioiti-ui: held by the bar of a phone: its title and Read all in the bar's row, the list above, the focus kept as in
+          its panel. */}
+      {inBar && (
+        <PhoneBarPanel
+          open={isPanelOpen}
+          label={words.notifications}
+          title={
+            <div className="flex items-center gap-2">
+              <span className="truncate">{words.notifications}</span>
+              {unreadSaid}
+            </div>
+          }
+          actions={
+            unreadCount > 0 &&
+            onMarkAllAsRead && (
+              <button
+                type="button"
+                onClick={onMarkAllAsRead}
+                onFocus={followFocus}
+                className={cn(PHONE_BAR_CONTROL, 'px-3 text-xs text-muted-foreground hover:text-foreground')}
+              >
+                {words.readAll}
+              </button>
+            )
+          }
+          closeLabel={words.close}
+          onClose={close}
+        >
+          {() => (
+            <div ref={layerRef} tabIndex={-1} onFocus={followFocus} className="outline-none">
+              {content()}
+            </div>
+          )}
+        </PhoneBarPanel>
+      )}
+
       {/* Floating Notification Panel */}
       {typeof document !== 'undefined' &&
         createPortal(
       <AnimatePresence>
-        {isPanelOpen && (
+        {isPanelOpen && !inBar && (
           <motion.div
             ref={layerRef}
             tabIndex={-1}
@@ -279,11 +458,7 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({
             <div className="flex items-center justify-between px-4 py-3 border-b border-border bg-surface-raised glass:bg-transparent">
               <div className="flex items-center gap-2">
                 <span className="text-sm font-semibold text-foreground">{words.notifications}</span>
-                {unreadCount > 0 && (
-                  <span className={cn('px-1.5 py-0.5 rounded-full border text-[11px] font-mono tabular-nums', TONE_SOFT.negative, TONE_LINE.negative)}>
-                    <Count>{words.newCount(unreadCount)}</Count>
-                  </span>
-                )}
+                {unreadSaid}
               </div>
 
               <div className="flex items-center gap-1">
@@ -302,7 +477,7 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({
                 )}
                 <button
                   type="button"
-                  onClick={() => setPanelOpen(false)}
+                  onClick={close}
                   className={CLOSE_SM}
                   aria-label={words.close}
                 >
@@ -311,120 +486,7 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({
               </div>
             </div>
 
-            {/* ioiti-ui: the last list read stays under an error, which says it is not up to date. */}
-            {failed && notifications.length > 0 && (
-              <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b border-border px-4 py-2 text-sm text-negative">
-                <span className="min-w-0">{failedSaid}</span>
-                {retry}
-              </div>
-            )}
-
-            {/* List */}
-            {/* ioiti-ui: a stop of the keyboard while it scrolls holding no control (listRegion, above). */}
-            <div ref={listRef} {...listRegion} className="min-h-0 max-h-80 overflow-y-auto">
-              {notifications.length === 0 && failed ? (
-                // ioiti-ui: what is true when nothing could be read: not "No notifications right now".
-                <div className="py-8 px-4 text-center">
-                  <AlertCircle aria-hidden="true" className="size-6 text-negative mx-auto mb-2" />
-                  <p className="text-sm text-negative">{failedSaid}</p>
-                  {retry && <div className="mt-3 flex justify-center">{retry}</div>}
-                </div>
-              ) : notifications.length === 0 && loading ? (
-                // ioiti-ui: entries to come, as high as they will be; named for screen readers.
-                <div role="status" aria-label={words.loading} className="divide-y divide-border/40">
-                  {[0, 1, 2].map((row) => (
-                    <div key={row} className="p-3 flex items-start gap-3">
-                      <Skeleton className="size-2 rounded-full mt-1.5 shrink-0" />
-                      <div className="flex-1 space-y-2">
-                        <Skeleton className="h-3 w-4/5" />
-                        <Skeleton className="h-2.5 w-1/4" />
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              ) : notifications.length === 0 ? (
-                <div className="py-8 px-4 text-center">
-                  <Bell className="size-6 text-muted-foreground mx-auto mb-2" />
-                  <p className="text-xs text-muted-foreground">{words.empty}</p>
-                </div>
-              ) : (
-                // ioiti-ui: one that comes, or goes, and the others make room for it (Room).
-                <Room ref={entriesRef} className="divide-y divide-border/40">
-                {notifications.map((item) => {
-                  const messageClass = cn(
-                    'text-sm leading-relaxed text-muted-foreground',
-                    !item.read && 'font-medium text-foreground'
-                  );
-
-                  return (
-                    <div
-                      key={item.id}
-                      className={cn(
-                        'p-3 flex items-start gap-3 transition-colors hover:bg-surface-hover',
-                        !item.read && 'bg-surface-hover'
-                      )}
-                    >
-                      <span
-                        aria-hidden="true"
-                        className={cn(
-                          'size-2 rounded-full mt-1.5 shrink-0 transition-colors',
-                          item.read ? 'bg-transparent' : DOT[item.tone ?? 'danger'],
-                          'relative'
-                        )}
-                      >
-                        {!item.read && (item.tone ?? 'danger') === 'danger' && (
-                          <span data-beat="" className={cn('absolute inset-0 rounded-full opacity-0 motion-safe:animate-beat', TONE_MARK.negative)} />
-                        )}
-                      </span>
-
-                      <div className="flex-1 min-w-0">
-                        {/* ioiti-ui: an entry that leads somewhere is a link; followed, it is read and the panel closes. */}
-                        {item.href !== undefined ? (
-                          <LinkComponent
-                            href={item.href}
-                            onClick={(e: React.MouseEvent) => {
-                              onMarkAsRead(item.id);
-                              if (isPlainClick(e)) setPanelOpen(false);
-                            }}
-                            className={cn(messageClass, 'block underline-offset-2 hover:underline')}
-                          >
-                            {item.message}
-                          </LinkComponent>
-                        ) : (
-                          <p className={messageClass}>{item.message}</p>
-                        )}
-                        {item.detail && (
-                          <p className="text-xs text-muted-foreground leading-relaxed [overflow-wrap:anywhere]">{item.detail}</p>
-                        )}
-                        {/* ioiti-ui: a Date is said from now ("3 min ago", the day it was only in EasyUI), a string as the application wrote it. */}
-                        <span className="text-xs font-mono text-muted-foreground mt-1 block">
-                          {typeof item.timestamp === 'string' ? item.timestamp : <RelativeTime value={item.timestamp} past />}
-                        </span>
-                      </div>
-
-                      {/* ioiti-ui: what it does in a Hint, not a title. */}
-                      {!item.read && (
-                        <Hint content={words.markRead}>
-                          <button
-                            type="button"
-                            onClick={() => onMarkAsRead(item.id)}
-                            className={cn('p-1 rounded-md text-muted-foreground hover:text-foreground hover:bg-surface-raised transition-[color,background-color,scale] shrink-0', PRESSABLE)}
-                            aria-label={words.markNotificationRead}
-                          >
-                            <CheckCheck className="size-3.5" />
-                          </button>
-                        </Hint>
-                      )}
-                    </div>
-                  );
-                })}
-                </Room>
-              )}
-            </div>
-
-            {footer && (
-              <div className="border-t border-border px-4 py-2.5 text-xs text-muted-foreground">{footer}</div>
-            )}
+            {content()}
           </motion.div>
         )}
       </AnimatePresence>,

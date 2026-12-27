@@ -23,13 +23,13 @@ npm run check    # lint, the guide below, the doctor, types, tests, then the bui
 ## ioiti-ui
 
 This application is made with ioiti-ui, its design system: the design, the components, the shell. What stands between
-the two marks is written by `npx ioiti-ui guide` from the version installed: change nothing in it, and run the command
-again after an update.
+the two marks is written by `npx ioiti-ui guide` from the version installed: change nothing in it, and run it again
+after an update.
 
 ### Before writing markup
 
 What a page needs is, almost always, a component of the package. Look in the list below first: a page next door may be
-older than the component, and is no model to copy.
+older than the component: no model to copy.
 
 - **Rows of records or figures**: `Table` (`density="compact"` for a screen of data, `"dense"` for figures read
   across, `"tight"` for a long list of them), never a `<table>` with classes of its own; its totals in a `TableFoot`,
@@ -66,7 +66,7 @@ older than the component, and is no model to copy.
 ### The rules of the design
 
 - **Two values for every colour**: a token that has both (`text-muted-foreground`, `bg-surface`, `text-positive`).
-  A colour named by hand (a step of a palette, a hex, white or black) has its dark value beside it
+  A colour named by hand (a palette's step, a hex, white or black) has its dark value beside it
   (`text-neutral-600 dark:text-neutral-400`), never one theme alone.
 - **Text is 4.5:1 on its surface, and colour is never alone**: a status has its word, a change its sign.
 - **One focus ring**, the stylesheet's: no ring of a component's own. A field that takes text shows its focus by its
@@ -76,7 +76,8 @@ older than the component, and is no model to copy.
 - **One dialog at a time.** What opens beside its trigger is the package's (`Popover`, `DropdownMenu`), never placed
   by hand.
 - **Motion is the package's**: a layer of your own takes `motionEntrances`; nothing loops.
-- **A test finds a component as a person does**, by its role and its name, never by its markup or its classes.
+- **Fixed to the window's foot**: `bottom` adds `var(--phone-bar-room,0px)`.
+- **A test finds a component as a person does**, by its role and name, never its markup or classes.
 
 ### Where to read more
 

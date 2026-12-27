@@ -13,6 +13,7 @@ What happened while the page was open, newest first, each leading to where it is
 - An entry with an `href` is a link (the application's); followed, it is marked read and the list closes. Its list is a layer of the page, placed under the bell; a press elsewhere closes it.
 - Give each entry a `tone`: an unread one without it is drawn as `danger`, whose dot beats once as it is shown. An error is `negative`.
 - It sits at the end of the top bar, drawn as an `IconButton`. Under glass its list is `glass-float`.
+- In the bar of a phone (the `end` of `AppShell`'s `phoneBar`), its list opens in the bar, its title and Read all in the bar's own row, each entry a link as wide as the bar. The bell gives its room up while a page is read.
 - An entry that comes makes room in the list, one that goes closes it up, and the digits of the count roll.
 
 ## Accessibility

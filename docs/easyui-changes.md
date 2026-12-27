@@ -1088,6 +1088,14 @@ otherwise).
   of the way by `src/components/LeavesInPlace.tsx`, no longer by framer's `popLayout`, which adds a style sheet to the page
   for each: Safari styled the whole page again at it, and as it was taken away. `check-source` refuses it. The list of
   `animated-file-upload` fades where it was; its margin, counted twice, had it drop first.
+- `sidebar` (1.16.0): what it holds is `SidebarPanel`, exported to the shell, with `touch` for the bar of a phone
+  (AppShell's `phoneBar`): rows of 44 px, a rule beside the name of a section that folds, the foot in two columns, one
+  scroll for the whole in a window under 30rem high. The gravest of its badges (`gravestBadge`), its words
+  (`useUnseenWords`) and its dot (`UnseenDot`) are the bar's too. The sidebar and its drawer draw what they drew.
+- `notification-bell`, `dynamic-island` (1.16.0): in that bar, their panel is the bar's (`src/components/PhoneBarPanel.tsx`),
+  its title in the bar's row; the bell's entries lead somewhere on their whole width, their buttons 44 px.
+- `velocity-toast`, `undo-toast`, `selection-basket`, `scroll-progress-nav` (1.16.0): at the foot of the window, above
+  that bar (`--phone-bar-room`, 0 where there is none).
 
 ## ioiti-ui's own changes
 

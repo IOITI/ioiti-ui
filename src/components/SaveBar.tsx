@@ -3,6 +3,7 @@ import { useContext, useEffect, useId, useLayoutEffect, useRef, useState } from 
 import type { ReactNode } from 'react'
 
 import { announce } from '../lib/announce.js'
+import { footTaken } from '../lib/foot.js'
 import { motionEntrances } from '../lib/motion-recipes.js'
 import { TOAST } from '../lib/recipes.js'
 import { cn } from '../lib/utils.js'
@@ -128,7 +129,7 @@ export function SaveBar({
   // The toasts clear it while it is there.
   useLayoutEffect(() => {
     if (!lift) return
-    lift(key, shown ? (bar.current?.offsetHeight ?? 56) + 16 : 0)
+    lift(key, shown ? footTaken(bar.current) : 0)
     return () => lift(key, 0)
   }, [lift, key, shown])
 

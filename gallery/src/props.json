@@ -988,6 +988,12 @@
     "description": "The right end of the top bar (search, notifications…): the theme button by default, `null` for nothing."
    },
    {
+    "name": "phoneBar",
+    "type": "boolean | PhoneBarOptions",
+    "default": "false",
+    "description": "On a phone (under 768px), one bar at the foot of the page, under the thumb, in place of the top bar and of the drawer: where the page is, a step up, the states (`topBarChips`), and the whole menu once it is pressed or drawn up. What opens from it opens in it. `true`, or what else it holds: `PhoneBarOptions`. A wider window keeps its sidebar and its top bar."
+   },
+   {
     "name": "isWide",
     "type": "(pathname: string) => boolean",
     "description": "The pages that take the whole width (an editor beside its preview, a chart); the others stop at 80rem."
@@ -7511,6 +7517,12 @@
     "description": "The right end of the top bar (search, notifications…): the theme button by default, `null` for nothing."
    },
    {
+    "name": "phoneBar",
+    "type": "boolean | PhoneBarOptions",
+    "default": "false",
+    "description": "On a phone (under 768px), one bar at the foot of the page, under the thumb, in place of the top bar and of the drawer: where the page is, a step up, the states (`topBarChips`), and the whole menu once it is pressed or drawn up. What opens from it opens in it. `true`, or what else it holds: `PhoneBarOptions`. A wider window keeps its sidebar and its top bar."
+   },
+   {
     "name": "isWide",
     "type": "(pathname: string) => boolean",
     "description": "The pages that take the whole width (an editor beside its preview, a chart); the others stop at 80rem."
@@ -9344,8 +9356,7 @@
     "values": [
      "collapsed",
      "expanded"
-    ],
-    "default": "'collapsed'"
+    ]
    },
    {
     "name": "state",

@@ -3,7 +3,8 @@
 //
 // Left out in jsdom, which lays nothing out and reads no stylesheet (css: false): contrast (the colours are held by
 // gallery/src/tokens.test.ts, on every surface of every look), a link told apart from its text by colour, the size
-// of a target, and whether a scrolling region can be reached (what scrolls is unknown). A real browser checks them.
+// of a target, and whether a scrolling region can be reached (what scrolls is unknown). A real browser checks them, and
+// what a frame holds (an example in a window of its own), a page apart that jsdom does not load.
 import axe from 'axe-core'
 import type { NodeResult, Result, RunOptions } from 'axe-core'
 import { expect } from 'vitest'
@@ -22,6 +23,7 @@ export async function axeViolations(node: Element = document.body, { disable = [
     runOnly: { type: 'tag', values: TAGS },
     rules: Object.fromEntries([...OFF_IN_JSDOM, ...disable].map((rule) => [rule, { enabled: false }])),
     resultTypes: ['violations'],
+    iframes: false,
   }
   const results = await axe.run(node, options)
   return results.violations

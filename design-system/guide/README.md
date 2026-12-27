@@ -87,7 +87,7 @@ An accent colours what is **chosen, current or primary**: a filled primary butto
 - **Every section sits in a `Panel`**: `radius-2xl` corners, a `border` at 70%, `surface` at 50% (25% in dark) over `background`, its body padded `panel-padding` (20px). What is inside a panel has no second card around it; a nested box is a `PanelInset`: `radius-xl`, a fainter border, `surface-raised` at 60% (`glass-raised` under glass).
 - A part of a sheet, a dialog or a panel is a `Section`: its title, then what it holds, a line of `border` at 70% between two parts. In a sheet or a dialog a bar of 3px stands beside its title, `foreground` or the accent's `brand`: nothing else has one, but a `Panel` that asks for it (`bar`). Its `icon`, where every part has one, takes the bar's place. Where the description says what is set or read beside it, an `AnnotatedSection`: the title in a column, what it holds in another, one over the other without the room for both.
 - Rows of a list or a table are apart by `border` at 40%.
-- The top bar is `topbar-height` (56px). Controls are `control-height` (40px) at size md, 32px at sm, 24px at xs (inline on a line of text or a row).
+- The top bar is `topbar-height` (56px). On a phone, the shell's one bar (`AppShell`'s `phoneBar`) is as high, `spacing` 4 (16px) from the foot and the sides of the screen, its corners `radius-3xl`, its controls 44px. Controls are `control-height` (40px) at size md, 32px at sm, 24px at xs (inline on a line of text or a row).
 
 ## Shape and depth
 

@@ -4,6 +4,7 @@ import type { ReactNode } from 'react'
 
 import { Hint } from '../components/Hint.js'
 import { useLinkComponent } from '../components/link-context.js'
+import { useInPhoneBar } from '../components/phone-bar-context.js'
 import { motionEntrances } from '../lib/motion-recipes.js'
 import { TONE_SOFT } from '../lib/recipes.js'
 import { cn } from '../lib/utils.js'
@@ -41,6 +42,7 @@ export interface StateChipProps {
 export function StateChip({ href, tone, icon, label, hint }: StateChipProps) {
   const Link = useLinkComponent()
   const bar = useContext(TopBarContext)
+  const inPhoneBar = useInPhoneBar()
   const [comes] = useState(() => bar?.current ?? false)
   // Cut at its edge while it unfolds alone: its focus ring is drawn around it.
   const [open, setOpen] = useState(!comes)
@@ -60,6 +62,8 @@ export function StateChip({ href, tone, icon, label, hint }: StateChipProps) {
           aria-label={label}
           className={cn(
             'inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full px-2 text-xs font-medium transition-colors lg:px-2.5',
+            // In a phone's bar, its ground a little larger, and what a thumb presses larger still: as StateSummary's.
+            inPhoneBar && 'relative h-9 min-w-9 justify-center before:absolute before:-inset-x-0.5 before:-inset-y-1 [&>svg]:size-4',
             CHIP_TONE[tone],
           )}
         >

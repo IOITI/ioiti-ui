@@ -12,7 +12,7 @@ components, an application shell, for Tailwind CSS 4. Installed by applications 
 | `src/theme.js` | the pre-paint theme script, a file of its own (no inline script under a strict CSP) |
 | `src/components/ui/` | EasyUI's components, changed (`docs/easyui-changes.md`) |
 | `src/components/` | the blocks of pages, the providers and their contexts, the recipe components |
-| `src/shell/` | the application shell, the trail, the 404, the sign-in frame |
+| `src/shell/` | the application shell, the bar of a phone (`PhoneBar.tsx`), the trail, the 404, the sign-in frame |
 | `src/lib/` | helpers (`cn`, formats, theme, CSV, dates, date maths, keys, the clock), what a page keeps in its address (`address.ts`: `param`, a table's state), a server's events (`event-stream.ts`), a locale's week, clock and numbers (`locale.ts`), the catalogue's kit (`messages.ts`), the two tones (`tones.ts`), what is deprecated (`deprecations.ts`, `deprecated.ts`), the placing of a layer (`anchor.ts`), a frame that scrolls (`scroll-region.ts`), the charts' scales and colours, EasyUI's chart helpers |
 | `src/locales/` | the words the package says: English's catalogue (`en.ts`, a file per namespace in `en/`), the one every language is typed after, and French's (`fr.ts`, `fr/`); the entries `ioiti-ui/locales/en` and `ioiti-ui/locales/fr` |
 | `src/react-router/` | the adapter for React Router, the only code that imports it |
@@ -169,6 +169,14 @@ E2E_SOURCE=1 E2E_PORT=4181 npm run e2e -- a11y.spec   # on the source (vite's de
 - **A layer placed beside its trigger** (a popover, a menu, a list) is placed by `src/lib/anchor.ts`
   (`useAnchoredLayer`): in `document.body`, following its trigger, its Escape and Tab its own inside a dialog.
   No new placement written by hand.
+- **There is one thing at the foot of a phone**: AppShell's `phoneBar` (`src/shell/PhoneBar.tsx`; a phone is `PHONE`,
+  `src/shell/phone.ts`), which holds what its controls open. A control of the top bar that opens a layer asks
+  `useInPhoneBar()` and gives its panel to `PhoneBarPanel` (`src/components/phone-bar-context.ts`), never a layer of its own
+  there; what gives its room up while a page is read takes `PHONE_BAR_FOLDS`. The bar's room is `<main>`'s own padding, above
+  which what is `sticky` stands by itself; what is `fixed` to the foot of the window adds `var(--phone-bar-room,0px)` to its
+  `bottom`, and what the toasts clear is measured (`footTaken`, `src/lib/foot.ts`). A part of the page laid over all of it (a
+  panel made large) is laid over the bar too, which stands under its scrim. A wide window is drawn as without it, to the
+  letter (`PhoneBar.test.tsx`).
 - **What scrolls and holds no control** (a table's frame, code, a sheet's body, a page of text) is a stop of the
   keyboard while it scrolls, a region named by what it holds: `useScrollRegion` (`src/lib/scroll-region.ts`), never a
   tab index measured by hand. What fits is no stop, nor a frame that holds a control, which Tab reaches.
@@ -357,7 +365,10 @@ E2E_SOURCE=1 E2E_PORT=4181 npm run e2e -- a11y.spec   # on the source (vite's de
   canvas. It records what was asked of the library (each series' data and options, the calls in order) and holds a time
   scale of logical indexes, as the library's; a real browser draws the real one (`e2e/`).
 - jsdom has no `matchMedia`, `ResizeObserver` or `IntersectionObserver`: the components guard their use;
-  `src/test/systemTheme.ts` stands in for the system's theme.
+  `src/test/systemTheme.ts` stands in for the system's theme, `src/test/phone.ts` for a phone's window (`stubPhone`).
+- What is drawn for a phone is told by the window's width: its example says `phone: true` (`category.ts`), and the gallery
+  shows it in a frame as wide as one (`gallery/src/catalogue/PhoneWindow.tsx`), alone at `/frame/<category>/<family>/<id>`,
+  where `e2e/phone.spec.ts` and the keyboard's journeys read it too.
 - The gallery's tests render every page through its router: a page that throws fails them, and so does a link
   that leaves `/ioiti-ui/`, the path CI publishes `main`'s gallery at on GitHub Pages (`vite build --base`). A
   category's examples are a chunk loaded with its pages (the route's `lazy`): a test waits for the page's heading.

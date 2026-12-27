@@ -16,6 +16,11 @@ export interface ExampleInfo {
    * (RouterApart), which React Router would not let it stand inside.
    */
   ownRouter?: boolean
+  /**
+   * It is what a phone shows, told by the width of the window: drawn in one of its own (PhoneWindow), at an address
+   * outside the gallery's shell (`/frame/<category>/<family>/<example>`).
+   */
+  phone?: boolean
 }
 
 /**

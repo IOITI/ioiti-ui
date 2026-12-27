@@ -11,7 +11,7 @@ function SignOut() {
   return <SidebarFooterButton icon={<LogOut />} label="Sign out" onClick={() => void navigate('/login')} />
 }
 
-/** The shell, which shows a thin bar under the top bar while the next page loads (its code, its data). */
+/** The shell, which shows a thin line along its bar while the next page loads (its code, its data). */
 export function Shell() {
   const navigation = useNavigation()
   return (
@@ -27,6 +27,9 @@ export function Shell() {
           <ThemeToggle />
         </>
       }
+      // On a phone, one bar at the foot of the page in place of the top bar: the menu holds the rest of it. What is
+      // looked at all day (a NotificationBell) goes in its `end`, a search in its `onSearch`.
+      phoneBar
     />
   )
 }

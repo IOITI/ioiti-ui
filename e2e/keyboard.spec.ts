@@ -167,7 +167,8 @@ test.describe('the shell', () => {
   test('the sidebar’s drawer at a phone’s width: its button opens it, the focus on the page shown, Tab stays in, Escape gives it back', { tag: ['@smoke'] }, async ({ page, browserName }) => {
     const { next, back } = tabKeys(browserName)
     await page.setViewportSize({ width: 375, height: 800 })
-    await visit(page, '/components')
+    // A shell without `phoneBar`: the gallery's own has the bar (below).
+    await visit(page, '/frame/shell/app-shell/in-a-box')
     const button = page.getByRole('button', { name: 'Open navigation' })
     await button.focus()
     await page.keyboard.press('Enter')
@@ -175,7 +176,7 @@ test.describe('the shell', () => {
     await expect(drawer).toBeVisible()
     await expect(button).toHaveAttribute('aria-expanded', 'true')
     // Where the reader is: the page shown, in the menu.
-    await expect(drawer.getByRole('link', { name: 'All components' })).toBeFocused()
+    await expect(drawer.getByRole('link', { name: /^Orders/ })).toBeFocused()
 
     await tabsStayIn(page, drawer, next)
     await tabsStayIn(page, drawer, back)
@@ -184,6 +185,40 @@ test.describe('the shell', () => {
     await expect(drawer).toBeHidden()
     await expect(button).toBeFocused()
     await expect(button).toHaveAttribute('aria-expanded', 'false')
+  })
+
+  test('the bar of a phone: its name opens the menu on the page shown, Tab stays in, Escape gives the focus back; what opens from it opens in it', { tag: ['@smoke'] }, async ({ page, browserName }) => {
+    const { next, back } = tabKeys(browserName)
+    await page.setViewportSize({ width: 375, height: 800 })
+    await visit(page, '/frame/shell/app-shell/on-a-phone')
+    const bar = page.getByRole('banner')
+    const where = bar.getByRole('button', { name: /^Navigation, / })
+    await where.focus()
+    await page.keyboard.press('Enter')
+    const menu = page.getByRole('dialog', { name: 'Navigation' })
+    await expect(menu).toBeVisible()
+    await expect(menu.getByRole('link', { name: /^Orders/ })).toBeFocused()
+    await tabsStayIn(page, menu, next)
+    await tabsStayIn(page, menu, back)
+    await page.keyboard.press('Escape')
+    await expect(menu).toBeHidden()
+    await expect(where).toBeFocused()
+
+    const bell = bar.getByRole('button', { name: /unread notifications/ })
+    await bell.focus()
+    await page.keyboard.press('Enter')
+    const list = page.getByRole('dialog', { name: 'Notifications' })
+    await expect(list).toBeVisible()
+    await expect.poll(() => holdsFocus(list)).toBe(true)
+    await tabsStayIn(page, list, next)
+    await page.keyboard.press('Escape')
+    await expect(list).toBeHidden()
+    await expect(bell).toBeFocused()
+
+    // A wide window has its sidebar and its top bar.
+    await page.setViewportSize({ width: 1280, height: 800 })
+    await expect(where).toHaveCount(0)
+    await expect(page.getByRole('navigation', { name: 'Main' })).toBeVisible()
   })
 })
 
