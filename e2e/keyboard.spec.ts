@@ -5,7 +5,7 @@
 // The pages and journeys tagged @smoke run in Firefox and WebKit too.
 import type { Locator, Page } from '@playwright/test'
 
-import { arrived, expect, test } from './fixtures'
+import { arrived, expect, tabKeys, test } from './fixtures'
 
 /** A page of the gallery, once it has arrived. */
 async function visit(page: Page, path: string): Promise<void> {
@@ -29,15 +29,6 @@ async function mod(page: Page): Promise<'Meta' | 'Control'> {
     return /mac|iphone|ipad|ipod/i.test(platform)
   })
   return apple ? 'Meta' : 'Control'
-}
-
-/**
- * Tab and Shift+Tab as a keyboard's user presses them, to reach every control and link: in WebKit on a Mac, Tab goes
- * from text field to text field only (Safari's default), and Option+Tab reaches the rest.
- */
-function tabKeys(browserName: string): { next: string; back: string } {
-  const option = browserName === 'webkit' && process.platform === 'darwin' ? 'Alt+' : ''
-  return { next: `${option}Tab`, back: `${option}Shift+Tab` }
 }
 
 /** The words of the option a combobox's keys are on (its aria-activedescendant), the focus staying where it is. */
@@ -767,10 +758,10 @@ test.describe('a part read at a time', () => {
   test('CandlestickChart: the crosshair and the readout say the same bar while the view slides and zooms: the one the keys reached, the one under a pointer at rest', async ({ page }) => {
     // What the library draws is no text of the page: the words it gives its canvases are kept as it draws them.
     await page.addInitScript(() => {
-      const drawn: string[] = []
+      const drawn: { text: string; on: HTMLCanvasElement }[] = []
       const fillText = CanvasRenderingContext2D.prototype.fillText
       CanvasRenderingContext2D.prototype.fillText = function (text, x, y, maxWidth) {
-        drawn.push(text)
+        drawn.push({ text, on: this.canvas })
         return maxWidth === undefined ? fillText.call(this, text, x, y) : fillText.call(this, text, x, y, maxWidth)
       }
       Object.assign(window, { drawn })
@@ -778,13 +769,15 @@ test.describe('a part read at a time', () => {
     await visit(page, '/components/charts/candlestick-chart')
     const day = example(page, 'a-day')
     const figure = (name: string) => day.locator('dl > div').filter({ has: page.getByText(name, { exact: true }) }).locator('dd')
-    // What the last frames drew: the crosshair's labels, the moment on the axis of time and the price on its scale.
+    // What the last frames drew: the crosshair's labels, the moment on the axis of time and the price on its scale. Of this
+    // chart alone: another of the page draws too as a bar comes to it.
     const labels = () =>
-      page.evaluate(async () => {
-        const { drawn } = window as unknown as { drawn: string[] }
+      day.evaluate(async (example) => {
+        const { drawn } = window as unknown as { drawn: { text: string; on: HTMLCanvasElement }[] }
         const frames = (count: number) => new Promise<void>((done) => (count === 0 ? done() : requestAnimationFrame(() => void frames(count - 1).then(done))))
         await frames(3)
-        return { moment: drawn.filter((text) => /^\d\d \w{3}, \d\d:\d\d$/.test(text)).at(-1), last: drawn.slice(-60) }
+        const own = drawn.filter(({ on }) => example.contains(on)).map(({ text }) => text)
+        return { moment: own.filter((text) => /^\d\d \w{3}, \d\d:\d\d$/.test(text)).at(-1), last: own.slice(-60) }
       })
     const plot = day.getByRole('application')
     await plot.scrollIntoViewIfNeeded()

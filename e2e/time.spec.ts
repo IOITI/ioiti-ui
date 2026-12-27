@@ -1,86 +1,97 @@
 // What goes from one moment to another without a jump: a message that comes, a chart sent elsewhere, a day played again, a
-// panel that opens large. Read as it is drawn, frame after frame, on the Motion page: only a browser can say it.
+// panel that opens large. Read on its way, at set times of it, on the Motion page: only a browser can say it.
 import type { Page } from '@playwright/test'
 
-import { arrived, expect, test } from './fixtures'
+import { arrived, expect, stopClock, tabKeys, test } from './fixtures'
 
 async function open(page: Page) {
   await page.goto('foundations/motion')
   await arrived(page)
 }
 
-/** Presses the button *press*, then reads one measure of the element *of* at each frame, for *ms*. */
-const filmed = (page: Page, press: string, of: string, measure: 'top' | 'left' | 'height' | 'width', ms = 600) =>
+/**
+ * Presses the button *press* of *scene*, by its words or its name, then reads one measure of the element *of* in it: as it
+ * was, along its way, and once it is there. What the browser animates there is held at set times of its way, early ones, since
+ * it starts fast, and its last: a slow machine draws few frames of it.
+ */
+const filmed = (page: Page, scene: string, press: string, of: string, measure: 'top' | 'left' | 'width') =>
   page.evaluate(
-    async ([press, of, measure, ms]) => {
-      const scene = document.querySelector(of.split(' ')[0])!
-      const button = [...scene.querySelectorAll('button')].find((each) => each.textContent?.trim() === press)
+    async ([scene, press, of, measure]) => {
+      const box = document.querySelector(scene)!
+      const button = [...box.querySelectorAll('button')].find((each) => [each.textContent?.trim(), each.getAttribute('aria-label')].includes(press))
       if (!button) throw new Error(`no button "${press}"`)
       button.scrollIntoView({ block: 'center', behavior: 'instant' })
       await new Promise(requestAnimationFrame)
-      const read = () => document.querySelector(of)!.getBoundingClientRect()[measure]
-      const values = [read()]
-      button.click()
-      const until = performance.now() + ms
-      while (performance.now() < until) {
-        await new Promise(requestAnimationFrame)
-        values.push(read())
+      const values: number[] = []
+      const read = () => {
+        const part = box.querySelector(of)
+        if (part) values.push(part.getBoundingClientRect()[measure])
       }
+      read()
+      button.click()
+      // Drawn by the next frame, and on its way.
+      await new Promise(requestAnimationFrame)
+      const ways = box.getAnimations({ subtree: true }).filter((way) => Number.isFinite(way.effect!.getComputedTiming().endTime))
+      for (const way of ways) way.pause()
+      for (const share of [0.05, 0.1, 0.2, 0.3, 0.45, 0.999]) {
+        for (const way of ways) way.currentTime = share * Number(way.effect!.getComputedTiming().endTime)
+        read()
+      }
+      for (const way of ways) way.play()
+      while (ways.some((way) => way.playState === 'running')) await new Promise(requestAnimationFrame)
+      await new Promise(requestAnimationFrame)
+      read()
       return values
     },
-    [press, of, measure, ms] as const,
+    [scene, press, of, measure] as const,
   )
 
 /**
- * Clicks *press* in the scene *id*, then counts the pictures drawn by its chart, a canvas, at each frame for *ms*: one, it
- * was not drawn again; two or three, at once (a library may draw its last frame twice); more, on its way.
+ * Clicks *press* in the scene *id*, then counts the pictures its chart, a canvas, shows, looked at each 40 ms of the page's
+ * clock, moved by hand: one, it was not drawn again; two or three, at once (a library may draw its last frame twice); more, on
+ * its way.
  */
-const pictures = (page: Page, id: string, press: string, ms = 600) =>
-  page.evaluate(
-    async ([id, press, ms]) => {
-      const scene = document.getElementById(id)!
-      const button = [...scene.querySelectorAll<HTMLElement>('button, [role="radio"]')].find((each) => each.textContent?.trim() === press)
-      if (!button) throw new Error(`no button "${press}"`)
-      scene.scrollIntoView({ block: 'center', behavior: 'instant' })
-      const canvas = [...scene.querySelectorAll('canvas')].sort((a, b) => b.width * b.height - a.width * a.height)[0]
-      const small = new OffscreenCanvas(96, 48).getContext('2d', { willReadFrequently: true })!
-      const read = () => {
-        small.clearRect(0, 0, 96, 48)
-        small.drawImage(canvas, 0, 0, 96, 48)
-        return small.getImageData(0, 0, 96, 48).data.join()
-      }
-      const seen = new Set([read()])
-      button.click()
-      const until = performance.now() + ms
-      while (performance.now() < until) {
-        await new Promise(requestAnimationFrame)
-        seen.add(read())
-      }
-      return seen.size
-    },
-    [id, press, ms] as const,
-  )
-
-/** Seen between where it was and where it is, twice at least (a slow machine draws few frames of a way), and never beyond. */
-function expectGlide(values: number[]) {
-  const [first, last] = [values[0], values.at(-1)!]
-  const way = Math.abs(last - first)
-  expect(way, `from ${first} to ${last}`).toBeGreaterThan(4)
-  const inside = values.filter((value) => value > Math.min(first, last) + 0.5 && value < Math.max(first, last) - 0.5)
-  expect(inside.length, values.map(Math.round).join(' ')).toBeGreaterThan(1)
-  for (const value of values) {
-    expect(value).toBeGreaterThan(Math.min(first, last) - 1)
-    expect(value).toBeLessThan(Math.max(first, last) + 1)
+async function pictures(page: Page, id: string, press: string) {
+  const scene = page.locator(`#${id}`)
+  await scene.evaluate((element) => element.scrollIntoView({ block: 'center', behavior: 'instant' }))
+  await stopClock(page)
+  const seen = await page.evaluateHandle(() => new Set<string>())
+  const look = () =>
+    scene.evaluate((element, seen) => {
+      const canvas = [...element.querySelectorAll('canvas')].sort((a, b) => b.width * b.height - a.width * a.height)[0]
+      const small = Object.assign(document.createElement('canvas'), { width: 96, height: 48 }).getContext('2d')!
+      small.drawImage(canvas, 0, 0, 96, 48)
+      seen.add(small.getImageData(0, 0, 96, 48).data.join())
+    }, seen)
+  await look()
+  await scene.getByText(press, { exact: true }).click()
+  for (let time = 0; time < 600; time += 40) {
+    await page.clock.runFor(40)
+    await look()
   }
+  await page.clock.resume()
+  return seen.evaluate((seen) => seen.size)
+}
+
+/** Further at each time than at the one before, never beyond where it goes, and seen between the two three times at least. */
+function expectGlide(values: number[]) {
+  const [first, way, said] = [values[0], values.at(-1)! - values[0], values.map((value) => value.toFixed(1)).join(' ')]
+  expect(Math.abs(way), said).toBeGreaterThan(4)
+  const shares = values.map((value) => (value - first) / way)
+  for (const [index, share] of shares.entries()) {
+    expect(share, said).toBeGreaterThan((shares[index - 1] ?? 0) - 0.02)
+    expect(share, said).toBeLessThan(1.02)
+  }
+  expect(shares.filter((share) => share > 0.02 && share < 0.98).length, said).toBeGreaterThan(2)
 }
 
 test.describe('a message under a condition of the page', () => {
   test('what is below makes room as it comes, and closes up as it goes', { tag: ['@smoke'] }, async ({ page }) => {
     await open(page)
     const alert = page.locator('#says').getByRole('alert')
-    expectGlide(await filmed(page, 'Close the shop', '#says button', 'top'))
+    expectGlide(await filmed(page, '#says', 'Close the shop', 'button', 'top'))
     await expect(alert).toHaveCount(1)
-    expectGlide(await filmed(page, 'Open the shop', '#says button', 'top'))
+    expectGlide(await filmed(page, '#says', 'Open the shop', 'button', 'top'))
     await expect(alert).toHaveCount(0)
     await expect(page.locator('#says')).not.toContainText('The shop is closed')
   })
@@ -88,17 +99,19 @@ test.describe('a message under a condition of the page', () => {
   test('is there at once where motion is reduced', { tag: ['@smoke'] }, async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' })
     await open(page)
-    const tops = await filmed(page, 'Close the shop', '#says button', 'top')
+    const tops = await filmed(page, '#says', 'Close the shop', 'button', 'top')
     expect(new Set(tops.map(Math.round)).size).toBe(2)
   })
 })
 
 test.describe('candles sent to a moment', () => {
+  test.beforeEach(({ page }) => page.clock.install())
+
   test('are drawn on their way there', { tag: ['@smoke'] }, async ({ page }) => {
     await open(page)
-    expect(await pictures(page, 'candles', 'The halt')).toBeGreaterThan(3)
+    expect(await pictures(page, 'candles', 'The halt')).toBeGreaterThan(6)
     // Far away: back, then in again.
-    expect(await pictures(page, 'candles', 'Friday')).toBeGreaterThan(3)
+    expect(await pictures(page, 'candles', 'Friday')).toBeGreaterThan(6)
     // The bars in view, as the table says them once there: Friday's, and no other day's.
     const rows = page.locator('#candles tbody tr')
     await expect(rows.first()).toContainText('18 Dec')
@@ -154,44 +167,33 @@ test.describe('a tab come back to', () => {
 })
 
 test.describe('what is chosen', () => {
-  /** Where the mark sent to what is chosen is, at each frame after *press*: nothing once it is taken away. */
-  const marks = (page: Page, press: string) =>
-    page.evaluate(async (press) => {
-      const scene = document.getElementById('sent')!
-      const button = [...scene.querySelectorAll<HTMLElement>('button')].find((each) => each.textContent?.trim() === press)!
-      button.scrollIntoView({ block: 'center', behavior: 'instant' })
-      await new Promise(requestAnimationFrame)
-      button.click()
-      const [seen, until] = [[] as number[], performance.now() + 700]
-      while (performance.now() < until) {
-        await new Promise(requestAnimationFrame)
-        const mark = button.querySelector(':scope > span[aria-hidden]')
-        if (mark) seen.push(mark.getBoundingClientRect().left)
-      }
-      return { seen, own: button.getBoundingClientRect().left, left: button.getAttribute('style') ?? '', drawn: button.querySelectorAll(':scope > span[aria-hidden]').length }
-    }, press)
+  /** Where the mark sent to what is chosen is, on its way there as *press* is chosen. */
+  const mark = 'button[aria-pressed="true"] > span[aria-hidden]'
+  const marks = (page: Page, press: string) => filmed(page, '#sent', press, mark, 'left')
 
   test('has its mark sent to it, and nothing left of the way', { tag: ['@smoke'] }, async ({ page }) => {
     await open(page)
-    const { seen, own, left, drawn } = await marks(page, '7 days')
+    const seen = await marks(page, '7 days')
     expectGlide(seen)
-    expect(Math.abs(seen.at(-1)! - own)).toBeLessThan(1)
-    expect(left).not.toContain('z-index')
-    expect(drawn).toBe(0)
-    await expect(page.locator('#sent').getByRole('button', { name: '7 days' })).toHaveAttribute('aria-pressed', 'true')
+    const chosen = page.locator('#sent').getByRole('button', { name: '7 days' })
+    await expect(chosen).toHaveAttribute('aria-pressed', 'true')
+    expect(Math.abs(seen.at(-1)! - (await chosen.boundingBox())!.x)).toBeLessThan(1)
+    await expect(page.locator('#sent').locator(mark)).toHaveCount(0)
+    await expect(chosen).not.toHaveAttribute('style', /z-index/)
   })
 
   test('has it at once where motion is reduced', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' })
     await open(page)
-    expect((await marks(page, '7 days')).seen).toEqual([])
+    expect(await marks(page, '7 days')).toEqual([])
+    await expect(page.locator('#sent').getByRole('button', { name: '7 days' })).toHaveAttribute('aria-pressed', 'true')
   })
 })
 
 test('an hour that passes moves its strip along, and leaves as many blocks', { tag: ['@smoke'] }, async ({ page }) => {
   await open(page)
-  // It ends where it was: from the first frame, a block further along.
-  expectGlide((await filmed(page, 'An hour passes', '#sent [role="img"]', 'left')).slice(1))
+  // It ends where it was: from the first time, a block further along.
+  expectGlide((await filmed(page, '#sent', 'An hour passes', '[role="img"]', 'left')).slice(1))
   await expect(page.locator('#sent').getByRole('img').locator('span')).toHaveCount(24)
 })
 
@@ -218,7 +220,7 @@ test('a table wider than its room fades on the side where there is more, not whi
   await expect.poll(fades).toBe('whole')
 })
 
-test('a chart and its rows are read together, the page where it was', { tag: ['@smoke'] }, async ({ page }) => {
+test('a chart and its rows are read together, the page where it was', { tag: ['@smoke'] }, async ({ page, browserName }) => {
   await open(page)
   const scene = page.locator('#day')
   await scene.scrollIntoViewIfNeeded()
@@ -251,7 +253,7 @@ test('a chart and its rows are read together, the page where it was', { tag: ['@
   await arrived(page)
   const example = page.locator('#with-its-rows')
   await example.getByRole('img').focus()
-  for (let step = 0; step < 6 && !(await example.getByRole('link', { name: 'INC-312' }).evaluate((link) => link === document.activeElement)); step += 1) await page.keyboard.press('Tab')
+  for (let step = 0; step < 6 && !(await example.getByRole('link', { name: 'INC-312' }).evaluate((link) => link === document.activeElement)); step += 1) await page.keyboard.press(tabKeys(browserName).next)
   await expect(example.locator('tr[data-lit]')).toHaveText([/INC-312/])
   await expect(example.locator('circle[data-read]')).toHaveCount(1)
 })
@@ -375,25 +377,22 @@ test.describe('all of a chart, under the stretch it shows', () => {
   })
 
   test('goes where it is pressed beside, on its way there; at once where motion is reduced', async ({ page }) => {
-    /** Presses at a share of the strip, and gives every place the window was seen at. */
+    /** Presses at a share of the strip, and gives every place the window was seen at, each 40 ms of the page's clock. */
     const press = async (share: number) => {
       const { y, at } = await strip(page)
-      const film = page.evaluate(async () => {
-        const window = document.querySelector<HTMLElement>('#along [style*="--shown-from"]')!
-        const seen: number[] = []
-        const until = performance.now() + 900
-        while (performance.now() < until) {
-          await new Promise(requestAnimationFrame)
-          seen.push(Number(window.style.getPropertyValue('--shown-from')))
-        }
-        return seen
-      })
-      await page.waitForTimeout(150)
+      await stopClock(page)
       await page.mouse.click(at(share), y)
-      return new Set((await film).map((each) => Math.round(each * 1000)))
+      const seen = new Set<number>()
+      for (let time = 0; time < 800; time += 40) {
+        await page.clock.runFor(40)
+        seen.add(Math.round((await shown(page)).from * 1000))
+      }
+      await page.clock.resume()
+      return seen
     }
+    await page.clock.install()
     await open(page)
-    expect((await press(0.85)).size).toBeGreaterThan(3)
+    expect((await press(0.85)).size).toBeGreaterThan(5)
     await page.emulateMedia({ reducedMotion: 'reduce' })
     await open(page)
     // Where it was, where it was pressed, and the moment nearest it.
@@ -423,30 +422,8 @@ test.describe('a panel opened large', () => {
     await button.scrollIntoViewIfNeeded()
     return { button, place: await button.locator('xpath=ancestor::section[1]').elementHandle() }
   }
-  /**
-   * Presses *press* in the panel, and gives its width before, at four set times of its way, where it is held (a slow machine
-   * draws few frames of it), and once it is there. Without a way, before and after alone.
-   */
-  const widths = (page: Page, press: string) =>
-    page.evaluate(async (press) => {
-      const button = [...document.querySelectorAll<HTMLElement>('#large button')].find((each) => each.getAttribute('aria-label') === press)!
-      const part = button.closest('section')!
-      const width = () => Math.round(part.getBoundingClientRect().width)
-      const way = () => part.getAnimations().find((each) => (each.effect as KeyframeEffect).getKeyframes().some((frame) => 'width' in frame))
-      const seen = [width()]
-      button.click()
-      // Drawn by the next frame, and on its way.
-      await new Promise(requestAnimationFrame)
-      const going = way()
-      going?.pause()
-      for (const share of going ? [0.1, 0.3, 0.5, 0.7] : []) {
-        going!.currentTime = share * Number(going!.effect!.getComputedTiming().duration)
-        seen.push(width())
-      }
-      going?.play()
-      while (way()) await new Promise(requestAnimationFrame)
-      return [...seen, width()]
-    }, press)
+  /** The panel's width as *press* is pressed: as it was, along its way, and once it is there. */
+  const widths = (page: Page, press: string) => filmed(page, '#large', press, 'section', 'width')
 
   test('grows from its place over the whole page, its charts taking the height there is', { tag: ['@smoke'] }, async ({ page }) => {
     const { button, place } = await panel(page)
@@ -491,16 +468,14 @@ test.describe('a panel opened large', () => {
   test('is seen on its way, there and back; at once where motion is reduced', async ({ page }) => {
     await panel(page)
     const [there, back] = [await widths(page, 'Enlarge'), await widths(page, 'Reduce')]
-    // Wider at each of these times, then narrower: never a step back, nor a jump.
-    expect(there).toHaveLength(6)
-    expect(there).toEqual([...new Set(there)].sort((a, b) => a - b))
-    expect(back).toHaveLength(6)
-    expect(back).toEqual([...new Set(back)].sort((a, b) => b - a))
-    expect([back[0], back[5]]).toEqual([there[5], there[0]])
+    expectGlide(there)
+    expectGlide(back)
+    const [small, large] = [there[0], there.at(-1)!]
+    expect([back[0], back.at(-1)]).toEqual([large, small])
     await page.emulateMedia({ reducedMotion: 'reduce' })
     await panel(page)
-    expect(await widths(page, 'Enlarge')).toEqual([there[0], there[5]])
-    expect(await widths(page, 'Reduce')).toEqual([there[5], there[0]])
+    expect([...new Set(await widths(page, 'Enlarge'))]).toEqual([small, large])
+    expect([...new Set(await widths(page, 'Reduce'))]).toEqual([large, small])
   })
 
   test('leaves no hint behind, where its button was', async ({ page }) => {
