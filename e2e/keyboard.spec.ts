@@ -980,3 +980,33 @@ test.describe('what opens large', () => {
     await expect(button).toBeFocused()
   })
 })
+
+test.describe('a key of its own', () => {
+  test('Button: heard in the page and listed by ?, not while text is typed, nor from under a dialog', async ({ page }) => {
+    await visit(page, '/components/actions/button')
+    const queue = example(page, 'own-key')
+    await expect(queue.getByRole('button', { name: 'Approve' })).toHaveAttribute('aria-keyshortcuts', 'A')
+    await page.keyboard.press('ArrowRight')
+    await page.keyboard.press('h')
+    await expect(queue.getByText('Order 4022, a desk: held back')).toBeVisible()
+
+    await page.keyboard.press('?')
+    const list = page.getByRole('dialog', { name: 'Keyboard shortcuts' })
+    await expect(list.getByRole('heading', { name: 'On this page' }).locator('..')).toContainText('Approve')
+    // The page's buttons wait under it.
+    await page.keyboard.press('a')
+    await page.keyboard.press('?')
+    await expect(list).toBeHidden()
+    await expect(queue.getByText('Order 4022, a desk: held back')).toBeVisible()
+
+    // In the search, a letter is a letter.
+    await page.keyboard.press(`${await mod(page)}+k`)
+    const search = page.getByRole('combobox')
+    await expect(search).toBeFocused()
+    await page.keyboard.type('a')
+    await expect(search).toHaveValue('a')
+    await page.keyboard.press('Escape')
+    await expect(search).toBeHidden()
+    await expect(queue.getByText('Order 4022, a desk: held back')).toBeVisible()
+  })
+})

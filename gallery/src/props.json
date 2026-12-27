@@ -1591,6 +1591,11 @@
     "type": "boolean",
     "default": "false",
     "description": "Expand button to fill 100% of container width"
+   },
+   {
+    "name": "shortcut",
+    "type": "string",
+    "description": "A key that presses it, written as `useShortcut` takes them (`s`, `mod+enter`, `g o`): once however long it is held, in the dialog that holds the button too, not while it is disabled or pending, nor while text is typed but with ⌘ or Ctrl. A screen reader says it with its name, `ShortcutsDialog` lists it in its words, and Alt held shows it beside it."
    }
   ],
   "inherits": {
@@ -1659,6 +1664,11 @@
    {
     "name": "rightIcon",
     "type": "ReactNode"
+   },
+   {
+    "name": "shortcut",
+    "type": "string",
+    "description": "A key that follows it, as a `Button`'s: `g o`, `left`. Heard while it leads somewhere, said with its name, listed by `ShortcutsDialog`, shown at its corner while Alt is held."
    },
    {
     "name": "className",
@@ -4628,6 +4638,11 @@
     "name": "hint",
     "type": "ReactNode",
     "description": "Shown on hover, keyboard focus and a tap (a Hint, under it). On a disabled button, why it is disabled: the hint is then carried by a wrapper the keyboard and the pointer still reach."
+   },
+   {
+    "name": "shortcut",
+    "type": "string",
+    "description": "A key that presses it, as a `Button`'s: `r`, `left`, `mod+enter`. Heard while it can be pressed, said with its name, listed by `ShortcutsDialog`, shown at its corner while Alt is held."
    }
   ],
   "inherits": {

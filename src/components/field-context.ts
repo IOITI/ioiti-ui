@@ -1,6 +1,8 @@
 import { cloneElement, createContext, isValidElement, useCallback, useContext, useId, useLayoutEffect, useMemo, useState } from 'react'
 import type { ReactElement, ReactNode } from 'react'
 
+import { lineOf } from '../lib/words-of.js'
+
 /**
  * What a FormItem holds, drawn: its control; the control a FormControl holds, by the id it gives it (what the
  * control says of itself comes first); a description; a message (what is wrong); its label.
@@ -143,14 +145,6 @@ export function useFieldLabelFor(outer: FieldContextValue | null): {
   return { controlId: Object.values(controls)[0], report }
 }
 
-/** The words of an element, those hidden from a screen reader (`aria-hidden`: a required field's star) left out. */
-function wordsOf(element: Element): string {
-  return Array.from(element.childNodes, (node) => {
-    if (node.nodeType === Node.TEXT_NODE) return node.textContent ?? ''
-    return node instanceof Element && node.getAttribute('aria-hidden') !== 'true' ? wordsOf(node) : ''
-  }).join('')
-}
-
 /**
  * The words of what names a control (a Field's label, a FormLabel), by the ids it is named by: for a name said around
  * them ("Price, from", "edit the name"), which `aria-labelledby` cannot say. Read once drawn, and again as they change.
@@ -159,7 +153,7 @@ export function useLabelWords(labelledBy: string | undefined): string | undefine
   const [words, setWords] = useState<string>()
   useLayoutEffect(() => {
     const labels = (labelledBy?.split(/\s+/) ?? []).flatMap((id) => document.getElementById(id) ?? [])
-    const read = () => setWords(labels.map(wordsOf).join(' ').replace(/\s+/g, ' ').trim() || undefined)
+    const read = () => setWords(lineOf(labels) || undefined)
     read()
     if (typeof MutationObserver === 'undefined') return
     const observer = new MutationObserver(read)

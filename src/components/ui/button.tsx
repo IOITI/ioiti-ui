@@ -9,6 +9,7 @@ import { motionTransitions } from '../../lib/motion-tokens.js';
 import { FADES_IN, RESHAPES, TONE_LINE, TONE_SOFT } from '../../lib/recipes.js';
 import { DrawnCheck } from '../DrawnCheck.js';
 import { Reshape } from '../Reshape.js';
+import { useOwnKey } from '../shortcut-registry.js';
 
 export type ButtonVariant =
   | 'default'
@@ -54,6 +55,12 @@ export interface ButtonProps
   rightIcon?: React.ReactNode;
   /** Expand button to fill 100% of container width */
   fullWidth?: boolean;
+  /**
+   * ioiti-ui: a key that presses it, written as `useShortcut` takes them (`s`, `mod+enter`, `g o`): once however long it is
+   * held, in the dialog that holds the button too, not while it is disabled or pending, nor while text is typed but with ⌘ or
+   * Ctrl. A screen reader says it with its name, `ShortcutsDialog` lists it in its words, and Alt held shows it beside it.
+   */
+  shortcut?: string;
   /** Button content */
   children?: React.ReactNode;
 }
@@ -184,6 +191,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
       leftIcon,
       rightIcon,
       fullWidth = false,
+      shortcut,
       disabled,
       className,
       children,
@@ -193,6 +201,8 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
     ref
   ) => {
     const isDisabled = disabled || isLoading;
+    // ioiti-ui: its own element, which its key presses.
+    const button = useOwnKey(shortcut, ref);
     const saysDone = useSaysDone(Boolean(done) && !isLoading, doneText);
     const face: ButtonFace = isLoading ? 'pending' : saysDone ? 'done' : 'rest';
     const wordsOf = (each: ButtonFace) => (each === 'pending' ? loadingText : each === 'done' ? doneText : undefined) || children;
@@ -226,7 +236,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
 
     return (
       <motion.button
-        ref={ref}
+        ref={button}
         type={type}
         disabled={isDisabled}
         whileTap={isDisabled ? undefined : { scale: 0.97 }}

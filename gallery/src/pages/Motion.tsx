@@ -25,6 +25,7 @@ import { useState } from 'react'
 import { useGalleryMotion } from '../motion-context'
 import { Demo, Rule } from '../parts'
 import AnAnswer from '../components/ai/follow-end/an-answer'
+import ButtonOwnKey from '../components/actions/button/own-key'
 import UnderACondition from '../components/feedback/alert/under-a-condition'
 import TableNarrow from '../components/tables/table/narrow'
 import ReadTogether from '../components/charts/chart-group/read-together'
@@ -599,6 +600,16 @@ startTransition(() => setPathname(next))`} />
         className="block"
       >
         <LargeScene />
+      </Demo>
+
+      <Demo
+        id="keys"
+        title="A key shows its button"
+        description="Press A, or an arrow: the button gives as it does under a finger, for as long as the key is down. Hold Alt for a moment: each button in sight shows its key. ? lists them, in the buttons’ own words."
+        names={['Button', 'IconButton', 'ShortcutsDialog']}
+        className="block"
+      >
+        <ButtonOwnKey />
       </Demo>
 
       <Panel title="Changing look" description="A theme, an accent or a material chosen changes the whole page in one cross-fade, the components' own transitions held still meanwhile.">

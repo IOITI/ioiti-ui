@@ -491,6 +491,63 @@ test.describe('a panel opened large', () => {
   })
 })
 
+test.describe('a key shows its button', () => {
+  const scene = (page: Page) => page.locator('#keys')
+  const shown = (page: Page) => page.locator('[data-slot="key-shown"]')
+
+  test('is pressed by it, seen as under a finger, for as long as the key is down', { tag: ['@smoke'] }, async ({ page }) => {
+    await open(page)
+    const button = scene(page).getByRole('button', { name: 'Approve' })
+    await button.scrollIntoViewIfNeeded()
+    const width = () => button.evaluate((each) => each.getBoundingClientRect().width)
+    const before = await width()
+    await page.keyboard.down('a')
+    await expect.poll(width).toBeLessThan(before * 0.98)
+    await expect(scene(page).getByText('Order 4021, two lamps: approved')).toBeVisible()
+    await page.keyboard.up('a')
+    await expect.poll(width).toBe(before)
+    // An arrow kept down goes one order further, not to the last.
+    for (let time = 0; time < 5; time++) await page.keyboard.down('ArrowRight')
+    await page.keyboard.up('ArrowRight')
+    await expect(scene(page).getByText('Order 4022, a desk: to be read')).toBeVisible()
+  })
+
+  test('is shown at its corner while Alt is held, clear of its words, and follows it as the page scrolls', { tag: ['@smoke'] }, async ({ page }) => {
+    await open(page)
+    const button = scene(page).getByRole('button', { name: 'Hold back' })
+    await button.scrollIntoViewIfNeeded()
+    await page.keyboard.down('Alt')
+    const key = shown(page).filter({ hasText: /^H$/ })
+    await expect(key).toBeVisible()
+    const corner = async () => {
+      const [box, at] = [(await key.boundingBox())!, (await button.boundingBox())!]
+      const words = (await button.locator('span').first().boundingBox())!
+      return { right: Math.round(box.x + box.width - at.x - at.width), top: Math.round(box.y + box.height - at.y), clear: box.y + box.height <= words.y + 1 }
+    }
+    await expect.poll(corner).toEqual({ right: 8, top: 7, clear: true })
+    // The one that cannot be pressed (there is no order before the first) shows none.
+    await expect(shown(page).filter({ hasText: '←' })).toHaveCount(0)
+    await page.mouse.move(700, 400)
+    await page.mouse.wheel(0, -60)
+    await expect.poll(corner).toEqual({ right: 8, top: 7, clear: true })
+    await page.keyboard.up('Alt')
+    await expect(shown(page)).toHaveCount(0)
+  })
+
+  test('dims where motion is reduced, moving nothing', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await open(page)
+    const button = scene(page).getByRole('button', { name: 'Approve' })
+    await button.scrollIntoViewIfNeeded()
+    const drawn = () => button.evaluate((each) => ({ width: each.getBoundingClientRect().width, dim: Number(getComputedStyle(each).opacity) < 0.9 }))
+    const { width } = await drawn()
+    await page.keyboard.down('a')
+    await expect.poll(drawn).toEqual({ width, dim: true })
+    await page.keyboard.up('a')
+    await expect.poll(drawn).toEqual({ width, dim: false })
+  })
+})
+
 test('a layer that opens leaves the rest of the page as it is styled', async ({ page, browserName, browser }) => {
   test.skip(browserName !== 'chromium', 'only Chromium says what it restyles')
   await open(page)

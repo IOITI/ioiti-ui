@@ -511,6 +511,7 @@ interface ButtonLinkProps extends Omit<ComponentProps<"a">, "href" | "className"
   pending?: boolean
   reloadDocument?: boolean
   rightIcon?: ReactNode
+  shortcut?: string
   size?: ButtonSize
   variant?: ButtonVariant
 }
@@ -524,6 +525,7 @@ interface ButtonProps extends Omit<HTMLMotionProps<"button">, "children"> {
   loadingText?: string
   pending?: boolean
   rightIcon?: ReactNode
+  shortcut?: string
   size?: ButtonSize
   variant?: ButtonVariant
 }
@@ -1674,6 +1676,7 @@ interface IconButtonProps extends Omit<ComponentProps<"button">, "children" | "a
   hint?: ReactNode
   icon: ReactNode
   label: string
+  shortcut?: string
 }
 
 component InlineEdit(props: InlineEditProps): JSX.Element
@@ -3955,6 +3958,7 @@ type Saved = void | boolean | string
 // src/components/shortcuts-context.ts
 interface ShortcutOptions {
   allowInInputs?: boolean
+  control?: RefObject<HTMLElement | null>
   description?: string
   enabled?: boolean
   group?: string

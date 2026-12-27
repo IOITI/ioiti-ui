@@ -4,6 +4,7 @@ import type { ComponentProps, ReactNode } from 'react'
 import { FADES_IN, PRESSABLE } from '../lib/recipes.js'
 import { cn } from '../lib/utils.js'
 import { Hint } from './Hint.js'
+import { useOwnKey } from './shortcut-registry.js'
 
 /** The props of `IconButton`. */
 export interface IconButtonProps extends Omit<ComponentProps<'button'>, 'children' | 'aria-label'> {
@@ -16,16 +17,23 @@ export interface IconButtonProps extends Omit<ComponentProps<'button'>, 'childre
    * the hint is then carried by a wrapper the keyboard and the pointer still reach.
    */
   hint?: ReactNode
+  /**
+   * A key that presses it, as a `Button`'s: `r`, `left`, `mod+enter`. Heard while it can be pressed, said with its name,
+   * listed by `ShortcutsDialog`, shown at its corner while Alt is held.
+   */
+  shortcut?: string
 }
 
 /** A button that is an icon alone, as the top bar's: square, quiet until hovered. */
-export function IconButton({ label, icon, hint, className, type = 'button', ...props }: IconButtonProps) {
+export function IconButton({ label, icon, hint, shortcut, className, type = 'button', ref, ...props }: IconButtonProps) {
+  const own = useOwnKey(shortcut, ref)
   // An icon that becomes another one (play, pause) fades in; the one drawn first is simply there.
   const kind = isValidElement(icon) ? icon.type : null
   const [last, setLast] = useState({ kind, times: 0 })
   if (last.kind !== kind) setLast({ kind, times: last.times + 1 })
   const button = (
     <button
+      ref={own}
       type={type}
       aria-label={label}
       className={cn(

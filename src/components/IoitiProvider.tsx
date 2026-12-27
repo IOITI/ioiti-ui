@@ -16,7 +16,9 @@ import type { ErrorDescriber, ErrorReporter } from './error-context.js'
 import { LocaleContext } from './locale-context.js'
 import type { LocaleValue, MessagesOverride } from './locale-context.js'
 import { Region } from './Region.js'
-import { createShortcutRegistry, ShortcutsContext } from './shortcuts-context.js'
+import { KeysShown } from './KeysShown.js'
+import { ShortcutsContext } from './shortcut-registry.js'
+import { createShortcutRegistry } from './shortcuts-context.js'
 import { ThemeProvider } from './ThemeProvider.js'
 
 /** The props of `IoitiProvider`. */
@@ -142,6 +144,7 @@ export function IoitiProvider({
               <ThemeProvider storageKey={themeStorageKey}>
                 <MotionConfig reducedMotion={reducedMotion}>
                   <Region>{children}</Region>
+                  <KeysShown registry={shortcuts} />
                 </MotionConfig>
               </ThemeProvider>
             </LocaleContext.Provider>

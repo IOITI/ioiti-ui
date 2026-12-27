@@ -3,6 +3,7 @@ import { useRef, useSyncExternalStore } from 'react'
 import { useControllableState } from '../lib/controllable.js'
 import { Kbd } from './Kbd.js'
 import { useMessages } from './locale-context.js'
+import type { Registered } from './shortcut-registry.js'
 import { useShortcut, useShortcutRegistry } from './shortcuts-context.js'
 import { Dialog } from './ui/settle-modal.js'
 
@@ -20,14 +21,44 @@ export interface ShortcutsDialogProps {
   keys?: string | null
 }
 
-// Where the words of its last line put the keys that open it, drawn as key caps: the sentence is written around this
-// mark, and split at it.
+// Where the words of a line put its keys, drawn as key caps: the sentence is written around this mark, and split at it.
 const KEYS_MARK = '\u0000'
 
 /**
+ * What it lists: every shortcut described, but the one that opens it; once, when two parts register the same keys for the
+ * same thing (a second sidebar's ⌘B).
+ */
+function listedOf(all: readonly Registered[], keys: string | null): Registered[] {
+  const seen = new Set<string>()
+  return all.filter((shortcut) => {
+    const { description } = shortcut
+    const id = `${shortcut.keys}\n${description}`
+    if (!description || shortcut.keys === keys || seen.has(id)) return false
+    seen.add(id)
+    return true
+  })
+}
+
+/** A line of words, its keys drawn where they put them (none drawn where an application's words name none). */
+function WithKeys({ words, keys }: { words: (keys: string) => string; keys: string }) {
+  const [before, ...after] = words(KEYS_MARK).split(KEYS_MARK)
+  return (
+    <p>
+      {before}
+      {after.length > 0 && (
+        <>
+          <Kbd keys={keys} />
+          {after.join('')}
+        </>
+      )}
+    </p>
+  )
+}
+
+/**
  * The application's keyboard shortcuts, listed by group with their keys: those registered with a
- * description (`useShortcut`), while the parts that register them are on the page. `?` opens and closes it, once
- * there is a shortcut to list; AppShell draws it.
+ * description (`useShortcut`) and those of the page's buttons (`shortcut`), in their words, while they are on the page. `?`
+ * opens and closes it, once there is a shortcut to list; AppShell draws it.
  */
 export function ShortcutsDialog({ open, defaultOpen = false, onOpenChange, title: givenTitle, keys = '?' }: ShortcutsDialogProps) {
   // Its words in the provider's language, the title given over its own.
@@ -36,20 +67,14 @@ export function ShortcutsDialog({ open, defaultOpen = false, onOpenChange, title
   const [shown, setShown] = useControllableState(open, defaultOpen, onOpenChange)
   const registry = useShortcutRegistry()
   const all = useSyncExternalStore(registry.subscribe, registry.list, registry.list)
-  // What it lists: every shortcut described, but the one that opens it; once, when two parts register the same
-  // keys for the same thing (a second sidebar's ⌘B).
-  const seen = new Set<string>()
-  const listed = all.filter((shortcut) => {
-    const id = `${shortcut.keys}\n${shortcut.description}`
-    if (!shortcut.description || shortcut.keys === keys || seen.has(id)) return false
-    seen.add(id)
-    return true
-  })
+  const listed = shown ? listedOf(all, keys) : []
+  // Closed, whether there may be one is enough: a button's words are read from the page once they are to be shown.
+  const some = all.some((shortcut) => shortcut.keys !== keys && (shortcut.control || shortcut.description))
 
   // Its keys open it, and close it: heard while it is the dialog open (`layer`), where every other shortcut waits.
   const content = useRef<HTMLDivElement>(null)
-  useShortcut(keys ?? '', () => listed.length > 0 && setShown(!shown), {
-    description: listed.length > 0 ? words.showShortcuts : undefined,
+  useShortcut(keys ?? '', () => (shown || listedOf(all, keys).length > 0) && setShown(!shown), {
+    description: some ? words.showShortcuts : undefined,
     group: words.general,
     enabled: keys !== null,
     layer: content,
@@ -57,11 +82,12 @@ export function ShortcutsDialog({ open, defaultOpen = false, onOpenChange, title
 
   const groups = new Map<string, typeof listed>()
   for (const shortcut of listed) {
-    const group = shortcut.group ?? words.general
+    // A button's own key goes with its page.
+    const group = shortcut.group ?? (shortcut.control ? words.onThisPage : words.general)
     groups.set(group, [...(groups.get(group) ?? []), shortcut])
   }
-  // The last line, its keys where its words put them (none drawn where an application's words name none).
-  const again = words.showAgain(KEYS_MARK).split(KEYS_MARK)
+  // Where buttons have a key of their own, it can be seen beside each too, while Alt is held.
+  const byButtons = listed.some((shortcut) => shortcut.control)
 
   return (
     <Dialog open={shown} onOpenChange={setShown} title={title} size="md">
@@ -81,16 +107,11 @@ export function ShortcutsDialog({ open, defaultOpen = false, onOpenChange, title
             </dl>
           </section>
         ))}
-        {keys && (
-          <p className="text-xs text-muted-foreground">
-            {again[0]}
-            {again.length > 1 && (
-              <>
-                <Kbd keys={keys} />
-                {again.slice(1).join('')}
-              </>
-            )}
-          </p>
+        {(keys || byButtons) && (
+          <div className="flex flex-col gap-1.5 text-xs text-muted-foreground">
+            {byButtons && <WithKeys words={words.heldShows} keys="alt" />}
+            {keys && <WithKeys words={words.showAgain} keys={keys} />}
+          </div>
         )}
       </div>
     </Dialog>

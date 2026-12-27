@@ -26,3 +26,4 @@ A modal dialog, named by its `title` and described by its `description`. One wit
 |---|---|
 | Tab, Shift+Tab | The next control in it, or the one before, round from its last to its first |
 | Escape | Closes it; a list or a menu open in it closes first |
+| The `shortcut` of a button in it | Presses it; those of the page under it wait |

@@ -25,6 +25,8 @@ export const DEV_MESSAGES = {
     'a Freshness (or useFreshness, or a QueryState with every) cannot tell when its answers come: it says nothing. Give it every with a query that says its dataUpdatedAt (TanStack Query does) or with at, or connected for a stream.',
   'action-without-toasts':
     'an action (useAction) says its outcome in a toast, and no ToastProvider is around it: nothing is said. Put RouterRoot (or a ToastProvider) around the pages, or give the action failure="inline" and draw its error.',
+  'shortcut-alone':
+    'a button has a key of its own (shortcut) and no IoitiProvider around it: nothing hears the key. Put IoitiProvider around the application, or around what a test draws.',
   'playback-alone':
     'a Playback stands outside a ChartGroup: no chart follows it, and no row is lit. Put it in the ChartGroup of what it plays.',
   deprecated:

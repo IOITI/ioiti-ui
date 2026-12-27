@@ -153,7 +153,8 @@ export function keyLabels(keys: string, apple = isApplePlatform(), words: KeyWor
   const order: (keyof KeyStroke)[] = apple ? ['ctrl', 'alt', 'shift', 'meta', 'mod'] : ['mod', 'ctrl', 'meta', 'alt', 'shift']
   return parseKeys(keys).map((stroke) => {
     const held = order.filter((name) => stroke[name] === true).map((name) => modifiers[name as string])
-    const key = names[stroke.key] ?? { shown: stroke.key.length === 1 ? stroke.key.toUpperCase() : stroke.key }
+    // A modifier alone is a key as another: `alt`, held.
+    const key = names[stroke.key] ?? modifiers[stroke.key] ?? { shown: stroke.key.length === 1 ? stroke.key.toUpperCase() : stroke.key }
     return [...held, key]
   })
 }

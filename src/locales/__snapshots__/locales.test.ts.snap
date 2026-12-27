@@ -523,7 +523,9 @@ exports[`the English catalogue > has the keys it had: a word added or taken away
   ],
   "shortcuts": [
     "general",
+    "heldShows",
     "navigation",
+    "onThisPage",
     "showAgain",
     "showShortcuts",
     "title",

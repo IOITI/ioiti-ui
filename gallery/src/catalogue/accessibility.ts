@@ -4,6 +4,7 @@
  * order of the categories; the catalogue's test holds each to it.
  */
 export const KEYBOARD_FAMILIES = [
+  'Button',
   'SplitButton',
   'ConfirmAction',
   'DragToConfirm',

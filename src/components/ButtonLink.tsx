@@ -5,6 +5,7 @@ import { FADES_IN, RESHAPES } from '../lib/recipes.js'
 import { cn } from '../lib/utils.js'
 import { useLinkComponent } from './link-context.js'
 import { Reshape } from './Reshape.js'
+import { useOwnKey } from './shortcut-registry.js'
 import { Button, BUTTON_LABEL_CLASS, buttonClassName, buttonIconClassName } from './ui/button.js'
 import type { ButtonSize, ButtonVariant } from './ui/button.js'
 
@@ -28,6 +29,11 @@ export interface ButtonLinkProps extends Omit<ComponentProps<'a'>, 'href' | 'cla
   pending?: boolean
   leftIcon?: ReactNode
   rightIcon?: ReactNode
+  /**
+   * A key that follows it, as a `Button`'s: `g o`, `left`. Heard while it leads somewhere, said with its name, listed by
+   * `ShortcutsDialog`, shown at its corner while Alt is held.
+   */
+  shortcut?: string
   className?: string
 }
 
@@ -44,15 +50,18 @@ export function ButtonLink({
   pending = false,
   leftIcon,
   rightIcon,
+  shortcut,
   className,
   children,
   onClick,
+  ref,
   ...props
 }: ButtonLinkProps) {
   const Link = useLinkComponent(reloadDocument ? 'a' : undefined)
+  const link = useOwnKey(href ? shortcut : undefined, ref, href ? Link : null)
   if (!href) {
     return (
-      <Button variant={variant} size={size} pending={pending} leftIcon={leftIcon} rightIcon={rightIcon} className={className} disabled>
+      <Button variant={variant} size={size} pending={pending} leftIcon={leftIcon} rightIcon={rightIcon} shortcut={shortcut} className={className} disabled>
         {children}
       </Button>
     )
@@ -62,6 +71,7 @@ export function ButtonLink({
     // The application's link, held in context (LinkProvider), or `a`: the same component at every render.
     // oxlint-disable-next-line react/static-components
     <Link
+      ref={link}
       href={href}
       className={buttonClassName({
         variant,

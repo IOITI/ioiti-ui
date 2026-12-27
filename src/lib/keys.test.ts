@@ -43,6 +43,12 @@ describe('the keys of a shortcut', () => {
     expect(describeKeys('escape', false)).toBe('Escape')
   })
 
+  it('names a modifier alone as a key', () => {
+    expect(keyLabels('alt', true)).toEqual([[{ shown: '⌥', spoken: 'Option' }]])
+    expect(keyLabels('alt', false)).toEqual([[{ shown: 'Alt' }]])
+    expect(describeKeys('shift', true)).toBe('Shift')
+  })
+
   it('writes the keys as text where no key cap fits, and as aria-keyshortcuts names them', () => {
     expect(keysText('mod+b', true)).toBe('⌘B')
     expect(keysText('mod+b', false)).toBe('Ctrl B')

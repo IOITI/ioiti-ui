@@ -661,9 +661,11 @@ const en: {
   shortcuts: {
     title: string
     general: string
+    onThisPage: string
     navigation: string
     showShortcuts: string
     showAgain: (keys: string) => string
+    heldShows: (keys: string) => string
     toggleSidebar: string
   }
   keys: {

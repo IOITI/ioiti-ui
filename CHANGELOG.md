@@ -27,6 +27,11 @@ What is not released yet is under [Unreleased]. The versions before 0.24.0 keep 
 - `Panel`: `expandable`, a button in its header that opens it large, over the page. The same panel, what is in it as it was,
   its charts, its logs and its capped tables as tall as the window lets them be; Escape puts it back. `expanded`,
   `defaultExpanded`, `onExpandedChange`.
+- `Button`, `IconButton`, `ButtonLink`: `shortcut`, a key that presses it, seen pressed, once however long it is held; in the
+  dialog that holds the button too, where every other key waits. A screen reader says it with the button's name,
+  `ShortcutsDialog` lists it in the button's words, and Alt held shows each key beside its button. `useShortcut`: `control`,
+  the same for a control of the application's own.
+- `Kbd`: a modifier alone, `keys="alt"`.
 
 ### Changed
 
@@ -56,6 +61,8 @@ What is not released yet is under [Unreleased]. The versions before 0.24.0 keep 
   where a page of 10,000 elements took 30. A class of `AgentActivity`, in every application's stylesheet, did it.
 - `LineChart`, `FanChart`, `BarChart`, `FunnelChart`, `StatCard`: with nothing read in them, Escape closes the dialog around
   them; it was lost. `ActivityHeatmap`: it gives up the cell read first.
+- `useShortcut`: a key that what has the focus takes for itself stays its own: Enter and Space on a button, the arrows on a
+  slider or in a box that scrolls.
 - `CodeBlock`: the focus ring of code that scrolls is whole; its block cut it on three sides, or all four.
 - The corner between two scrollbars is clear: it was white in dark.
 - `ChartGroup`: its candles read the bar that holds the moment, not the one that begins the nearest to it: the afternoon was
