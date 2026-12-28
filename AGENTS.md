@@ -177,7 +177,8 @@ E2E_SOURCE=1 E2E_PORT=4181 npm run e2e -- a11y.spec   # on the source (vite's de
   there; what gives its room up while a page is read takes `PHONE_BAR_FOLDS`. What is held to the foot
   adds the bar's room to its `bottom`: `var(--phone-bar-room,0px)` where it is `fixed`; `STICKS_AT_FOOT` with `useSticksAtFoot`
   (`src/lib/foot.ts`) where it is `sticky`, which knows a frame of the page's own from the page. What stands at the foot lifts the toasts above it (`useUnderToasts`, `src/components/toast-context.ts`: a SaveBar, a
-  table's selection), by what it takes there (`footTaken`, `src/lib/foot.ts`). A part of the page laid over all of it (a panel
+  table's selection), by what it takes there (`footTaken`, `src/lib/foot.ts`); what is written in, which grows and may stand
+  anywhere, is cleared where it is read to be as a toast shows (`useClearOfToasts`, a PromptComposer). A part of the page laid over all of it (a panel
   made large) is laid over the bar too, which stands under its scrim. A wide window is drawn as without it, to the letter
   (`PhoneBar.test.tsx`).
 - **The window scrolls the page of a phone** (`src/shell/page-scroll.ts`, `data-page-scroll` on `<html>`; elsewhere, and in a

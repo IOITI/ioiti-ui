@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { fr } from '../locales/fr.js'
 import { IoitiProvider } from './IoitiProvider.js'
 import { LinkProvider } from './LinkProvider.js'
+import { PromptComposer } from './PromptComposer.js'
 import { useToast } from './toast-context.js'
 import { ToastProvider } from './ToastProvider.js'
 import { Toast } from './ui/velocity-toast.js'
@@ -238,6 +239,62 @@ describe('a toast in a language', () => {
       </IoitiProvider>,
     )
     expect(screen.getByRole('button', { name: 'Dismiss' })).toBeInTheDocument()
+  })
+})
+
+describe('a toast where a message is written', () => {
+  /** A phone's window as a browser lays it out: its foot at 844 px, the field at its foot, *top* its top. */
+  let top = 620
+  /** Tells that something changed size, as a browser does. */
+  let resized: () => void = () => {}
+
+  beforeEach(() => {
+    top = 620
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+      if (this.classList.contains('left-1/2') && this.getAttribute('aria-hidden')) return new DOMRect(195, 844, 0, 0)
+      return this.dataset.testid === 'field' || this.querySelector(':scope > label') ? new DOMRect(16, top, 358, 824 - top) : new DOMRect()
+    })
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        constructor(changed: () => void) {
+          resized = changed
+        }
+        observe() {}
+        disconnect() {}
+      },
+    )
+  })
+  afterEach(() => {
+    vi.restoreAllMocks()
+    vi.unstubAllGlobals()
+  })
+
+  const lifted = () => (screen.getByText('Sell refused').closest('.fixed') as HTMLElement).style.marginBottom
+  const page = (written: boolean) => (
+    <ToastProvider>
+      <Capture />
+      {written && <PromptComposer label="Ask again" onSubmit={() => {}} />}
+    </ToastProvider>
+  )
+
+  it('comes above the field at the foot of the page, and rises with it as its text grows', () => {
+    render(page(true))
+    act(() => show({ title: 'Sell refused' }))
+    expect(lifted()).toBe('224px')
+    top = 540
+    act(() => resized())
+    expect(lifted()).toBe('304px')
+  })
+
+  it('clears a field that comes under it, and goes back to the foot once it is gone', () => {
+    const { rerender } = render(page(false))
+    act(() => show({ title: 'Sell refused' }))
+    expect(lifted()).toBe('')
+    rerender(page(true))
+    expect(lifted()).toBe('224px')
+    rerender(page(false))
+    expect(lifted()).toBe('')
   })
 })
 

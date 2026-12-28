@@ -17,6 +17,31 @@ export function footTaken(element: HTMLElement | null): number {
   return element.offsetHeight + (Number.isFinite(under) ? under : 16) + (padding || 0)
 }
 
+/** What a toast takes of the window, 20 px above its foot: as wide as it may be (`max-w-md`), as tall as a few lines make it. */
+const TOAST = { width: 448, height: 120, under: 20 }
+
+/**
+ * How much of the foot of the window the toasts leave to *fields*, what is written in and sent (a PromptComposer), in pixels:
+ * all that is under the top of one that stands where they would, nothing for one that is higher up, beside them, or not seen.
+ * *foot* is where the foot of the window is, at its middle; *lift*, what they leave already; *above*, what else stands there
+ * under a toast (what undoes a removal). Never so much that a toast would leave the window by its top.
+ */
+export function leftToFields(
+  fields: readonly HTMLElement[],
+  foot: { left: number; bottom: number },
+  { lift, above }: { lift: number; above: number },
+): number {
+  const tall = above + TOAST.height
+  const boxes = fields.map((field) => field.getBoundingClientRect()).sort((one, other) => other.bottom - one.bottom)
+  let left = 0
+  for (const { top, bottom, left: from, right: to, width } of boxes) {
+    const under = foot.bottom - Math.max(lift, left) - TOAST.under
+    const beside = to <= foot.left - TOAST.width / 2 || from >= foot.left + TOAST.width / 2
+    if (width > 0 && !beside && top < under && bottom > under - tall) left = foot.bottom - top
+  }
+  return Math.max(0, Math.min(left, foot.bottom - tall - 2 * TOAST.under))
+}
+
 /** How high the bar of a phone is over the foot of what the window scrolls (AppShell, on <main>); nothing elsewhere. */
 const PAGE_FOOT = '--page-foot'
 

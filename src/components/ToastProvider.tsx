@@ -1,13 +1,14 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 
 import { prepareLiveRegions } from '../lib/announce.js'
+import { leftToFields } from '../lib/foot.js'
 import type { StatusTone } from '../lib/tones.js'
 import { cn } from '../lib/utils.js'
 import { UndoToast } from './ui/undo-toast.js'
 import { Toast } from './ui/velocity-toast.js'
 
-import { ToastBehindContext, ToastContext, ToastInsetContext, ToastRegionContext, UndoContext } from './toast-context.js'
+import { ToastBehindContext, ToastContext, ToastFieldsContext, ToastInsetContext, ToastRegionContext, UndoContext } from './toast-context.js'
 import type { ShowToast, ToastMessage, UndoOffer } from './toast-context.js'
 
 /** Beyond this, the oldest waiting toasts are dropped: a burst must not take minutes to read out. */
@@ -36,6 +37,50 @@ function displayTime(toast: QueuedToast, waiting: number): number {
   if (toast.action) return 6000
   // Others are waiting behind it: move along faster.
   return waiting > 0 ? 2500 : 4000
+}
+
+/**
+ * Keeps the toasts off what is written in (`useClearOfToasts`): how much of the foot they leave to it, read where it stands as
+ * one comes (`read`, called with it: it comes in its place, and does not glide there), and as long as one is *showing*, since a
+ * field grows with its text and goes down with an answer that is written.
+ */
+function useFieldsKept(lift: number, above: number, showing: boolean) {
+  const foot = useRef<HTMLDivElement>(null)
+  const [fields, setFields] = useState<readonly HTMLElement[]>([])
+  const [left, setLeft] = useState(0)
+  const now = useRef({ fields, lift, above })
+
+  const keep = useCallback((field: HTMLElement) => {
+    setFields((kept) => [...kept, field])
+    return () => setFields((kept) => kept.filter((each) => each !== field))
+  }, [])
+  const read = useCallback(() => {
+    if (foot.current) setLeft(leftToFields(now.current.fields, foot.current.getBoundingClientRect(), now.current))
+  }, [])
+
+  useLayoutEffect(() => {
+    now.current = { fields, lift, above }
+    if (showing) read()
+  }, [fields, lift, above, showing, read])
+
+  useEffect(() => {
+    if (!showing || fields.length === 0) return
+    // What takes it down the page makes what holds it taller; what brings it in (a sheet) ends with it seen whole.
+    const sizes = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(read)
+    const seen = typeof IntersectionObserver === 'undefined' ? null : new IntersectionObserver(read, { threshold: [0, 1] })
+    for (const field of fields) {
+      seen?.observe(field)
+      for (let each: HTMLElement | null = field; each; each = each.parentElement) sizes?.observe(each)
+    }
+    window.addEventListener('resize', read)
+    return () => {
+      sizes?.disconnect()
+      seen?.disconnect()
+      window.removeEventListener('resize', read)
+    }
+  }, [fields, showing, read])
+
+  return { foot, left, keep, read }
 }
 
 /** The props of `ToastProvider`. */
@@ -77,16 +122,6 @@ export function ToastProvider({ wrapperClassName, children }: ToastProviderProps
   /** The toast on the page, being read: one that comes never takes it away. */
   const reading = useRef<number | undefined>(undefined)
 
-  const show = useCallback<ShowToast>(({ tone = 'neutral', ...message }) => {
-    nextId.current += 1
-    const toast = { ...message, tone, id: nextId.current }
-    setQueue((waiting) => {
-      const [first, ...behind] = waiting
-      if (first === undefined || first.id !== reading.current) return [...waiting, toast].slice(-MAX_WAITING)
-      return [first, ...[...behind, toast].slice(1 - MAX_WAITING)]
-    })
-  }, [])
-
   const current = queue[0]
   useEffect(() => {
     reading.current = current?.id
@@ -103,11 +138,39 @@ export function ToastProvider({ wrapperClassName, children }: ToastProviderProps
   const setInset = useCallback((key: string, inset: number) => {
     setInsets((now) => (now[key] === inset ? now : { ...now, [key]: inset }))
   }, [])
-  const lift = Math.max(0, ...Object.values(insets))
+  const inset = Math.max(0, ...Object.values(insets))
 
   // One removal at a time can be undone: another takes its place, and the one before is done.
   const [offers, setOffers] = useState<Offered[]>([])
   const latest = useRef<{ id: number; end: () => void } | null>(null)
+  const undoing = useRef<HTMLDivElement>(null)
+  const offered = offers.some((each) => each.open)
+  const [undoHeight, setUndoHeight] = useState(0)
+  useEffect(() => {
+    if (!offered) return setUndoHeight(0)
+    const measure = () => setUndoHeight((undoing.current?.lastElementChild as HTMLElement | null)?.offsetHeight ?? 0)
+    // Its words are put in its frame a render after it.
+    const frame = requestAnimationFrame(measure)
+    return () => cancelAnimationFrame(frame)
+  }, [offered, offers.length])
+  const undo = offered && undoHeight ? undoHeight + APART : 0
+
+  // And off what is written in, wherever it stands.
+  const { foot, left, keep, read: readFields } = useFieldsKept(inset, undo, current !== undefined || offers.length > 0)
+  const lift = Math.max(inset, left)
+  const clear = lift + undo
+
+  const show = useCallback<ShowToast>(({ tone = 'neutral', ...message }) => {
+    nextId.current += 1
+    const toast = { ...message, tone, id: nextId.current }
+    readFields()
+    setQueue((waiting) => {
+      const [first, ...behind] = waiting
+      if (first === undefined || first.id !== reading.current) return [...waiting, toast].slice(-MAX_WAITING)
+      return [first, ...[...behind, toast].slice(1 - MAX_WAITING)]
+    })
+  }, [readFields])
+
   const offer = useCallback((given: UndoOffer) => {
     latest.current?.end()
     nextId.current += 1
@@ -121,19 +184,10 @@ export function ToastProvider({ wrapperClassName, children }: ToastProviderProps
     }
     const end = once(given.onEnd)
     latest.current = { id, end }
+    readFields()
     setOffers((now) => [...now.map((each) => ({ ...each, open: false })), { ...given, onUndo: once(given.onUndo), onEnd: end, id, open: true }])
-  }, [])
-  const undoing = useRef<HTMLDivElement>(null)
-  const offered = offers.some((each) => each.open)
-  const [undoHeight, setUndoHeight] = useState(0)
-  useEffect(() => {
-    if (!offered) return setUndoHeight(0)
-    const measure = () => setUndoHeight((undoing.current?.lastElementChild as HTMLElement | null)?.offsetHeight ?? 0)
-    // Its words are put in its frame a render after it.
-    const frame = requestAnimationFrame(measure)
-    return () => cancelAnimationFrame(frame)
-  }, [offered, offers.length])
-  const clear = lift + (offered && undoHeight ? undoHeight + APART : 0)
+  }, [readFields])
+
   const frameClasses = cn('over-page motion-safe:transition-[margin-bottom] motion-safe:duration-300 motion-safe:ease-soft', wrapperClassName)
   const urgent = current?.tone === 'danger'
   const toast = current && (
@@ -160,7 +214,9 @@ export function ToastProvider({ wrapperClassName, children }: ToastProviderProps
   return (
     <ToastContext.Provider value={show}>
       <UndoContext.Provider value={offer}>
-        <ToastInsetContext.Provider value={setInset}>{children}</ToastInsetContext.Provider>
+        <ToastInsetContext.Provider value={setInset}>
+          <ToastFieldsContext.Provider value={keep}>{children}</ToastFieldsContext.Provider>
+        </ToastInsetContext.Provider>
       </UndoContext.Provider>
       {/* The live regions the toasts are said in, there from the start: a toast put in a region made with it is missed
           by some screen readers. Politely, or at once for what went wrong. */}
@@ -172,6 +228,8 @@ export function ToastProvider({ wrapperClassName, children }: ToastProviderProps
         <ToastFrame behind={queue.length - 1}>
           <div role="alert">{current && urgent && toast}</div>
         </ToastFrame>
+        {/* Where the foot of the window is, to what is fixed there: a keyboard open on a phone, it is not the window's height. */}
+        <div ref={foot} aria-hidden className="pointer-events-none fixed bottom-0 left-1/2" />
         <div ref={undoing}>
           {offers.map(({ id, open, title, description, duration, onUndo, onEnd }) => (
             <UndoToast

@@ -10,6 +10,7 @@ import { cn } from '../lib/utils.js'
 import { Hint } from './Hint.js'
 import { useFormat, useMessages } from './locale-context.js'
 import { Room } from './Room.js'
+import { useClearOfToasts } from './toast-context.js'
 import { Unfold } from './Unfold.js'
 
 interface PromptSuggestion {
@@ -112,6 +113,8 @@ export function PromptComposer({
   // Its text, held by the page or by itself (useControllableState).
   const [value, setValue] = useControllableState(valueProp, defaultValue, onChange)
   const field = useRef<HTMLTextAreaElement>(null)
+  const whole = useRef<HTMLDivElement>(null)
+  useClearOfToasts(whole)
   // A drag of files over the frame: entered and left once for each element under it, so counted.
   const [dragged, setDragged] = useState(0)
   const takesFiles = !!onFiles && !disabled
@@ -213,7 +216,7 @@ export function PromptComposer({
   )
 
   return (
-    <div className={cn('min-w-0', className)}>
+    <div ref={whole} className={cn('min-w-0', className)}>
       <label htmlFor={id} className={cn('mb-1.5 block text-sm font-medium text-foreground', hideLabel && 'sr-only')}>
         {label}
       </label>

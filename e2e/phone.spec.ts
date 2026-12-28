@@ -89,6 +89,33 @@ test.describe('the bar of a phone', () => {
     await expect.poll(async () => (await barTop(page)) - (await bottom(toast))).toBeGreaterThan(8)
   })
 
+  test('a message stands above what is written at the foot of the page, one line of it or eight', { tag: ['@smoke'] }, async ({ page }) => {
+    await visit(page, '/components/feedback/toast-provider')
+    // What went wrong stays 8 s, through the change of page: the field comes under it.
+    await page.locator('[data-example="variants"]').getByRole('button', { name: 'Danger' }).click()
+    const message = page.getByRole('alert').locator('.shadow-elevated')
+    await expect(message).toBeVisible()
+    await message.hover()
+    await page.evaluate(() => {
+      history.pushState(null, '', location.pathname.replace('feedback/toast-provider', 'ai/prompt-composer'))
+      dispatchEvent(new PopStateEvent('popstate'))
+    })
+    const field = page.getByRole('textbox', { name: 'Ask about the orders' })
+    await field.evaluate((element) => {
+      const { bottom } = element.getBoundingClientRect()
+      window.scrollBy({ top: bottom + 60 - (innerHeight - 90), behavior: 'instant' })
+    })
+    const above = async () => (await boxOf(field)).y - (await bottom(message))
+    await expect.poll(above).toBeGreaterThan(8)
+    await field.fill(Array.from({ length: 8 }, (_, line) => `Line ${line + 1}`).join('\n'))
+    await field.evaluate((element) => element.scrollIntoView({ block: 'end', behavior: 'instant' }))
+    await expect.poll(async () => (await boxOf(field)).height).toBeGreaterThan(150)
+    await expect.poll(above).toBeGreaterThan(8)
+    // Send is under the finger, not under the message.
+    const send = page.locator('[data-example="sending"]').getByRole('button', { name: 'Send' }).first()
+    await send.click({ trial: true })
+  })
+
   test('a message has the width of the window for its words, none of them cut', { tag: ['@smoke'] }, async ({ page }) => {
     await visit(page, '/components/feedback/undo-toast')
     await page.getByRole('button', { name: 'Remove two files' }).click()

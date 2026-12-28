@@ -56,6 +56,18 @@ export function useUnderToasts(bar: RefObject<HTMLElement | null>, shown = true)
   }, [lift, key, bar, shown])
 }
 
+/** Takes what the toasts must not cover, and gives what lets go of it: ToastProvider's. */
+export const ToastFieldsContext = createContext<((field: HTMLElement) => () => void) | null>(null)
+
+/**
+ * Keeps the toasts off *field*, what is written in and sent, wherever it stands as they show: held to the foot of the page, in
+ * a sheet, or higher up, where they stay in their place (`useUnderToasts` is for what is always at the foot, at one height).
+ */
+export function useClearOfToasts(field: RefObject<HTMLElement | null>): void {
+  const keep = useContext(ToastFieldsContext)
+  useLayoutEffect(() => (keep && field.current ? keep(field.current) : undefined), [keep, field])
+}
+
 /**
  * Whether a toast is drawn in ToastProvider's live regions, there from the start, which say it: it is no live region of
  * its own then (a region in a region is said twice).

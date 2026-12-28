@@ -11,6 +11,12 @@ What is not released yet is under [Unreleased]. The versions before 0.24.0 keep 
 
 ## [Unreleased]
 
+### Fixed
+
+- `ToastProvider`, `PromptComposer`: a toast stands above the field a message is written in, wherever it is at the foot of the
+  window (held there by a page, in a sheet), and rises with it as its text grows. It lay over the field and its Send button
+  until it left. Over a field that is higher up, or beside it, a toast stays in its place.
+
 ## [1.17.0] - 2026-12-28
 
 ### Added
