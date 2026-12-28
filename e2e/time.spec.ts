@@ -301,7 +301,8 @@ test.describe('a day played again', () => {
     expect(Math.abs(Number(said.slice(0, 2)) * 60 + Number(said.slice(3)) - minutes)).toBeLessThan(3)
     await expect(scene.getByText('so far that day')).toBeVisible()
     expect(await scrolled()).toBe(before)
-    expect((await moment(page))!.at).toBe(paused.at)
+    // To the millionth: the last digits of the place it is drawn at are the browser's.
+    expect((await moment(page))!.at).toBeCloseTo(paused.at, 6)
 
     // To its end, by the hand: all of it is shown again.
     const handle = (await scene.getByRole('slider', { name: 'Moment' }).boundingBox())!
