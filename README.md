@@ -178,8 +178,10 @@ whole menu once it is pressed or drawn up. What opens from it opens in it. A wid
 />
 ```
 
-What is `sticky` at the foot of a page stands above it by itself; what an application fixes to the window there adds
-`var(--phone-bar-room, 0px)` to its `bottom`.
+The page then takes the whole screen of a phone: the window scrolls it, and the browser draws it under the clock and under
+its own bar. What an application holds to the foot of a page or of the window (`sticky`, `fixed`) adds
+`var(--phone-bar-room, 0px)` to its `bottom`; fix nothing as wide as the window along its top or its foot, whose colour
+Safari would paint there in place of the page.
 
 ## Data a page fetches, and what it does
 

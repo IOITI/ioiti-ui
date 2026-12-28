@@ -54,6 +54,9 @@ const bottom = async (target: Locator) => {
   return y + height
 }
 
+/** How wide the page is: the window, less a scrollbar where one takes room (a phone's takes none). */
+const widthOf = (page: Page) => page.evaluate(() => document.documentElement.clientWidth)
+
 /** The page scrolled by a wheel over it. */
 async function wheel(page: Page, by: number): Promise<void> {
   await page.mouse.move(195, 300)
@@ -72,9 +75,8 @@ test.describe('the bar of a phone', () => {
     await expect.poll(async () => (await barTop(page)) - (await bottom(save))).toBeGreaterThan(16)
 
     // The end of the page, over the bar and not under it.
-    const main = page.getByRole('main')
-    await main.evaluate((element) => element.scrollTo({ top: element.scrollHeight, behavior: 'instant' }))
-    const last = await main.evaluate((element) => {
+    await page.evaluate(() => window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' }))
+    const last = await page.getByRole('main').evaluate((element) => {
       const ends = [...element.querySelectorAll('a, button, p, td, code')].map((each) => each.getBoundingClientRect()).filter((box) => box.height)
       return Math.max(...ends.map((box) => box.bottom))
     })
@@ -98,21 +100,21 @@ test.describe('the bar of a phone', () => {
     // As far from one side as from the other.
     const { x, width } = await boxOf(message)
     expect(x).toBeGreaterThan(8)
-    expect(Math.abs(PHONE.width - x - width - x)).toBeLessThan(2)
+    expect(Math.abs((await widthOf(page)) - x - width - x)).toBeLessThan(2)
   })
 
   test('a page read down gets its room back: the bar closes around its name, whole again a little way up', { tag: ['@smoke'] }, async ({ page }) => {
     await visit(page, '/components')
     const width = async () => Math.round((await boxOf(surface(page))).width)
     // As wide as the page, 16 px from each side.
-    expect(await width()).toBe(PHONE.width - 32)
+    expect(await width()).toBe((await widthOf(page)) - 32)
     // What the first moment of a page scrolls is no reading: a part its address names, a page come back to.
     await page.waitForTimeout(600)
     await wheel(page, 600)
     await expect.poll(width).toBeLessThan(300)
     await expect(where(page)).toBeVisible()
     await wheel(page, -60)
-    await expect.poll(width).toBe(PHONE.width - 32)
+    await expect.poll(width).toBe((await widthOf(page)) - 32)
   })
 
   test('it closes so once its menu was opened and closed by a press, whatever the browser says of the focus it has back', async ({ page }) => {
@@ -131,7 +133,7 @@ test.describe('the bar of a phone', () => {
     // The keys in it, it is whole.
     await page.keyboard.press('Shift+Tab')
     await page.keyboard.press('Tab')
-    await expect.poll(width).toBe(PHONE.width - 32)
+    await expect.poll(width).toBe((await widthOf(page)) - 32)
   })
 
   test('held sideways, the whole of the menu is reached, its foot too', { tag: ['@smoke'] }, async ({ page }) => {
@@ -228,6 +230,104 @@ test.describe('the bar of a phone', () => {
     await page.getByRole('button', { name: /^Navigation, / }).click()
     await expect(menu(page).getByRole('button', { name: 'Aller à une page…' })).toBeVisible()
     await expect(menu(page).getByRole('button', { name: 'Fermer la navigation' })).toBeVisible()
+  })
+})
+
+/** How far down the window is. */
+const down = (page: Page) => page.evaluate(() => window.scrollY)
+
+test.describe('a phone’s page, as large as its screen', () => {
+  test.use({ viewport: PHONE })
+
+  /**
+   * What Safari finds along an edge of the window, 4 px from it, and takes the colour of to fill the place of the clock, or of its
+   * own bar, in place of the page: the nearest thing fixed or sticky there as wide as nine tenths of the window, whatever it
+   * lets through (WebKit's LocalFrameView::fixedContainerEdges).
+   */
+  const alongTheEdges = (page: Page) =>
+    page.evaluate(() => {
+      const all = document.createElement('style')
+      all.textContent = '* { pointer-events: auto !important }'
+      document.head.append(all)
+      const found = [4, window.innerHeight - 4].map((y) => {
+        for (let part = document.elementFromPoint(window.innerWidth / 2, y); part; part = part.parentElement) {
+          if (/fixed|sticky/.test(getComputedStyle(part).position) && part.getBoundingClientRect().width >= window.innerWidth * 0.9) return part.outerHTML.slice(0, 120)
+        }
+        return null
+      })
+      all.remove()
+      return found
+    })
+
+  test('is what the window scrolls, nothing fixed along its edges, whatever is read of it', { tag: ['@smoke'] }, async ({ page }) => {
+    await visit(page, '/patterns/dashboard')
+    expect(await page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight)).toBeGreaterThan(400)
+    expect(await alongTheEdges(page)).toEqual([null, null])
+    await wheel(page, 500)
+    await expect.poll(() => down(page)).toBeGreaterThan(400)
+    expect(await alongTheEdges(page)).toEqual([null, null])
+    // Nor is the window wider than the page.
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(await widthOf(page))
+  })
+
+  test('opens at its top, and is come back to where it was left', { tag: ['@smoke'] }, async ({ page }) => {
+    await visit(page, '/components')
+    await page.waitForTimeout(600)
+    await wheel(page, 700)
+    await expect.poll(() => down(page)).toBe(700)
+    await where(page).click()
+    await expect(menu(page)).toBeVisible()
+    await atRest(page)
+    await menu(page).getByRole('link', { name: 'Forms', exact: true }).click()
+    await expect(page.getByRole('heading', { level: 1, name: 'Forms' })).toBeVisible()
+    await expect.poll(() => down(page)).toBe(0)
+    await page.goBack()
+    await expect(page.getByRole('heading', { level: 1, name: 'Forms' })).toHaveCount(0)
+    await expect.poll(() => down(page)).toBe(700)
+  })
+
+  test('holds still under the menu, and goes on once it is closed', { tag: ['@smoke'] }, async ({ page }) => {
+    await visit(page, '/components')
+    await wheel(page, 300)
+    await expect.poll(() => down(page)).toBe(300)
+    await where(page).click()
+    await expect(menu(page)).toBeVisible()
+    await atRest(page)
+    await page.mouse.move(195, 40)
+    await page.mouse.wheel(0, 400)
+    await page.waitForTimeout(200)
+    expect(await down(page)).toBe(300)
+    // The search opened from it holds it in its turn, and lets it go.
+    await menu(page).getByRole('button', { name: 'Go to a page…' }).click()
+    await expect(page.getByRole('dialog', { name: 'Go to a page' })).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(page.getByRole('dialog')).toHaveCount(0)
+    await wheel(page, 200)
+    await expect.poll(() => down(page)).toBe(500)
+  })
+
+  test('a part its address names stops in sight, and the contents of a page follow it', { tag: ['@smoke'] }, async ({ page }) => {
+    await visit(page, '/components/layout/panel#props')
+    const part = page.locator('#props')
+    await expect.poll(async () => Math.round((await boxOf(part)).y)).toBeLessThan(120)
+    expect((await boxOf(part)).y).toBeGreaterThan(0)
+    const read = page.getByRole('navigation', { name: 'On this page' }).locator('[aria-current=location]')
+    await expect(read).toContainText('Props')
+    await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }))
+    await expect(read).toContainText('Title, description, action')
+  })
+
+  test('the ground of a look goes past the window, under the clock and the browser’s bar', async ({ page }) => {
+    await visit(page, '/patterns/dashboard')
+    const grounds = await page.evaluate(() => {
+      document.documentElement.dataset.material = 'print'
+      return ['::before', '::after'].map((layer) => {
+        const { top, bottom, position } = getComputedStyle(document.body, layer)
+        return [position, top, bottom]
+      })
+    })
+    expect(grounds).toEqual([['fixed', '-160px', '-160px'], ['fixed', '-160px', '-160px']])
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(await widthOf(page))
   })
 })
 

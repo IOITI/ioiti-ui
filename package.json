@@ -54,6 +54,7 @@
     "./motion.css": "./dist/styles/motion.css",
     "./type.css": "./dist/styles/type.css",
     "./finish.css": "./dist/styles/finish.css",
+    "./phone.css": "./dist/styles/phone.css",
     "./theme.js": "./dist/theme.js",
     "./package.json": "./package.json"
   },

@@ -10,6 +10,7 @@ import { timing } from './motion-timing.js'
 import { motionTransitions } from './motion-tokens.js'
 import { hints, previews } from './passing.js'
 import { SCRIM } from './recipes.js'
+import { holdPage } from './still-page.js'
 import { cn } from './utils.js'
 
 /** On a part for as long as it is over the page, its way back included: what is under it does not show through it. */
@@ -66,8 +67,8 @@ function createLaidOver({ part, held }: Parts, press: () => void) {
   let shape: Styles = {}
   /** On its way back, which a scroll of the page ends: its place is elsewhere then, and it is there at once. */
   let returning: AbortController | null = null
-  /** How the page scrolled before it was held still. */
-  let scrolling: string | null = null
+  /** Lets go of the page, held still under it. */
+  let letGo: (() => void) | null = null
 
   const halt = () => {
     returning?.abort()
@@ -110,8 +111,8 @@ function createLaidOver({ part, held }: Parts, press: () => void) {
     clear(part, { ...OVER, ...LARGE, ...PLACED })
     part.removeAttribute(OVER_ATTRIBUTE)
     place.remove()
-    if (scrolling !== null) document.body.style.overflow = scrolling
-    scrolling = null
+    letGo?.()
+    letGo = null
   }
   /** What was said beside what it holds is beside nothing once it goes. */
   const silence = () => {
@@ -127,8 +128,7 @@ function createLaidOver({ part, held }: Parts, press: () => void) {
       const dim = place.isConnected ? Number(getComputedStyle(scrim).opacity) : 0
       halt()
       if (!place.isConnected) keep(className)
-      scrolling ??= document.body.style.overflow
-      document.body.style.overflow = 'hidden'
+      letGo ??= holdPage()
       clear(part, PLACED)
       write(part, { ...OVER, ...LARGE })
       part.setAttribute(OVER_ATTRIBUTE, '')

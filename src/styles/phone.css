@@ -1,0 +1,41 @@
+/* -----------------------------------------------------------------------------
+   A phone's page, as large as its screen. ioiti-ui's own, not the design it was
+   taken from: it adds, as the accents, the glass and the motion do, and writes
+   nothing in the design's layers or its blocks.
+
+   A phone's browser draws the page under the clock and under its own bar where
+   the window scrolls it (AppShell's `phoneBar`, src/shell/page-scroll.ts:
+   data-page-scroll on <html>). Nothing here is fixed along an edge of the
+   window: Safari takes the colour of what is (4 px from it, as wide as nine
+   tenths of the window, seen through or not) and fills those places with it.
+
+   - What is scrolled to stops where <main>'s own frame has it stop on a wide
+     window: 16 px from the top, and above the bar at the foot.
+   - What sticks to the foot of the page stands above that bar (--page-foot, set
+     by AppShell on <main>, where the bar is over the page). A part laid over the
+     page scrolls by itself: there is no bar over it.
+   - The ground of a material (glass.css, ink.css) is fixed to the window, and
+     would end at its edges, a band of plain colour beyond. It goes past them, its
+     washes staying where they are (--ground-over): 160 px, more than any phone's
+     clock or bar takes. Safari cuts what is fixed at the window's edges, unless
+     it has a transform.
+   --------------------------------------------------------------------------- */
+
+:root[data-page-scroll] {
+  scroll-padding-block: 1rem calc(max(1rem, env(safe-area-inset-bottom)) + 4.5rem);
+}
+
+[data-over] {
+  --page-foot: 0px;
+}
+
+@media (width < 48rem) {
+  :root[data-material] {
+    --ground-over: 10rem;
+  }
+
+  :root[data-material] body::before,
+  :root[data-material] body::after {
+    transform: translateZ(0);
+  }
+}

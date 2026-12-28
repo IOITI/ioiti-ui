@@ -17,6 +17,7 @@ import { motionTransitions } from "../../lib/motion-tokens.js";
 import { CLOSE_MD, SCRIM } from "../../lib/recipes.js";
 import { RoomContext } from "../../lib/room-to-spare.js";
 import { useScrollRegion } from "../../lib/scroll-region.js";
+import { holdPage } from "../../lib/still-page.js";
 import { cn } from "../../lib/utils.js";
 // ioiti-ui: its controls named in the provider's language, its width written in its locale.
 import { useMessages } from "../locale-context.js";
@@ -473,11 +474,12 @@ export function SheetContent({
   React.useEffect(() => {
     if (!open || !mounted || isChild || !modal) return;
     const bar = window.innerWidth - document.documentElement.clientWidth;
-    const { overflow, paddingRight } = document.body.style;
-    document.body.style.overflow = "hidden";
+    const { paddingRight } = document.body.style;
+    // ioiti-ui: held by all that is over it, let go of with the last (still-page.ts).
+    const letGo = holdPage();
     if (bar > 0) document.body.style.paddingRight = `${bar}px`;
     return () => {
-      document.body.style.overflow = overflow;
+      letGo();
       document.body.style.paddingRight = paddingRight;
     };
   }, [open, mounted, isChild, modal]);

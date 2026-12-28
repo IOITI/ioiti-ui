@@ -8,7 +8,7 @@ components, an application shell, for Tailwind CSS 4. Installed by applications 
 
 | Path | Content |
 |---|---|
-| `src/styles/` | `styles.css` (Tailwind + the design), `design.css` (the design alone), `tokens.css` (EasyUI's, unchanged), `theme.css` (what the design adds), `accents.css`, `glass.css` and `ink.css` (the accents, the glass material and the two of ink, sticker and print, ioiti-ui's own), `motion.css` (the motion's curves, a page's and a look's changes, motion reduced: ioiti-ui's own), `type.css` (what is typed exactly, without ligatures or tracking: ioiti-ui's own), `finish.css` (what is selected, the scrollbars in every browser: ioiti-ui's own), `grain-*.png` (the gradient accents' grains, the glass backdrop's) |
+| `src/styles/` | `styles.css` (Tailwind + the design), `design.css` (the design alone), `tokens.css` (EasyUI's, unchanged), `theme.css` (what the design adds), `accents.css`, `glass.css` and `ink.css` (the accents, the glass material and the two of ink, sticker and print, ioiti-ui's own), `motion.css` (the motion's curves, a page's and a look's changes, motion reduced: ioiti-ui's own), `type.css` (what is typed exactly, without ligatures or tracking: ioiti-ui's own), `finish.css` (what is selected, the scrollbars in every browser: ioiti-ui's own), `phone.css` (a phone's page scrolled by the window, a material's ground past its edges: ioiti-ui's own), `grain-*.png` (the gradient accents' grains, the glass backdrop's) |
 | `src/theme.js` | the pre-paint theme script, a file of its own (no inline script under a strict CSP) |
 | `src/components/ui/` | EasyUI's components, changed (`docs/easyui-changes.md`) |
 | `src/components/` | the blocks of pages, the providers and their contexts, the recipe components |
@@ -174,12 +174,18 @@ E2E_SOURCE=1 E2E_PORT=4181 npm run e2e -- a11y.spec   # on the source (vite's de
 - **There is one thing at the foot of a phone**: AppShell's `phoneBar` (`src/shell/PhoneBar.tsx`; a phone is `PHONE`,
   `src/shell/phone.ts`), which holds what its controls open. A control of the top bar that opens a layer asks
   `useInPhoneBar()` and gives its panel to `PhoneBarPanel` (`src/components/phone-bar-context.ts`), never a layer of its own
-  there; what gives its room up while a page is read takes `PHONE_BAR_FOLDS`. The bar's room is `<main>`'s own padding, above
-  which what is `sticky` stands by itself; what is `fixed` to the foot of the window adds `var(--phone-bar-room,0px)` to its
-  `bottom`. What stands at the foot lifts the toasts above it (`useUnderToasts`, `src/components/toast-context.ts`: a SaveBar, a
+  there; what gives its room up while a page is read takes `PHONE_BAR_FOLDS`. What is held to the foot
+  adds the bar's room to its `bottom`: `var(--phone-bar-room,0px)` where it is `fixed`; `STICKS_AT_FOOT` with `useSticksAtFoot`
+  (`src/lib/foot.ts`) where it is `sticky`, which knows a frame of the page's own from the page. What stands at the foot lifts the toasts above it (`useUnderToasts`, `src/components/toast-context.ts`: a SaveBar, a
   table's selection), by what it takes there (`footTaken`, `src/lib/foot.ts`). A part of the page laid over all of it (a panel
   made large) is laid over the bar too, which stands under its scrim. A wide window is drawn as without it, to the letter
   (`PhoneBar.test.tsx`).
+- **The window scrolls the page of a phone** (`src/shell/page-scroll.ts`, `data-page-scroll` on `<html>`; elsewhere, and in a
+  shell drawn in another's page, `<main>` does): a phone's browser draws a page under its clock and its own bar only so,
+  whatever the viewport tag says. Nothing is fixed or sticky along the top or the foot of the window as wide as it, even
+  empty or seen through: Safari paints that edge in its colour (but the scrim of what is open; `e2e/phone.spec.ts` looks for one
+  as Safari does). What reads where the page is takes `useMainScroll()` and `viewOf` (`src/lib/window-scroller.ts`), never the
+  frame's own box; what holds the page still, `holdPage` (`src/lib/still-page.ts`), never `overflow` written on `<body>`.
 - **What scrolls and holds no control** (a table's frame, code, a sheet's body, a page of text) is a stop of the
   keyboard while it scrolls, a region named by what it holds: `useScrollRegion` (`src/lib/scroll-region.ts`), never a
   tab index measured by hand. What fits is no stop, nor a frame that holds a control, which Tab reaches.

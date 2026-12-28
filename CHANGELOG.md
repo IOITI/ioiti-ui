@@ -11,6 +11,38 @@ What is not released yet is under [Unreleased]. The versions before 0.24.0 keep 
 
 ## [Unreleased]
 
+### Added
+
+- `ioiti-ui/phone.css`: how a phone's page is read once the window scrolls it, and the ground of a material past the window's
+  edges. It is in `styles.css` and `design.css`: only an application that imports the stylesheets one by one adds it.
+
+### Changed
+
+- `AppShell`, `RouterAppShell`: with `phoneBar`, a phone's page takes the whole screen. The window scrolls it, no longer a
+  frame of the shell, so that the browser draws it under the clock and under its own bar, where Safari left a band of plain
+  colour, and gives that bar's room back as the page is read. A tap on the clock goes to the top of the page, and the page
+  pulled down is loaded again, as any other. Back still brings it where it was left. A wider window, and a shell without
+  `phoneBar`, are as before.
+- `useMainScroll`: on such a phone, it gives the window's own element (`<html>`). Its `scrollTop`, its `scrollTo` and its
+  `scroll` are the page's; what is seen of it is the window, not its `getBoundingClientRect()`.
+- The glass, sticker and print materials: on a phone, their ground goes on under the clock and under the browser's bar.
+- `Dialog`, `Sheet`, `SpotlightSearch`, the sidebar's drawer, the bar of a phone, a panel made large: they hold the page still
+  by one count, let go with the last of them. Two closed in the order they were opened in could leave the page held.
+
+### Fixed
+
+- `ScrollProgressNav`: gone back to the top of the page at once, above its first part, it marks the first one. The part left
+  stayed marked.
+
+### Upgrading
+
+- What an application holds `sticky` to the foot of a page adds the bar's room, as what it fixes there does: a composer's
+  `sticky bottom-3` is `sticky bottom-[calc(var(--phone-bar-room,0px)+0.75rem)]`. It stood above the bar by itself. `SaveBar`,
+  `SelectionBasket` and `FollowEnd` still do.
+- Nothing of an application's own should be fixed along the top or the foot of a phone's window, as wide as it: Safari paints
+  the place of the clock, or of its bar, in its colour.
+- A test in a browser that scrolls `<main>` at a phone's width scrolls the window (`window.scrollTo`).
+
 ## [1.16.1] - 2026-12-27
 
 ### Changed

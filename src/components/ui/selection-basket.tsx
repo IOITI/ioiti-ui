@@ -9,6 +9,7 @@ import {
   FolderInput,
   X
 } from 'lucide-react';
+import { STICKS_AT_FOOT, useSticksAtFoot } from '../../lib/foot.js';
 import { cn } from '../../lib/utils.js';
 import { motionEntrances } from '../../lib/motion-recipes.js';
 import { CLOSE_SM, PRESSABLE, TONE_LINE, TONE_SOFT, TOAST } from '../../lib/recipes.js';
@@ -98,6 +99,7 @@ export const SelectionBasket: React.FC<SelectionBasketProps> = ({
   // ioiti-ui: at the foot of the window or of the page, the toasts stand above it: one would hide what can be done with
   // the selection.
   const bar = useRef<HTMLDivElement>(null);
+  useSticksAtFoot(bar, isVisible && mode === 'sticky');
   useUnderToasts(bar, isVisible && (mode === 'fixed' || mode === 'sticky'));
   const isAllSelected = allSelected ?? (totalCount !== undefined && selectedCount === totalCount && totalCount > 0);
 
@@ -108,7 +110,8 @@ export const SelectionBasket: React.FC<SelectionBasketProps> = ({
       : mode === 'contained'
       ? 'absolute bottom-3 left-1/2 -translate-x-1/2 z-30 max-w-[95%]'
       : mode === 'sticky'
-      ? 'sticky bottom-4 mx-auto w-fit max-w-full z-30'
+      ? // ioiti-ui: above that bar too, where the window scrolls the page.
+        cn(STICKS_AT_FOOT, 'mx-auto w-fit max-w-full z-30')
       : // ioiti-ui: no wider than its container either, its bar scrolling inside (a phone).
         'relative mt-4 mx-auto w-fit max-w-full z-20';
 

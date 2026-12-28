@@ -26,6 +26,8 @@
 @import "./type.css";
 /* ioiti-ui's own: what is selected, the scrollbars in every browser. It adds too. */
 @import "./finish.css";
+/* ioiti-ui's own: a phone's page, as large as its screen. It adds too, after the grounds it takes past the window. */
+@import "./phone.css";
 
 @custom-variant dark (&:is(.dark *));
 /* ioiti-ui's own, after `dark`, so that their classes come after its own too (and outrank them). */

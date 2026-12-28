@@ -12,6 +12,7 @@ import { isPlainClick } from '../../lib/links.js';
 import { matchRanges, rank, searchIndex, searchWords } from '../../lib/search.js';
 import { findEntry, forgetEntry, readRemembered, rememberEntry, rememberedKey, scopeTrail } from '../../lib/spotlight.js';
 import type { RememberedEntry } from '../../lib/spotlight.js';
+import { holdPage } from '../../lib/still-page.js';
 import { cn } from '../../lib/utils.js';
 import { motionEntrances } from '../../lib/motion-recipes.js';
 import { useGlidingHeight } from '../../lib/gliding-height.js';
@@ -347,11 +348,7 @@ function Palette({
   });
   useEffect(() => {
     told.current?.('');
-    const overflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    return () => {
-      document.body.style.overflow = overflow;
-    };
+    return holdPage();
   }, []);
 
   // ioiti-ui: the entries chosen last (`remember`), read as it opens: one that leads somewhere as it was kept (it may

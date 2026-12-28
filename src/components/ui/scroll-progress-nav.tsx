@@ -9,6 +9,7 @@ import { Hint } from '../Hint.js';
 import { CHEVRON, PRESSABLE } from '../../lib/recipes.js';
 import { cn } from '../../lib/utils.js';
 import { motionTransitions } from '../../lib/motion-tokens.js';
+import { viewOf } from '../../lib/window-scroller.js';
 // ioiti-ui: its words in the provider's language (`layout`).
 import { useMessages } from '../locale-context.js';
 
@@ -129,14 +130,17 @@ export const ScrollProgressNav: React.FC<ScrollProgressNavProps> = ({
       // ioiti-ui: at the end of the page, the last part begun on the screen: the parts near the end never reach the
       // top, and the last one was never marked.
       const atEnd = totalHeight > 0 && currentScroll >= totalHeight - 2;
+      // ioiti-ui: above them all, the first one, as when the page opened: gone to the top at once, the one left stayed marked.
+      let read = sections[0]?.id;
       if (containerRef && containerRef.current) {
-        const containerRect = containerRef.current.getBoundingClientRect();
+        // ioiti-ui: what is seen of it, which is the window where the window scrolls it (a phone's page: useMainScroll).
+        const containerRect = viewOf(containerRef.current);
         for (let i = sections.length - 1; i >= 0; i--) {
           const el = partIn(containerRef.current, sections[i].id);
           if (el) {
             const rect = el.getBoundingClientRect();
             if (rect.top - containerRect.top <= 120 || (atEnd && rect.top < containerRect.bottom)) {
-              setActiveSection(sections[i].id);
+              read = sections[i].id;
               break;
             }
           }
@@ -147,12 +151,13 @@ export const ScrollProgressNav: React.FC<ScrollProgressNavProps> = ({
           if (el) {
             const rect = el.getBoundingClientRect();
             if (rect.top <= window.innerHeight * 0.4 || (atEnd && rect.top < window.innerHeight)) {
-              setActiveSection(sections[i].id);
+              read = sections[i].id;
               break;
             }
           }
         }
       }
+      if (read) setActiveSection(read);
     }
   }, [scrollThreshold, controlledActiveId, sections, containerRef, mode]);
 
@@ -188,7 +193,7 @@ export const ScrollProgressNav: React.FC<ScrollProgressNavProps> = ({
     if (container && part) {
       const margin = parseFloat(getComputedStyle(part).scrollMarginTop) || 0;
       const top =
-        container.scrollTop + part.getBoundingClientRect().top - container.getBoundingClientRect().top - container.clientTop - margin;
+        container.scrollTop + part.getBoundingClientRect().top - viewOf(container).top - margin;
       container.scrollTo?.({ top, behavior });
     } else {
       part?.scrollIntoView?.({ behavior, block: 'start' });

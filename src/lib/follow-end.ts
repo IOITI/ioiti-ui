@@ -7,6 +7,7 @@ import type { RefCallback } from 'react'
 import { GLIDING_ATTRIBUTE, isTakenUp, onMeasured } from './gliding-size.js'
 import { isMotionReduced } from './motion.js'
 import { motionTransitions } from './motion-tokens.js'
+import { windowScroller } from './window-scroller.js'
 
 /** Within this of its foot, in pixels, a view that comes down is at it, and none needs a way back there: a line or two. */
 export const AT_FOOT = 48
@@ -25,7 +26,7 @@ export function scrollerOf(element: Element): HTMLElement {
   for (let frame = element.parentElement; frame && frame !== document.body; frame = frame.parentElement) {
     if (/auto|scroll/.test(getComputedStyle(frame).overflowY)) return frame
   }
-  return (document.scrollingElement as HTMLElement | null) ?? document.documentElement
+  return windowScroller()
 }
 
 /**

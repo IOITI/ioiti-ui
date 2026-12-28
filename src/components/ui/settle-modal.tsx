@@ -8,6 +8,7 @@ import { cn } from '../../lib/utils.js';
 import { motionEntrances } from '../../lib/motion-recipes.js';
 import { CLOSE_MD, DIALOG, SCRIM } from '../../lib/recipes.js';
 import { RoomContext } from '../../lib/room-to-spare.js';
+import { holdPage } from '../../lib/still-page.js';
 // ioiti-ui: held by its caller or by itself, as every layer (useControllableState).
 import { useControllableState } from '../../lib/controllable.js';
 // ioiti-ui: the focus kept as every layer over the page keeps it; a dialog without a name said to its developer.
@@ -144,12 +145,8 @@ export const Dialog: React.FC<DialogProps> = ({
   });
 
   useEffect(() => {
-    if (!open) return;
-    const prevOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    return () => {
-      document.body.style.overflow = prevOverflow;
-    };
+    // ioiti-ui: held by all that is over it, let go of with the last (still-page.ts).
+    if (open) return holdPage();
   }, [open]);
 
   // ioiti-ui: a dialog without a name said to its developer, once (in development only).

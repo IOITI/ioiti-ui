@@ -5,7 +5,7 @@ import { useAppName } from '../components/app-context.js'
 import { ErrorBoundary } from '../components/ErrorBoundary.js'
 import type { ErrorBoundaryProps } from '../components/ErrorBoundary.js'
 import { useMessages } from '../components/locale-context.js'
-import { MainScrollContext } from '../components/main-scroll-context.js'
+import { MainScrollContext, useMainScroll } from '../components/main-scroll-context.js'
 import { Region } from '../components/Region.js'
 import { ShortcutsDialog } from '../components/ShortcutsDialog.js'
 import { ThemeToggle } from '../components/ThemeToggle.js'
@@ -20,6 +20,7 @@ import type { Menu } from './navigation.js'
 import { ErrorState } from './ErrorState.js'
 import { followedLinks } from './followed-link.js'
 import { usePageArrival } from './page-arrival.js'
+import { usePageScroll } from './page-scroll.js'
 import { PageTrailProvider, TopBarTrail } from './PageTrail.js'
 import { OpenedNameContext } from './page-trail-context.js'
 import { PhoneBar } from './PhoneBar.js'
@@ -75,7 +76,8 @@ export interface AppShellProps<S extends string = string> {
   /**
    * On a phone (under 768px), one bar at the foot of the page, under the thumb, in place of the top bar and of the drawer: where
    * the page is, a step up, the states (`topBarChips`), and the whole menu once it is pressed or drawn up. What opens from
-   * it opens in it. `true`, or what else it holds: `PhoneBarOptions`. A wider window keeps its sidebar and its top bar.
+   * it opens in it. `true`, or what else it holds: `PhoneBarOptions`. The window scrolls the page then, which a phone's
+   * browser draws under the clock and under its own bar. A wider window keeps its sidebar and its top bar.
    * @default false
    */
   phoneBar?: boolean | PhoneBarOptions
@@ -168,6 +170,8 @@ function Shell<S extends string>({
   const name = appName ?? providedName ?? ''
   const wide = isWide?.(pathname) ?? false
   const phone = usePhone(Boolean(phoneBar))
+  // The window scrolls the page of a phone (page-scroll.ts), but in a shell drawn in another one's page, a demo in its box.
+  const whole = !useMainScroll() && phone
   const [mobileOpen, setMobileOpen] = useState(false)
   // The rail as it was left, for the sidebar drawn again once a phone's window is wide.
   const [rail, setRail] = useState(defaultCollapsed)
@@ -201,7 +205,8 @@ function Shell<S extends string>({
     element?.addEventListener('click', links.follow)
     return () => element?.removeEventListener('click', links.follow)
   }, [links])
-  const takeReturn = usePageArrival({ main, links, menu, page, pathname, search, visitKey, returned })
+  const scroller = usePageScroll(main, page, whole)
+  const takeReturn = usePageArrival({ main, scroller, links, menu, page, pathname, search, visitKey, returned })
   useScrollToPart(main, page, hash, takeReturn)
 
   const current = menuEntry(menu, pathname, search)
@@ -234,7 +239,7 @@ function Shell<S extends string>({
     <div
       ref={frame}
       className={cn(
-        'flex h-dvh overflow-hidden',
+        whole ? 'flex min-h-dvh' : 'flex h-dvh overflow-hidden',
         // The bar's height, and what is under it: what is fixed at the foot of the window stands above it.
         phone && 'relative [--phone-bar-room:calc(max(1rem,env(safe-area-inset-bottom))+3.5rem)]',
         className,
@@ -279,7 +284,8 @@ function Shell<S extends string>({
             menuEnd={held.menuEnd === undefined ? end : held.menuEnd}
             onSearch={held.onSearch}
             pending={pending}
-            main={main}
+            scroller={scroller}
+            fixed={whole}
             pathname={pathname}
             entry={current?.label}
           />
@@ -311,17 +317,18 @@ function Shell<S extends string>({
           <main
             ref={main}
             id={mainId}
-            {...pageStop}
+            // The window is scrolled by the keys without being a stop of theirs.
+            {...(whole ? undefined : pageStop)}
             aria-busy={pending || undefined}
-            // A part scrolled to stops where the page's first one stands, its outline in sight.
-            className={cn('relative flex-1 scroll-pt-4 overflow-y-auto sm:scroll-pt-6', phone && OVER_BAR)}
+            // A part scrolled to stops where the page's first one stands, its outline in sight (phone.css, in the window).
+            className={cn('relative flex-1', whole ? IN_WINDOW : 'scroll-pt-4 overflow-y-auto sm:scroll-pt-6', phone && OVER_BAR, phone && !whole && ABOVE_BAR)}
           >
             {/* The page never scrolls sideways: what is wider than the screen scrolls in a frame of its
                 own (Table), and what would still stand beyond the page (text for screen readers placed
                 out of a frame) is cut at its edge, where on a phone the page slid sideways onto nothing.
                 Clipped, not scrolled: what sticks to the top of the page still does. */}
             <div className={cn('relative mx-auto w-full overflow-x-clip p-4 sm:p-6', PAGE_STACK, wide ? 'max-w-none' : 'max-w-7xl')}>
-              <MainScrollContext.Provider value={main}>
+              <MainScrollContext.Provider value={scroller}>
                 <OpenedNameContext value={links.nameOf}>
                   {/* A page that throws as it draws shows what went wrong in its place, the shell kept; another page
                       clears it (resetKeys). The router's error page, where one is given, catches it first. */}
@@ -346,10 +353,15 @@ function Shell<S extends string>({
 }
 
 /**
- * A phone's page: from the top of the screen, no bar being there, to above the bar at its foot. Its own padding, which holds
- * what sticks to either end of the page (a SaveBar, what an application writes) out of their way, as what takes the focus.
+ * A phone's page: from the top of the screen, no bar being there, to above the bar at its foot, which its last line clears.
  */
-const OVER_BAR = 'pt-[env(safe-area-inset-top)] pb-(--phone-bar-room) scroll-pb-[calc(var(--phone-bar-room)+1rem)]'
+const OVER_BAR = 'pt-[env(safe-area-inset-top)] pb-(--phone-bar-room)'
+
+/** In a frame of its own, as what sticks to its foot stands above that padding, so does what is scrolled to. */
+const ABOVE_BAR = 'scroll-pb-[calc(var(--phone-bar-room)+1rem)]'
+
+/** In the window, which no padding is taken from: what sticks to the foot of the page is told how high the bar is. */
+const IN_WINDOW = '[--page-foot:var(--phone-bar-room)]'
 
 /** What a page that failed shows by default: an ErrorState of a page, its Try again drawing it again. */
 const pageFallback: NonNullable<ErrorBoundaryProps['fallback']> = ({ error, reset }) => <ErrorState error={error} onRetry={reset} />

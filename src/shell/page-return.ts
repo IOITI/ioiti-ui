@@ -22,21 +22,21 @@ const TAKES_OVER = ['wheel', 'touchstart', 'pointerdown', 'keydown'] as const
 const isFocusFree = () => document.activeElement === null || document.activeElement === document.body
 
 /**
- * Brings *main* back to what it was at the end of a visit: at once where its content is there already, as it comes
- * otherwise, 3 s at most and until the reader scrolls, presses or types. The row of the link it was left by is marked for a
- * moment, and the link takes the focus where nothing has it. Gives what stops it.
+ * Brings *main*, which *scroller* scrolls, back to what it was at the end of a visit: at once where its content is there
+ * already, as it comes otherwise, 3 s at most and until the reader scrolls, presses or types. The row of the link it was
+ * left by is marked for a moment, and the link takes the focus where nothing has it. Gives what stops it.
  */
-export function returnTo(main: HTMLElement, { top, link }: Visit): () => void {
+export function returnTo(main: HTMLElement, scroller: HTMLElement, { top, link }: Visit): () => void {
   let done = () => {}
   const land = (): boolean => {
     const opened = link === undefined ? undefined : [...main.querySelectorAll('a')].find((each) => each.href === link)
-    const reaches = main.scrollHeight - main.clientHeight >= top - 1
+    const reaches = scroller.scrollHeight - scroller.clientHeight >= top - 1
     if (!opened && (link !== undefined || !reaches)) {
       // Nothing yet, or a page that no longer has that row: where it was, if it is long enough.
-      if (reaches) main.scrollTop = top
+      if (reaches) scroller.scrollTop = top
       return false
     }
-    main.scrollTop = top
+    scroller.scrollTop = top
     if (!opened) return true
     // Shorter than it was, or its rows in another order: the row in sight all the same.
     opened.scrollIntoView?.({ block: 'nearest' })

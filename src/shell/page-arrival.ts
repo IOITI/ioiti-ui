@@ -49,6 +49,8 @@ function titleOf(main: HTMLElement, link: FollowedLink): HTMLElement | undefined
 
 export interface PageArrival {
   main: RefObject<HTMLElement | null>
+  /** What the page scrolls in: itself, or the window (`usePageScroll`). */
+  scroller: RefObject<HTMLElement | null>
   links: FollowedLinks
   menu: Menu
   /** The page shown (AppShell's `pageOf`), and its address. */
@@ -68,7 +70,7 @@ export interface PageArrival {
  * (`returnTo`). Gives what says, once, whether the page that has just come was brought back so: a part its address names is
  * then not where one was.
  */
-export function usePageArrival({ main, links, menu, page, pathname, search, visitKey, returned }: PageArrival): () => boolean {
+export function usePageArrival({ main, scroller, links, menu, page, pathname, search, visitKey, returned }: PageArrival): () => boolean {
   const last = useRef({ page, pathname, search, visitKey })
   const visits = useRef(new Map<string, Visit>())
   const back = useRef(false)
@@ -93,8 +95,8 @@ export function usePageArrival({ main, links, menu, page, pathname, search, visi
     const visit = returned && visitKey !== undefined ? visits.current.get(visitKey) : undefined
     back.current = visit !== undefined
     if (!main.current) return
-    if (visit) {
-      stop.current = returnTo(main.current, visit)
+    if (visit && scroller.current) {
+      stop.current = returnTo(main.current, scroller.current, visit)
       return
     }
 
@@ -105,12 +107,13 @@ export function usePageArrival({ main, links, menu, page, pathname, search, visi
     if (way) root.setAttribute(PAGE_WAY_ATTRIBUTE, way)
     window.setTimeout(forget, 400)
     if (way && main.current.firstElementChild) comeInTurn(main.current.firstElementChild, FROM[way])
-  }, [main, links, menu, page, pathname, search, visitKey, returned])
+  }, [main, scroller, links, menu, page, pathname, search, visitKey, returned])
   useEffect(() => () => stop.current?.(), [])
 
-  // How far down the page is, kept as it is scrolled: once it is left, its frame is gone.
+  // How far down the page is, kept as it is scrolled: once it is left, its frame is gone, or scrolls the next one.
   useEffect(() => {
-    const frame = main.current
+    const shown = main.current
+    const frame = scroller.current
     if (!frame || visitKey === undefined) return
     const kept = visits.current
     const visit = kept.get(visitKey) ?? { top: frame.scrollTop }
@@ -118,11 +121,11 @@ export function usePageArrival({ main, links, menu, page, pathname, search, visi
     kept.set(visitKey, visit)
     if (kept.size > VISITS) kept.delete(kept.keys().next().value!)
     const keep = () => {
-      visit.top = frame.scrollTop
+      if (main.current === shown) visit.top = frame.scrollTop
     }
     frame.addEventListener('scroll', keep, { passive: true })
     return () => frame.removeEventListener('scroll', keep)
-  }, [main, page, visitKey])
+  }, [main, scroller, page, visitKey])
 
   return useCallback(() => {
     const was = back.current

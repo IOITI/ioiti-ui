@@ -23,6 +23,7 @@ import { motionTransitions } from '../lib/motion-tokens.js'
 import { hints, previews } from '../lib/passing.js'
 import { FADES_IN, PHONE_BAR, PHONE_BAR_CONTROL, PHONE_BAR_FOLDS, SCRIM } from '../lib/recipes.js'
 import { useScrollRegion } from '../lib/scroll-region.js'
+import { holdPage } from '../lib/still-page.js'
 import { cn } from '../lib/utils.js'
 import { usePageTrail } from './page-trail-context.js'
 
@@ -56,8 +57,10 @@ export interface PhoneBarProps extends PhoneBarOptions {
   /** The top bar's states (`topBarChips`). */
   chips?: ReactNode
   pending: boolean
-  /** What the page scrolls in, and the address of the page shown. */
-  main: RefObject<HTMLElement | null>
+  /** What the page scrolls in, the window or a frame of its own: the bar is fixed over the one, or stands over the other. */
+  scroller: RefObject<HTMLElement | null>
+  fixed: boolean
+  /** The address of the page shown. */
   pathname: string
   /** The menu's name for the page shown, where the trail has no step of its own for it (the first page). */
   entry?: string
@@ -80,14 +83,14 @@ const COMES = 500
  * Whether the page is being read: scrolled down, until it is scrolled a little back up, is at one of its ends, or is
  * another page. Gives what says it is not, too: the keyboard is in the bar.
  */
-function useReading(main: RefObject<HTMLElement | null>, page: string, bar: RefObject<HTMLElement | null>): [boolean, () => void] {
+function useReading(scroller: RefObject<HTMLElement | null>, page: string, bar: RefObject<HTMLElement | null>): [boolean, () => void] {
   // The visit that is read, rather than whether one is: another page is another visit at once, whatever was heard of the
   // last one (a state set back in the render is lost where React has an update of it left to apply).
   const visit = useMemo(() => ({ page }), [page])
   const [read, setRead] = useState<object | null>(null)
   const first = useRef(visit)
   useEffect(() => {
-    const frame = main.current
+    const frame = scroller.current
     if (!frame) return
     const came = first.current === visit ? -COMES : performance.now()
     let last = frame.scrollTop
@@ -109,7 +112,7 @@ function useReading(main: RefObject<HTMLElement | null>, page: string, bar: RefO
     }
     frame.addEventListener('scroll', hear, { passive: true })
     return () => frame.removeEventListener('scroll', hear)
-  }, [main, visit, bar])
+  }, [scroller, visit, bar])
   return [read === visit, useCallback(() => setRead(null), [])]
 }
 
@@ -169,7 +172,8 @@ export function PhoneBar({
   menuEnd,
   onSearch,
   pending,
-  main,
+  scroller,
+  fixed,
   pathname,
   entry,
 }: PhoneBarProps) {
@@ -178,7 +182,7 @@ export function PhoneBar({
   const unseenWords = useUnseenWords()
   const reduced = useReducedMotionConfig() ?? false
   const id = useId()
-  const bar = useRef<HTMLDivElement>(null)
+  const bar = useRef<HTMLElement>(null)
   const surface = useRef<HTMLDivElement>(null)
   const panel = useRef<HTMLDivElement>(null)
   const name = useRef<HTMLButtonElement>(null)
@@ -267,6 +271,9 @@ export function PhoneBar({
     group: shortcuts.navigation,
     layer: surface,
   })
+
+  // The page under it holds still, the window's too: a finger on its shade scrolled it.
+  useEffect(() => (open ? holdPage() : undefined), [open])
 
   // Another page: what was open was the last one's.
   const page = useRef(pathname)
@@ -358,7 +365,7 @@ export function PhoneBar({
 
   /* ───────────── its size ───────────── */
 
-  const [reading, stopReading] = useReading(main, pathname, surface)
+  const [reading, stopReading] = useReading(scroller, pathname, surface)
   const small = reading && !held
   // Reduced, what it holds only fades: it is there at its height at once.
   const height = useTransform(() => tall.get() * (reduced ? Math.ceil(within(grown.get())) : within(grown.get())))
@@ -379,15 +386,25 @@ export function PhoneBar({
 
   return (
     <PhoneBarContext value={place}>
+      {held && (
+        <motion.div
+          aria-hidden
+          onClick={close}
+          style={{ opacity: grown }}
+          className={cn(fixed ? 'fixed' : 'absolute', 'inset-0 z-50 over-page', SCRIM, !open && 'pointer-events-none')}
+        />
+      )}
       {/* Over the page, under what is laid over all of it (a panel made large: laid-over.ts), and above its picture as another
-          one comes (over-page, motion.css). It takes no press but on what it draws. */}
-      <header className={cn('pointer-events-none absolute inset-0 over-page', held ? 'z-50' : 'z-35')}>
-        {held && <motion.div aria-hidden onClick={close} style={{ opacity: grown }} className={cn('absolute inset-0', SCRIM, open && 'pointer-events-auto')} />}
-        {/* As wide as the page, or as what it still shows: the room on each side of it takes what its content leaves. */}
+          one comes (over-page, motion.css). No larger than the bar: a layer as large as the window, though seen through, has
+          Safari fill the places of the clock and of its own bar with a colour (phone.css). As wide as the page, or as what the
+          bar still shows: the room on each side of it takes what its content leaves, and no press. */}
+      <header
+        ref={bar}
+        className={cn(fixed ? 'fixed' : 'absolute', 'pointer-events-none inset-x-4 bottom-[max(1rem,env(safe-area-inset-bottom))] mx-auto max-w-md over-page', held ? 'z-50' : 'z-35')}
+      >
         <div
-          ref={bar}
           data-small={small ? '' : undefined}
-          className="group/phone-bar absolute inset-x-4 bottom-[max(1rem,env(safe-area-inset-bottom))] mx-auto grid max-w-md grid-cols-[0fr_minmax(0,auto)_0fr] transition-[grid-template-columns] duration-300 ease-soft motion-reduce:transition-none data-small:grid-cols-[0.5fr_minmax(0,auto)_0.5fr]"
+          className="group/phone-bar grid grid-cols-[0fr_minmax(0,auto)_0fr] transition-[grid-template-columns] duration-300 ease-soft motion-reduce:transition-none data-small:grid-cols-[0.5fr_minmax(0,auto)_0.5fr]"
         >
           <div
             ref={surface}

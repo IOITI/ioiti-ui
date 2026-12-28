@@ -306,6 +306,7 @@ write(join(COPY, 'motion.css'), read(join(STYLES, 'motion.css')))
 // folder, a mask) is served beside bundle.css, which names it as the finish does (below).
 write(join(COPY, 'type.css'), read(join(STYLES, 'type.css')))
 write(join(COPY, 'finish.css'), read(join(STYLES, 'finish.css')))
+write(join(COPY, 'phone.css'), read(join(STYLES, 'phone.css')))
 write(join(COPY, 'styles.css'), read(join(STYLES, 'styles.css')))
 const previewsOut = relative(COPY, join(P, 'components'))
 write(

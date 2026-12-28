@@ -14,6 +14,7 @@ import { motionTransitions } from "../../lib/motion-tokens.js";
 // ioiti-ui: the drawer keeps the focus as every layer over the page does (focus-scope.ts), and has a close button.
 import { useFocusScope } from "../../lib/focus-scope.js";
 import { CHEVRON, CLOSE_MD, PRESSABLE, SCRIM, TOOLTIP } from "../../lib/recipes.js";
+import { holdPage } from "../../lib/still-page.js";
 import { cn } from "../../lib/utils.js";
 import { Count } from "../Count.js";
 import { DropdownMenu, type DropdownMenuItem } from "../DropdownMenu.js";
@@ -252,12 +253,8 @@ export function Sidebar({
 
   // drawer: scroll lock
   React.useEffect(() => {
-    if (!mobileOpen || isWide()) return;
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    return () => {
-      document.body.style.overflow = prev;
-    };
+    // ioiti-ui: held by all that is over it, let go of with the last (still-page.ts).
+    if (mobileOpen && !isWide()) return holdPage();
   }, [mobileOpen]);
 
   // ioiti-ui: the drawer is a dialog (aria-modal), and keeps the focus as one does (useFocusScope): moved in, on the

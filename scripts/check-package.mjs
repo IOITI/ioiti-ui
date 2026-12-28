@@ -259,6 +259,7 @@ const FILES = [
   'dist/styles/motion.css',
   'dist/styles/type.css',
   'dist/styles/finish.css',
+  'dist/styles/phone.css',
   ...GRAINS.map((grain) => `dist/styles/${grain}.png`),
   'dist/styles/not-found-folder.svg',
   'dist/theme.js',

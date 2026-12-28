@@ -196,6 +196,19 @@ describe('the stylesheets, as an application builds them', () => {
     }
   })
 
+  it('take a material\'s ground past the window on a phone, its washes left where they are in it', async () => {
+    const css = await build([])
+    const phone = css.slice(css.indexOf('@media (width < 48rem) {\n  :root[data-material] {'))
+    expect(phone).toMatch(/^@media \(width < 48rem\) \{\s*:root\[data-material\] \{\s*--ground-over: 10rem;/)
+    // Safari cuts what is fixed at the window's edges unless it has a transform.
+    expect(phone).toMatch(/body::before,\s*:root\[data-material\] body::after \{\s*transform: translateZ\(0\);/)
+    // A layer of 100% + 2 over, its top *over* above the window's: p% of the window is p% of it, and 1 - 2p of over.
+    const washes = [...css.matchAll(/at \d+% calc\((-?\d+)% ([+-]) var\(--ground-over, 0rem\) \* ([\d.]+)\)/g)]
+    expect(washes).toHaveLength(6)
+    for (const [wash, percent, sign, share] of washes) expect(Number(`${sign}${share}`), wash).toBeCloseTo(1 - (2 * Number(percent)) / 100, 5)
+    expect(css.match(/inset: calc\(var\(--ground-over, 0rem\) \* -1\) 0;/g)).toHaveLength(4)
+  })
+
   it('blend the backdrop\'s grain as it is painted, never at each frame something moves on the page', async () => {
     const css = await build([])
     const rule = (selector: string) => /\{([^{}]*)\}/.exec(css.slice(css.indexOf(`${selector} {`)))?.[1] ?? ''
@@ -239,7 +252,7 @@ describe('the stylesheets, as an application builds them', () => {
     expect(added.length).toBeGreaterThan(0)
     for (const block of added) {
       expect(block, block.slice(0, 80)).toMatch(
-        /^(:root\[data-(accent|material|reduced-motion)=|:root:is\(\[data-material=|@supports not \(\(backdrop-filter|@media \(prefers-reduced-(transparency|motion)|@media \(prefers-contrast: more\)|@keyframes ioiti-|\[data-table-frame|tr:is\(\[data-arrived\]|tr\[data-(arrived|lit)\]|\[data-(arrived|landed|lit)\]:not\(tr|\[data-played\]( > \*|::after) \{|\[data-leaving\]|::view-transition|:root\[data-page-way\]::view-transition|:root:active-view-transition:not\(\[data-look-change\]\) \[data-opening\]|h1\[data-opening\]|:root(:not\()?\[data-look-change\]|code,\s*kbd,\s*samp,\s*pre,\s*\.font-mono|::selection|:root\[data-accent\] ::selection|:root ::-webkit-scrollbar-(track|corner)|\[data-more(~="moved")?\]|:root \.focus-ring:not\(:focus-visible\) \{\s*outline-color: var\(--focus-ring\);\s*\}$|@layer components \{\s*:focus-visible:not\(\[tabindex="-1"\]\) \{\s*animation: var\(--animate-settle\);\s*\}\s*\}$|@supports \(-moz-appearance|\.np404-glass)/,
+        /^(:root\[data-(accent|material|reduced-motion)=|:root:is\(\[data-material=|@supports not \(\(backdrop-filter|@media \(prefers-reduced-(transparency|motion)|@media \(prefers-contrast: more\)|@keyframes ioiti-|\[data-table-frame|tr:is\(\[data-arrived\]|tr\[data-(arrived|lit)\]|\[data-(arrived|landed|lit)\]:not\(tr|\[data-played\]( > \*|::after) \{|\[data-leaving\]|::view-transition|:root\[data-page-way\]::view-transition|:root\[data-page-scroll\](:not\(\[data-look-change\]\)::view-transition| \{\s*scroll-padding-block:)|\[data-over\] \{\s*--page-foot: 0px;\s*\}$|@media \(width < 48rem\) \{\s*:root\[data-material\]|:root:active-view-transition:not\(\[data-look-change\]\) \[data-opening\]|h1\[data-opening\]|:root(:not\()?\[data-look-change\]|code,\s*kbd,\s*samp,\s*pre,\s*\.font-mono|::selection|:root\[data-accent\] ::selection|:root ::-webkit-scrollbar-(track|corner)|\[data-more(~="moved")?\]|:root \.focus-ring:not\(:focus-visible\) \{\s*outline-color: var\(--focus-ring\);\s*\}$|@layer components \{\s*:focus-visible:not\(\[tabindex="-1"\]\) \{\s*animation: var\(--animate-settle\);\s*\}\s*\}$|@supports \(-moz-appearance|\.np404-glass)/,
       )
     }
   })

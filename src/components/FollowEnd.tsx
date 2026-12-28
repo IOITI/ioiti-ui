@@ -1,9 +1,11 @@
 import { AnimatePresence, motion } from 'framer-motion'
 import { ArrowDown } from 'lucide-react'
+import { useRef } from 'react'
 import type { HTMLAttributes, ReactNode } from 'react'
 
 import { useFollowEnd } from '../lib/follow-end.js'
 import type { FollowEndOptions } from '../lib/follow-end.js'
+import { STICKS_AT_FOOT, useSticksAtFoot } from '../lib/foot.js'
 import { motionTransitions } from '../lib/motion-tokens.js'
 import { PRESSABLE } from '../lib/recipes.js'
 import { useForwardedRef } from '../lib/refs.js'
@@ -27,6 +29,8 @@ export function FollowEnd({ of, live = true, endLabel, className, children, ...b
   const words = useMessages().layout
   const { ref, away, toEnd } = useFollowEnd({ of, live })
   const [content, setContent] = useForwardedRef<HTMLDivElement>(ref)
+  const foot = useRef<HTMLDivElement>(null)
+  useSticksAtFoot(foot)
   return (
     <div {...box} className={cn('relative', className)}>
       {/* Takes the focus of the button, which goes as it is pressed: the keys go on from there. */}
@@ -38,7 +42,7 @@ export function FollowEnd({ of, live = true, endLabel, className, children, ...b
         {children}
       </div>
       {/* No room of its own: it stands at the foot of the view, over what is written. */}
-      <div className="pointer-events-none sticky bottom-4 z-10 flex h-0 items-end justify-center">
+      <div ref={foot} className={cn(STICKS_AT_FOOT, 'pointer-events-none z-10 flex h-0 items-end justify-center')}>
         <AnimatePresence>
           {away && (
             <motion.button

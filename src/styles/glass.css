@@ -73,12 +73,14 @@
   /* A lit edge's shadow: its hairline and its depth, the light at its top drawn by the edge itself. */
   --glass-edge-shadow: 0 0 0 1px var(--glass-hairline), 0 14px 34px -18px var(--glass-shadow);
   /* The backdrop's layers over its colour: the accent's grain, then its washes (the tints without one). Drawn
-     twice: the backdrop (body::before), and again under its own grain (body::after). */
+     twice: the backdrop (body::before), and again under its own grain (body::after). Each wash is placed in
+     the window, however far past it the layer goes (--ground-over, a phone's: phone.css): p% of the window
+     is p% of the layer and 1 - 2p of what is over. */
   --glass-backdrop:
     var(--brand-grain, none),
-    radial-gradient(52rem 38rem at 8% -6%, var(--brand-wash, var(--glass-tint-1)), transparent 70%),
-    radial-gradient(46rem 34rem at 96% 4%, var(--brand-wash-2, var(--glass-tint-2)), transparent 70%),
-    radial-gradient(54rem 40rem at 72% 104%, var(--brand-wash-3, var(--glass-tint-3)), transparent 70%);
+    radial-gradient(52rem 38rem at 8% calc(-6% + var(--ground-over, 0rem) * 1.12), var(--brand-wash, var(--glass-tint-1)), transparent 70%),
+    radial-gradient(46rem 34rem at 96% calc(4% + var(--ground-over, 0rem) * 0.92), var(--brand-wash-2, var(--glass-tint-2)), transparent 70%),
+    radial-gradient(54rem 40rem at 72% calc(104% - var(--ground-over, 0rem) * 1.08), var(--brand-wash-3, var(--glass-tint-3)), transparent 70%);
 }
 
 :root[data-material="glass"]:not(.dark) {
@@ -155,7 +157,7 @@
 :root[data-material="glass"] body::before {
   content: "";
   position: fixed;
-  inset: 0;
+  inset: calc(var(--ground-over, 0rem) * -1) 0;
   z-index: -1;
   pointer-events: none;
   background-image: var(--glass-backdrop);
@@ -170,7 +172,7 @@
 :root[data-material="glass"] body::after {
   content: "";
   position: fixed;
-  inset: 0;
+  inset: calc(var(--ground-over, 0rem) * -1) 0;
   z-index: -1;
   pointer-events: none;
   background-color: var(--glass-base);

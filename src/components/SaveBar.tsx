@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 
 import { announce } from '../lib/announce.js'
+import { STICKS_AT_FOOT, useSticksAtFoot } from '../lib/foot.js'
 import { motionEntrances } from '../lib/motion-recipes.js'
 import { TOAST } from '../lib/recipes.js'
 import { cn } from '../lib/utils.js'
@@ -123,6 +124,8 @@ export function SaveBar({
   const saved = phase === 'saved'
   const beside = cn('transition-opacity duration-150 ease-exit', saved && 'opacity-0')
 
+  // Before the toasts are told how high it stands.
+  useSticksAtFoot(bar, shown)
   useUnderToasts(bar, shown)
 
   // Said once as it comes, not again at each change counted.
@@ -148,7 +151,8 @@ export function SaveBar({
           className={cn(
             // A bar that floats over the page: a toast's surface and padding.
             TOAST,
-            'sticky bottom-4 z-30 mx-auto flex w-full max-w-3xl flex-wrap items-center gap-x-4 gap-y-2 p-4',
+            STICKS_AT_FOOT,
+            'z-30 mx-auto flex w-full max-w-3xl flex-wrap items-center gap-x-4 gap-y-2 p-4',
             className,
           )}
         >

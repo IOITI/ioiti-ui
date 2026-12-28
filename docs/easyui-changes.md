@@ -1102,6 +1102,12 @@ otherwise).
 - `selection-basket` (1.16.1): `fixed` or `sticky`, it lifts the toasts above it (`useUnderToasts`), as `SaveBar` does.
 - `velocity-toast`, `undo-toast` (1.16.1): at the middle of the window, as wide as their words up to its margins: they had half
   of it, too little on a phone.
+- `settle-modal`, `flysheet`, `sidebar`, `spotlight-search` (1.17.0): the page is held still under them by one count
+  (`src/lib/still-page.ts`), no longer by each writing `overflow` on `<body>` and giving back what it had read there.
+- `selection-basket` (1.17.0): `sticky`, it stands above the bar of a phone where the window scrolls the page
+  (`src/lib/foot.ts`).
+- `scroll-progress-nav` (1.17.0): its container may be what the window scrolls, whose view is the window
+  (`src/lib/window-scroller.ts`); above its first part, it marks that one.
 
 ## ioiti-ui's own changes
 

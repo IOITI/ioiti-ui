@@ -267,11 +267,12 @@
 /* The ground: two layers fixed to the window under everything, as glass's backdrop (glass.css), never scrolled: the
    grid, and over it the accent's washes at the material's opacity (none in neutral: plain paper). An opacity, not a
    colour mixed: Tailwind writes a colour mixed with a variable again without the mix, for a browser that has none,
-   and the washes would be at their whole strength there. The page's colour is the paper already (--background). */
+   and the washes would be at their whole strength there. The page's colour is the paper already (--background).
+   On a phone both go past the window (--ground-over: phone.css), the washes placed in it as glass's. */
 :root:is([data-material="sticker"], [data-material="print"]) body::before {
   content: "";
   position: fixed;
-  inset: 0;
+  inset: calc(var(--ground-over, 0rem) * -1) 0;
   z-index: -1;
   pointer-events: none;
   background-image:
@@ -283,13 +284,13 @@
 :root:is([data-material="sticker"], [data-material="print"]) body::after {
   content: "";
   position: fixed;
-  inset: 0;
+  inset: calc(var(--ground-over, 0rem) * -1) 0;
   z-index: -1;
   pointer-events: none;
   background-image:
-    radial-gradient(52rem 38rem at 8% -6%, var(--brand-wash, transparent), transparent 70%),
-    radial-gradient(46rem 34rem at 96% 4%, var(--brand-wash-2, transparent), transparent 70%),
-    radial-gradient(54rem 40rem at 72% 104%, var(--brand-wash-3, transparent), transparent 70%);
+    radial-gradient(52rem 38rem at 8% calc(-6% + var(--ground-over, 0rem) * 1.12), var(--brand-wash, transparent), transparent 70%),
+    radial-gradient(46rem 34rem at 96% calc(4% + var(--ground-over, 0rem) * 0.92), var(--brand-wash-2, transparent), transparent 70%),
+    radial-gradient(54rem 40rem at 72% calc(104% - var(--ground-over, 0rem) * 1.08), var(--brand-wash-3, transparent), transparent 70%);
   opacity: var(--ink-wash-opacity);
 }
 

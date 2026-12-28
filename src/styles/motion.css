@@ -171,6 +171,17 @@
   animation-name: ioiti-fade-in;
 }
 
+/* Where the window scrolls the page (a phone: src/shell/page-scroll.ts), its picture is the whole page's: the one left
+   began as far above the window as it was read down, the new one begins at its top. The pair stays where the new one is,
+   instead of going from one to the other, and the page left is drawn where it was. */
+:root[data-page-scroll]:not([data-look-change])::view-transition-group(.ioiti-page) {
+  animation-name: none;
+}
+
+:root[data-page-scroll]:not([data-look-change])::view-transition-old(.ioiti-page) {
+  translate: 0 calc(var(--ioiti-page-left-at, 0px) * -1);
+}
+
 @keyframes ioiti-fade-out {
   to {
     opacity: 0;

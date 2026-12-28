@@ -539,14 +539,19 @@ describe('a message in what the bar holds', () => {
 describe('a page that is read', () => {
   /** jsdom lays nothing out: the page is told how long it is, then scrolled as a finger does, a step after another. */
   function read(to: number) {
-    const page = screen.getByRole('main')
+    const page = document.documentElement
     Object.defineProperties(page, { scrollHeight: { value: 3000, configurable: true }, clientHeight: { value: 800, configurable: true } })
     const from = page.scrollTop
     for (let step = 1; step <= 10; step++) {
       page.scrollTop = from + ((to - from) * step) / 10
-      fireEvent.scroll(page)
+      fireEvent.scroll(document)
     }
   }
+  afterEach(() => {
+    Reflect.deleteProperty(document.documentElement, 'scrollHeight')
+    Reflect.deleteProperty(document.documentElement, 'clientHeight')
+    document.documentElement.scrollTop = 0
+  })
   const small = () => document.querySelector('header [data-small]') !== null
 
   it('gets the bar’s room once it is scrolled down, and gives it back at the first move up, at its ends, on another page', async () => {

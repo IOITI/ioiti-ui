@@ -138,6 +138,15 @@ describe('a nav of parts the page cannot bring to its top', () => {
     expect(marked()).toMatch(/Last/)
   })
 
+  it('marks the first part again, gone back above them all at once', () => {
+    render(<Short />)
+    const box = screen.getByTestId('short')
+    place(box, 600, { first: -600, middle: -200, last: 150 })
+    expect(marked()).toMatch(/Last/)
+    place(box, 0, { first: 200, middle: 500, last: 850 })
+    expect(marked()).toMatch(/First/)
+  })
+
   it('keeps the part clicked marked while the page goes there, until the reader scrolls', async () => {
     const user = userEvent.setup()
     render(<Short />)

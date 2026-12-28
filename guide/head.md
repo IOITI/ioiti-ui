@@ -54,7 +54,7 @@ older than the component: no model to copy.
 - **One dialog at a time.** What opens beside its trigger is the package's (`Popover`, `DropdownMenu`), never placed
   by hand.
 - **Motion is the package's**: a layer of your own takes `motionEntrances`; nothing loops.
-- **Fixed to the window's foot**: `bottom` adds `var(--phone-bar-room,0px)`.
+- **Fixed or sticky at foot**: `bottom` adds `var(--phone-bar-room,0px)`.
 - **A test finds a component as a person does**, by its role and name, never its markup or classes.
 
 ### Where to read more
