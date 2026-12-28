@@ -11,6 +11,8 @@ What is not released yet is under [Unreleased]. The versions before 0.24.0 keep 
 
 ## [Unreleased]
 
+## [1.17.0] - 2026-12-28
+
 ### Added
 
 - `ioiti-ui/phone.css`: how a phone's page is read once the window scrolls it, and the ground of a material past the window's
@@ -2691,7 +2693,8 @@ tokens and the same shell, in both themes (`docs/fidelity.md`).
 - **`ioiti-ui/vite`**: `ioiti()`, the pre-paint script in the pages, no font as a `data:` URI, one React.
 - **The gallery** (`npm run gallery`) and **the starter template** (`templates/app`).
 
-[Unreleased]: https://github.com/IOITI/ioiti-ui/compare/v1.16.1...main
+[Unreleased]: https://github.com/IOITI/ioiti-ui/compare/v1.17.0...main
+[1.17.0]: https://github.com/IOITI/ioiti-ui/releases/tag/v1.17.0
 [1.16.1]: https://github.com/IOITI/ioiti-ui/releases/tag/v1.16.1
 [1.16.0]: https://github.com/IOITI/ioiti-ui/releases/tag/v1.16.0
 [1.15.0]: https://github.com/IOITI/ioiti-ui/releases/tag/v1.15.0
