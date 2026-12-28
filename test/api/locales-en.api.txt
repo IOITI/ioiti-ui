@@ -480,6 +480,11 @@ const en: {
     loading: string
     progress: string
     stepCompleted: string
+    stepRunning: string
+    stepWarning: string
+    stepFailed: string
+    stepOutdated: string
+    stepSkipped: string
   }
   layout: {
     panel: string

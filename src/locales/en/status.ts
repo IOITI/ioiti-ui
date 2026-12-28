@@ -92,4 +92,14 @@ export const status = {
   progress: 'Progress',
   /** "(completed)": said to a screen reader after a step done. */
   stepCompleted: '(completed)',
+  /** "(under way)": said after a step that is running (Stepper: `state`), as the four below. */
+  stepRunning: '(under way)',
+  /** "(to look at)": after a step that found something (`warning`). */
+  stepWarning: '(to look at)',
+  /** "(failed)": after a step that went wrong. */
+  stepFailed: '(failed)',
+  /** "(out of date)": after a step done, whose outcome is no longer true. */
+  stepOutdated: '(out of date)',
+  /** "(skipped)": after a step left out. */
+  stepSkipped: '(skipped)',
 }

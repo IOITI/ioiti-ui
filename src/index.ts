@@ -536,7 +536,7 @@ export type { SelectMenuOption, SelectMenuProps } from './components/ui/spring-s
 export { StatCard, StatGrid } from './components/ui/stat-card.js'
 export type { StatCardProps, StatGridProps } from './components/ui/stat-card.js'
 export { StepPanels, Stepper } from './components/ui/stepper.js'
-export type { Step, StepPanelsProps, StepperProps } from './components/ui/stepper.js'
+export type { Step, StepPanelsProps, StepState, StepperProps } from './components/ui/stepper.js'
 export { UndoToast } from './components/ui/undo-toast.js'
 export type { UndoToastPosition, UndoToastProps } from './components/ui/undo-toast.js'
 export { Toast } from './components/ui/velocity-toast.js'

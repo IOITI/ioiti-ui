@@ -218,7 +218,7 @@ Each is imported from `ioiti-ui` unless its line says otherwise.
 
 - `Tabs`, `TabPanel`: Views of one thing, one shown at a time; a view with an address, a link. Two to five choices that change one view: a SegmentedControl.
 - `Breadcrumb`: Where a page is, from Home, on a page outside the shell; inside it, the top bar draws the trail of every page (TopBarTrail).
-- `Stepper`, `StepPanels`: A task done in steps, in order.
+- `Stepper`, `StepPanels`: A task in steps, or its checks.
 - `TextLink`: A link made of words: in a sentence, a list, a panel’s way further.
 - `ScrollProgressNav`: The parts of one long page, the one being read marked.
 

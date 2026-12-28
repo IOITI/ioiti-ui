@@ -9404,18 +9404,19 @@
    {
     "name": "steps",
     "type": "Step[]",
-    "required": true
+    "required": true,
+    "description": "The steps, in order."
    },
    {
     "name": "current",
     "type": "number",
     "required": true,
-    "description": "Zero-based index of the active step."
+    "description": "Zero-based index of the active step; ioiti-ui: `-1` for none."
    },
    {
     "name": "onStepChange",
     "type": "(index: number) => void",
-    "description": "Makes completed steps clickable (jump back)."
+    "description": "Told of the step chosen: a step done, to go back to it. ioiti-ui: `-1` as the open one, which has `content`, is folded."
    },
    {
     "name": "orientation",
@@ -9424,11 +9425,23 @@
      "horizontal",
      "vertical"
     ],
-    "default": "\"horizontal\""
+    "default": "\"horizontal\"",
+    "description": "Across the page (the default), or down it, for steps that say more."
+   },
+   {
+    "name": "navigable",
+    "type": "\"complete\" | \"all\"",
+    "values": [
+     "complete",
+     "all"
+    ],
+    "default": "\"complete\"",
+    "description": "Which steps can be chosen: those done (`complete`), or every one of them (`all`), in any order. Where steps have an `action` or a `content`, only those with a `content`."
    },
    {
     "name": "className",
-    "type": "string"
+    "type": "string",
+    "description": "Classes of the list."
    }
   ]
  },

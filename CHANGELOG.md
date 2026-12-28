@@ -11,6 +11,24 @@ What is not released yet is under [Unreleased]. The versions before 0.24.0 keep 
 
 ## [Unreleased]
 
+### Added
+
+- `Stepper`: steps that do not simply follow one another. A step takes its `state` (`StepState`: `running`, `warning`, `failed`,
+  `outdated` and `skipped` beside `complete`, `current` and `upcoming`), drawn by its icon and said after its title; and, where
+  the steps are `vertical`, its `action`, a button in sight at the end of its line, and its `content`, unfolded under it while
+  it is the `current` one. `navigable="all"` lets every step be chosen, in any order, and `current={-1}` opens none. Its
+  `description` takes any node. Without them, a stepper is as before.
+
+### Fixed
+
+- `Stepper`: "(completed)" is said apart from the title of a step done. A space was lost between the two.
+
+### Upgrading
+
+- An application that gives its own whole catalogue of messages (`Messages`) adds the five words of `status`: `stepRunning`,
+  `stepWarning`, `stepFailed`, `stepOutdated` and `stepSkipped`. One that changes a few of them has nothing to do.
+- A test that finds a step done by its name (`Customer(completed)`) has a space in it: `Customer (completed)`.
+
 ## [1.17.1] - 2026-12-28
 
 ### Fixed

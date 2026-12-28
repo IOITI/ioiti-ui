@@ -12,7 +12,7 @@ const navigation: CategoryInfo = {
     rows: [
       { family: 'tabs', when: 'Views of one thing, one shown at a time; a view with an address, a link. Two to five choices that change one view: a [SegmentedControl](/components/choices/segmented-control).' },
       { family: 'breadcrumb', when: 'Where a page is, from Home, on a page outside the shell; inside it, the top bar draws the trail of every page ([TopBarTrail](/components/shell/top-bar-trail)).' },
-      { family: 'stepper', when: 'A task done in steps, in order.' },
+      { family: 'stepper', when: 'A task in steps, or its checks.' },
       { family: 'text-link', when: 'A link made of words: in a sentence, a list, a panel’s way further.' },
       { family: 'scroll-progress-nav', when: 'The parts of one long page, the one being read marked.' },
     ],
@@ -49,11 +49,12 @@ const navigation: CategoryInfo = {
       slug: 'stepper',
       name: 'Stepper',
       names: ['Stepper', 'StepPanels'],
-      keywords: ['wizard', 'steps', 'progress', 'multi-step form'],
+      keywords: ['wizard', 'steps', 'progress', 'multi-step form', 'checklist', 'timeline', 'status'],
       examples: [
         { id: 'horizontal', title: 'A task in steps', description: 'The steps above, the current one’s panel under them, Back and Next under the panel. A step done can be gone back to: its number is a button.' },
         { id: 'vertical', title: 'Vertical', description: 'orientation="vertical" beside the panel, for steps whose descriptions say more, or a narrow column. The line fills down to the step under way.' },
         { id: 'review', title: 'The last step reviews', description: 'What will be sent, read once more before anything is: each step’s answers, a step back to change one, then the one primary action.' },
+        { id: 'checks', title: 'Steps told where they stand', description: 'state says how each one went, whatever its place: done, to look at, out of date, skipped, under way, failed. Its title opens what it holds (content), its button (action) stays in sight, and navigable="all" lets the reader go to any of them.' },
       ],
     },
     {

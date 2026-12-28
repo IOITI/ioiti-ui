@@ -55,4 +55,9 @@ export const status: Messages['status'] = {
   progress: 'Progression',
   // A step, « une étape ».
   stepCompleted: '(terminée)',
+  stepRunning: '(en cours)',
+  stepWarning: '(à regarder)',
+  stepFailed: '(en échec)',
+  stepOutdated: '(périmée)',
+  stepSkipped: '(passée)',
 }

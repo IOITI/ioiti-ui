@@ -1108,6 +1108,8 @@ otherwise).
   (`src/lib/foot.ts`).
 - `scroll-progress-nav` (1.17.0): its container may be what the window scrolls, whose view is the window
   (`src/lib/window-scroller.ts`); above its first part, it marks that one.
+- `stepper` (1.18.0): a step may be told where it stands (`state`), with its `action` and the `content` it opens on, and every
+  one of them chosen (`navigable`); a description is any node, a step whose line it has to itself wraps rather than cut it.
 
 ## ioiti-ui's own changes
 

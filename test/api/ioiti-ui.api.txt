@@ -3264,7 +3264,10 @@ type StatusIslandState = "collapsed" | "expanded"
 type StatusTone = "neutral" | "info" | "success" | "warning" | "danger"
 
 interface Step {
-  description?: string
+  action?: ReactNode
+  content?: ReactNode
+  description?: ReactNode
+  state?: StepState
   title: string
 }
 
@@ -3281,10 +3284,13 @@ component Stepper(props: StepperProps): JSX.Element
 interface StepperProps {
   className?: string
   current: number
+  navigable?: "complete" | "all"
   onStepChange?: (index: number) => void
   orientation?: "horizontal" | "vertical"
   steps: Step[]
 }
+
+type StepState = "complete" | "current" | "upcoming" | "running" | "warning" | "failed" | "outdated" | "skipped"
 
 component Switch: FC<SwitchProps>
 
