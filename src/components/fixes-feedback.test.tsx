@@ -65,6 +65,12 @@ describe('a nav of the parts of a box', () => {
       delete (Element.prototype as Partial<Element>).scrollIntoView
     }
   })
+
+  it('numbers its parts in two figures, the tenth and those after it too', () => {
+    render(<ScrollProgressNav mode="inline" sections={Array.from({ length: 11 }, (_, at) => ({ id: `part-${at}`, label: `Part ${at}` }))} />)
+    const numbers = screen.getAllByRole('button', { name: /Part \d+/ }).map((button) => /^\d+/.exec(button.textContent)?.[0])
+    expect(numbers.slice(-11)).toEqual(['01', '02', '03', '04', '05', '06', '07', '08', '09', '10', '11'])
+  })
 })
 
 describe('a nav of parts whose ids are no selectors', () => {

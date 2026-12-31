@@ -367,7 +367,8 @@ export const ScrollProgressNav: React.FC<ScrollProgressNavProps> = ({
         >
           {sections.map((section, idx) => {
             const isActive = activeSection === section.id;
-            const indexStr = section.index || `0${idx + 1}`;
+            // ioiti-ui: two figures from the tenth part too (10, not 010).
+            const indexStr = section.index || String(idx + 1).padStart(2, '0');
             const Item: React.ElementType = section.href !== undefined ? 'a' : 'button';
 
             return (

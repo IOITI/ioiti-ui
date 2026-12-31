@@ -1111,7 +1111,8 @@ otherwise).
 - `stepper` (1.18.0): a step may be told where it stands (`state`), with its `action` and the `content` it opens on, and every
   one of them chosen (`navigable`); a description is any node, a step whose line it has to itself wraps rather than cut it.
 - `scroll-progress-nav` (1.19.0): a mode of its own, `side`: its parts are a list in a column beside what it follows, those of
-  a deeper heading (`level`) set in.
+  a deeper heading (`level`) set in. Its parts are numbered in two
+  figures from the tenth on (10, not 010).
 
 ## ioiti-ui's own changes
 
