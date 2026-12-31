@@ -284,7 +284,7 @@ export function Sidebar({
       </motion.aside>
 
       {/* ioiti-ui: in document.body, as every dialog (one at a time, over the whole page). */}
-      {createPortal(
+      {typeof document !== "undefined" && createPortal(
       <AnimatePresence>
         {mobileOpen && (
           // ioiti-ui: kept above the page while a page changes, as every layer over it (over-page,

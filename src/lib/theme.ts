@@ -152,14 +152,17 @@ export function resolveMaterial(chosen: string | null, given: string | null): Ma
   return isOneOf(MATERIALS, given) ? given : 'flat'
 }
 
-/** The accent the page shows now: what the pre-paint script wrote on <html>, neutral where it wrote none. */
-export function shownAccent(root: HTMLElement = document.documentElement): Accent {
-  return resolveAccent(null, root.getAttribute(ACCENT_ATTRIBUTE))
+/** <html>; nothing on a server, which draws the page before there is one. */
+const page = () => (typeof document === 'undefined' ? null : document.documentElement)
+
+/** The accent the page shows now: what the pre-paint script wrote on <html>, neutral where it wrote none (or on a server). */
+export function shownAccent(root: HTMLElement | null = page()): Accent {
+  return resolveAccent(null, root?.getAttribute(ACCENT_ATTRIBUTE) ?? null)
 }
 
 /** The material the page shows now, as the pre-paint script wrote it. */
-export function shownMaterial(root: HTMLElement = document.documentElement): Material {
-  return resolveMaterial(null, root.getAttribute(MATERIAL_ATTRIBUTE))
+export function shownMaterial(root: HTMLElement | null = page()): Material {
+  return resolveMaterial(null, root?.getAttribute(MATERIAL_ATTRIBUTE) ?? null)
 }
 
 /** Neutral writes nothing: the page is then the design as it was. */

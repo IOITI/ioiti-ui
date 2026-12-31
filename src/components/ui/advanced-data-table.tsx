@@ -560,7 +560,7 @@ function FilterList<T>({ column }: { column: ColumnDef<T> }) {
         </span>
         <ChevronDown aria-hidden className={cn('size-4 shrink-0', CHEVRON, open && 'rotate-180')} />
       </button>
-      {createPortal(
+      {typeof document !== 'undefined' && createPortal(
         <AnimatePresence>
           {open && (
             <motion.div

@@ -711,7 +711,7 @@ export function SheetContent({
   // is in it too. A pushed sheet is no dialog: a region of the page.
   const content = isChild
     ? parent.slot && createPortal(<AnimatePresence>{open && sheet}</AnimatePresence>, parent.slot)
-    : createPortal(
+    : typeof document !== "undefined" && createPortal(
         <AnimatePresence>
           {open && (
             <div

@@ -46,7 +46,8 @@ export interface ThemeProviderProps {
 export function ThemeProvider({ storageKey, children }: ThemeProviderProps) {
   const key = useMemo(() => themeStorageKey(storageKey), [storageKey])
   const [preference, setStored] = useState<ThemePreference>(() => readPreference(key))
-  const systemDark = useSyncExternalStore(watchSystem, systemIsDark)
+  // A server knows nothing of the reader's system: light, until the browser has the page.
+  const systemDark = useSyncExternalStore(watchSystem, systemIsDark, () => false)
   const theme = resolveTheme(preference, systemDark)
   const [accent, setAccentShown] = useState<Accent>(() => resolveAccent(readAccent(key), shownAccent()))
   const [material, setMaterialShown] = useState<Material>(() => resolveMaterial(readMaterial(key), shownMaterial()))

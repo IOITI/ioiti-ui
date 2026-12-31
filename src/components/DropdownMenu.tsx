@@ -397,6 +397,7 @@ function MenuLayer({ id, open, onClose, items, label, triggerRef, point, side, a
       )
     })
 
+  if (typeof document === 'undefined') return null
   return createPortal(
     <AnimatePresence>
       {open && (

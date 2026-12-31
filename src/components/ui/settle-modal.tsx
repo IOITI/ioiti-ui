@@ -155,6 +155,9 @@ export const Dialog: React.FC<DialogProps> = ({
     if (open && unnamed) devWarn('dialog-unnamed');
   }, [open, unnamed]);
 
+  // ioiti-ui: nothing is open on a server, which draws no portal.
+  if (typeof document === 'undefined') return null;
+
   return createPortal(
     <AnimatePresence>
       {open && (
