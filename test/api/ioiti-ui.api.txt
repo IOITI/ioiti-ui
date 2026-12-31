@@ -1957,6 +1957,32 @@ interface LookPickerProps {
 
 type LookWords = BoundCatalogue<Messages>["look"]
 
+component Markdown(props: MarkdownProps): JSX.Element
+
+interface MarkdownHeading {
+  id: string
+  label: string
+  level: number
+}
+
+function markdownHeadings(content: string): MarkdownHeading[]
+
+interface MarkdownPicture {
+  dark?: string
+  height?: number
+  src: string
+  width?: number
+}
+
+interface MarkdownProps {
+  anchors?: boolean
+  className?: string
+  content: string
+  density?: "regular" | "compact"
+  resolveLink?: (href: string) => string
+  resolvePicture?: (src: string) => MarkdownPicture
+}
+
 type Material = (typeof MATERIALS)[number]
 
 function materialName(material: Material, words?: LookWords): string

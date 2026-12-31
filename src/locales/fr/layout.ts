@@ -53,4 +53,10 @@ export const layout: Messages['layout'] = {
   reduceHint: (key) => `Réduire (${key})`,
   enlarged: (key) => `Agrandi. ${key} le remet à sa place`,
   reduced: 'Remis à sa place',
+
+  calloutNote: 'Note',
+  calloutTip: 'Astuce',
+  calloutImportant: 'Important',
+  calloutWarning: 'Attention',
+  calloutCaution: 'Danger',
 }

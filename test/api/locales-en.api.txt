@@ -537,6 +537,11 @@ const en: {
     reduceHint: (key: string) => string
     enlarged: (key: string) => string
     reduced: string
+    calloutNote: string
+    calloutTip: string
+    calloutImportant: string
+    calloutWarning: string
+    calloutCaution: string
   }
   shell: {
     skipToPage: string

@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { fr } from '../locales/fr.js'
 import { fakeAnimations } from '../test/animations.js'
+import { safeHref } from '../lib/links.js'
 import { IoitiProvider } from './IoitiProvider.js'
 import { LinkProvider } from './LinkProvider.js'
 import {
@@ -14,7 +15,6 @@ import {
   AIResponseSources,
   AIResponseThinking,
   AIResponseToolsSummary,
-  safeHref,
 } from './ui/ai-response.js'
 
 /** The application's link, as a router's would be: it says it drew the link. */

@@ -313,6 +313,11 @@ exports[`the English catalogue > has the keys it had: a word added or taken away
   ],
   "layout": [
     "backToTop",
+    "calloutCaution",
+    "calloutImportant",
+    "calloutNote",
+    "calloutTip",
+    "calloutWarning",
     "commitCopied",
     "connections",
     "contents",

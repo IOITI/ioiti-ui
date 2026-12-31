@@ -49,6 +49,9 @@ const SAME_IN_FRENCH = new Set([
   'candles.highShort',
   'candles.closeShort',
   'candles.volume',
+  // « Note », « Important », the names of two of a document's callouts.
+  'layout.calloutNote',
+  'layout.calloutImportant',
 ])
 
 describe('the English catalogue', () => {

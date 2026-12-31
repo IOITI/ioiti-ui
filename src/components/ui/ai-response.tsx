@@ -13,6 +13,7 @@ import React, {
 import { AnimatePresence, motion, useReducedMotionConfig } from "framer-motion";
 import { ArrowUpRight, Check, ChevronDown, CircleAlert, Copy, RotateCcw, ThumbsDown, ThumbsUp, Wrench } from "lucide-react";
 import { useChanged } from "../../lib/changed.js";
+import { safeHref } from "../../lib/links.js";
 import { motionEntrances } from "../../lib/motion-recipes.js";
 import { timing } from "../../lib/motion-timing.js";
 import { motionTransitions } from "../../lib/motion-tokens.js";
@@ -47,34 +48,8 @@ import type { CodeLanguage } from "../../lib/highlight.js";
 /*  Security                                                                  */
 /* ========================================================================== */
 
-const ALLOWED_PROTOCOLS = ["http:", "https:", "mailto:"];
+// ioiti-ui: safeHref is the package's (src/lib/links.ts): a document's links go through it too (Markdown).
 const RELATIVE_BASE = "https://relative.invalid";
-
-/**
- * Returns a safe href, or null if the URL must not become a link.
- * Uses the same URL parser the browser uses, so obfuscation tricks
- * (case, tabs/newlines, leading spaces, backslashes) can't slip through.
- */
-export function safeHref(raw: string | null | undefined, allowed: string[] = ALLOWED_PROTOCOLS): string | null {
-  if (!raw) return null;
-  const value = raw.trim();
-  // eslint-disable-next-line no-control-regex
-  if (!value || /[\u0000-\u001f\u007f]/.test(value)) return null;
-
-  let url: URL;
-  try {
-    url = new URL(value, RELATIVE_BASE);
-  } catch {
-    return null;
-  }
-
-  // Relative reference: "/docs", "./x", "#section", "?q=1"
-  if (url.origin === RELATIVE_BASE) return value;
-
-  if (!allowed.includes(url.protocol)) return null;
-  if (url.username || url.password) return null; // https://trusted.com@evil.com tricks
-  return url.href; // normalized, never the raw string
-}
 
 // ioiti-ui: a mail address said in the provider's language ("email"), given by the component that draws it.
 function hostOf(href: string, email: string): string {

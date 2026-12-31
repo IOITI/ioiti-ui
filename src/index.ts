@@ -4,7 +4,9 @@
 
 // Helpers.
 export { cn, copyToClipboard, scrollToTop } from './lib/utils.js'
-export { isPlainClick } from './lib/links.js'
+export { isPlainClick, safeHref } from './lib/links.js'
+export { markdownHeadings } from './lib/markdown.js'
+export type { MarkdownHeading } from './lib/markdown.js'
 export { announce } from './lib/announce.js'
 export type { Politeness } from './lib/announce.js'
 export { motionTransitions } from './lib/motion-tokens.js'
@@ -272,6 +274,8 @@ export { RangeSlider, Slider } from './components/Slider.js'
 export { ResizableHandle, ResizablePanel, ResizablePanels } from './components/ResizablePanels.js'
 export type { ResizableHandleProps, ResizablePanelProps, ResizablePanelsProps } from './components/ResizablePanels.js'
 export type { RangeSliderProps, SliderLevel, SliderProps, SliderTick } from './components/Slider.js'
+export { Markdown } from './components/Markdown.js'
+export type { MarkdownPicture, MarkdownProps } from './components/Markdown.js'
 export { Matrix } from './components/Matrix.js'
 export type { MatrixAxisValue, MatrixCellRef, MatrixMark, MatrixProps, MatrixScale } from './components/Matrix.js'
 export { ShowMore } from './components/ShowMore.js'
@@ -348,7 +352,6 @@ export {
   AIResponseSources,
   AIResponseThinking,
   AIResponseToolsSummary,
-  safeHref,
   useAIResponseContext,
 } from './components/ui/ai-response.js'
 export type {

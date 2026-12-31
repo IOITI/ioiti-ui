@@ -96,4 +96,16 @@ export const layout = {
   enlarged: (key: string) => `Enlarged. ${key} puts it back in its place`,
   /** "Back in its place": said once it is put back. */
   reduced: 'Back in its place',
+
+  // Markdown.
+  /** "Note": the title of a callout of a document (`> [!NOTE]`). */
+  calloutNote: 'Note',
+  /** "Tip": the title of a callout of a document (`> [!TIP]`). */
+  calloutTip: 'Tip',
+  /** "Important": the title of a callout of a document (`> [!IMPORTANT]`). */
+  calloutImportant: 'Important',
+  /** "Warning": the title of a callout of a document (`> [!WARNING]`). */
+  calloutWarning: 'Warning',
+  /** "Caution": the title of a callout of a document (`> [!CAUTION]`). */
+  calloutCaution: 'Caution',
 }

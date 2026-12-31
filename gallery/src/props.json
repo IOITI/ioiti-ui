@@ -5578,6 +5578,49 @@
    }
   ]
  },
+ "Markdown": {
+  "entry": "ioiti-ui",
+  "file": "src/components/Markdown.tsx",
+  "props": [
+   {
+    "name": "content",
+    "type": "string",
+    "required": true,
+    "description": "The document, in Markdown."
+   },
+   {
+    "name": "density",
+    "type": "'regular' | 'compact'",
+    "values": [
+     "regular",
+     "compact"
+    ],
+    "default": "'regular'",
+    "description": "`regular`: a page to read. `compact`: the size of the text around it, for a note or a description in a panel."
+   },
+   {
+    "name": "anchors",
+    "type": "boolean",
+    "default": "false",
+    "description": "Each heading a place a link leads to (`#its-words`, the id GitHub gives it), and a link to itself. For the document a page is about: one on a page."
+   },
+   {
+    "name": "resolveLink",
+    "type": "(href: string) => string",
+    "description": "Where a link of the document leads, from its address as it is written: a file beside it, made a page of the application."
+   },
+   {
+    "name": "resolvePicture",
+    "type": "(src: string) => MarkdownPicture",
+    "description": "A picture of the document, from its address as it is written. As it is written, without it."
+   },
+   {
+    "name": "className",
+    "type": "string",
+    "description": "Over the document's own classes: the space around it, its width."
+   }
+  ]
+ },
  "Matrix": {
   "entry": "ioiti-ui",
   "file": "src/components/Matrix.tsx",
