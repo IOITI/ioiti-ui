@@ -11,6 +11,20 @@ What is not released yet is under [Unreleased]. The versions before 0.24.0 keep 
 
 ## [Unreleased]
 
+### Added
+
+- `Markdown`: a document written in Markdown, drawn in the design: headings, lists, code, tables, callouts (`> [!WARNING]`) and
+  pictures, as GitHub draws the same file, never its HTML, and no link that could run a script. With `anchors`, each heading is
+  a place a link leads to, under the id GitHub gives it. `resolveLink` and `resolvePicture` say where a link of the document
+  leads and what serves its pictures, a dark one beside each. `markdownHeadings` gives its headings, for a `ScrollProgressNav`.
+- `ScrollProgressNav`: `mode="side"`, a list in a column beside what it follows, for a document whose parts are too many, or their
+  names too long, for one row. A part of a part, by the `level` of its heading, is set in.
+
+### Fixed
+
+- Every component draws on a server (`renderToString`): the theme, the shell's drawer and what is drawn in `document.body` no
+  longer ask for the document there. What opens over the page is drawn once it opens in a browser.
+
 ## [1.18.0] - 2026-12-28
 
 ### Added

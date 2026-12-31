@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { useRef } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 
+import { expectAccessible } from '../../test/a11y.js'
 import { NotFoundState } from '../shell/NotFoundState.js'
 import { AIAgentActivity } from './ui/ai-agent-activity.js'
 import { Alert } from './ui/alert.js'
@@ -272,5 +273,63 @@ describe('what draws no ring of its own, and blurs nothing', () => {
     const track = within(screen.getByRole('tablist', { name: 'Period' })).getAllByRole('tab')[0].parentElement!
     expect(document.body.innerHTML).not.toContain('backdrop-blur-xl')
     expect(track).toBeInTheDocument()
+  })
+})
+
+describe('a nav of parts at the side of what it follows', () => {
+  function Guide() {
+    const box = useRef<HTMLDivElement>(null)
+    return (
+      <div ref={box} data-testid="aside">
+        <h2 id="levels">Levels</h2>
+        <h3 id="levels-stop">The stop</h3>
+        <h2 id="hours">Hours</h2>
+        <ScrollProgressNav
+          mode="side"
+          label="On this page"
+          containerRef={box}
+          sections={[
+            { id: 'levels', label: 'Levels', href: '#levels', level: 2 },
+            { id: 'levels-stop', label: 'The stop', href: '#levels-stop', level: 3 },
+            { id: 'hours', label: 'Hours', href: '#hours', level: 2 },
+          ]}
+        />
+      </div>
+    )
+  }
+
+  it('is a list of links under its name, a part of a part set in, the one read marked', async () => {
+    const { container } = render(<Guide />)
+    const nav = screen.getByRole('navigation', { name: 'On this page' })
+    const links = within(nav).getAllByRole('link')
+    expect(links.map((link) => [link.textContent, link.getAttribute('href')])).toEqual([
+      ['Levels', '#levels'], ['The stop', '#levels-stop'], ['Hours', '#hours'],
+    ])
+    expect(within(nav).getAllByRole('listitem')).toHaveLength(3)
+    expect(within(nav).queryByRole('button')).toBeNull()
+    expect(parseFloat(links[1].style.paddingLeft)).toBeGreaterThan(parseFloat(links[0].style.paddingLeft))
+    expect(links[2].style.paddingLeft).toBe(links[0].style.paddingLeft)
+
+    const box = screen.getByTestId('aside')
+    box.getBoundingClientRect = () => ({ top: 0, bottom: 400 }) as DOMRect
+    for (const [id, top] of [['levels', -400], ['levels-stop', 60], ['hours', 300]] as const) {
+      document.getElementById(id)!.getBoundingClientRect = () => ({ top }) as DOMRect
+    }
+    fireEvent.scroll(box)
+    expect(links.map((link) => link.getAttribute('aria-current'))).toEqual([null, 'location', null])
+    await expectAccessible(container)
+  })
+
+  it('leads to a part and gives it the focus', async () => {
+    const user = userEvent.setup()
+    render(<Guide />)
+    const box = screen.getByTestId('aside')
+    const scrollTo = vi.fn()
+    box.scrollTo = scrollTo as unknown as typeof box.scrollTo
+    await user.click(screen.getByRole('link', { name: 'Hours' }))
+    expect(scrollTo).toHaveBeenCalledTimes(1)
+    expect(screen.getByRole('heading', { name: 'Hours' })).toHaveFocus()
+    expect(window.location.hash).toBe('#hours')
+    window.history.replaceState(null, '', '/')
   })
 })

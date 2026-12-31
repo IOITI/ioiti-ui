@@ -76,6 +76,7 @@ const navigation: CategoryInfo = {
       examples: [
         { id: 'sticky', title: 'Sticky, in what scrolls', description: 'mode="sticky" at the top of what scrolls, which containerRef names: the line along its top says how far, the part being read is marked, each part is a link to its place. This page’s own bar is one, on the page’s scroll.' },
         { id: 'inline', title: 'Inline, above what it follows', description: 'mode="inline" outside the frame it follows: it stays where it is put and marks the part read in the frame below. Parts without an address are buttons.' },
+        { id: 'side', title: 'At the side, for a long document', description: 'mode="side" in the side of a Columns: more parts than a row holds, or longer names. It stays in sight, a line marks the part being read, and a part of a part (level) is set in.' },
       ],
     },
   ],

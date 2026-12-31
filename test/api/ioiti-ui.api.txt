@@ -2158,6 +2158,7 @@ interface NavSectionItem {
   id: string
   index?: string
   label: string
+  level?: number
 }
 
 function nextPreference(preference: ThemePreference): ThemePreference
@@ -2727,7 +2728,7 @@ interface ScrollProgressNavProps {
   className?: string
   containerRef?: RefObject<HTMLElement | null>
   label?: string
-  mode?: "fixed" | "inline" | "sticky"
+  mode?: "fixed" | "inline" | "sticky" | "side"
   onSectionClick?: (id: string) => void
   position?: "top-center" | "bottom-center" | "top-right"
   scrollThreshold?: number

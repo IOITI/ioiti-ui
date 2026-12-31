@@ -7792,14 +7792,15 @@
    },
    {
     "name": "mode",
-    "type": "'fixed' | 'inline' | 'sticky'",
+    "type": "'fixed' | 'inline' | 'sticky' | 'side'",
     "values": [
      "fixed",
      "inline",
-     "sticky"
+     "sticky",
+     "side"
     ],
     "default": "'fixed'",
-    "description": "Position mode: 'fixed' attaches to screen viewport, 'inline'/'sticky' stays within parent container"
+    "description": "Position mode: 'fixed' attaches to screen viewport, 'inline'/'sticky' stays within parent container; 'side', a list in a column beside what it follows, for parts too many or too long for one row"
    },
    {
     "name": "containerRef",

@@ -19,6 +19,8 @@ export interface NavSectionItem {
   index?: string;
   /** ioiti-ui: its address (`#id`): the part is then a link, which can be opened in another tab at its place. */
   href?: string;
+  /** ioiti-ui: the level of its heading (2, 3): in the list of `side`, a part of a part is set in under it. */
+  level?: number;
 }
 
 export interface ScrollProgressNavProps {
@@ -28,8 +30,11 @@ export interface ScrollProgressNavProps {
   scrollThreshold?: number;
   /** Active section manual override or default */
   activeId?: string;
-  /** Position mode: 'fixed' attaches to screen viewport, 'inline'/'sticky' stays within parent container */
-  mode?: 'fixed' | 'inline' | 'sticky';
+  /**
+   * Position mode: 'fixed' attaches to screen viewport, 'inline'/'sticky' stays within parent container; 'side', a list in a
+   * column beside what it follows, for parts too many or too long for one row
+   */
+  mode?: 'fixed' | 'inline' | 'sticky' | 'side';
   /** Optional scroll container reference */
   containerRef?: React.RefObject<HTMLElement | null>;
   /** Callback fired when a section is clicked */
@@ -214,7 +219,8 @@ export const ScrollProgressNav: React.FC<ScrollProgressNavProps> = ({
     if (section.href) window.history.replaceState(window.history.state, '', section.href);
   };
 
-  // ioiti-ui: from a tablet up the parts are a row that scrolls sideways when wider than the page: the current one kept in it.
+  // ioiti-ui: from a tablet up the parts are a row that scrolls sideways when wider than the page, and at the side a list
+  // that scrolls when taller than the window: the current one kept in it.
   useEffect(() => {
     const row = rowRef.current;
     const current = row?.querySelector<HTMLElement>('[aria-current]');
@@ -223,6 +229,8 @@ export const ScrollProgressNav: React.FC<ScrollProgressNavProps> = ({
     const item = current.getBoundingClientRect();
     if (item.left < box.left) row.scrollLeft -= box.left - item.left + 8;
     else if (item.right > box.right) row.scrollLeft += item.right - box.right + 8;
+    if (item.top < box.top) row.scrollTop -= box.top - item.top + 8;
+    else if (item.bottom > box.bottom) row.scrollTop += item.bottom - box.bottom + 8;
   }, [activeSection]);
 
   const scrollToTop = () => {
@@ -243,6 +251,54 @@ export const ScrollProgressNav: React.FC<ScrollProgressNavProps> = ({
     'bottom-center': 'bottom-[calc(var(--phone-bar-room,0px)+1.5rem)] left-1/2 -translate-x-1/2',
     'top-right': 'top-6 right-6',
   };
+
+  // ioiti-ui: a list under its name, beside what it follows and in sight with it; a line marks the part being read.
+  if (mode === 'side') {
+    const highest = Math.min(...sections.map((section) => section.level ?? 2));
+    return (
+      <nav
+        aria-labelledby={`${uniqueId}-name`}
+        className={cn('sticky top-6 flex max-h-[calc(100dvh-6rem)] min-w-0 flex-col self-start text-sm', className)}
+      >
+        <p id={`${uniqueId}-name`} className="shrink-0 pb-3 font-medium text-foreground">
+          {label}
+        </p>
+        <div ref={rowRef} className="-m-1 min-h-0 overflow-y-auto overscroll-contain p-1">
+          <ul className="border-l border-border">
+            {sections.map((section) => {
+              const isActive = activeSection === section.id;
+              const Item: React.ElementType = section.href !== undefined ? 'a' : 'button';
+              return (
+                <li key={section.id}>
+                  <Item
+                    {...(section.href !== undefined
+                      ? { href: section.href, onClick: (event: React.MouseEvent) => followSection(event, section) }
+                      : { type: 'button', onClick: () => scrollToSection(section.id) })}
+                    aria-current={isActive ? 'location' : undefined}
+                    style={{ paddingLeft: `${1 + 0.75 * ((section.level ?? highest) - highest)}rem` }}
+                    className={cn(
+                      'relative block w-full cursor-pointer rounded-r-md py-1 pr-2 text-left text-pretty break-words transition-colors focus-ring',
+                      isActive ? 'text-foreground accent:text-brand-text' : 'text-muted-foreground hover:text-foreground'
+                    )}
+                  >
+                    {isActive && (
+                      <motion.span
+                        aria-hidden
+                        layoutId={`active-scroll-line-${uniqueId}`}
+                        transition={motionTransitions.springMorph}
+                        className="absolute inset-y-0 -left-px w-0.5 rounded-full bg-foreground accent:bg-brand"
+                      />
+                    )}
+                    {section.label}
+                  </Item>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      </nav>
+    );
+  }
 
   const wrapperClass =
     mode === 'fixed'
