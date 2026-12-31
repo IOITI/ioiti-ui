@@ -98,9 +98,15 @@ export function CodeBlock({
         </figcaption>
       )}
       {/* Over the code's first line, centred on it (its 12 px of padding and 20 px line: 44 px), whatever the button's
-          size: on the block's own surface, the code scrolled under it fading out before it, never showing through. */}
+          size: on the block's own surface, the code scrolled under it fading out before it, never showing through. It is
+          as high as a block of one line, whose lower corner it has then. */}
       {!label && copy && (
-        <div className="absolute right-0 top-0 z-10 flex h-11 items-center rounded-tr-xl bg-surface pl-1 pr-2.5 before:pointer-events-none before:absolute before:inset-y-0 before:right-full before:w-6 before:bg-linear-to-l before:from-surface before:to-transparent">
+        <div
+          className={cn(
+            'absolute right-0 top-0 z-10 flex h-11 items-center rounded-tr-xl bg-surface pl-1 pr-2.5 before:pointer-events-none before:absolute before:inset-y-0 before:right-full before:w-6 before:bg-linear-to-l before:from-surface before:to-transparent',
+            lines.length === 1 && 'rounded-br-xl',
+          )}
+        >
           {copy}
         </div>
       )}

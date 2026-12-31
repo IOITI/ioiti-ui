@@ -199,6 +199,14 @@ describe('CodeBlock', () => {
     expect(container.querySelector('code')).not.toHaveClass('min-w-fit')
   })
 
+  it('keeps its round corners where its button is as high as its one line', () => {
+    const { rerender } = render(<CodeBlock language="shell" code="npm test" />)
+    const strip = () => screen.getByRole('button', { name: 'Copy the code' }).closest('figure > div')
+    expect(strip()).toHaveClass('rounded-br-xl')
+    rerender(<CodeBlock language="shell" code={'npm test\nnpm run build'} />)
+    expect(strip()).not.toHaveClass('rounded-br-xl')
+  })
+
   it('has an inline form for a sentence', () => {
     render(<Code>useToast</Code>)
     expect(screen.getByText('useToast').tagName).toBe('CODE')

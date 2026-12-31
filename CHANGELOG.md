@@ -28,6 +28,7 @@ What is not released yet is under [Unreleased]. The versions before 0.24.0 keep 
 - Every component draws on a server (`renderToString`): the theme, the shell's drawer and what is drawn in `document.body` no
   longer ask for the document there. What opens over the page is drawn once it opens in a browser.
 - `ScrollProgressNav`: the tenth part and those after it are numbered 10, 11… in place of 010, 011….
+- `CodeBlock`: a block of one line without a label keeps its lower right corner, which the strip of its copy button covered.
 
 ## [1.18.0] - 2026-12-28
 
