@@ -2270,6 +2270,16 @@
     "description": "The width they stand side by side from (768, 1024 or 1280 px): one under the other below it. `lg` by default."
    },
    {
+    "name": "by",
+    "type": "'window' | 'room'",
+    "values": [
+     "window",
+     "room"
+    ],
+    "default": "'window'",
+    "description": "What `from` is a width of: the window (the default), or the room the columns have (`room`: 672, 896 or 1152 px of it), for a page that a sheet pushes aside, or a part the reader resizes. A part of theirs shown only on one side of it follows the same room (`@4xl:hidden`, `@max-4xl:hidden` with `lg`)."
+   },
+   {
     "name": "density",
     "type": "'compact'",
     "description": "The gap of a panel's parts (`compact`), where the page's is too wide: inside a Panel."

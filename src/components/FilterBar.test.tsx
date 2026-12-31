@@ -69,4 +69,13 @@ describe('parts side by side (Columns)', () => {
     rerender(<Columns layout="side-main">x</Columns>)
     expect(container.firstElementChild).toHaveClass('lg:grid-cols-[18rem_minmax(0,1fr)]')
   })
+
+  it('can follow the room it has in place of the window, in a frame that is measured', () => {
+    const { rerender, container } = render(<Columns layout="main-side" by="room">x</Columns>)
+    const room = container.firstElementChild as HTMLElement
+    expect(room).toHaveClass('@container')
+    expect((room.firstElementChild as HTMLElement).className.split(' ').sort()).toEqual(['@4xl:grid-cols-[minmax(0,1fr)_18rem]', 'gap-6', 'grid'])
+    rerender(<Columns by="room" from="md" className="items-start">x</Columns>)
+    expect(container.firstElementChild!.firstElementChild).toHaveClass('@2xl:grid-cols-2', 'items-start')
+  })
 })

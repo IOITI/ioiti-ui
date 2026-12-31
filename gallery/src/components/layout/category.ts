@@ -71,6 +71,7 @@ const layout: CategoryInfo = {
       examples: [
         { id: 'halves', title: 'Two halves', description: 'Two panels side by side from 1024 px (from), one under the other below it, at the page\u2019s gap.' },
         { id: 'main-and-side', title: 'A main column and its side', description: 'layout="main-side": what the page is about, and a side of 18rem beside it from 1280 px. thirds for three; density="compact" inside a panel.' },
+        { id: 'by-the-room', title: 'By the room they have', description: 'by="room": side by side while the page has 672 px, whatever the window’s width. Beside a sheet that pushes it aside, or a panel dragged narrower, they go one under the other.' },
       ],
     },
     {

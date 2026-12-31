@@ -19,6 +19,8 @@ What is not released yet is under [Unreleased]. The versions before 0.24.0 keep 
   leads and what serves its pictures, a dark one beside each. `markdownHeadings` gives its headings, for a `ScrollProgressNav`.
 - `ScrollProgressNav`: `mode="side"`, a list in a column beside what it follows, for a document whose parts are too many, or their
   names too long, for one row. A part of a part, by the `level` of its heading, is set in.
+- `Columns`: `by="room"`, its `from` a width of the room the columns have in place of the window's, for a page that a sheet
+  pushes aside. As before without it.
 
 ### Fixed
 

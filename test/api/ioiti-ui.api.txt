@@ -725,6 +725,7 @@ interface ColumnDef<T> {
 component Columns(props: ColumnsProps): JSX.Element
 
 interface ColumnsProps {
+  by?: "window" | "room"
   children: ReactNode
   className?: string
   density?: "compact"

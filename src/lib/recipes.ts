@@ -402,6 +402,18 @@ export const COLUMNS_LAYOUT = {
   'side-main': { md: 'md:grid-cols-[18rem_minmax(0,1fr)]', lg: 'lg:grid-cols-[18rem_minmax(0,1fr)]', xl: 'xl:grid-cols-[18rem_minmax(0,1fr)]' },
 } as const
 
+/**
+ * The same, from a width of the room they have (`COLUMNS_ROOM` around them) in place of the window's: 672, 896 and 1152 px,
+ * what the window's leave a page beside its menu.
+ */
+export const COLUMNS_ROOM = '@container w-full min-w-0'
+export const COLUMNS_ROOM_LAYOUT = {
+  halves: { md: '@2xl:grid-cols-2', lg: '@4xl:grid-cols-2', xl: '@6xl:grid-cols-2' },
+  thirds: { md: '@2xl:grid-cols-3', lg: '@4xl:grid-cols-3', xl: '@6xl:grid-cols-3' },
+  'main-side': { md: '@2xl:grid-cols-[minmax(0,1fr)_18rem]', lg: '@4xl:grid-cols-[minmax(0,1fr)_18rem]', xl: '@6xl:grid-cols-[minmax(0,1fr)_18rem]' },
+  'side-main': { md: '@2xl:grid-cols-[18rem_minmax(0,1fr)]', lg: '@4xl:grid-cols-[18rem_minmax(0,1fr)]', xl: '@6xl:grid-cols-[18rem_minmax(0,1fr)]' },
+} as const
+
 /** Tiles side by side (KpiGrid). */
 export const KPI_GRID = 'grid gap-3 sm:gap-4'
 
