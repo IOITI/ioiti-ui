@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { anchorOf, inline, markdownHeadings, plain, readMarkdown } from './markdown.js'
+import { anchorOf, inline, markdownHeadings, markdownText, plain, readMarkdown } from './markdown.js'
 
 const lines = (...text: string[]) => text.join('\n')
 const paragraph = (text: string) => ({ type: 'paragraph', text })
@@ -180,5 +180,53 @@ describe('the headings of a document', () => {
       { id: 'example-3', label: 'Example', level: 2 },
       { id: 'code', label: 'Code', level: 3 },
     ])
+  })
+})
+
+describe('the words of a document', () => {
+  it('are its own, a line for each paragraph, item and row, without their marks', () => {
+    const text = markdownText(
+      lines(
+        '# Late orders',
+        '<!-- to review -->',
+        'Sent **every morning**, see [the job](/jobs/late).',
+        '',
+        '1. Open `Jobs`.',
+        '   - Then the last one.',
+        '2. Press *Run*.',
+        '',
+        '| Setting | Default |',
+        '| --- | --: |',
+        '| `after` | 2 days |',
+        '',
+        '> [!NOTE]',
+        '> Nothing is sent on a **Sunday**.',
+        '',
+        '```shell',
+        'run late-orders --dry',
+        '```',
+        '',
+        '---',
+        '',
+        '![The last run](run.webp)',
+      ),
+    )
+    expect(text.split('\n')).toEqual([
+      'Late orders',
+      'Sent every morning, see the job.',
+      'Open Jobs.',
+      'Then the last one.',
+      'Press Run.',
+      'Setting\tDefault',
+      'after\t2 days',
+      'Nothing is sent on a Sunday.',
+      'run late-orders --dry',
+      'The last run',
+    ])
+  })
+
+  it('are none where the document has none', () => {
+    expect(markdownText('')).toBe('')
+    expect(markdownText('<!-- nothing yet -->')).toBe('')
   })
 })

@@ -1,6 +1,5 @@
-import { Badge, Code, Disclosure, EmptyText, Table, TableBody, TableCell, TableHead, TableHeaderCell, TableRow } from 'ioiti-ui'
+import { Badge, Code, Disclosure, EmptyText, InlineMarkdown, Table, TableBody, TableCell, TableHead, TableHeaderCell, TableRow } from 'ioiti-ui'
 
-import { InlineMarkdown } from './Markdown'
 import { COMPONENT_PROPS, type ComponentProps, type Inherits, type Prop } from './props'
 
 /** "…and the attributes of `<button>`": what a component takes from elsewhere, in a line. */
@@ -76,10 +75,10 @@ function PropRows({ label, props }: { label: string; props: Prop[] }) {
               {/* A deprecated prop says first what replaces it (its tag's words), then what it does. */}
               {prop.deprecated ? (
                 <p className="text-foreground">
-                  <InlineMarkdown text={prop.deprecated} />
+                  <InlineMarkdown content={prop.deprecated} />
                 </p>
               ) : null}
-              {prop.description ? <InlineMarkdown text={prop.description} /> : null}
+              {prop.description ? <InlineMarkdown content={prop.description} /> : null}
             </TableCell>
           </TableRow>
         ))}

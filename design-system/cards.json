@@ -455,6 +455,11 @@
   "height": 284
  },
  {
+  "name": "Markdown",
+  "group": "Data display",
+  "height": 480
+ },
+ {
   "name": "DataTable",
   "group": "Data display",
   "height": 972

@@ -4769,6 +4769,23 @@
    }
   ]
  },
+ "InlineMarkdown": {
+  "entry": "ioiti-ui",
+  "file": "src/components/Markdown.tsx",
+  "props": [
+   {
+    "name": "content",
+    "type": "string",
+    "required": true,
+    "description": "The line, in Markdown."
+   },
+   {
+    "name": "resolveLink",
+    "type": "(href: string) => string",
+    "description": "Where a link of the line leads, from its address as it is written."
+   }
+  ]
+ },
  "Input": {
   "entry": "ioiti-ui",
   "file": "src/components/ui/form.tsx",

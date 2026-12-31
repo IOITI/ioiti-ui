@@ -10,8 +10,8 @@ import { describe, expect, it } from 'vitest'
 
 import { KEYBOARD_FAMILIES, NATIVE_FAMILIES } from './accessibility'
 import { CATEGORIES, exampleKey, FAMILIES, ORDER, readmeOf } from './catalogue'
+import { openingOf, sectionOf } from './documents'
 import { FORMER_ADDRESSES, movedTo } from './legacy'
-import { blocks, summaryOf, type Block } from './markdown-blocks'
 import { COMPONENT_PROPS } from './props'
 import type { Entry, Examples } from './types'
 
@@ -104,8 +104,8 @@ describe('the catalogue', () => {
     expect(missing, `families without design-system/components/<Name>/README.md`).toEqual([])
     for (const { family } of FAMILIES) {
       const readme = readmeOf(family)!
-      expect(blocks(readme)[0], family.name).toEqual({ type: 'title', level: 1, text: family.name })
-      expect(summaryOf(readme), family.name).not.toBe('')
+      expect(readme.startsWith(`# ${family.name}\n`), family.name).toBe(true)
+      expect(openingOf(readme).summary, family.name).toMatch(/^\w/)
     }
   })
 
@@ -150,17 +150,12 @@ describe('the catalogue', () => {
   })
 })
 
-/** A section of guidelines: its blocks under `## <heading>`, to the next heading of its level or above. */
-function sectionOf(readme: string, heading: string): Block[] | undefined {
-  const all = blocks(readme)
-  const start = all.findIndex((block) => block.type === 'title' && block.level === 2 && block.text === heading)
-  if (start === -1) return undefined
-  const after = all.slice(start + 1)
-  const end = after.findIndex((block) => block.type === 'title' && block.level <= 2)
-  return end === -1 ? after : after.slice(0, end)
-}
-
-type TableBlock = Extract<Block, { type: 'table' }>
+/** The rows of a table in their cells, its head the first one; not the line that says its columns. */
+const rowsOf = (table: string) =>
+  table
+    .split('\n')
+    .filter((_, index) => index !== 1)
+    .map((row) => row.split(/(?<!\\)\|/).slice(1, -1).map((cell) => cell.trim()))
 
 describe('the guidelines and the choices', () => {
   it('say how each interactive family is used without a mouse: what a screen reader hears, then its keys', () => {
@@ -176,17 +171,17 @@ describe('the guidelines and the choices', () => {
         continue
       }
       expect(section, `${family.name}: no ## Accessibility`).toBeDefined()
-      expect(section!.some((block) => block.type === 'paragraph'), `${family.name}: what a screen reader hears`).toBe(true)
-      const tables = section!.filter((block): block is TableBlock => block.type === 'table')
+      expect(section!.some((part) => /^[\w`*]/.test(part)), `${family.name}: what a screen reader hears`).toBe(true)
+      const tables = section!.filter((part) => part.startsWith('|'))
       if (NATIVE_FAMILIES.includes(family.name)) {
         expect(tables, `${family.name}: the browser's own controls, said in a sentence`).toEqual([])
         continue
       }
       expect(tables, `${family.name}: a table of its keys`).toHaveLength(1)
-      const [table] = tables
-      expect(table.head, family.name).toEqual(['Key', 'What it does'])
-      expect(table.rows.length, family.name).toBeGreaterThan(0)
-      for (const row of table.rows) expect(row.every((cell) => cell.trim() !== ''), `${family.name}: ${row.join(' | ')}`).toBe(true)
+      const [head, ...rows] = rowsOf(tables[0])
+      expect(head, family.name).toEqual(['Key', 'What it does'])
+      expect(rows.length, family.name).toBeGreaterThan(0)
+      for (const row of rows) expect(row.every((cell) => cell.trim() !== ''), `${family.name}: ${row.join(' | ')}`).toBe(true)
     }
   })
 

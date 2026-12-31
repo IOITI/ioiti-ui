@@ -63,7 +63,10 @@ interface Drawing extends Pick<MarkdownProps, 'resolveLink' | 'resolvePicture'> 
   top: number
 }
 
-const DrawingContext = createContext<Drawing>({ compact: false, anchors: false, level: 2, top: 1 })
+/** Outside of a document: a line alone. */
+const ALONE: Drawing = { compact: false, anchors: false, level: 2, top: 1 }
+
+const DrawingContext = createContext<Drawing>(ALONE)
 
 // What GitHub writes after ``` and the code block's name for it. Another language's code is shown as it is.
 const LANGUAGES: Record<string, CodeLanguage> = {
@@ -151,8 +154,9 @@ function Heading({ block }: { block: Extract<Block, { type: 'heading' }> }) {
   return (
     <Tag
       id={anchors ? block.id : undefined}
+      // Its corners are those of the outline that a link which leads here draws around it for a moment (land.ts).
       className={cn(
-        'scroll-mt-20 text-balance break-words font-semibold tracking-(--tracking-snug) text-foreground',
+        'scroll-mt-20 rounded-md text-balance break-words font-semibold tracking-(--tracking-snug) text-foreground',
         HEADING_SIZE[compact ? 'compact' : 'regular'][Math.min(depth, 2)],
       )}
     >
@@ -400,6 +404,27 @@ export function Markdown({ content, density = 'regular', anchors = false, resolv
       <DepthContext value={0}>
         <Blocks blocks={blocks} className={cn('text-foreground', compact ? 'gap-3 text-sm leading-relaxed' : 'gap-4 text-base leading-7', className)} />
       </DepthContext>
+    </DrawingContext>
+  )
+}
+
+/** The props of `InlineMarkdown`. */
+export interface InlineMarkdownProps {
+  /** The line, in Markdown. */
+  content: string
+  /** Where a link of the line leads, from its address as it is written. */
+  resolveLink?: (href: string) => string
+}
+
+/**
+ * A line of Markdown in a sentence, a description or a cell: its code, its strong words and its links, with no block around
+ * them. A document is a `Markdown`.
+ */
+export function InlineMarkdown({ content, resolveLink }: InlineMarkdownProps) {
+  const drawing = useMemo<Drawing>(() => ({ ...ALONE, resolveLink }), [resolveLink])
+  return (
+    <DrawingContext value={drawing}>
+      <Line text={content} />
     </DrawingContext>
   )
 }

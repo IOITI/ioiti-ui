@@ -2,14 +2,14 @@
   "about": "What an application bundles, gzipped, in bytes (scripts/check-package.mjs). A change that weighs more on purpose writes it again: npm run check:package -- --update-budget.",
   "tolerance": 0.05,
   "gzipped": {
-    "Button, alone": 15975,
-    "ioiti-ui, whole": 273376,
-    "ioiti-ui/react-router, whole": 76059,
-    "ioiti-ui/code, whole (its languages included)": 31981,
-    "ioiti-ui/candles, whole": 38827,
-    "ioiti-ui/react-query, whole": 10073,
-    "ioiti-ui/locales/fr, whole": 10189,
-    "the template: its JavaScript": 257170,
-    "the template: its CSS": 31268
+    "Button, alone": 16183,
+    "ioiti-ui, whole": 289673,
+    "ioiti-ui/react-router, whole": 77637,
+    "ioiti-ui/code, whole (its languages included)": 32102,
+    "ioiti-ui/candles, whole": 38949,
+    "ioiti-ui/react-query, whole": 10530,
+    "ioiti-ui/locales/fr, whole": 10675,
+    "the template: its JavaScript": 263358,
+    "the template: its CSS": 32895
   }
 }

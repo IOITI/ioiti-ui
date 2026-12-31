@@ -7,7 +7,7 @@ import { expectAccessible } from '../../test/a11y.js'
 import { fr } from '../locales/fr.js'
 import { IoitiProvider } from './IoitiProvider.js'
 import { LinkProvider } from './LinkProvider.js'
-import { Markdown } from './Markdown.js'
+import { InlineMarkdown, Markdown } from './Markdown.js'
 import { Panel } from './Panel.js'
 
 /** The application's link, as a router's would be: it says it drew the link. */
@@ -170,5 +170,20 @@ describe('Markdown', () => {
   it('numbers its steps from where the document does', () => {
     render(<Markdown content={lines('4. fourth', '5. fifth')} />)
     expect(screen.getByRole('list')).toHaveAttribute('start', '4')
+  })
+})
+
+describe('InlineMarkdown', () => {
+  it('draws a line in the sentence it is put in, no block around it', () => {
+    render(
+      <p>
+        Before: <InlineMarkdown content="set `after` to **2 days**, see [the job](late.md)." resolveLink={(href) => `/jobs/${href.replace('.md', '')}`} />
+      </p>,
+    )
+    const sentence = screen.getByText(/^Before:/)
+    expect(sentence).toHaveTextContent('Before: set after to 2 days, see the job.')
+    expect(within(sentence).getByText('after').tagName).toBe('CODE')
+    expect(within(sentence).getByRole('link', { name: 'the job' })).toHaveAttribute('href', '/jobs/late')
+    expect(sentence.querySelector('p, div')).toBeNull()
   })
 })

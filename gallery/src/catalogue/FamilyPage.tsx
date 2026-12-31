@@ -1,9 +1,10 @@
-import { CodeBlock, EmptyText, PageHeader, Panel, ScrollProgressNav, TextLink, useMainScroll, useTabTitle } from 'ioiti-ui'
+import { CodeBlock, EmptyText, InlineMarkdown, Markdown, PageHeader, Panel, ScrollProgressNav, TextLink, useMainScroll, useTabTitle } from 'ioiti-ui'
 
 import { categoryPath, exampleKey, framePath, importLine, readmeOf, summaryOfFamily } from './catalogue'
+import { guidelinesOf } from './documents'
 import { ExamplePanel } from './ExamplePanel'
 import { FamilyStatus } from './FamilyStatus'
-import { GalleryLink, Guidelines, InlineMarkdown } from './Markdown'
+import { GalleryLink } from './GalleryLink'
 import { PropsTables } from './PropsTables'
 import { sourceOf } from './shipped'
 import type { CategoryInfo, Examples, FamilyInfo } from './types'
@@ -35,7 +36,7 @@ export function FamilyPage({ category, family, examples }: FamilyPageProps) {
         title={family.name}
         description={
           <>
-            <InlineMarkdown text={summaryOfFamily(family)} />
+            <InlineMarkdown content={summaryOfFamily(family)} />
             <FamilyStatus family={family} />
           </>
         }
@@ -62,7 +63,7 @@ export function FamilyPage({ category, family, examples }: FamilyPageProps) {
       ))}
 
       <Panel id="guidelines" title="Guidelines" className="scroll-mt-14">
-        {readme ? <Guidelines markdown={readme} /> : <EmptyText>No guidelines yet.</EmptyText>}
+        {readme ? <Markdown content={guidelinesOf(readme)} density="compact" /> : <EmptyText>No guidelines yet.</EmptyText>}
       </Panel>
 
       <Panel id="props" title="Props" description="Read from the package's types." className="scroll-mt-14">

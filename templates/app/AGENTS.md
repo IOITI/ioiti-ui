@@ -119,6 +119,7 @@ Each is imported from `ioiti-ui` unless its line says otherwise.
 - `Fold`, `Views`: What a button that stands elsewhere opens and closes.
 - `Disclosure`: More, shown on demand.
 - `Accordion`: Questions and their answers, opened one at a time or several.
+- `Markdown`, `InlineMarkdown`: A document written in Markdown.
 - `SaveBar`: The bar of unsaved changes, at the bottom of the page while there are any.
 
 **Top bar and account**

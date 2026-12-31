@@ -1,11 +1,10 @@
-import { PageHeader, Panel, Table, TableBody, TableCell, TableHead, TableHeaderCell, TableRow, TextLink, useTabTitle } from 'ioiti-ui'
+import { InlineMarkdown, PageHeader, Panel, Table, TableBody, TableCell, TableHead, TableHeaderCell, TableRow, TextLink, useTabTitle } from 'ioiti-ui'
 import { Navigate, useLocation } from 'react-router'
 
 import { exampleKey, familyPath, summaryOfFamily } from './catalogue'
 import { ExamplePanel } from './ExamplePanel'
 import { movedTo } from './legacy'
 import { Lineage } from './Lineage'
-import { InlineMarkdown } from './Markdown'
 import type { CategoryInfo, Examples } from './types'
 
 /** Which of a category's families to use, where several answer the same need: each a link to its page, and when. */
@@ -36,7 +35,7 @@ function WhichOne({ category }: { category: CategoryInfo }) {
                   )}
                 </TableHeaderCell>
                 <TableCell className="align-top">
-                  <InlineMarkdown text={row.when} />
+                  <InlineMarkdown content={row.when} />
                 </TableCell>
               </TableRow>
             )
@@ -74,7 +73,7 @@ export function CategoryPage({ category, examples }: { category: CategoryInfo; e
             title={<TextLink href={path}>{family.name}</TextLink>}
             description={
               <>
-                <InlineMarkdown text={summaryOfFamily(family)} />
+                <InlineMarkdown content={summaryOfFamily(family)} />
                 <Lineage family={family} />
               </>
             }

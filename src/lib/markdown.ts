@@ -287,6 +287,38 @@ export function markdownHeadings(content: string): MarkdownHeading[] {
   )
 }
 
+/** The words of blocks, a line each: a row of a table is one, its cells set apart by tabs as a browser copies them. */
+function wordsOf(blocks: Block[]): string[] {
+  return blocks.flatMap((block) => {
+    switch (block.type) {
+      case 'heading':
+      case 'paragraph':
+        return [plain(block.text)]
+      case 'list':
+        return block.items.flatMap(wordsOf)
+      case 'table':
+        return [block.head, ...block.rows].map((row) => row.map(plain).join('\t'))
+      case 'quote':
+      case 'callout':
+        return wordsOf(block.blocks)
+      case 'code':
+        return [block.code]
+      case 'picture':
+        return [block.alt]
+      case 'rule':
+        return []
+    }
+  })
+}
+
+/**
+ * The words of a document without their marks, for what draws none: a search, a preview, the description of a page. A line
+ * for each of its paragraphs, items and rows.
+ */
+export function markdownText(content: string): string {
+  return wordsOf(readMarkdown(content)).join('\n')
+}
+
 /**
  * What GitHub's address of a heading is made of its words: in small letters, its spaces hyphens, all that is no letter,
  * number, hyphen or underscore left out.

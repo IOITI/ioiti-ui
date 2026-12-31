@@ -1702,6 +1702,13 @@ interface InlineEditProps extends DataAttributes {
   variant?: "text" | "title"
 }
 
+component InlineMarkdown(props: InlineMarkdownProps): JSX.Element
+
+interface InlineMarkdownProps {
+  content: string
+  resolveLink?: (href: string) => string
+}
+
 component Input: ForwardRefExoticComponent<InputProps & RefAttributes<HTMLInputElement>>
 
 interface InputProps extends Omit<InputHTMLAttributes<HTMLInputElement>, "prefix"> {
@@ -1983,6 +1990,8 @@ interface MarkdownProps {
   resolveLink?: (href: string) => string
   resolvePicture?: (src: string) => MarkdownPicture
 }
+
+function markdownText(content: string): string
 
 type Material = (typeof MATERIALS)[number]
 

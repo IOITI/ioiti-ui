@@ -1,4 +1,6 @@
-import { plain, summaryOf } from './markdown-blocks'
+import { markdownText } from 'ioiti-ui'
+
+import { openingOf } from './documents'
 import type { CategoryInfo, ExampleInfo, FamilyInfo } from './types'
 
 /** The categories, in the order of the sidebar: the frame first, then what a page is made of, then its content. */
@@ -68,12 +70,12 @@ export function readmeOf(family: FamilyInfo): string | undefined {
 /** A family's summary, in Markdown (its guidelines' first paragraph). */
 export function summaryOfFamily(family: FamilyInfo): string {
   const readme = readmeOf(family)
-  return readme ? summaryOf(readme) : ''
+  return readme ? openingOf(readme).summary : ''
 }
 
 /** The same, as plain words. */
 export function plainSummary(family: FamilyInfo): string {
-  return plain(summaryOfFamily(family))
+  return markdownText(summaryOfFamily(family))
 }
 
 /** The line an application imports a family with. */

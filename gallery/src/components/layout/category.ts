@@ -119,6 +119,19 @@ const layout: CategoryInfo = {
       ],
     },
     {
+      slug: 'markdown',
+      name: 'Markdown',
+      names: ['Markdown', 'InlineMarkdown'],
+      keywords: ['document', 'documentation', 'docs', 'readme', 'text', 'prose', 'article', 'callout', 'release notes'],
+      examples: [
+        { id: 'page', title: 'A page of documentation', description: 'A file’s text in the design’s components: its steps with what they hold, a table, a callout, links to other pages through the router. With anchors, each heading is a place a link leads to; markdownHeadings lists them for the contents beside it.' },
+        { id: 'callouts', title: 'Callouts', description: 'GitHub’s five (> [!WARNING]), each in its tone and named by its kind.' },
+        { id: 'in-a-panel', title: 'In a panel', description: 'density="compact", the size of the text around it: a description, a release’s notes. Its headings are a level under the panel’s title.' },
+        { id: 'picture', title: 'A picture', description: 'What serves it is the application’s to say (resolvePicture), one for each theme, its room kept. A press opens it large, at its own size at least: on a phone, what is written in it is read.' },
+        { id: 'one-line', title: 'A line of it', description: 'InlineMarkdown, in a sentence, a description or a cell: its code, its strong words and its links, with no block around them.' },
+      ],
+    },
+    {
       slug: 'save-bar',
       name: 'SaveBar',
       names: ['SaveBar'],
