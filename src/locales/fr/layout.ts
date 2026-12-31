@@ -59,4 +59,5 @@ export const layout: Messages['layout'] = {
   calloutImportant: 'Important',
   calloutWarning: 'Attention',
   calloutCaution: 'Danger',
+  picture: 'Image',
 }

@@ -542,6 +542,7 @@ const en: {
     calloutImportant: string
     calloutWarning: string
     calloutCaution: string
+    picture: string
   }
   shell: {
     skipToPage: string

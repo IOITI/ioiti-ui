@@ -1,4 +1,5 @@
-import { render, screen, within } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import type { AnchorHTMLAttributes } from 'react'
 import { describe, expect, it } from 'vitest'
 
@@ -124,6 +125,36 @@ describe('Markdown', () => {
       expect(picture).toHaveAttribute('height', '900')
       expect(picture).toHaveAttribute('loading', 'lazy')
     }
+  })
+
+  it('opens a picture large on a press, at its own size at least, and gives the focus back', async () => {
+    const user = userEvent.setup()
+    render(<Markdown content={GUIDE} resolvePicture={(src) => ({ src, dark: `dark-${src}`, width: 800, height: 400 })} />)
+    const press = screen.getByRole('button', { name: 'Enlarge The first page' })
+    press.focus()
+    await user.keyboard('{Enter}')
+    const large = await screen.findByRole('dialog', { name: 'The first page' })
+    const [light, dark] = within(large).getAllByRole('img', { name: 'The first page' })
+    expect(light).toHaveAttribute('src', 'first.webp')
+    expect(dark).toHaveAttribute('src', 'dark-first.webp')
+    // On a phone, wider than the window: its words are read as they are, scrolled.
+    expect(light.style.width).toMatch(/^max\(800px, min\(100%, 1600px/)
+    await expectAccessible(large)
+
+    await user.keyboard('{Escape}')
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    expect(press).toHaveFocus()
+  })
+
+  it('names what it opens in the language of the application, a picture without words too', async () => {
+    const user = userEvent.setup()
+    render(
+      <IoitiProvider locale="fr" messages={fr}>
+        <Markdown content="![](page.webp)" />
+      </IoitiProvider>,
+    )
+    await user.click(screen.getByRole('button', { name: 'Agrandir' }))
+    expect(await screen.findByRole('dialog', { name: 'Image' })).toBeInTheDocument()
   })
 
   it('says what a callout is in the language of the application', () => {

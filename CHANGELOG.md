@@ -16,7 +16,8 @@ What is not released yet is under [Unreleased]. The versions before 0.24.0 keep 
 - `Markdown`: a document written in Markdown, drawn in the design: headings, lists, code, tables, callouts (`> [!WARNING]`) and
   pictures, as GitHub draws the same file, never its HTML, and no link that could run a script. With `anchors`, each heading is
   a place a link leads to, under the id GitHub gives it. `resolveLink` and `resolvePicture` say where a link of the document
-  leads and what serves its pictures, a dark one beside each. `markdownHeadings` gives its headings, for a `ScrollProgressNav`.
+  leads and what serves its pictures, a dark one beside each; a press on one opens it large, at its own size at least, so that
+  what is written in it is read on a phone too. `markdownHeadings` gives its headings, for a `ScrollProgressNav`.
 - `ScrollProgressNav`: `mode="side"`, a list in a column beside what it follows, for a document whose parts are too many, or their
   names too long, for one row. A part of a part, by the `level` of its heading, is set in.
 - `Columns`: `by="room"`, its `from` a width of the room the columns have in place of the window's, for a page that a sheet

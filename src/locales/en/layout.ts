@@ -108,4 +108,6 @@ export const layout = {
   calloutWarning: 'Warning',
   /** "Caution": the title of a callout of a document (`> [!CAUTION]`). */
   calloutCaution: 'Caution',
+  /** "Picture": a picture of a document made large, where the document has no words for it. */
+  picture: 'Picture',
 }

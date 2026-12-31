@@ -1,7 +1,7 @@
-import { ArrowUpRight, CircleAlert, CircleCheck, Info, OctagonAlert, TriangleAlert } from 'lucide-react'
+import { ArrowUpRight, CircleAlert, CircleCheck, Info, Maximize2, OctagonAlert, TriangleAlert } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
-import { createContext, useContext, useMemo } from 'react'
-import type { ReactNode } from 'react'
+import { createContext, useContext, useId, useMemo, useRef, useState } from 'react'
+import type { CSSProperties, ReactNode } from 'react'
 
 import type { CodeLanguage } from '../lib/highlight.js'
 import { safeHref } from '../lib/links.js'
@@ -9,6 +9,7 @@ import { inline, plain, readMarkdown } from '../lib/markdown.js'
 import type { Align, Block, CalloutKind, Inline } from '../lib/markdown.js'
 import { TONE_LINE, TONE_SOFT, TONE_TEXT } from '../lib/recipes.js'
 import type { Tone } from '../lib/recipes.js'
+import { useScrollRegion } from '../lib/scroll-region.js'
 import { cn } from '../lib/utils.js'
 import type { Messages } from '../locales/en.js'
 import { Code, CodeBlock } from './CodeBlock.js'
@@ -16,6 +17,7 @@ import { useMessages } from './locale-context.js'
 import { useSectionPlace } from './section-context.js'
 import { Table, TableBody, TableCell, TableHead, TableHeaderCell, TableRow } from './Table.js'
 import { TextLink } from './TextLink.js'
+import { Dialog } from './ui/settle-modal.js'
 
 /** A picture of a document, as the application serves it. */
 export interface MarkdownPicture {
@@ -246,26 +248,87 @@ function Callout({ block }: { block: Extract<Block, { type: 'callout' }> }) {
   )
 }
 
-function Picture({ block }: { block: Extract<Block, { type: 'picture' }> }) {
-  const { resolvePicture } = useContext(DrawingContext)
-  const { src, dark, width, height } = resolvePicture ? resolvePicture(block.src) : { src: block.src }
-  const picture = (address: string, className?: string) => (
+interface ThemedProps {
+  picture: MarkdownPicture
+  alt: string
+  /** Of the light one, whose `alt` names what is about it. */
+  id?: string
+  className?: string
+  style?: CSSProperties
+}
+
+/** The picture of the theme shown: the other is not loaded, nor read out. */
+function Themed({ picture: { src, dark, width, height }, alt, id, className, style }: ThemedProps) {
+  const drawn = (address: string, of: { id?: string; className?: string }) => (
     <img
       src={address}
-      alt={block.alt}
+      alt={alt}
       width={width}
       height={height}
       loading="lazy"
       decoding="async"
-      className={cn('h-auto max-w-full rounded-xl border border-border', className)}
+      style={style}
+      id={of.id}
+      className={cn('h-auto rounded-xl border border-border', className, of.className)}
     />
   )
   return (
+    <>
+      {drawn(src, { id, className: dark && 'dark:hidden' })}
+      {dark && drawn(dark, { className: 'hidden dark:block' })}
+    </>
+  )
+}
+
+/** Its own size at least, scrolled where the window has not that room; twice it at most, the whole of it in sight. */
+const largeWidth = ({ width, height }: MarkdownPicture) =>
+  width ? `max(${width}px, min(100%, ${2 * width}px${height ? `, (100dvh - 9rem) * ${width / height}` : ''}))` : '100%'
+
+/** A picture made large, in its dialog. */
+function LargePicture({ picture, alt }: Pick<ThemedProps, 'picture' | 'alt'>) {
+  const words = useMessages().layout
+  const frame = useRef<HTMLDivElement>(null)
+  const stop = useScrollRegion(frame, { label: alt || words.picture })
+  return (
+    <div ref={frame} {...stop} className="overflow-x-auto rounded-xl focus-ring">
+      <Themed picture={picture} alt={alt} className="mx-auto max-w-none" style={{ width: largeWidth(picture) }} />
+    </div>
+  )
+}
+
+/** A picture, whole in the width of the text; a press opens it large, where what is written in it can be read. */
+function Picture({ block }: { block: Extract<Block, { type: 'picture' }> }) {
+  const { resolvePicture } = useContext(DrawingContext)
+  const words = useMessages().layout
+  const id = useId()
+  const [large, setLarge] = useState(false)
+  const picture = resolvePicture ? resolvePicture(block.src) : { src: block.src }
+  return (
     <figure className="space-y-2">
-      {/* The one of the theme shown: the other is not loaded, nor read out. */}
-      {picture(src, dark && 'dark:hidden')}
-      {dark && picture(dark, 'hidden dark:block')}
+      <div className="relative w-fit max-w-full">
+        <Themed picture={picture} alt={block.alt} id={id} className="max-w-full" />
+        <button
+          type="button"
+          id={`${id}-button`}
+          aria-label={words.enlarge}
+          aria-labelledby={`${id}-button ${id}`}
+          aria-haspopup="dialog"
+          onClick={() => setLarge(true)}
+          className="group/picture absolute inset-0 flex cursor-zoom-in items-start justify-end rounded-xl p-2 focus-ring"
+        >
+          {/* Seen under the pointer or the focus; always where there is no pointer to bring it. */}
+          <span
+            aria-hidden
+            className="rounded-lg border border-border bg-surface p-1.5 text-muted-foreground opacity-0 transition-opacity group-hover/picture:opacity-100 group-focus-visible/picture:opacity-100 pointer-coarse:opacity-100"
+          >
+            <Maximize2 className="size-3.5" />
+          </span>
+        </button>
+      </div>
       {block.caption && <figcaption className="text-xs text-muted-foreground">{block.caption}</figcaption>}
+      <Dialog open={large} onOpenChange={setLarge} size="full" aria-label={block.alt || words.picture}>
+        <LargePicture picture={picture} alt={block.alt} />
+      </Dialog>
     </figure>
   )
 }
@@ -321,7 +384,7 @@ function headingBefore(blocks: Block[], index: number): string | undefined {
 /**
  * A document written in Markdown, drawn in the design: a page of documentation, a description, release notes. It draws what
  * GitHub draws of the same file (headings, lists, code, tables, callouts, pictures), never HTML, and no link that could run
- * a script. Its first headings are one level under the title of what holds it. An assistant's answer, which streams, is an
+ * a script; a press on a picture opens it large. Its first headings are one level under the title of what holds it. An assistant's answer, which streams, is an
  * `AIResponse`.
  */
 export function Markdown({ content, density = 'regular', anchors = false, resolveLink, resolvePicture, className }: MarkdownProps) {
