@@ -17,8 +17,8 @@ beforeEach(() => {
   vi.stubGlobal(
     'ResizeObserver',
     class {
-      constructor(told: () => void) {
-        sized.push(told)
+      constructor(tell: () => void) {
+        sized.push(tell)
       }
       observe() {}
       disconnect() {}
@@ -31,7 +31,13 @@ afterEach(() => {
 })
 
 const frame = () => screen.getByRole('table').parentElement!
-const resize = () => act(() => sized.forEach((told) => told()))
+/** What the browser tells, of a size that changed. */
+const told = () => act(() => sized.forEach((tell) => tell()))
+/** And the frame after it, when what follows the first is answered. */
+const resize = async () => {
+  told()
+  await act(() => new Promise<void>((done) => requestAnimationFrame(() => done())))
+}
 const scrollTo = (left: number) => {
   frame().scrollLeft = left
   fireEvent.scroll(frame())
@@ -49,10 +55,10 @@ const Wide = () => (
 )
 
 describe('a table wider than its room', () => {
-  it('says on which side there is more, as it is drawn and as it scrolls', () => {
+  it('says on which side there is more, as it is drawn and as it scrolls', async () => {
     held = 500
     render(<Wide />)
-    resize()
+    await resize()
     // As it is drawn, not in a fade of its own.
     expect(frame()).toHaveAttribute('data-more', 'end')
     scrollTo(80)
@@ -63,33 +69,53 @@ describe('a table wider than its room', () => {
     expect(frame()).toHaveAttribute('data-more', 'end moved')
   })
 
-  it('says nothing once it fits, nor for a pixel its width is rounded to', () => {
+  it('says nothing once it fits, nor for a pixel its width is rounded to', async () => {
     held = 301
     render(<Wide />)
-    resize()
+    await resize()
     expect(frame()).not.toHaveAttribute('data-more')
     held = 500
-    resize()
+    await resize()
     expect(frame()).toHaveAttribute('data-more', 'end')
     held = 300
-    resize()
+    await resize()
     expect(frame()).not.toHaveAttribute('data-more')
   })
 
-  it('leaves its scrollbar whole: how wide it is, said beside it', () => {
+  it('answers at once as it is drawn, then a frame after each change: any sooner, Safari tells the page of an error', async () => {
+    held = 500
+    const { unmount } = render(<Wide />)
+    told()
+    expect(frame()).toHaveAttribute('data-more', 'end')
+    // A font come late: what it holds fits.
+    held = 300
+    told()
+    expect(frame()).toHaveAttribute('data-more', 'end')
+    await resize()
+    expect(frame()).not.toHaveAttribute('data-more')
+    // Gone before its frame: nothing is written any more.
+    const gone = frame()
+    held = 500
+    told()
+    unmount()
+    await act(() => new Promise<void>((done) => requestAnimationFrame(() => done())))
+    expect(gone).not.toHaveAttribute('data-more')
+  })
+
+  it('leaves its scrollbar whole: how wide it is, said beside it', async () => {
     ;[held, bar] = [500, 6]
     render(<Wide />)
-    resize()
+    await resize()
     expect(frame().style.getPropertyValue('--more-bar')).toBe('6px')
     bar = 0
-    resize()
+    await resize()
     expect(frame().style.getPropertyValue('--more-bar')).toBe('')
   })
 
-  it('brings a control the keys reach past the fade, its focus ring with it', () => {
+  it('brings a control the keys reach past the fade, its focus ring with it', async () => {
     held = 900
     render(<Wide />)
-    resize()
+    await resize()
     const button = screen.getByRole('button', { name: 'one' })
     let at = new DOMRect(250, 0, 90, 20)
     vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {

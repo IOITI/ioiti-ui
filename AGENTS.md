@@ -166,6 +166,10 @@ E2E_SOURCE=1 E2E_PORT=4181 npm run e2e -- a11y.spec   # on the source (vite's de
   of what hears it), pressed as a click, seen pressed (`src/lib/pressed.ts`), shown by `KeysShown`: no `keydown` of its own.
 - **A table or code wider than its room fades where there is more** (`useFadingEdges`, `src/lib/fading-edges.ts`), on what
   scrolls, never on its frame, whose focus ring stays whole.
+- **What a size that changed has written waits for the next frame** (`requestAnimationFrame` in the ResizeObserver's answer) when
+  it could lay the page out again, a mask's comings and goings included: written at once, Safari tells the page of an error, in
+  one visit out of many (`watchEdges`; `e2e/pages.spec.ts` sets it off on purpose). The first answer, as it is drawn, may be at
+  once.
 - **What an application takes for its own markup is a piece of the package's, under the name of its role** (`ItemList` over
   `Room`, `Fold` over `Unfold`, `Views` over `Passage`, `FollowEnd`): the inner ones stay internal.
 - **A layer placed beside its trigger** (a popover, a menu, a list) is placed by `src/lib/anchor.ts`

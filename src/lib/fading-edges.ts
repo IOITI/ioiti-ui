@@ -35,12 +35,26 @@ export function watchEdges(frame: HTMLElement): () => void {
     if (said === null) frame.removeAttribute(MORE_ATTRIBUTE)
     else frame.setAttribute(MORE_ATTRIBUTE, said)
   }
-  const sizes = new ResizeObserver(() => {
+  const look = () => {
     // Its scrollbar (rows that scroll in a capped frame) stands whole, past the fade.
     const bar = frame.offsetWidth - frame.clientLeft - frame.clientWidth
     if (bar > 0) frame.style.setProperty('--more-bar', `${bar}px`)
     else frame.style.removeProperty('--more-bar')
     tell(false)
+  }
+  // At once as it is drawn, then a frame after each change. A font that comes late makes a line fit: its fade taken off while
+  // the browser is still telling who changed size, Safari takes the scrollbar off too, what is around it is resized in its
+  // turn, and the page is told of an error ("ResizeObserver loop completed with undelivered notifications").
+  let drawn = false
+  let next = 0
+  const sizes = new ResizeObserver(() => {
+    if (!drawn) {
+      drawn = true
+      look()
+      return
+    }
+    cancelAnimationFrame(next)
+    next = requestAnimationFrame(look)
   })
   sizes.observe(frame)
   if (frame.firstElementChild) sizes.observe(frame.firstElementChild)
@@ -51,6 +65,7 @@ export function watchEdges(frame: HTMLElement): () => void {
   frame.addEventListener('scroll', scrolled, { passive: true })
   frame.addEventListener('focusin', focused)
   return () => {
+    cancelAnimationFrame(next)
     sizes.disconnect()
     frame.removeEventListener('scroll', scrolled)
     frame.removeEventListener('focusin', focused)

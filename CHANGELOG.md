@@ -38,6 +38,9 @@ What is not released yet is under [Unreleased]. The versions before 0.24.0 keep 
 - `ScrollProgressNav`: the tenth part and those after it are numbered 10, 11… in place of 010, 011….
 - `CodeBlock`: a block of one line without a label keeps its lower right corner, which the strip of its copy button covered.
 - `Code`: a name that takes two lines has its frame whole on each.
+- `CodeBlock`, `Table`, `Matrix`, `AdvancedDataTable` and `AIResponse`: in Safari, a line of code or a row that fits at last (a
+  font come late) tells the page of no error any more ("ResizeObserver loop completed with undelivered notifications"). Its
+  fade follows one frame later.
 
 ### Upgrading
 
