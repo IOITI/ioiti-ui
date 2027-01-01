@@ -168,7 +168,10 @@ export interface CodeProps {
 /** A word of code in a sentence: a name, a value, a key. */
 export function Code({ children, className }: CodeProps) {
   return (
-    <code className={cn('rounded-md border border-border bg-surface px-1.5 py-0.5 font-mono text-[0.85em] text-foreground', className)}>
+    // Over two lines, its frame is whole on each.
+    <code
+      className={cn('rounded-md border border-border bg-surface box-decoration-clone px-1.5 py-0.5 font-mono text-[0.85em] text-foreground', className)}
+    >
       {children}
     </code>
   )

@@ -17,7 +17,8 @@ What is not released yet is under [Unreleased]. The versions before 0.24.0 keep 
   pictures, as GitHub draws the same file, never its HTML, and no link that could run a script. With `anchors`, each heading is
   a place a link leads to, under the id GitHub gives it. `resolveLink` and `resolvePicture` say where a link of the document
   leads and what serves its pictures, a dark one beside each; a press on one opens it large, at its own size at least, so that
-  what is written in it is read on a phone too. `InlineMarkdown` draws a line of it in a sentence or a cell. `markdownHeadings`
+  what is written in it is read on a phone too. A long name of code may take two lines, after one of its marks
+  (`trade.config.position_management`). `InlineMarkdown` draws a line of it in a sentence or a cell. `markdownHeadings`
   gives a document's headings, for a `ScrollProgressNav`, and `markdownText` its words without their marks, for a search.
 - `ScrollProgressNav`: `mode="side"`, a list in a column beside what it follows, for a document whose parts are too many, or their
   names too long, for one row. A part of a part, by the `level` of its heading, is set in.
@@ -36,6 +37,7 @@ What is not released yet is under [Unreleased]. The versions before 0.24.0 keep 
   longer ask for the document there. What opens over the page is drawn once it opens in a browser.
 - `ScrollProgressNav`: the tenth part and those after it are numbered 10, 11… in place of 010, 011….
 - `CodeBlock`: a block of one line without a label keeps its lower right corner, which the strip of its copy button covered.
+- `Code`: a name that takes two lines has its frame whole on each.
 
 ### Upgrading
 

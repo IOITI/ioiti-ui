@@ -1,6 +1,6 @@
 import { ArrowUpRight, CircleAlert, CircleCheck, Info, Maximize2, OctagonAlert, TriangleAlert } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
-import { createContext, useContext, useId, useMemo, useRef, useState } from 'react'
+import { createContext, Fragment, useContext, useId, useMemo, useRef, useState } from 'react'
 import type { CSSProperties, ReactNode } from 'react'
 
 import type { CodeLanguage } from '../lib/highlight.js'
@@ -105,12 +105,25 @@ function DocumentLink({ href, children }: { href: string; children: ReactNode })
   )
 }
 
+/** Where a long name of code may break: after one of its marks, ten characters of it at least on each side. */
+const IN_A_NAME = /(?<=\S{9}[_./])(?=\w\S{9})/
+
+/** A name of code, which a line or a column too narrow for it breaks there (`trade.config.` `position_management`), not anywhere. */
+function breakable(name: string): ReactNode {
+  return name.split(IN_A_NAME).map((piece, index) => (
+    <Fragment key={index}>
+      {index > 0 && <wbr />}
+      {piece}
+    </Fragment>
+  ))
+}
+
 /** The parts of a line; `linked={false}`, its links their words alone (in a heading, a link itself). */
 function Parts({ parts, linked = true }: { parts: Inline[]; linked?: boolean }) {
   return parts.map((part, index) => {
     switch (part.type) {
       case 'code':
-        return <Code key={index}>{part.text}</Code>
+        return <Code key={index}>{breakable(part.text)}</Code>
       case 'strong':
         return (
           <strong key={index} className="font-semibold text-foreground">

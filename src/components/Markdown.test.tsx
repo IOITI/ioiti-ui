@@ -102,6 +102,22 @@ describe('Markdown', () => {
     expect(outside).toHaveAttribute('rel', 'noopener noreferrer')
   })
 
+  it('lets a long name of code take two lines after one of its marks, never in the middle of a word', () => {
+    const { container } = render(
+      <Markdown content={'`trade.config.position_management.performance_thresholds`, `stop_overshoot_percent`, `max_account_funds_to_use_percentage`'} />,
+    )
+    const names = [...container.querySelectorAll('code')]
+    // Its words are the same, for who reads them, copies them or looks for them.
+    expect(names.map((name) => name.textContent)).toEqual([
+      'trade.config.position_management.performance_thresholds', 'stop_overshoot_percent', 'max_account_funds_to_use_percentage',
+    ])
+    expect(names.map((name) => name.innerHTML.split('<wbr>'))).toEqual([
+      ['trade.config.', 'position_', 'management.', 'performance_', 'thresholds'],
+      ['stop_overshoot_percent'],
+      ['max_account_', 'funds_', 'to_', 'use_', 'percentage'],
+    ])
+  })
+
   it('makes no link of an address that could run a script, nor an element of its HTML', () => {
     const { container } = render(<Markdown content={'[Press](javascript:alert(1)) or [here](javascript:void) <img src=x onerror=alert(1)>'} />)
     expect(screen.queryByRole('link')).toBeNull()
