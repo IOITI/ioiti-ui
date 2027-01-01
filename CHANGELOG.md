@@ -11,6 +11,8 @@ What is not released yet is under [Unreleased]. The versions before 0.24.0 keep 
 
 ## [Unreleased]
 
+## [1.19.0] - 2027-01-01
+
 ### Added
 
 - `Markdown`: a document written in Markdown, drawn in the design: headings, lists, code, tables, callouts (`> [!WARNING]`) and
@@ -2758,7 +2760,8 @@ tokens and the same shell, in both themes (`docs/fidelity.md`).
 - **`ioiti-ui/vite`**: `ioiti()`, the pre-paint script in the pages, no font as a `data:` URI, one React.
 - **The gallery** (`npm run gallery`) and **the starter template** (`templates/app`).
 
-[Unreleased]: https://github.com/IOITI/ioiti-ui/compare/v1.18.0...main
+[Unreleased]: https://github.com/IOITI/ioiti-ui/compare/v1.19.0...main
+[1.19.0]: https://github.com/IOITI/ioiti-ui/releases/tag/v1.19.0
 [1.18.0]: https://github.com/IOITI/ioiti-ui/releases/tag/v1.18.0
 [1.17.1]: https://github.com/IOITI/ioiti-ui/releases/tag/v1.17.1
 [1.17.0]: https://github.com/IOITI/ioiti-ui/releases/tag/v1.17.0
