@@ -41,7 +41,9 @@ What is not released yet is under [Unreleased]. The versions before 0.24.0 keep 
 
 ### Upgrading
 
-- Nothing to do: everything is added, or drawn as it was meant to be.
+- An application that gives its own whole catalogue of messages (`Messages`) adds the six words of `layout`: `calloutNote`,
+  `calloutTip`, `calloutImportant`, `calloutWarning`, `calloutCaution` and `picture`. One that changes a few of them has
+  nothing to do.
 
 ## [1.18.0] - 2026-12-28
 
