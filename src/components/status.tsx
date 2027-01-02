@@ -111,13 +111,14 @@ export function SignedValue({
     // The number first in both cases: it is not drawn again, the change it was making lost, as it goes stale.
     return (
       <>
-        <AnimatedNumber value={value} text={text} className={cn(tone, className)} />
+        <AnimatedNumber value={value} text={text} className={cn('whitespace-nowrap', tone, className)} />
         {said}
       </>
     )
   }
   return (
-    <span className={cn('tabular-nums transition-colors duration-300', tone, className)}>
+    // On one line: a line may break between a sign and a currency, and "+" stood alone over its "€5.00" in a narrow cell.
+    <span className={cn('whitespace-nowrap tabular-nums transition-colors duration-300', tone, className)}>
       {animate === false ? text : <MovingFigure>{text}</MovingFigure>}
       {said}
     </span>

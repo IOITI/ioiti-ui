@@ -1113,6 +1113,9 @@ otherwise).
 - `scroll-progress-nav` (1.19.0): a mode of its own, `side`: its parts are a list in a column beside what it follows, those of
   a deeper heading (`level`) set in. Its parts are numbered in two
   figures from the tenth on (10, not 010).
+- `smart-comparison` (1.20.0): a long word folds in its column, a value's and a plan's line (it ran over the next plan's); on a
+  phone, a plan's long name is cut beside its value.
+- `animated-tabs` (1.20.0): its box too is no wider than the row it is in.
 
 ## ioiti-ui's own changes
 

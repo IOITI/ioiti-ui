@@ -64,7 +64,7 @@ export function DateRangeFilter({
     return range.from === current.from && range.to === current.to
   }
   return (
-    <div ref={box} className="isolate flex flex-wrap items-center gap-2">
+    <div ref={box} className="isolate flex max-w-full flex-wrap items-center gap-2">
       {offered.map((preset) => (
         <Button
           key={preset.label}

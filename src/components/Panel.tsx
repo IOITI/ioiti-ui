@@ -124,7 +124,7 @@ export function Panel({
         <header className={cn('flex items-start justify-between gap-3 px-5 pt-5', action && 'flex-wrap')}>
           <div className={cn('min-w-0', bar && title && HEADER.head)}>
             {title && <h2 id={expandable ? titleId : undefined} className={cn('text-balance break-words font-semibold', HEADER.title)}>{title}</h2>}
-            {description && <p className={cn('text-pretty text-muted-foreground', HEADER.description)}>{description}</p>}
+            {description && <p className={cn('text-pretty break-words text-muted-foreground', HEADER.description)}>{description}</p>}
           </div>
           {(action || expandable) && (
             <div className={cn('flex shrink-0 items-center gap-2', HEADER.action)}>
@@ -235,7 +235,7 @@ export function PageHeader({ title: givenTitle, name, description, actions, pare
             </span>
           )}
         </h1>
-        {description && <p className="mt-1 text-pretty text-sm text-muted-foreground">{description}</p>}
+        {description && <p className="mt-1 text-pretty break-words text-sm text-muted-foreground">{description}</p>}
       </div>
       {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
     </div>

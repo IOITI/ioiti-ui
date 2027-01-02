@@ -252,11 +252,13 @@ export function MultiSelect({
           <Badge
             key={each}
             variant="outline"
+            className="max-w-full"
             onRemove={disabled ? undefined : () => setChosen(chosen.filter((value) => value !== each))}
             removeLabel={words.removeChoice(labelOf(each))}
             removeFocusable={false}
           >
-            {labelOf(each)}
+            {/* A name longer than the field is cut in it, its × still in reach: it is whole in the list, ticked. */}
+            <span className="min-w-0 truncate tabular-nums">{labelOf(each)}</span>
           </Badge>
         ))}
         {hidden.length > 0 && (

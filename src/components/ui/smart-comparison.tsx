@@ -319,7 +319,7 @@ export const ComparisonTable: React.FC<ComparisonTableProps> = ({
                       {plan.featured && <Sparkles className="size-4 shrink-0 text-foreground" />}
                     </h3>
                   </div>
-                  <p className="text-xs text-muted-foreground mb-3 leading-snug text-pretty">{plan.tagline}</p>
+                  <p className="text-xs text-muted-foreground mb-3 leading-snug text-pretty break-words">{plan.tagline}</p>
                 </div>
 
                 <div>
@@ -441,15 +441,17 @@ export const ComparisonTable: React.FC<ComparisonTableProps> = ({
                                     key={plan.id}
                                     role="cell"
                                     className={cn(
-                                      'sm:flex sm:justify-center items-center',
-                                      isMobileActive ? 'flex justify-between py-1' : 'hidden sm:flex'
+                                      'min-w-0 sm:flex sm:justify-center items-center',
+                                      isMobileActive ? 'flex justify-between gap-3 py-1' : 'hidden sm:flex'
                                     )}
                                   >
-                                    {/* ioiti-ui: its colon as the provider's language writes it ("Pro :" in French). */}
-                                    <span className="sm:hidden text-xs font-mono text-muted-foreground">
+                                    {/* ioiti-ui: its colon as the provider's language writes it ("Pro :" in French). A long name
+                                        leaves the value its room: it is whole over the rows. */}
+                                    <span className="sm:hidden max-w-2/5 shrink-0 truncate text-xs font-mono text-muted-foreground">
                                       {words.comparisonPlan(plan.name)}
                                     </span>
-                                    <div>{renderValueCell(feat.values[plan.id])}</div>
+                                    {/* ioiti-ui: a long word folds in its column: it ran over the next plan's. */}
+                                    <div className="min-w-0 break-words text-right sm:text-center">{renderValueCell(feat.values[plan.id])}</div>
                                   </div>
                                 );
                               })}

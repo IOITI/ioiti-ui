@@ -93,7 +93,8 @@ export const Tabs: React.FC<TabsProps> = ({
   };
 
   return (
-    <div className={cn('flex flex-col gap-4', className)}>
+    // ioiti-ui: nor is its box in a row of others, which would grow to all its tabs: the row below would have nothing to scroll.
+    <div className={cn('flex max-w-full flex-col gap-4', className)}>
       <div
         role={asTabs ? 'tablist' : undefined}
         aria-label={label}

@@ -17,6 +17,17 @@ What is not released yet is under [Unreleased]. The versions before 0.24.0 keep 
   it, the headings with it: a figure at the end of a row stood without the name of its row. Where that column would take more
   than three fifths of the frame, or holds a cell over several rows, it scrolls with the others, as before.
 
+### Fixed
+
+- `MultiSelect`: a name longer than the field is cut in it, its × in reach: it ran over the button that clears the field, and past
+  the page's edge. It is whole in the list, ticked.
+- `ComparisonTable`: a value, or the line under a plan's name, folds in its column, a long word too (a file's name, a setting's
+  key): it was written over the next plan's. On a phone, a long name leaves the value of its row its room.
+- `SignedValue`: an amount stays beside its sign. A browser may fold a line between a sign and a currency, and in a narrow cell "+"
+  stood alone over "€5.00".
+- `Tabs`, `DateRangeFilter`: never wider than the row they are in with others, where their tabs scroll and their buttons fold.
+- `PageHeader`, `Panel`: a long word of their `description` folds, as one of their title does.
+
 ### Upgrading
 
 - Nothing to do. A table whose rows are named by their second column too (a market, then a side) reads better with both in the
