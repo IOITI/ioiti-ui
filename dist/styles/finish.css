@@ -1,0 +1,152 @@
+/* -----------------------------------------------------------------------------
+   The finish, where the tokens stop: what is selected, and the scrollbars in
+   every browser. ioiti-ui's own, not the design it was taken from: it adds,
+   as the accents, the glass, the motion and the type do, and writes nothing
+   in the design's layers or its blocks.
+
+   - Text selected is the browser's blue on no other colour of the page: a
+     faint step of the text's own colour here, the accent's tint (the colour
+     of a chosen row) where the look has one. The text keeps its colour.
+   - The design's scrollbar track is the page's `--bg` (tokens.css), which in
+     dark (#111113) is not the page's ground (#09090b): a stripe down the
+     window, and down every panel that scrolls. The track shows what is under
+     it, as the corner between two does; the thumb is the design's.
+   - Firefox draws no ::-webkit-scrollbar: it takes the same colours, thin.
+     Only there: a browser that reads scrollbar-color (Chrome too, now) leaves
+     the ::-webkit-scrollbar the design draws.
+   - What scrolls sideways (a table, code: src/lib/fading-edges.ts) fades out over
+     24 px on the side where there is more. It fades itself, as it stands, so
+     that what it holds scrolls under the fade, whatever is behind; not while it
+     has the keyboard's focus, whose ring a mask would cut.
+   - The first column of a table that scrolls stays in sight, where it leaves the
+     others room to be read in: they go under it, on the panel's own colour (as
+     under the headings of a capped frame: TABLE_HEAD_STAYS), and fade past it.
+   - The 404's folder of frosted glass (NotFound) blurs what is behind it, cut
+     to the folder by a mask: a clip-path does not cut a backdrop-filter in
+     Chrome under a parent that clips with round corners (a card's
+     overflow-hidden), where it blurs the rectangle around the folder. The
+     folder's outline is a file beside this one (no data: URI: img-src stays
+     at self); the component's own clip-path still cuts what it paints.
+   --------------------------------------------------------------------------- */
+
+::selection {
+  background-color: color-mix(in oklab, var(--foreground) 16%, transparent);
+}
+
+:root[data-accent] ::selection {
+  background-color: var(--brand-soft);
+}
+
+:root ::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+:root ::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+@supports (-moz-appearance: none) {
+  :root {
+    scrollbar-color: var(--border) transparent;
+    scrollbar-width: thin;
+  }
+}
+
+.np404-glass {
+  -webkit-mask: url("./not-found-folder.svg") 0 0 / 100% 100% no-repeat;
+  mask: url("./not-found-folder.svg") 0 0 / 100% 100% no-repeat;
+}
+
+/* The fades are the two ends of one mask: an end that hides nothing is drawn past its edge, and comes in from there.
+   What stays whole beside it: a scrollbar at its end, the first column of a table at its start. */
+[data-more]:not(:focus-visible) {
+  --more-from: 0px;
+  --more-width: calc(100% - var(--more-bar, 0px) - var(--more-from));
+  mask-image: linear-gradient(to right, transparent, #000 24px, #000 calc(100% - 24px), transparent), linear-gradient(#000, #000), linear-gradient(#000, #000);
+  mask-size:
+    var(--more-width) 100%,
+    var(--more-bar, 0px) 100%,
+    var(--more-from) 100%;
+  mask-position:
+    var(--more-from) 0,
+    100% 0,
+    0 0;
+  mask-repeat: no-repeat;
+}
+
+[data-more][data-first-stays]:not(:focus-visible) {
+  --more-from: var(--first-column, 0px);
+}
+
+[data-more]:not([data-more~="start"], :focus-visible) {
+  mask-size:
+    calc(var(--more-width) + 24px) 100%,
+    var(--more-bar, 0px) 100%,
+    var(--more-from) 100%;
+  mask-position:
+    calc(var(--more-from) - 24px) 0,
+    100% 0,
+    0 0;
+}
+
+[data-more]:not([data-more~="end"], :focus-visible) {
+  mask-size:
+    calc(var(--more-width) + 24px) 100%,
+    var(--more-bar, 0px) 100%,
+    var(--more-from) 100%;
+}
+
+[data-more~="moved"] {
+  transition:
+    mask-size 150ms var(--ease-fast),
+    mask-position 150ms var(--ease-fast);
+}
+
+/* The first column that stays, the lines between the rows drawn beside its ground, not under it. A heading stands over the
+   rows that go under it in a capped frame, so its first one over both. A row marked, or read with the charts beside it, has
+   its ground in this cell too. */
+[data-first-stays] > table > * > tr > :first-child {
+  --stays-veil: color-mix(in oklab, var(--surface) 50%, transparent);
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  background-color: var(--background);
+  background-image: linear-gradient(var(--stays-veil), var(--stays-veil));
+  background-clip: padding-box;
+}
+
+[data-first-stays] > table > thead > tr > :first-child {
+  z-index: 2;
+}
+
+.dark [data-first-stays] > table > * > tr > :first-child {
+  --stays-veil: color-mix(in oklab, var(--surface) 25%, transparent);
+}
+
+:root[data-material="glass"] [data-first-stays] > table > * > tr > :first-child {
+  background-color: var(--glass-base);
+  background-image: linear-gradient(var(--glass-card), var(--glass-card));
+}
+
+:root:is([data-material="sticker"], [data-material="print"]) [data-first-stays] > table > * > tr > :first-child {
+  background-color: var(--ink-card);
+  background-image: none;
+}
+
+:root [data-first-stays] > table > tbody > tr[data-lit] > :first-child {
+  background-color: var(--surface-hover);
+  background-image: none;
+}
+
+[data-first-stays] > table > tbody > tr:is([data-arrived], [data-landed]) > :first-child {
+  animation: ioiti-stays-ground 2400ms linear;
+}
+
+/* As a marked row's own ground (motion.css), without the veil over it. */
+@keyframes ioiti-stays-ground {
+  0%,
+  45% {
+    background-color: var(--surface-hover);
+    background-image: none;
+  }
+}
