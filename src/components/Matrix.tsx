@@ -139,7 +139,7 @@ export function Matrix({
   const Link = useLinkComponent()
   const frame = useRef<HTMLDivElement>(null)
   const region = useScrollRegion(frame, { label: named['aria-label'], labelledBy: named['aria-labelledby'] })
-  useFadingEdges(frame)
+  useFadingEdges(frame, { firstStays: true })
   useSentMark(() => onlyOne(frame.current, '[data-cell~="chosen"]'), BAR)
   useSentMark(() => onlyOne(frame.current, '[data-cell~="marked"]'), RING)
   const write = format ?? ((figure: number) => formatNumber(figure, Number.isInteger(figure) ? 0 : 2))

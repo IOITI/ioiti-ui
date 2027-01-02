@@ -11,6 +11,17 @@ What is not released yet is under [Unreleased]. The versions before 0.24.0 keep 
 
 ## [Unreleased]
 
+### Changed
+
+- `Table`, `Matrix`: wider than its frame, as on a phone, a table keeps its first column in sight while the others scroll under
+  it, the headings with it: a figure at the end of a row stood without the name of its row. Where that column would take more
+  than three fifths of the frame, or holds a cell over several rows, it scrolls with the others, as before.
+
+### Upgrading
+
+- Nothing to do. A table whose rows are named by their second column too (a market, then a side) reads better with both in the
+  first cell.
+
 ## [1.19.0] - 2027-01-01
 
 ### Added

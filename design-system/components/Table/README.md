@@ -12,7 +12,7 @@ The plain table of the pages: `Table`, `TableHead`, `TableBody`, `TableFoot`, `T
 ```
 
 - The rows in `body` (14px), the head in `small`, `muted-foreground`. Figures go right, in `tabular-nums`; ids in `mono`.
-- Rows are apart by `border` at 40%. Wider than the page, a table scrolls sideways in its own frame, and fades out over 24px on the side where there is more. Sorting, filters and pages: `DataTable`.
+- Rows are apart by `border` at 40%. Wider than the page, a table scrolls sideways in its own frame, and fades out over 24px on the side where there is more. Its first column stays in sight meanwhile, the others going under it, where it takes no more than three fifths of the frame: it is what a row is read by, so it holds the row's name, and a short one. Sorting, filters and pages: `DataTable`.
 - Nothing to show: an `EmptyState` across its columns (`density="compact"`).
 - `tight` is `regular` in rows half as tall, a line above each: for figures read down a column (a chart's, in a `Disclosure`), not for records.
 - Totals go in a `TableFoot`, under a full line of `border` and in `medium`: its row named by its first cell, a `TableHeaderCell`.

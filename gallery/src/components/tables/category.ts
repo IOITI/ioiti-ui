@@ -34,7 +34,7 @@ const tables: CategoryInfo = {
         { id: 'compact', title: 'A screen of data', description: 'density="compact": the same in 12 px, for a page whose point is to show many rows at once. Only where it asks for it.' },
         { id: 'dense', title: 'Figures side by side', description: 'density="dense": 14 px, narrow cells, for figures read across. Each row named by its first cell, a header cell.' },
         { id: 'row-action', title: 'A row’s action', description: 'The id that leads to the record is a link; what acts on the row is an xs button at its end, which says what came of it.' },
-        { id: 'narrow', title: 'Wider than its room', description: 'A table wider than the page scrolls sideways in its own frame, never the page.' },
+        { id: 'narrow', title: 'Wider than its room', description: 'A table wider than the page scrolls sideways in its own frame, never the page. Its first column, which names its rows, stays in sight.' },
         { id: 'empty', title: 'Nothing to show', description: 'An EmptyState, compact, across its columns: what there is not, and what would bring something.' },
         { id: 'tight', title: 'A long list of figures', description: 'density="tight": the sizes of regular in rows half as tall, a line above each. For figures a page folds away (a chart’s, in a Disclosure), not for records to read.' },
         { id: 'totals', title: 'What the columns come to', description: 'TableFoot: the totals under a full line, in a weight that sets them apart; their row named by its first cell, a header cell.' },

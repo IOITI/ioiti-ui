@@ -40,7 +40,8 @@ export interface TableProps extends ComponentProps<'table'> {
 
 /**
  * A plain table of records or figures, as the pages write them: it scrolls sideways inside its own
- * frame when the screen is narrower than it (give it a `min-w-[40rem]` then). The frame holds all it
+ * frame when the screen is narrower than it (give it a `min-w-[40rem]` then), its first column, which
+ * names its rows, in sight meanwhile where it takes no more than three fifths of the frame. The frame holds all it
  * scrolls, the text of its cells for screen readers too (`sr-only`, placed absolutely): out of a frame
  * that is not positioned, that text stood beyond the page, which then scrolled sideways onto nothing.
  * While it scrolls and its cells hold no control, the frame is a stop of the keyboard, a region named
@@ -51,7 +52,7 @@ export function Table({ density = 'regular', wrapperClassName, maxHeight: ownMax
   const maxHeight = useRoomyHeight(ownMaxHeight)
   const unnamed = useMessages().table.region
   const region = useScrollRegion(frame, { label: props['aria-label'] ?? unnamed, labelledBy: props['aria-labelledby'] })
-  useFadingEdges(frame)
+  useFadingEdges(frame, { firstStays: true })
   return (
     <div
       ref={frame}

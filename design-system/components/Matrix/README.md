@@ -15,7 +15,7 @@ Values by two dimensions, read exactly: a table whose every cell holds its figur
 - A figure that rests on too little (three days, six parcels) is not set against the others: `isCellMuted` writes it in the muted colour without a tint and leaves it out of what the strongest tint stands for, so that it never sets the scale. Its `detail` says on what it rests, and why it is not compared.
 - The cell a press chose has a bar of the text's colour along its foot, as a chosen tab has: it is told at a glance from the ring of a cell set apart, and a cell may be both. Another cell chosen, or set apart, the bar or the ring goes to it.
 - A second line is one short fact about the figure, in `caption` and the muted colour: a count, a share. A sentence goes in `cellHint`.
-- Wider than its room, it scrolls sideways in its own frame, fading on the side where there is more, as a `Table`. Up to a dozen rows and columns: past that, a `DataTable`.
+- Wider than its room, it scrolls sideways in its own frame, the names of its rows in sight and fading on the side where there is more, as a `Table`. Up to a dozen rows and columns: past that, a `DataTable`.
 - Where the pattern matters more than each figure (the days of a year, the hours of a week), use an `ActivityHeatmap`; for records, a `Table`.
 
 ## Accessibility

@@ -196,7 +196,7 @@ test('an hour that passes moves its strip along, and leaves as many blocks', { t
   await expect(page.locator('#sent').getByRole('img').locator('span')).toHaveCount(24)
 })
 
-test('a table wider than its room fades on the side where there is more, not while the keys are on it', { tag: ['@smoke'] }, async ({ page }) => {
+test('a table wider than its room keeps its first column and fades on the side where there is more, not while the keys are on it', { tag: ['@smoke'] }, async ({ page }) => {
   await open(page)
   const frame = page.locator('#beyond [data-table-frame]')
   await frame.scrollIntoViewIfNeeded()
@@ -204,13 +204,25 @@ test('a table wider than its room fades on the side where there is more, not whi
     frame.evaluate((each) => {
       const { maskImage, maskPosition, maskSize } = getComputedStyle(each)
       if (maskImage === 'none') return 'whole'
-      // The mask's own ends, against the frame's: past it, an end hides nothing.
-      const [left, width] = [parseFloat(maskPosition), each.clientWidth + (/\+ 24px/.test(maskSize) ? 24 : 0)]
-      return `${left === 0 ? 'fades' : 'whole'}, ${left + width === each.clientWidth ? 'fades' : 'whole'}`
+      // The mask's own ends, against the frame's and what stays of it (its first column): past them, an end hides nothing.
+      const more = /^calc\(100% ([+-]) ([\d.]+)px\)/.exec(maskSize)
+      const [left, width] = [parseFloat(maskPosition), each.clientWidth + (more ? Number(`${more[1]}${more[2]}`) : 0)]
+      const kept = parseFloat(each.style.getPropertyValue('--first-column')) || 0
+      return `${left === kept ? 'fades' : 'whole'}, ${left + width === each.clientWidth ? 'fades' : 'whole'}`
+    })
+  /** Where the first cell of its last row is in the frame, and what is seen in its middle. */
+  const first = () =>
+    frame.evaluate((each) => {
+      const cell = [...each.querySelectorAll('tr')].at(-1)!.cells[0]
+      const [held, at] = [each.getBoundingClientRect(), cell.getBoundingClientRect()]
+      const seen = document.elementFromPoint(at.left + at.width / 2, at.top + at.height / 2)
+      return { from: Math.round(at.left - held.left), seen: cell.contains(seen), stays: getComputedStyle(cell).position === 'sticky' }
     })
   await expect.poll(fades).toBe('whole, fades')
   await frame.evaluate((each) => each.scrollTo({ left: 80, behavior: 'instant' }))
   await expect.poll(fades).toBe('fades, fades')
+  // The others went under its first column, which names its rows.
+  expect(await first()).toEqual({ from: 0, seen: true, stays: true })
   await frame.evaluate((each) => each.scrollTo({ left: each.scrollWidth, behavior: 'instant' }))
   await expect.poll(fades).toBe('fades, whole')
   // Its focus ring is drawn around it: a mask would cut it.

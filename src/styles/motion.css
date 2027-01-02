@@ -357,8 +357,9 @@ tr[data-arrived] {
   animation: var(--animate-arrive), ioiti-mark-ground 2400ms linear;
 }
 
-/* A cell that sticks holds what it draws as it is. */
-tr:is([data-arrived], [data-landed], [data-lit]) > :is(:first-child, :last-child):not([class*="sticky"]) {
+/* A cell that sticks holds what it draws as it is: a heading, the first column of a table that scrolls (finish.css). */
+tr:is([data-arrived], [data-landed], [data-lit]) > :first-child:not([class*="sticky"], [data-first-stays] *),
+tr:is([data-arrived], [data-landed], [data-lit]) > :last-child:not([class*="sticky"]) {
   position: relative;
 }
 
